@@ -27,7 +27,7 @@
 		{#if metronome.bpm !== metronome.reference}
 			<!-- Le groupe joue rarement au tempo exact de la fiche : on s'en écarte en jouant,
 			     sans toucher à la fiche, et on y revient d'un toucher. -->
-			<button class="btn-link-muted metro-reset" onclick={() => metronome.reset()} title="Revenir au tempo du morceau">
+			<button class="btn-link btn-link-muted metro-reset" onclick={() => metronome.reset()} title="Revenir au tempo du morceau">
 				↺ {metronome.reference}
 			</button>
 		{/if}
