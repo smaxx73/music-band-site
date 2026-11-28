@@ -23,6 +23,9 @@
 	import { isPlaceholderSongTitle, sortedWithSong } from '$lib/songs'
 	import AudioEnhanceDialog from '$lib/components/AudioEnhanceDialog.svelte'
 	import type { EnhanceState } from '$lib/audio-enhance'
+	import RecordingContextBar from '$lib/components/RecordingContextBar.svelte'
+	import RecordingFollowUp from '$lib/components/RecordingFollowUp.svelte'
+	import { originPath, sessionHref, type RecordingContext } from '$lib/recording-origin'
 
 	let { data }: { data: PageData } = $props()
 
@@ -87,9 +90,21 @@
 		seekRequest = { seconds, token: seekToken }
 	}
 
-	type SiblingRecording = { id: number; take: number } | null
-	const prevRecording = $derived(data.prevRecording as SiblingRecording)
-	const nextRecording = $derived(data.nextRecording as SiblingRecording)
+	const context = $derived(data.context as RecordingContext)
+
+	// Revenir à la page d'origine par l'historique quand on en vient : elle retrouve sa
+	// position de défilement, au lieu de repartir du haut d'une session de vingt prises.
+	// Après « suivant », la page précédente est une autre prise : le lien sert alors tel quel.
+	let cameFromOrigin = $state(false)
+	afterNavigate(({ from }) => {
+		cameFromOrigin = !!from && from.url.pathname === originPath(context)
+	})
+
+	function backToOrigin(event: MouseEvent) {
+		if (!cameFromOrigin || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+		event.preventDefault()
+		history.back()
+	}
 
 	const playerTrack = $derived({
 		id: recording.id,
@@ -440,12 +455,8 @@
 <svelte:window bind:innerHeight />
 
 <main class="page" style="--comment-scroll-margin: {stickyPlayer ? playerHeight + 24 : 16}px">
-	<!-- Fil d'Ariane -->
-	<nav class="breadcrumb">
-		<a href="/sessions">Sessions</a> /
-		<a href="/sessions/{recording.session_id}">{formatDate(recording.session_date)}</a> /
-		<span>{recording.song_title} · Prise {recording.take}</span>
-	</nav>
+	<!-- Le fil d'Ariane ne menait qu'à la session ; on arrive aussi par le morceau. -->
+	<RecordingContextBar {context} onBack={backToOrigin} />
 
 	<!-- En-tête -->
 	<div class="header">
@@ -455,7 +466,7 @@
 				{#if recording.song_key}<span class="key">{recording.song_key}</span>{/if}
 			</h1>
 			<div class="meta">
-				Prise {recording.take} · {formatDate(recording.session_date)}
+				Prise {recording.take} · <a href={sessionHref(context)} class="session-link">{formatDate(recording.session_date)}</a>
 				{#if recording.session_location} · {recording.session_location}{/if}
 				· {recording.uploaded_by}
 			</div>
@@ -576,12 +587,6 @@
 			</div>
 		</div>
 		<div class="header-actions">
-			{#if prevRecording}
-				<a href="/recording/{prevRecording.id}" class="btn btn-secondary btn-sm" title="Prise précédente">← Prise {prevRecording.take}</a>
-			{/if}
-			{#if nextRecording}
-				<a href="/recording/{nextRecording.id}" class="btn btn-secondary btn-sm" title="Prise suivante">Prise {nextRecording.take} →</a>
-			{/if}
 			<ShareMenu
 				class="share-menu-slot"
 				recordingId={recording.id}
@@ -701,6 +706,8 @@
 		}}
 	/>
 
+	<RecordingFollowUp {context} onBack={backToOrigin} />
+
 	<section class="delete-zone" id="supprimer">
 		{#if canDelete}
 			{#each deletionRequests as request, i (i)}
@@ -798,6 +805,9 @@
 		text-decoration: none;
 	}
 	.song-link:hover { text-decoration: underline; }
+
+	.session-link { color: inherit; text-decoration: none; }
+	.session-link:hover { text-decoration: underline; }
 
 	.key {
 		font-size: var(--text-sm);
@@ -970,11 +980,6 @@
 	/* ─── Responsive ───────────────────── */
 	@media (max-width: 640px) {
 
-		.header-actions > * { flex: 1 1 auto; }
-		/* Réduits à leur icône ou à un mot, ils ne s'étirent pas : ce sont les boutons de
-		   navigation qui prennent la place restante. */
-		.header-actions > :global(.btn-collapse),
-		.header-actions > :global(.share-menu-slot) { flex: 0 0 auto; }
 		.header-actions > :global(.share-menu-slot .btn) { min-height: 2.5rem; }
 
 		h1 { font-size: var(--text-lg); flex-wrap: wrap; }

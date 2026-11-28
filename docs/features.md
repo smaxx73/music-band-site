@@ -1227,6 +1227,37 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
 
 ## Lecteur audio (`/recording/[id]`)
 
+### Revenir à la session ou au morceau
+
+On ouvre une prise depuis sa session ou depuis la page de son morceau : ce sont les deux
+pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en prise.
+
+- **Une barre de contexte** en tête de page (`RecordingContextBar.svelte`), sur une ligne,
+  à la place du fil d'Ariane, qui ne menait qu'à la session. À gauche, le **retour** vers la
+  page d'où l'on vient, avec son visuel : le feuillet de la session, ou la pochette du
+  morceau. À côté, plus discrète, **l'autre page** (« Sunny · 9 prises », ou la session).
+  À droite, **précédent / suivant** dans ce même contexte
+- **L'origine est dans l'URL** : les lignes de prise de la page d'un morceau mènent à
+  `/recording/[id]?depuis=morceau`, et précédent / suivant gardent le paramètre. Sans lui —
+  session, notification, fil, playlist, lien partagé —, c'est la session
+  (`src/lib/recording-origin.ts`). L'historique ne suffisait pas : il se perd au
+  rechargement, et après « suivant » la page précédente est une autre prise.
+  « Copier le lien pour le groupe » ne porte jamais le paramètre
+- **Précédent / suivant** : depuis la session, dans l'ordre de sa page — morceaux par titre,
+  puis prises —, et passer à un autre morceau se dit par son titre (« Superstition › ») ;
+  depuis le morceau, par numéro de prise, avec la date de sa session (« Prise 5 · 19 mars »).
+  Avant, ils parcouraient toujours le morceau, d'une session à l'autre, sans le dire
+- **Le retour revient par l'historique** quand la page précédente est la page d'origine :
+  une session de vingt prises retrouve sa position de défilement. Sinon, c'est un lien ; vers
+  la session, il vise la section du morceau (`#song-<id>`)
+- **Sous les commentaires**, là où l'écoute se termine : « Dans cette session » (ou « Dans
+  ce morceau »), le retour et « Prise suivante » en cartes (`RecordingFollowUp.svelte`). Au
+  téléphone, l'une sous l'autre, la suivante d'abord
+- **Colonne étroite** (requête de conteneur) : sous 600 px de barre, l'autre page s'efface —
+  le titre de l'en-tête mène au morceau, la date de la ligne de métadonnées à la session ;
+  sous 440 px, précédent / suivant se réduisent à leur chevron, en cibles de 44 px
+- L'onglet allumé suit l'origine : « Morceaux » depuis le morceau, « Sessions » sinon
+
 - WaveSurfer.js initialisé dans `onMount`, importé dynamiquement
 - URL audio : `/audio/{recording_id}.mp3`, servie par Node, qui vérifie la session et le
   groupe actif avant d'ouvrir le fichier (Caddy proxyfie ce chemin, il ne le sert pas)
@@ -1291,7 +1322,8 @@ Trois mises en page, toutes dans `src/routes/+layout.svelte` :
   répétés : la barre du haut porte les deux premiers, l'onglet « Accueil » mène au dernier. Avec un seul
   groupe, la section « Changer de groupe » disparaît. L'onglet s'allume aussi sur chacune
   de ces pages
-- Un onglet s'allume sur les pages qu'il contient : une prise est sous « Sessions ». Le lien
+- Un onglet s'allume sur les pages qu'il contient : une prise est sous « Sessions », ou sous
+  « Morceaux » ouverte depuis son morceau (voir « Revenir à la session ou au morceau »). Le lien
   actif porte `aria-current` (`page` sur la page même, `true` dans sa section)
 - La cloche des notifications reste dans la barre du haut à toutes les largeurs ; le
   logo BandStash mène au tableau de bord
@@ -1299,8 +1331,9 @@ Trois mises en page, toutes dans `src/routes/+layout.svelte` :
   groupe actif). On y vient hors répétition, voir le mois ou poser une indisponibilité : il
   ne prend pas un des cinq onglets, gardés pour ce qu'on ouvre en répétition. C'est le seul
   raccourci de navigation de cette barre, qui sinon ne porte que du contexte
-- **Fil d'Ariane** : un seul chemin par page (une prise : « Sessions / date / Morceau ·
-  Prise n », le morceau se rejoint par le titre de l'en-tête). Au téléphone, il se réduit à
+- **Fil d'Ariane** : un seul chemin par page. La page d'une prise n'en a pas : elle a deux
+  pages d'origine, que dit sa barre de contexte (voir « Revenir à la session ou au
+  morceau »). Au téléphone, il se réduit à
   la page parente, « ‹ Sessions » (`.breadcrumb`, `src/app.css`) : tronqué, le chemin
   complet ne disait plus rien
 - Les pages de passage (`/upload`, `/record`) nomment la page d'où l'on vient

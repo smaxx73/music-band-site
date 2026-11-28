@@ -9,6 +9,7 @@ import { activeShareCount } from '$lib/server/share-links'
 import { listenerCount as countListeners } from '$lib/server/listens'
 import { deletionRequestsReceived, myDeletionRequestAt } from '$lib/server/deletion-requests'
 import { canDeleteGroupContent } from '$lib/types'
+import { recordingOrigin, type RecordingContext, type RecordingSibling } from '$lib/recording-origin'
 
 export const load: PageServerLoad = async ({ locals, params, cookies, url, isDataRequest }) => {
 	if (!locals.user) redirect(302, loginRedirect(url))
@@ -27,10 +28,14 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			s.lyrics     AS song_lyrics,
 			s.music_notes AS song_music_notes,
 			ses.date     AS session_date,
-			ses.location AS session_location
+			ses.location AS session_location,
+			ses.type     AS session_type,
+			ses.title    AS session_title,
+			floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS song_cover_version
 		FROM recordings r
 		JOIN songs    s   ON s.id   = r.song_id
 		JOIN sessions ses ON ses.id = r.session_id
+		LEFT JOIN song_covers sc ON sc.song_id = s.id
 		LEFT JOIN users u ON u.id = r.uploaded_by_user_id
 		WHERE r.id = ${id} AND ses.group_id = ${locals.user.current_group_id}
 	`
@@ -45,16 +50,35 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 	// Qui peut la supprimer voit les demandes qu'il a reçues ; les autres, la leur.
 	const canDelete = canDeleteGroupContent(locals.user, locals.user.current_group_id, recording.uploaded_by_user_id)
 
-	const [comments, peaksData, siblings, groupMembers, songs, shareCount, listenerCount, deletionRequests, deletionRequestedAt] = await Promise.all([
+	const origin = recordingOrigin(url)
+
+	const [comments, peaksData, siblings, counts, groupMembers, songs, shareCount, listenerCount, deletionRequests, deletionRequestedAt] = await Promise.all([
 		commentsWithReactions({ kind: 'recording', id }, locals.user.id),
 		// Une prise vidéo seule n'a pas de fichier, donc pas de forme d'onde.
 		recording.file_path
 			? loadPeaks(id, recording.file_path as string)
 			: Promise.resolve({ peaks: [] as number[], duration: null }),
-		sql`
-			SELECT id, take FROM recordings
-			WHERE song_id = ${recording.song_id}
-			ORDER BY take ASC
+		// Précédent / suivant suivent la page d'où l'on vient : la session dans son ordre
+		// d'affichage (morceaux par titre, puis prises), ou le morceau par numéro de prise.
+		sql<RecordingSibling[]>`
+			SELECT r.id, r.take, s.id AS song_id, s.title AS song_title,
+				floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS song_cover_version,
+				ses.date AS session_date, ses.type AS session_type
+			FROM recordings r
+			JOIN songs    s   ON s.id   = r.song_id
+			JOIN sessions ses ON ses.id = r.session_id
+			LEFT JOIN song_covers sc ON sc.song_id = s.id
+			WHERE ${origin === 'song'
+				? sql`r.song_id = ${recording.song_id}`
+				: sql`r.session_id = ${recording.session_id}`}
+			ORDER BY ${origin === 'song' ? sql`r.take` : sql`s.title, r.take`}
+		`,
+		sql<{ song_take_count: number; song_session_count: number; session_take_count: number; session_song_count: number }[]>`
+			SELECT
+				(SELECT COUNT(*)::int FROM recordings WHERE song_id = ${recording.song_id}) AS song_take_count,
+				(SELECT COUNT(DISTINCT session_id)::int FROM recordings WHERE song_id = ${recording.song_id}) AS song_session_count,
+				(SELECT COUNT(*)::int FROM recordings WHERE session_id = ${recording.session_id}) AS session_take_count,
+				(SELECT COUNT(DISTINCT song_id)::int FROM recordings WHERE session_id = ${recording.session_id}) AS session_song_count
 		`,
 		// Le pseudo est l'identifiant stable utilisé dans la syntaxe @pseudo ; le nom
 		// affiché aide à reconnaître les membres qui ont choisi un autre affichage.
@@ -78,14 +102,29 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		canDelete ? Promise.resolve(null) : myDeletionRequestAt(id, locals.user.id)
 	])
 
-	const siblingList = siblings as unknown as { id: number; take: number }[]
-	const siblingIdx = siblingList.findIndex((r) => Number(r.id) === id)
-	const prevRecording = siblingIdx > 0
-		? { id: Number(siblingList[siblingIdx - 1].id), take: Number(siblingList[siblingIdx - 1].take) }
-		: null
-	const nextRecording = siblingIdx !== -1 && siblingIdx < siblingList.length - 1
-		? { id: Number(siblingList[siblingIdx + 1].id), take: Number(siblingList[siblingIdx + 1].take) }
-		: null
+	const siblingIdx = siblings.findIndex((r) => Number(r.id) === id)
+	const [count] = counts
+	const context: RecordingContext = {
+		origin,
+		session: {
+			id: recording.session_id,
+			date: String(recording.session_date),
+			type: recording.session_type,
+			title: recording.session_title,
+			location: recording.session_location,
+			song_count: count.session_song_count,
+			take_count: count.session_take_count
+		},
+		song: {
+			id: recording.song_id,
+			title: recording.song_title,
+			cover_version: recording.song_cover_version,
+			take_count: count.song_take_count,
+			session_count: count.song_session_count
+		},
+		prev: siblingIdx > 0 ? { ...siblings[siblingIdx - 1] } : null,
+		next: siblingIdx !== -1 && siblingIdx < siblings.length - 1 ? { ...siblings[siblingIdx + 1] } : null
+	}
 
 	return {
 		recording,
@@ -94,8 +133,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		peaksDuration: peaksData.duration,
 		groupMembers,
 		songs: [...songs],
-		prevRecording,
-		nextRecording,
+		context,
 		shareCount,
 		listenerCount,
 		deletionRequests,

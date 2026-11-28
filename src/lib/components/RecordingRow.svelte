@@ -14,6 +14,7 @@
 	import { copyText, groupRecordingLink, publicLinksLabel } from '$lib/share-client'
 	import { tick } from 'svelte'
 	import type { RecordingListItem } from '$lib/types'
+	import { recordingHref } from '$lib/recording-origin'
 
 	let {
 		recording,
@@ -61,6 +62,8 @@
 			: (recording.youtube_title ?? 'Vidéo YouTube')
 	)
 	const hasAudio = $derived(!!recording.file_path)
+	// Ouverte depuis la vue morceau, la page de la prise y ramène et parcourt le morceau.
+	const origin = $derived(session ? 'song' as const : 'session' as const)
 	const listenersLabel = $derived(
 		`Écoutée par ${recording.listener_count} membre${recording.listener_count > 1 ? 's' : ''}`
 	)
@@ -244,7 +247,7 @@
 	{#if session}
 		<a class="row-link" href="/sessions/{session.id}">{session.label}</a>
 	{:else}
-		<a class="row-link" href="/recording/{recording.id}">Prise {recording.take}</a>
+		<a class="row-link" href={recordingHref(recording.id, origin)}>Prise {recording.take}</a>
 	{/if}
 {/snippet}
 
@@ -252,7 +255,7 @@
 	{#if session}
 		<!-- Le nom du fichier se lit en vue session ; ici, il vaut son infobulle. -->
 		<span title={sourceTitle}>
-			<a class="row-link" href="/recording/{recording.id}">Prise {recording.take}</a>{#if session.location} · {session.location}{/if} · {recording.uploaded_by}
+			<a class="row-link" href={recordingHref(recording.id, origin)}>Prise {recording.take}</a>{#if session.location} · {session.location}{/if} · {recording.uploaded_by}
 		</span>
 	{:else}
 		<span
@@ -367,14 +370,14 @@
 		     complet n'en est pas : c'est l'accès principal à la prise, il reste visible. -->
 		{#if !recording.notes}
 			<a
-				href="/recording/{recording.id}#notes"
+				href={recordingHref(recording.id, origin, 'notes')}
 				class="chip chip-add row-wide-only row-quiet"
 				title="Ajouter une note dans le lecteur complet"
 			><Icon name="plus" size="0.7rem" /><Icon name="pencil" size="0.85rem" /></a>
 		{/if}
 		{#if recording.comment_count === 0}
 			<a
-				href="/recording/{recording.id}#commenter"
+				href={recordingHref(recording.id, origin, 'commenter')}
 				class="chip chip-add row-wide-only row-quiet"
 				title="Ajouter un commentaire dans le lecteur complet"
 			><Icon name="plus" size="0.7rem" /><Icon name="comment" size="0.85rem" /></a>
@@ -408,7 +411,7 @@
 		     place, et il flotterait sinon au milieu d'un vide. -->
 		{#if recording.file_path}
 			<a
-				href="/recording/{recording.id}"
+				href={recordingHref(recording.id, origin)}
 				class="btn btn-ghost btn-sm btn-icon row-wide-only"
 				title="Ouvrir le lecteur complet"
 				aria-label="Ouvrir le lecteur complet"
@@ -426,6 +429,7 @@
 				{sessionDate}
 				durationS={recording.duration_s}
 				hasAudio={hasAudio}
+				href={recordingHref(recording.id, origin)}
 			/>
 		</span>
 
@@ -454,7 +458,7 @@
 
 				{#if recording.file_path}
 					<!-- Sans piste audio, « Voir » mène déjà à la page de la prise. -->
-					<a href="/recording/{recording.id}" class="menu-item" role="menuitem">
+					<a href={recordingHref(recording.id, origin)} class="menu-item" role="menuitem">
 						Ouvrir le lecteur complet
 					</a>
 					<button class="menu-item" role="menuitem" onclick={openPlaylist}>
@@ -466,10 +470,10 @@
 						{recording.status ? 'Changer la qualité' : 'Donner une qualité'}
 					</button>
 				{/if}
-				<a href="/recording/{recording.id}#notes" class="menu-item" role="menuitem">
+				<a href={recordingHref(recording.id, origin, 'notes')} class="menu-item" role="menuitem">
 					{recording.notes ? 'Modifier la note' : 'Ajouter une note'}
 				</a>
-				<a href="/recording/{recording.id}#commenter" class="menu-item" role="menuitem">
+				<a href={recordingHref(recording.id, origin, 'commenter')} class="menu-item" role="menuitem">
 					Ajouter un commentaire
 				</a>
 				<button class="menu-item" role="menuitem" onclick={copyGroupLinkFromMenu}>
@@ -515,7 +519,7 @@
 			<Icon name="chevron-down" class="note-chevron" size="0.85rem" />
 		</button>
 		{#if noteOpen}
-			<a href="/recording/{recording.id}#notes" class="btn btn-secondary btn-sm drawer-action">
+			<a href={recordingHref(recording.id, origin, 'notes')} class="btn btn-secondary btn-sm drawer-action">
 				<Icon name="pencil" size="0.85rem" /> Modifier dans le lecteur
 			</a>
 		{/if}
@@ -523,8 +527,8 @@
 {/snippet}
 
 {#snippet drawer()}
-	<RecordingComments recordingId={recording.id} onSeek={null} />
-	<a href="/recording/{recording.id}#commenter" class="btn btn-secondary btn-sm drawer-action">
+	<RecordingComments recordingId={recording.id} href={recordingHref(recording.id, origin)} onSeek={null} />
+	<a href={recordingHref(recording.id, origin, 'commenter')} class="btn btn-secondary btn-sm drawer-action">
 		<Icon name="comment" size="0.85rem" /> Commenter dans le lecteur
 	</a>
 {/snippet}

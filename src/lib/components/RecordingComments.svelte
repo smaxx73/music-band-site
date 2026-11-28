@@ -4,9 +4,12 @@
 
 	let {
 		recordingId,
+		href = `/recording/${recordingId}`,
 		onSeek = null
 	}: {
 		recordingId: number
+		/** Page de la prise, avec son contexte d'arrivée (`recordingHref`). */
+		href?: string
 		/** Fourni uniquement quand un lecteur est ouvert sur la même prise. */
 		onSeek?: ((seconds: number) => void) | null
 	} = $props()
@@ -68,7 +71,7 @@
 			{onSeek}
 			compact
 			maxVisible={INLINE_MAX}
-			moreHref="/recording/{recordingId}"
+			moreHref={href}
 			onCommentsChange={handleCommentsChange}
 		/>
 	{/if}

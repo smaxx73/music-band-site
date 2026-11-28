@@ -188,7 +188,8 @@ affiché, saisie du nom exigée, puis cascade complète (contenu + fichiers audi
 /songs/[id]/partition  feuille de répétition du morceau : lecture, pupitre plein écran,
                     « Modifier » pour l'atelier
 /recording/[id]     lecteur waveform + commentaires (`?t=1:23` ouvre au repère,
-                    `#comment-<id>` cible un commentaire)
+                    `#comment-<id>` cible un commentaire, `?depuis=morceau` : ouverte
+                    depuis le morceau, y revient et parcourt ses prises)
 /playlists          liste des playlists + création
 /playlists/[id]     lecture en continu d'une playlist
 /setlists           liste des setlists + création

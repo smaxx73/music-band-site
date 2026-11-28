@@ -9,7 +9,8 @@
 		take,
 		sessionDate,
 		durationS,
-		hasAudio
+		hasAudio,
+		href = `/recording/${recordingId}`
 	}: {
 		recordingId: number
 		songId: number
@@ -18,6 +19,8 @@
 		sessionDate: string
 		durationS: number | null
 		hasAudio: boolean
+		/** Page de la prise, avec son contexte d'arrivée (`recordingHref`). */
+		href?: string
 	} = $props()
 
 	// La prise qui joue déjà se met en pause au lieu de repartir du début.
@@ -43,7 +46,7 @@
 	</button>
 {:else}
 	<!-- Une vidéo sans piste audio se regarde uniquement sur sa page dédiée. -->
-	<a href="/recording/{recordingId}" class="btn btn-secondary btn-sm" title="Regarder la vidéo">
+	<a {href} class="btn btn-secondary btn-sm" title="Regarder la vidéo">
 		<Icon name="video" /> Voir
 	</a>
 {/if}

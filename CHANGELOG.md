@@ -13,6 +13,13 @@ en montant de version (voir `deploy.md`).
 
 ## [Non publié]
 
+Aucune migration.
+
+- **Page d'une prise** : une barre en haut de page ramène à la session ou au morceau, selon
+  celle d'où l'on vient, et donne accès à l'autre. « Précédente » et « suivante » parcourent
+  la session dans son ordre, ou le morceau quand on l'a ouvert depuis sa page. Sous les
+  commentaires, on revient en arrière ou on passe à la prise suivante d'un geste.
+
 ## [1.23.1] — 2026-11-18
 
 Aucune migration.

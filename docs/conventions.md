@@ -71,6 +71,9 @@ src/
 │       ├── MembersInput.svelte    # participants d'une session en vignettes (saisie libre)
 │       ├── CommentList.svelte     # liste de commentaires + réactions 👍/👎 (partagée) ;
 │       │                          #   commentaire courant, suivi de lecture, repli des plus anciens
+│       ├── RecordingContextBar.svelte # page d'une prise : retour à la session ou au morceau,
+│       │                          #   l'autre page, précédent / suivant (src/lib/recording-origin.ts)
+│       ├── RecordingFollowUp.svelte # page d'une prise, sous les commentaires : retour, prise suivante
 │       ├── RecordingRow.svelte     # une prise en piste de tracklist (vues session et morceau) ;
 │       │                          #   porte le menu ⋮ de la prise et l'état « en lecture »
 │       ├── SongCover.svelte       # pochette d'un morceau : l'image déposée, sinon un dégradé

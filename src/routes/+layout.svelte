@@ -14,6 +14,7 @@
 	import { APP_VERSION } from '$lib/version'
 	import { loadSeen, markSeen, pendingEntries, whatsNew } from '$lib/whats-new.svelte'
 	import type { IconName } from '$lib/icons'
+	import { recordingOrigin } from '$lib/recording-origin'
 
 	let { data, children }: { data: LayoutData; children: import('svelte').Snippet } = $props()
 
@@ -105,10 +106,23 @@
 		return page.url.pathname === prefix || page.url.pathname.startsWith(prefix + '/')
 	}
 
+	// Une prise appartient à la page d'où on l'a ouverte : sous « Morceaux » depuis son
+	// morceau, sous « Sessions » sinon (voir src/lib/recording-origin.ts).
+	const sectionPath = $derived(
+		page.url.pathname.startsWith('/recording/')
+			? (recordingOrigin(page.url) === 'song' ? '/songs/' : '/sessions/')
+			: page.url.pathname
+	)
+
+	function inSection(prefix: string) {
+		if (prefix === '/') return sectionPath === '/'
+		return sectionPath === prefix || sectionPath.startsWith(prefix + '/')
+	}
+
 	// « page » sur la page même, « true » dans sa section (une session sous Sessions).
 	function ariaCurrent(prefix: string, section = [prefix]): 'page' | 'true' | undefined {
 		if (page.url.pathname === prefix) return 'page'
-		return section.some(isActive) ? 'true' : undefined
+		return section.some(inSection) ? 'true' : undefined
 	}
 
 	const currentGroup = $derived(
@@ -139,7 +153,7 @@
 	type Tab = { href: string; label: string; icon: IconName; section: string[] }
 	const tabsBefore: Tab[] = [
 		{ href: '/', label: 'Accueil', icon: 'home', section: ['/'] },
-		{ href: '/sessions', label: 'Sessions', icon: 'calendar', section: ['/sessions', '/recording'] },
+		{ href: '/sessions', label: 'Sessions', icon: 'calendar', section: ['/sessions'] },
 	]
 	const tabsAfter: Tab[] = [
 		{ href: '/songs', label: 'Morceaux', icon: 'music', section: ['/songs'] },
