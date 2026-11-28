@@ -125,7 +125,7 @@ plus forte que les autres, étouffée par le grave de la pièce, avec du grondem
 - **Proposée, jamais imposée.** Sur `/recording/[id]`, là où l'on arrive juste après un
   envoi ou un enregistrement, la mesure se charge après la page (quelques secondes la
   première fois, gardée ensuite dans `recordings.audio_analysis`). Si elle relève un
-  défaut que la chaîne corrige, un bandeau sous le lecteur le dit (« Son faible : il faut
+  défaut que la chaîne corrige, le bandeau du lecteur le dit, teinté (« Son faible : il faut
   monter le volume pour l'entendre ») avec « Améliorer le son ». Sinon, un simple lien
   discret, pour qui veut quand même essayer. Une prise déjà améliorée ne se mesure pas à
   l'ouverture : « Son amélioré » vient du chargement de la page, et la mesure attend
@@ -216,7 +216,7 @@ plus forte que les autres, étouffée par le grave de la pièce, avec du grondem
 - **« Garder la version améliorée »** : elle prend la place de `{id}.mp3` — c'est elle que
   jouent la barre du bas, les playlists, les liens d'écoute — et l'original passe à côté,
   `{id}.original.mp3`. Renommages atomiques dans la transaction ; la forme d'onde en cache
-  est refaite. Sous le lecteur : « Son amélioré · Comparer avec l'original »
+  est refaite. Dans le bandeau du lecteur : « Son amélioré · Comparer avec l'original »
 - **Réversible** : « Revenir à l'original » le remet en place, et la version améliorée
   redevient un aperçu : on revient souvent à l'original pour comparer encore ou essayer
   autre chose, et la regarder de nouveau ne coûte rien. Seulement si elle a été gardée
@@ -329,7 +329,8 @@ fait perdre le fil, surtout au téléphone en répétition.
 - Sur `/recording/[id]`, un morceau « À nommer » s'annonce sous l'en-tête avec un champ
   **Renommer** (`PATCH /api/songs/[id]`). Si le titre saisi est celui d'un autre morceau,
   l'écran propose d'y rattacher la prise plutôt que d'échouer
-- Toute prise porte **« Changer de morceau »** : même sélecteur, création comprise.
+- Toute prise porte **« Changer de morceau »** (menu ⋮ de son en-tête) : même sélecteur,
+  création comprise.
   `PATCH /api/recordings/[id]` avec `{ song_id }`. La prise prend le numéro suivant du
   morceau visé, calculé dans la transaction comme à l'upload ; l'ancien morceau garde un
   trou, comme à la suppression d'une prise — on ne renumérote pas
@@ -463,8 +464,8 @@ Un recadrage se fait en un geste et se remarque parfois bien plus tard, à la r�
   coupé sort muet ou abîmé sur une cinquantaine de millisecondes (réservoir de bits), qu'il
   vaut mieux prendre sur ce qui précède que sur ce qu'on a choisi d'entendre. Les bornes
   enregistrées sont les bornes réelles
-- **« Rétablir l'enregistrement entier »**, sous le lecteur de `/recording/[id]` et de
-  `/perso/[id]`, avec une confirmation `warning`. Réservé au **déposant et aux admins du
+- **« Rétablir l'enregistrement entier »**, dans le bandeau du lecteur de `/recording/[id]`
+  et sous celui de `/perso/[id]`, avec une confirmation `warning`. Réservé au **déposant et aux admins du
   groupe** (`canRestoreTrimmedAudio`) pour une prise, au propriétaire pour un enregistrement
   perso : on a pu écarter exprès une conversation, et seul celui-là décide de la rendre au
   groupe. Les autres membres ne voient pas la ligne. Le passage écarté ne s'écoute pas avant
@@ -1279,8 +1280,21 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
 - Un commentaire est **général par défaut** ; l'ancrer est un choix, et le repère se
   **fige à la première frappe** — voir « Boîte d'ajout d'un commentaire »
 - Auteur pré-rempli depuis l'utilisateur connecté
-- Le nom du fichier déposé figure sous la ligne de métadonnées de la prise, la note
-  de la prise juste en dessous
+- **En-tête compact** : pochette du morceau, titre, « Prise n » et la tonalité en
+  pastilles, puis **une seule ligne** — date de la session (lien vers elle), lieu,
+  déposant, nombre d'écoutes, nom du fichier déposé (tronqué, en entier au survol). La
+  note juste en dessous. Tout ce qui passe avant le lecteur repousse les commentaires :
+  l'en-tête tenait cinq lignes, plus les paroles et le son en lignes à part. Colonne
+  étroite (requête de conteneur, ≤ 600 px) : le lieu et le fichier s'effacent, « Partager »
+  se réduit à son icône et la playlist passe dans le menu ⋮
+- **Menu ⋮** de l'en-tête : ajouter à une playlist (colonne étroite), ajouter ou modifier
+  la note, changer de morceau, voir sur YouTube. Ce qui se fait rarement n'occupe pas
+  l'en-tête. Un morceau « À nommer », lui, garde son champ « Renommer » sous l'en-tête :
+  c'est le geste attendu
+- **Bandeau du lecteur**, en bas de sa carte : à gauche ce qui touche au son (« Son
+  amélioré · Comparer », proposition d'amélioration, recadrage à rétablir), à droite
+  **Paroles** et **Accords**, qui déplient le texte sous la carte — hors de la partie
+  collée, qui ne doit pas grandir en défilant. Repliés par défaut
 
 ## Navigation
 
@@ -1601,8 +1615,9 @@ distincte des commentaires, qui sont datés et signés.
 
 - **Elle s'écrit dans le lecteur**, comme un commentaire : on écrit sur une prise là où on
   l'écoute. Les vues session et morceau l'affichent mais ne la modifient pas
-- Sous l'en-tête de `/recording/[id]` : cliquer la note l'ouvre en saisie, Ctrl/⌘+Entrée
-  enregistre, Échap annule. Sans note, un « + 📝 Ajouter une note » discret la propose
+- Sous la ligne de métadonnées de `/recording/[id]` : cliquer la note l'ouvre en saisie,
+  Ctrl/⌘+Entrée enregistre, Échap annule. Sans note, « ✎ Ajouter une note », discret, la
+  propose, et le menu ⋮ de l'en-tête aussi
 - `#notes` ouvre directement la saisie, focus dans la zone de texte — comme `#commenter`.
   C'est la cible du bouton « 📝 Modifier dans le lecteur » sous la note dépliée, du
   « + 📝 » des listes et de l'entrée « Ajouter une note » de leur menu ⋮
@@ -1636,8 +1651,8 @@ que personne n'écoute plus — c'est le préalable à tout rangement pour gagne
   la durée écoutée ne sont gardées
 - **Le déposant compte comme les autres** : une écoute est une écoute, quel que soit celui
   qui a déposé la prise
-- **Où ça se lit** : le groupe ne voit qu'un **nombre** — sur `/recording/[id]`, « Écoutée
-  par 4 membres » sous le nom du fichier ; dans les vues session et morceau, dans la
+- **Où ça se lit** : le groupe ne voit qu'un **nombre** — sur `/recording/[id]`, 🎧 4 dans
+  la ligne de métadonnées (« Écoutée par 4 membres » au survol) ; dans les vues session et morceau, dans la
   provenance, à côté du déposant. Rien tant que personne ne l'a écoutée. Nommer les
   auditeurs désignerait par déduction ceux qui n'ont pas écouté
 - **Le détail est dans `/group/listens`**, réservé aux admins du groupe (`canManageGroup`,

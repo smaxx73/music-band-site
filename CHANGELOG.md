@@ -19,6 +19,9 @@ Aucune migration.
   celle d'où l'on vient, et donne accès à l'autre. « Précédente » et « suivante » parcourent
   la session dans son ordre, ou le morceau quand on l'a ouvert depuis sa page. Sous les
   commentaires, on revient en arrière ou on passe à la prise suivante d'un geste.
+- **Page d'une prise, plus compacte** : l'en-tête tient en une ligne d'informations, et
+  « Changer de morceau » passe dans le menu ⋮. Le son amélioré, les paroles et les accords
+  se retrouvent en bas de la carte du lecteur : les commentaires remontent d'autant.
 
 ## [1.23.1] — 2026-11-18
 

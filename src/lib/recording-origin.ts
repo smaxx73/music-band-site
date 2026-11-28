@@ -67,9 +67,14 @@ export function sessionContextLabel(session: { date: string; type: string; title
 	return session.title?.trim() || `${sessionTypeLabel(session.type)} du ${withYear(session.date, { day: 'numeric', month: 'long' })}`
 }
 
+/** « 5 mars », « 5 mars 2025 » hors de l'année en cours : la date courte d'une session. */
+export function shortSessionDate(date: string): string {
+	return withYear(date, { day: 'numeric', month: 'short' })
+}
+
 /** « 5 mars » : la date d'une prise voisine du morceau. */
 export function siblingDateLabel(sibling: RecordingSibling): string {
-	return withYear(sibling.session_date, { day: 'numeric', month: 'short' })
+	return shortSessionDate(sibling.session_date)
 }
 
 /** Ce que dit le bouton d'une prise voisine, et sa description complète. */
