@@ -13,6 +13,8 @@ en montant de version (voir `deploy.md`).
 
 ## [Non publié]
 
+## [1.24.0] — 2026-11-28
+
 Aucune migration.
 
 - **Page d'une prise** : une barre en haut de page ramène à la session ou au morceau, selon
