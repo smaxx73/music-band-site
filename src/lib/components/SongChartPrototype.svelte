@@ -1184,7 +1184,7 @@ K:D
 		{#if documentId}
 			<div class="sheet-body" class:multi={sheetColumns > 1} style:--sheet-cols={sheetColumns}>{@render renderedBlocks(true)}</div>
 		{:else if loading}
-			<p class="empty">Chargement…</p>
+			<p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Chargement…</p>
 		{:else}
 			<div class="sheet-empty">
 				<p>Ce morceau n’a pas encore de feuille de répétition : les paroles avec les accords placés au-dessus, les sections dans l’ordre du morceau et, si besoin, quelques mesures de partition. Elle se lit ici et s’imprime.</p>

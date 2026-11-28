@@ -28,6 +28,9 @@ Aucune migration.
   moitié de l'écran. Elle vaut aussi pour une vidéo.
 - **Liens** : tous les liens ont la même couleur, et « Voir la suite », « Tout le fil »,
   « Agenda »… se lisent partout de la même façon.
+- **Listes vides** : une session sans prise, une setlist ou une playlist vide disent à quoi
+  elles servent et proposent l'action sur place (« Ajouter une prise », « Enregistrer »,
+  « Ajouter des morceaux ») au lieu d'une phrase en italique.
 
 ## [1.23.1] — 2026-11-18
 

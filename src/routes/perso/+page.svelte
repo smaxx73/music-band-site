@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
 	import { onMount } from 'svelte'
 	import { goto } from '$app/navigation'
@@ -293,7 +294,11 @@
 			{/if}
 		</div>
 		{#if recordings.length === 0}
-			<p class="empty">Rien pour l'instant. Une idée, une partie travaillée seul : c'est ici qu'elle attend.</p>
+			<EmptyState
+				icon="mic"
+				title="Rien pour l'instant"
+				text="Une idée, une partie travaillée seul : c'est ici qu'elle attend, sans que le groupe l'entende."
+			/>
 		{:else}
 			<ul>
 				{#each recordings as r (r.id)}

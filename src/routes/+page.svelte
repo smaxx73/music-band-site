@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
 	import { onMount } from 'svelte'
 	import { invalidateAll } from '$app/navigation'
@@ -431,12 +432,9 @@
 							{/if}
 						</div>
 					{:else}
-						<div class="empty-row">
-							<p class="empty">Aucune prise à réécouter pour l'instant.</p>
-							<a href="/record" class="btn btn-secondary btn-sm">
-								<Icon name="mic" /> Enregistrer
-							</a>
-						</div>
+						<EmptyState layout="compact" icon="waveform" title="Aucune prise à réécouter pour l'instant.">
+							<a href="/record" class="link-more">Enregistrer <Icon name="chevron-right" size="0.9em" /></a>
+						</EmptyState>
 					{/if}
 				</section>
 
@@ -520,12 +518,9 @@
 					{:else}
 						<!-- « Agenda → » mène déjà au calendrier : ce lien-ci ouvre le jour même,
 						     formulaire d'ajout déplié, pour être une action et pas un second chemin. -->
-						<div class="empty-row">
-							<p class="empty">Rien de prévu.</p>
-							<a href="/agenda?date={localDateOnly()}&ajouter" class="btn btn-secondary btn-sm">
-								<Icon name="plus" /> Ajouter une date
-							</a>
-						</div>
+						<EmptyState layout="compact" icon="calendar" title="Rien de prévu pour l'instant.">
+							<a href="/agenda?date={localDateOnly()}&ajouter" class="link-more">Ajouter une date <Icon name="chevron-right" size="0.9em" /></a>
+						</EmptyState>
 					{/if}
 					{#if otherUnavailabilities.length > 0}
 						<p class="unavail-line">
@@ -714,14 +709,6 @@
 	.empty { margin: 0; }
 
 	/* Le constat à gauche, l'action à droite ; l'une passe sous l'autre faute de place. */
-	.empty-row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem 1rem;
-	}
-
 	/* ─── À réécouter ──────────────────── */
 	.replay {
 		border: 1px solid var(--color-border-light);

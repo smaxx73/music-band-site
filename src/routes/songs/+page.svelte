@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData, ActionData } from './$types'
 	import type { Song } from '$lib/types'
 	import { enhance } from '$app/forms'
@@ -215,7 +216,11 @@
 	<!-- Liste des morceaux -->
 	<section class="songs-list">
 		{#if allSongs.length === 0}
-			<p class="empty">Aucun morceau pour l'instant.</p>
+			<EmptyState
+				icon="music"
+				title="Aucun morceau pour l'instant"
+				text="Le référentiel rassemble les morceaux du groupe, compositions et reprises. Chaque prise s'y rattache."
+			/>
 		{:else}
 			<div class="filters">
 				<input

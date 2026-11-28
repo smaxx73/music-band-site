@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData, Snapshot } from './$types'
 	import { invalidateAll, goto } from '$app/navigation'
 	import { tick, untrack } from 'svelte'
@@ -322,7 +323,13 @@
 	{/if}
 
 	{#if sessions.length === 0}
-		<p class="empty">Aucune session pour l'instant. <a class="link-more" href="/upload">Uploader une première prise <Icon name="chevron-right" size="0.9em" /></a></p>
+		<EmptyState
+			icon="calendar"
+			title="Aucune session pour l'instant"
+			text="Une session réunit les prises d'une répétition, d'un concert ou d'un passage en studio. Elle se crée aussi d'elle-même au premier envoi."
+		>
+			<a href="/upload" class="btn btn-secondary"><Icon name="upload" /> Envoyer une prise</a>
+		</EmptyState>
 	{:else}
 		{#if upcomingSessions.length > 0}
 			<section class="period" aria-labelledby="upcoming-heading">

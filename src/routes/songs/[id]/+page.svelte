@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
 	import { formatDateOnly, formatModifiedAt } from '$lib/date'
 	import SongDetails from '$lib/components/SongDetails.svelte'
@@ -265,7 +266,9 @@
 	<!-- Avant la liste, pas après : sous un morceau de trente prises, il fallait tout
 	     faire défiler pour les trouver. -->
 	<div class="list-actions">
-		<a href="/upload?song_id={song.id}" class="btn btn-primary"><Icon name="plus" /> Ajouter une prise</a>
+		{#if recordings.length > 0}
+			<a href="/upload?song_id={song.id}" class="btn btn-primary"><Icon name="plus" /> Ajouter une prise</a>
+		{/if}
 		<!-- Une setlist programme des morceaux, pas des prises : l'action appartient donc à
 		     la page du morceau, pas aux lignes de prises qui portent celle des playlists. -->
 		<AddToSetlistButton
@@ -277,7 +280,13 @@
 	</div>
 
 	{#if recordings.length === 0}
-		<p class="empty">Aucune prise pour ce morceau.</p>
+		<EmptyState
+			icon="waveform"
+			title="Aucune prise de ce morceau"
+			text="Ses prises s'afficheront ici, toutes sessions confondues, des plus récentes aux plus anciennes."
+		>
+			<a href="/upload?song_id={song.id}" class="btn btn-primary"><Icon name="plus" /> Ajouter une prise</a>
+		</EmptyState>
 	{:else}
 		<!-- À plat, des plus récentes aux plus anciennes : chaque prise porte sa session
 		     en titre, comme une piste de playlist porte son morceau. -->

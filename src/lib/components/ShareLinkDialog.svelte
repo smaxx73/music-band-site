@@ -171,7 +171,7 @@
 
 		<h3>Liens actifs</h3>
 		{#if loading}
-			<p class="empty">Chargement…</p>
+			<p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Chargement…</p>
 		{:else if links.length === 0}
 			<p class="empty">
 				{target.kind === 'recording'

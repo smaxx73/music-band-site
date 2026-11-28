@@ -1,7 +1,8 @@
 <script lang="ts">
+	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
 	import { songAlbumArtist } from '$lib/songs'
-	import { formatDateOnly } from '$lib/date'
+	import { formatDateOnly, localDateOnly } from '$lib/date'
 	import SessionEditor from '$lib/components/SessionEditor.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import DeletionRequestDialog from '$lib/components/DeletionRequestDialog.svelte'
@@ -361,13 +362,23 @@
 
 	<!-- Avant la liste, pas après : sous une session de vingt prises, il fallait tout faire
 	     défiler pour le trouver. Même place et même poids que sur la page d'un morceau. -->
-	<div class="list-actions">
-		<a href="/upload?session_id={session.id}" class="btn btn-primary"><Icon name="plus" /> Ajouter une prise</a>
-	</div>
-
 	{#if groups.length === 0}
-		<p class="empty">Aucune prise pour cette session.</p>
+		<!-- L'enregistreur classe dans la session du jour : il ne se propose que le jour même. -->
+		{@const today = String(session.date).slice(0, 10) === localDateOnly()}
+		<EmptyState
+			icon="waveform"
+			title="Aucune prise dans cette session"
+			text={today
+				? 'Dépose les fichiers de la répétition, ou enregistre directement depuis le téléphone.'
+				: "Dépose les fichiers de la répétition : un enregistrement entier se découpe sur les blancs."}
+		>
+			<a href="/upload?session_id={session.id}" class="btn btn-primary"><Icon name="plus" /> Ajouter une prise</a>
+			{#if today}<a href="/record" class="btn btn-secondary"><Icon name="mic" /> Enregistrer</a>{/if}
+		</EmptyState>
 	{:else}
+		<div class="list-actions">
+			<a href="/upload?session_id={session.id}" class="btn btn-primary"><Icon name="plus" /> Ajouter une prise</a>
+		</div>
 
 		{#each groups as group}
 			<section class="song-section" id={songAnchor(group.song.id)}>

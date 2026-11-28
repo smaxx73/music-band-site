@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
 	import { untrack } from 'svelte'
 	import { afterNavigate, goto, invalidateAll } from '$app/navigation'
@@ -336,7 +337,7 @@
 				</div>
 				{@render durationHint()}
 				{#if items.length === 0}
-					<p class="empty">Cette setlist est vide.</p>
+					<EmptyState layout="row" icon="list" title="Cette setlist est vide" text="Choisis les morceaux dans l'ordre où vous les jouerez." />
 				{:else}
 					<SetlistSongs
 						{items}
@@ -387,7 +388,11 @@
 			</div>
 			{@render durationHint()}
 			{#if items.length === 0}
-				<p class="empty">Cette setlist est vide.</p>
+				<EmptyState layout="row" icon="list" title="Cette setlist est vide" text="Choisis les morceaux dans l'ordre où vous les jouerez.">
+					<button type="button" class="btn btn-primary" onclick={() => { startEdit(); openAddModal() }}>
+						<Icon name="plus" /> Ajouter des morceaux
+					</button>
+				</EmptyState>
 			{:else}
 				<SetlistSongs {items} />
 			{/if}
@@ -475,8 +480,6 @@
 	.program-meta { font-size: var(--text-xs); color: var(--color-text-muted); }
 	/* Poussé à droite, l'ajout reste à hauteur du titre qu'il complète. */
 	.add-btn { margin-left: auto; }
-
-	.empty { margin: 0.5rem 0; }
 
 	.comments { margin-top: var(--space-8); padding-top: var(--space-5); border-top: 1px solid var(--color-border-light); }
 

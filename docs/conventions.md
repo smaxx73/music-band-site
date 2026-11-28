@@ -52,6 +52,7 @@ src/
 │   │   └── notifications.ts # écriture (fan-out, filtré par les préférences) et lecture
 	│   └── components/
 	│       ├── ConfirmDialog.svelte   # confirmation réutilisable, selon le niveau de risque
+	│       ├── EmptyState.svelte      # liste vide : ce qui manque et l'action pour y remédier
 │       ├── Menu.svelte            # menu déroulant (bouton + panneau) : partage, ⋮ d'une prise,
 │       │                          #   cloche des notifications
 │       ├── AudioPlayer.svelte     # lecteur WaveSurfer.js
@@ -274,6 +275,11 @@ n'écrit dans son `<style>` que ce qui lui est propre.
   un `.link-more` suivi de `<Icon name="chevron-right" />`, souligné au survol. **Jamais de
   flèche tapée** (→, ←) : elle ne s'aligne pas sur le texte. Précédent / suivant, mois de
   l'agenda : `chevron-left` / `chevron-right`
+- **Liste vide** : si elle appelle un geste (session sans prise, setlist vide, encart du
+  tableau de bord), `EmptyState.svelte` — icône, titre, une phrase qui dit à quoi sert la
+  liste, et l'action sur place (`block`, `row` ou `compact`). Un vide qui n'appelle rien
+  (« Aucun membre ») reste une ligne `.empty`. Un **chargement** n'est pas un vide :
+  `.loading` avec `.spinner`, et `role="status"`
 - **Créer** (nouvelle session, publier, ajouter une prise…) : `<Icon name="plus" />` suivi
   du verbe, jamais un « + » tapé — un glyphe ne s'aligne pas sur les icônes voisines.
   L'action principale d'une page est un `btn-primary` de taille normale (`btn-sm` reste aux

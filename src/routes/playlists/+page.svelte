@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
 	import Icon from '$lib/components/Icon.svelte'
 
@@ -66,7 +67,11 @@
 	{/if}
 
 	{#if playlists.length === 0}
-		<p class="empty">Aucune playlist pour l'instant.</p>
+		<EmptyState
+			icon="playlist"
+			title="Aucune playlist pour l'instant"
+			text="Une playlist enchaîne des prises choisies : les meilleures versions, celles à travailler."
+		/>
 	{:else}
 		<ul class="list">
 			{#each playlists as p}

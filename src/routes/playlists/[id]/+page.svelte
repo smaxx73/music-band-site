@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
 	import { untrack } from 'svelte'
 	import { formatDateOnly } from '$lib/date'
@@ -320,10 +321,13 @@
 	{#if setlistError}<p class="message-error">{setlistError}</p>{/if}
 
 	{#if items.length === 0}
-		<div class="empty-state">
-			<p class="empty">Cette playlist est vide.</p>
+		<EmptyState
+			icon="playlist"
+			title="Cette playlist est vide"
+			text="Cherche des prises par morceau ou par date, ou ajoute-les depuis une session ou un morceau."
+		>
 			<button class="btn btn-primary" onclick={openAddModal}><Icon name="plus" /> Ajouter des prises</button>
-		</div>
+		</EmptyState>
 	{:else if editMode}
 		<!-- Mode édition : glisser pour réordonner, × pour retirer. Toucher une piste la
 		     lance quand même — on réécoute souvent pour décider de l'ordre. -->
@@ -440,8 +444,6 @@
 
 <style>
 	.desc { font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0; }
-	.empty-state { text-align: center; padding: 2rem 0; }
-	.empty-state .empty { margin-top: 0; }
 
 	.now-playing {
 		background: var(--color-bg-subtle);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
 	import { formatSetlistDuration } from '$lib/types'
 	import Icon from '$lib/components/Icon.svelte'
@@ -74,7 +75,11 @@
 	{/if}
 
 	{#if setlists.length === 0}
-		<p class="empty">Aucune setlist pour l'instant.</p>
+		<EmptyState
+			icon="list"
+			title="Aucune setlist pour l'instant"
+			text="Une setlist est un programme : les morceaux dans l'ordre où vous les jouerez."
+		/>
 	{:else}
 		<ul class="list">
 			{#each setlists as s}

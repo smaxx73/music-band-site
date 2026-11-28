@@ -106,7 +106,7 @@
 		{#if statsError}
 			<p class="message-error">{statsError}</p>
 		{:else if !stats}
-			<p class="empty">Chargement…</p>
+			<p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Chargement…</p>
 		{:else}
 			<div class="stats-grid">
 				<div class="stat-card">
