@@ -25,6 +25,8 @@
   --color-bg-muted:       #EEE9DF;
   --color-border:         #C8C4BB;
   --color-border-light:   #D8D4CC;
+  --color-vinyl:          #1B1A19;  /* disque d'un morceau (SongCover) : le noir et ses sillons */
+  --color-vinyl-groove:   #2E2D2A;
   --color-border-input:   #C0BCB3;
   --color-text:           var(--color-ink);
   --color-text-secondary: #6B6660;

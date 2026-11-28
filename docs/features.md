@@ -791,9 +791,10 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
   l'interprète en surtitre — le **groupe**, suivi de « reprise de … » pour une reprise
   (`songAlbumArtist`, `src/lib/songs.ts`) ; les auteurs d'une composition restent sur la
   page du morceau —, titre, nombre de prises et durée cumulée, et un bouton rond **« tout
-  écouter »** (`PlayAllButton.svelte`). Pas d'image en base : la pochette est un dégradé
-  dont la teinte se tire de l'id du morceau — la même d'une page à l'autre, et inchangée
-  quand on renomme un morceau « À nommer » (qui porte « ? » en initiale)
+  écouter »** (`PlayAllButton.svelte`). Sans image déposée, la pochette est un disque
+  dont l'étiquette prend une teinte tirée de l'id du morceau — la même d'une page à
+  l'autre, et inchangée quand on renomme un morceau « À nommer » (qui porte « ? » en
+  initiale). Voir « Pochette d'un morceau »
 - « Tout écouter » enchaîne les prises avec piste audio dans le mini-lecteur, dans
   l'ordre affiché ; ⏭ passe à la suivante. Le bouton met en pause la série qu'il a lancée
   et la reprend. Une prise lancée seule remplace la file au lieu de s'y ajouter, et
@@ -1019,8 +1020,19 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
 
 ## Pochette d'un morceau
 
-Sans pochette, un morceau a un dégradé dans sa teinte (`songHue`) avec son initiale. Tout
-membre du groupe peut lui donner une vraie image, comme il gère le reste du référentiel.
+Sans pochette, un morceau est un **disque** : un vinyle, l'étiquette au centre dans sa
+teinte (`songHue`) avec son initiale. Tout membre du groupe peut lui donner une vraie image,
+comme il gère le reste du référentiel : elle devient une **pochette carrée d'où dépasse le
+disque**, comme un album.
+
+- **Pourquoi un disque** : la pochette et le feuillet d'une session étaient deux carrés
+  arrondis en dégradé, côte à côte sur la page d'une prise, au classement d'un
+  enregistrement, dans les cartes de suite. À 28 px, un morceau orange se confondait avec
+  une répétition. Le rond (ou le disque qui dépasse) se distingue du carré quelle que soit
+  la teinte, et une image déposée garde sa forme d'album
+- **L'encombrement reste un carré** : la pochette y prend 82 %, le disque dépasse dans le
+  reste. Aucune mise en page n'a changé de place. Le conteneur d'un en-tête ne lui impose
+  ni ombre ni arrondi (`MediaHeader`)
 
 - « Pochette » dans le mode édition de `/songs/[id]` (« Modifier », au-dessus de la fiche ;
   `SongCoverEditor.svelte`), plus dans l'en-tête : choisir une image, la remplacer, la
@@ -1035,8 +1047,10 @@ membre du groupe peut lui donner une vraie image, comme il gère le reste du ré
 - Servie par `GET /api/songs/[id]/cover` aux **seuls membres du groupe** — contrairement au
   logo, rien n'est public. `?v=<version>` pour un cache long ; le mini-lecteur, qui ne
   connaît pas la version, demande l'URL sans elle et se contente d'un cache de 5 min
-- `SongCover` pose l'image par-dessus le dégradé : tant qu'elle charge, ou si elle manque,
-  le dégradé tient la place. Toutes les pochettes en profitent — listes, en-têtes, mini-lecteur
+- `SongCover` pose l'image par-dessus un dégradé dans la teinte du morceau : tant qu'elle
+  charge, il tient la place ; si elle manque, le morceau redevient un disque. Le mini-lecteur,
+  qui ignore si une pochette existe, montre le disque et ne passe à la pochette que si elle
+  arrive. Toutes les pochettes en profitent — listes, en-têtes, mini-lecteur
 
 ### Retrouver une reprise dans le catalogue Deezer
 

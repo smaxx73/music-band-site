@@ -33,6 +33,9 @@ Aucune migration.
 - **Listes vides** : une session sans prise, une setlist ou une playlist vide disent à quoi
   elles servent et proposent l'action sur place (« Ajouter une prise », « Enregistrer »,
   « Ajouter des morceaux ») au lieu d'une phrase en italique.
+- **Morceaux en disque** : un morceau sans pochette se dessine en vinyle, l'étiquette à sa
+  couleur, et une pochette déposée laisse dépasser son disque, comme un album. Il ne se
+  confond plus avec le feuillet carré d'une session, sur la page d'une prise notamment.
 - **Écoutes des prises** (admins du groupe) : la page se lit mieux — pochette, session,
   photos des auditeurs, noms regroupés par jour et total par prise.
 

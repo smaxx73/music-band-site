@@ -79,7 +79,7 @@ src/
 │       ├── RecordingFollowUp.svelte # page d'une prise, sous les commentaires : retour, prise suivante
 │       ├── RecordingRow.svelte     # une prise en piste de tracklist (vues session et morceau) ;
 │       │                          #   porte le menu ⋮ de la prise et l'état « en lecture »
-│       ├── SongCover.svelte       # pochette d'un morceau : l'image déposée, sinon un dégradé
+│       ├── SongCover.svelte       # morceau : un disque, ou la pochette déposée d'où dépasse le disque
 │       ├── Avatar.svelte          # pastille d'un membre : sa photo de profil, sinon ses initiales
 │       ├── InstrumentsInput.svelte # instruments joués dans un groupe, en vignettes (profil)
 │       ├── SongFields.svelte      # champs de la fiche d'un morceau (ajout, tableau de /songs,

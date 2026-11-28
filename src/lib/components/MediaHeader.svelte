@@ -164,6 +164,14 @@
 		box-shadow: var(--shadow-popover);
 	}
 
+	/* Un morceau se dessine en disque, ou en pochette d'où dépasse le disque : ni l'ombre
+	   ni l'arrondi d'un carré ne lui vont. */
+	.mh-cover:has(:global(.song-cover)) {
+		overflow: visible;
+		border-radius: 0;
+		box-shadow: none;
+	}
+
 	.mh-id {
 		grid-area: id;
 		min-width: 0;

@@ -945,8 +945,6 @@
 		height: 64px;
 		flex: none;
 		display: flex;
-		border-radius: var(--radius-lg);
-		overflow: hidden;
 	}
 
 	.header-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; }
