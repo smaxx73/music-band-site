@@ -758,7 +758,7 @@
 				<p class="hint">
 					{#if unassigned > 0 && !analysing && kept.length > 0 && (personal || sessionId)}
 						{kept.length - unassigned} sur {kept.length} nommés ·
-						<button type="button" class="btn-link" onclick={goToFirstUnassigned}>{blocker} Voir le premier →</button>
+						<button type="button" class="btn-link" onclick={goToFirstUnassigned}>{blocker} Voir le premier</button>
 					{:else}
 						{blocker}
 					{/if}

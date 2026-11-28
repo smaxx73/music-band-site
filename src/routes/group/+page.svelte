@@ -170,12 +170,12 @@
 
 			{#if isAdmin(data.user?.role)}
 				<p class="admin-link">
-					<a href="/admin/groups/{data.group.id}">Gérer ce groupe →</a>
+					<a class="link-more" href="/admin/groups/{data.group.id}">Gérer ce groupe <Icon name="chevron-right" size="0.9em" /></a>
 				</p>
 			{/if}
 			{#if data.canManage}
 				<p class="admin-link">
-					<a href="/group/listens">Écoutes des prises →</a>
+					<a class="link-more" href="/group/listens">Écoutes des prises <Icon name="chevron-right" size="0.9em" /></a>
 				</p>
 			{/if}
 		</section>
@@ -527,7 +527,6 @@
 	}
 
 	.admin-link { font-size: var(--text-sm); }
-	.admin-link a { color: inherit; }
 
 	.name { font-weight: 600; }
 

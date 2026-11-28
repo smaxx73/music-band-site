@@ -372,7 +372,7 @@
 				? (file ? 'Ce fichier ou cette vidéo existe déjà' : 'Cette vidéo a déjà été ajoutée')
 				: 'Ce fichier a déjà été uploadé'} : <strong>{duplicate.song_title}</strong>,
 			prise #{duplicate.take} ({formatDate(duplicate.session_date)}).
-			<a href="/recording/{duplicate.id}">Voir la prise →</a>
+			<a href="/recording/{duplicate.id}">Voir la prise</a>
 		</div>
 	{/if}
 
@@ -592,7 +592,7 @@
 					batchDuplicates ? `${batchDuplicates} déjà présente${batchDuplicates > 1 ? 's' : ''}` : null,
 					batchFailed ? `${batchFailed} en échec` : null
 				].filter(Boolean).join(' · ')}.
-				{#if batchSessionId && batchDone > 0}<a href="/sessions/{batchSessionId}">Voir la session →</a>{/if}
+				{#if batchSessionId && batchDone > 0}<a href="/sessions/{batchSessionId}">Voir la session</a>{/if}
 			</p>
 		{/if}
 

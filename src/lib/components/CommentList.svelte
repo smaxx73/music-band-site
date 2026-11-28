@@ -360,8 +360,8 @@
 {#if hiddenCount > 0}
 	<div class="older">
 		{#if moreHref}
-			<a href={moreHref} class="older-link">
-				Voir les {hiddenCount} commentaire{hiddenCount > 1 ? 's' : ''} précédent{hiddenCount > 1 ? 's' : ''} dans le lecteur →
+			<a href={moreHref} class="link-more">
+				Voir les {hiddenCount} commentaire{hiddenCount > 1 ? 's' : ''} précédent{hiddenCount > 1 ? 's' : ''} dans le lecteur <Icon name="chevron-right" size="0.9em" />
 			</a>
 		{:else}
 			<button type="button" class="older-link" onclick={() => (expanded = true)}>
@@ -644,6 +644,7 @@
 	}
 
 	.older { margin-bottom: 0.5rem; }
+	.older .link-more { font-size: var(--text-xs); }
 
 	.older-link {
 		display: inline-block;

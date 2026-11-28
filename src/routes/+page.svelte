@@ -384,7 +384,7 @@
 				<section aria-labelledby="dash-replay">
 					<div class="section-header">
 						<h2 id="dash-replay">À réécouter</h2>
-						<a href="/sessions" class="link-more">Toutes les sessions →</a>
+						<a href="/sessions" class="link-more">Toutes les sessions <Icon name="chevron-right" size="0.9em" /></a>
 					</div>
 					{#if lastSession}
 						<div class="replay">
@@ -426,7 +426,7 @@
 							</ul>
 							{#if lastSongs.length > SONGS_SHOWN}
 								<a href="/sessions/{lastSession.id}" class="link-more replay-more">
-									et {plural(lastSongs.length - SONGS_SHOWN, 'autre morceau', 'autres morceaux')} →
+									et {plural(lastSongs.length - SONGS_SHOWN, 'autre morceau', 'autres morceaux')} <Icon name="chevron-right" size="0.9em" />
 								</a>
 							{/if}
 						</div>
@@ -445,7 +445,7 @@
 				<section aria-labelledby="dash-upcoming">
 					<div class="section-header">
 						<h2 id="dash-upcoming">À venir</h2>
-						<a href="/agenda" class="link-more">Agenda →</a>
+						<a href="/agenda" class="link-more">Agenda <Icon name="chevron-right" size="0.9em" /></a>
 					</div>
 					{#if nextItem}
 						<!-- La prochaine date en entier ; les absents sur sa carte, c'est là qu'ils
@@ -494,7 +494,7 @@
 								{/if}
 							</a>
 							{#if nextItem.kind === 'event'}
-								<a href={sessionCreateUrl(nextItem)} class="event-create-btn">Créer la session →</a>
+								<a href={sessionCreateUrl(nextItem)} class="link-more event-create-btn">Créer la session <Icon name="chevron-right" size="0.9em" /></a>
 							{/if}
 						</div>
 						{#if laterItems.length > 0}
@@ -592,9 +592,9 @@
 					<div class="section-header">
 						<h2 id="dash-activity">Activité récente</h2>
 						{#if activityView === 'comments'}
-							<a href="/fil?vue=commentaires" class="link-more">Tous →</a>
+							<a href="/fil?vue=commentaires" class="link-more">Tous <Icon name="chevron-right" size="0.9em" /></a>
 						{:else}
-							<a href="/fil" class="link-more">Tout le fil →</a>
+							<a href="/fil" class="link-more">Tout le fil <Icon name="chevron-right" size="0.9em" /></a>
 						{/if}
 					</div>
 					<div class="activity-toggle" role="group" aria-label="Activité à afficher">
@@ -708,12 +708,8 @@
 
 	.link-more {
 		font-size: var(--text-xs);
-		color: var(--color-text-muted);
-		text-decoration: none;
 		white-space: nowrap;
 	}
-
-	.link-more:hover { color: var(--color-accent); }
 
 	.empty { margin: 0; }
 
@@ -836,7 +832,7 @@
 	}
 
 	.replay-more {
-		display: block;
+		display: flex;
 		padding: 0 0.9rem 0.75rem;
 	}
 
@@ -926,16 +922,7 @@
 		margin-right: 0.3rem;
 	}
 
-	.event-create-btn {
-		display: inline-block;
-		margin-top: 0.5rem;
-		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--color-accent-dark);
-		text-decoration: none;
-	}
-
-	.event-create-btn:hover { text-decoration: underline; }
+	.event-create-btn { margin-top: 0.5rem; }
 
 	.later {
 		list-style: none;

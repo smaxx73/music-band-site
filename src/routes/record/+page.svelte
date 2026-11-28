@@ -542,7 +542,7 @@
 						seriesDuplicates ? `${seriesDuplicates} déjà présente${seriesDuplicates > 1 ? 's' : ''}` : null,
 						seriesFailed ? `${seriesFailed} en échec` : null
 					].filter(Boolean).join(' · ')}.
-					{#if seriesSessionId && seriesDone > 0}<a href="/sessions/{seriesSessionId}">Voir la session →</a>{/if}
+					{#if seriesSessionId && seriesDone > 0}<a href="/sessions/{seriesSessionId}">Voir la session</a>{/if}
 				</p>
 			{/if}
 
@@ -578,7 +578,7 @@
 				<div class="message-error">
 					Cet enregistrement a déjà été envoyé : <strong>{duplicate.song_title}</strong>,
 					prise #{duplicate.take}.
-					<a href="/recording/{duplicate.id}">Voir la prise →</a>
+					<a href="/recording/{duplicate.id}">Voir la prise</a>
 				</div>
 			{/if}
 			{#if error}

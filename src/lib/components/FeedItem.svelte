@@ -219,8 +219,8 @@
 			{/each}
 		</ul>
 		{#if item.recordings.length > RECORDINGS_SHOWN}
-			<a class="more" href="/sessions/{item.session.id}">
-				Voir les {item.recordings.length - RECORDINGS_SHOWN} autres prises dans la session →
+			<a class="link-more" href="/sessions/{item.session.id}">
+				Voir les {item.recordings.length - RECORDINGS_SHOWN} autres prises dans la session <Icon name="chevron-right" size="0.9em" />
 			</a>
 		{/if}
 
@@ -239,7 +239,7 @@
 				{#each setlist.song_titles.slice(0, SONG_PILLS_SHOWN) as title}<li>{title}</li>{/each}
 			</ol>
 			{#if setlist.song_titles.length > SONG_PILLS_SHOWN}
-				<a class="more" href="/setlists/{setlist.id}">Voir tout le programme →</a>
+				<a class="link-more" href="/setlists/{setlist.id}">Voir tout le programme <Icon name="chevron-right" size="0.9em" /></a>
 			{/if}
 		{/if}
 
@@ -269,8 +269,8 @@
 			{/if}
 		</p>
 		{#if hidden > 0}
-			<a class="more" href={targetPath(target)}>
-				{hidden} commentaire{hidden > 1 ? 's' : ''} plus ancien{hidden > 1 ? 's' : ''} ce jour-là →
+			<a class="link-more" href={targetPath(target)}>
+				{hidden} commentaire{hidden > 1 ? 's' : ''} plus ancien{hidden > 1 ? 's' : ''} ce jour-là <Icon name="chevron-right" size="0.9em" />
 			</a>
 		{/if}
 		<!-- Une citation de la discussion, pas la discussion : réagir et répondre se font là
@@ -289,7 +289,7 @@
 				</li>
 			{/each}
 		</ul>
-		<a class="more" href="{targetPath(target)}#commenter">Répondre →</a>
+		<a class="link-more" href="{targetPath(target)}#commenter">Répondre <Icon name="chevron-right" size="0.9em" /></a>
 	{/if}
 </article>
 
@@ -424,7 +424,7 @@
 	.quote .message { font-size: var(--text-sm); }
 	.mention { color: var(--color-accent); font-weight: 700; }
 
-	.more { font-size: var(--text-sm); }
+	.link-more { font-size: var(--text-sm); }
 
 	.muted { color: var(--color-text-muted); }
 	.small { font-size: var(--text-xs); margin: 0; }

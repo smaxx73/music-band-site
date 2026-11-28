@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '$lib/components/Icon.svelte'
 	import { page } from '$app/stores'
 
 	// Le contenu visé appartient à un autre groupe de l'utilisateur, et la requête ne
@@ -59,7 +60,7 @@
 			{#if switchError}<p class="switch-error">{switchError}</p>{/if}
 			<p class="switch-hint">Le groupe actif change pour tous vos onglets.</p>
 		{/if}
-		<a href="/" class="btn btn-secondary">← Retour à l'accueil</a>
+		<a href="/" class="btn btn-secondary"><Icon name="chevron-left" /> Retour à l'accueil</a>
 	</div>
 </main>
 

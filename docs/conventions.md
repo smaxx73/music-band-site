@@ -268,6 +268,12 @@ n'écrit dans son `<style>` que ce qui lui est propre.
   `btn-danger`, `btn-record` pour lancer une captation, rien d'autre) + une taille (`btn-sm`, `btn-lg`, `btn-icon`). Une action dans une phrase
   est un `.btn-link` (orange), `.btn-link-muted` quand elle renonce (« Retirer »).
   Pas de `.btn-delete` / `.remove-btn` local
+- **Liens** : un lien sans classe prend l'orange lisible (`--color-accent-dark`), règle de
+  base sans poids (`:where(a)`) que toute classe surcharge ; dans un `.message-*`, la couleur
+  du message, en gras. « Voir la suite » (toutes les sessions, le programme, le lecteur) est
+  un `.link-more` suivi de `<Icon name="chevron-right" />`, souligné au survol. **Jamais de
+  flèche tapée** (→, ←) : elle ne s'aligne pas sur le texte. Précédent / suivant, mois de
+  l'agenda : `chevron-left` / `chevron-right`
 - **Créer** (nouvelle session, publier, ajouter une prise…) : `<Icon name="plus" />` suivi
   du verbe, jamais un « + » tapé — un glyphe ne s'aligne pas sur les icônes voisines.
   L'action principale d'une page est un `btn-primary` de taille normale (`btn-sm` reste aux

@@ -294,14 +294,14 @@
 					href="/sessions/{prevSession.id}"
 					class="btn btn-secondary btn-sm"
 					title="Session précédente : {prevSession.title ?? shortDate(prevSession.date)}"
-				>← {shortDate(prevSession.date)}</a>
+				><Icon name="chevron-left" size="0.9em" />{shortDate(prevSession.date)}</a>
 			{/if}
 			{#if nextSession}
 				<a
 					href="/sessions/{nextSession.id}"
 					class="btn btn-secondary btn-sm"
 					title="Session suivante : {nextSession.title ?? shortDate(nextSession.date)}"
-				>{shortDate(nextSession.date)} →</a>
+				>{shortDate(nextSession.date)}<Icon name="chevron-right" size="0.9em" /></a>
 			{/if}
 		</div>
 	</div>

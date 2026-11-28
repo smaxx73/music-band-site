@@ -78,13 +78,13 @@
 			{#if item.status === 'done' && item.recording}
 				<p class="message-ok">
 					{songs.find((s) => String(s.id) === item.songId)?.title ?? 'Morceau'} — prise {item.recording.take} ajoutée.
-					<a href="/recording/{item.recording.id}">Ouvrir →</a>
+					<a href="/recording/{item.recording.id}">Ouvrir</a>
 				</p>
 			{:else if item.status === 'duplicate' && item.duplicate}
 				<p class="batch-duplicate">
 					Déjà ajouté : <strong>{item.duplicate.song_title}</strong>, prise {item.duplicate.take}
 					({formatDateOnly(item.duplicate.session_date, { day: '2-digit', month: 'short', year: 'numeric' })}).
-					<a href="/recording/{item.duplicate.id}">Voir →</a>
+					<a href="/recording/{item.duplicate.id}">Voir la prise</a>
 				</p>
 			{:else}
 				<SongSelect

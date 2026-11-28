@@ -4,6 +4,7 @@
      Connecté, on y arrive par le logo de la barre du haut : la page propose alors
      d'emblée le tableau de bord, plutôt que de laisser chercher la sortie dans le menu. -->
 <script lang="ts">
+	import Icon from '$lib/components/Icon.svelte'
 	import { enhance } from '$app/forms'
 	import { page } from '$app/state'
 	import LegalLinks from '$lib/components/LegalLinks.svelte'
@@ -30,7 +31,7 @@
 				Connecté en tant que <strong>{userName}</strong>{#if groupName}, groupe <strong>{groupName}</strong>{/if}
 			</p>
 		{/if}
-		<a href="/" class="btn btn-primary landing-cta">Aller au tableau de bord →</a>
+		<a href="/" class="btn btn-primary landing-cta">Aller au tableau de bord <Icon name="chevron-right" /></a>
 	{:else}
 		{#if !showLogin}
 			<button type="button" class="btn btn-primary landing-cta" onclick={() => (showLogin = true)}>

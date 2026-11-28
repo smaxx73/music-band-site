@@ -322,7 +322,7 @@
 	{/if}
 
 	{#if sessions.length === 0}
-		<p class="empty">Aucune session pour l'instant. <a href="/upload">Uploader une première prise →</a></p>
+		<p class="empty">Aucune session pour l'instant. <a class="link-more" href="/upload">Uploader une première prise <Icon name="chevron-right" size="0.9em" /></a></p>
 	{:else}
 		{#if upcomingSessions.length > 0}
 			<section class="period" aria-labelledby="upcoming-heading">

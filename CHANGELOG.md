@@ -26,6 +26,8 @@ Aucune migration.
   l'écran, une barre fine reste en haut, avec lecture / pause, la position et les repères
   des commentaires. Elle remplace le lecteur entier qui restait collé et mangeait près de la
   moitié de l'écran. Elle vaut aussi pour une vidéo.
+- **Liens** : tous les liens ont la même couleur, et « Voir la suite », « Tout le fil »,
+  « Agenda »… se lisent partout de la même façon.
 
 ## [1.23.1] — 2026-11-18
 

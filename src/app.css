@@ -165,6 +165,18 @@ body {
   background: var(--color-bg);
 }
 
+/* Un lien sans classe — dans une phrase, un message, une note — prend l'orange lisible
+   plutôt que le bleu du navigateur, violet une fois visité. `:where` le laisse sans
+   poids : la moindre classe (bouton, entrée de menu, carte) l'emporte. */
+:where(a) {
+  color: var(--color-accent-dark);
+  text-underline-offset: 2px;
+}
+
+:where(a:hover) {
+  color: var(--color-text);
+}
+
 /* Un seul anneau de focus clavier, à la couleur de l'accent, plutôt que celui du
    navigateur qui change d'une plateforme à l'autre. Un composant qui dessine le sien
    (pseudo-élément, liseré) le remplace par une règle plus précise. */
@@ -335,6 +347,26 @@ textarea:focus-visible {
 }
 
 .btn-link-muted { color: var(--color-text-secondary); }
+
+/* « Voir la suite » : un lien qui mène plus loin que ce qu'on lit (toutes les sessions,
+   tout le programme, le lecteur). Un chevron en icône, jamais une flèche tapée, qui ne
+   s'aligne pas sur le texte. Souligné au survol seulement. La taille vient du contexte. */
+.link-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  color: var(--color-accent-dark);
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 2px;
+}
+
+.link-more:hover {
+  color: var(--color-accent-dark);
+  text-decoration: underline;
+}
+
+.link-more .icon { flex: none; }
 
 .btn-link:hover:not(:disabled) { color: var(--color-text); }
 
@@ -889,8 +921,9 @@ textarea:focus-visible {
   align-items: center;
 }
 
-.message-success a {
-  color: var(--color-success-text);
+/* Dans un message, un lien prend la couleur du message, en gras : l'orange y jurerait. */
+:where(.message-error, .message-ok, .message-success, .message-info) a {
+  color: inherit;
   font-weight: 600;
 }
 

@@ -512,12 +512,12 @@
 
 <main class="page page-wide agenda">
 	<div class="header" bind:this={header}>
-		<button class="btn btn-ghost nav-arrow" onclick={prevMonth}>←</button>
+		<button class="btn btn-ghost nav-arrow" onclick={prevMonth} aria-label="Mois précédent" title="Mois précédent"><Icon name="chevron-left" /></button>
 		<h1 class="month-title">{monthLabel}</h1>
 		{#if !isCurrentMonth}
 			<button class="btn btn-secondary btn-sm" onclick={goToday}>Aujourd'hui</button>
 		{/if}
-		<button class="btn btn-ghost nav-arrow" onclick={nextMonth}>→</button>
+		<button class="btn btn-ghost nav-arrow" onclick={nextMonth} aria-label="Mois suivant" title="Mois suivant"><Icon name="chevron-right" /></button>
 	</div>
 
 	<div class="calendar" class:week-only={selectedDay !== null}>
@@ -648,8 +648,8 @@
 											Session du {fmtDate(event.session_date)}{event.session_location ? ` — ${event.session_location}` : ''}
 										</a>
 									{:else}
-										<a href={sessionCreateUrl(event)} class="panel-event-session panel-event-create">
-											Créer la session →
+										<a href={sessionCreateUrl(event)} class="link-more panel-event-create">
+											Créer la session <Icon name="chevron-right" size="0.9em" />
 										</a>
 									{/if}
 									<span class="panel-event-meta">par {event.author}</span>
@@ -1127,6 +1127,8 @@
 		color: var(--color-text-secondary);
 		text-decoration: none;
 	}
+
+	.panel-event-create { font-size: var(--text-xs); }
 
 	.panel-event-session:hover {
 		text-decoration: underline;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '$lib/components/Icon.svelte'
 	import AudioPlayer from '$lib/components/AudioPlayer.svelte'
 	import { player } from '$lib/player.svelte'
 
@@ -71,7 +72,7 @@
 		<p class="inline-msg">Chargement du lecteur…</p>
 	{:else}
 		<AudioPlayer track={track} media={player.media} height={56} {seekRequest} />
-		<a class="inline-link" href="/recording/{recordingId}">Ouvrir la page lecteur →</a>
+		<a class="link-more inline-link" href="/recording/{recordingId}">Ouvrir la page lecteur <Icon name="chevron-right" size="0.9em" /></a>
 	{/if}
 </div>
 
@@ -89,9 +90,7 @@
 	.inline-msg.error { color: var(--color-error); }
 
 	.inline-link {
-		display: inline-block;
 		margin-top: 0.6rem;
 		font-size: var(--text-xs);
-		color: var(--color-text-muted);
 	}
 </style>
