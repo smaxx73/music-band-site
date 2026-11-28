@@ -31,6 +31,8 @@ Aucune migration.
 - **Listes vides** : une session sans prise, une setlist ou une playlist vide disent à quoi
   elles servent et proposent l'action sur place (« Ajouter une prise », « Enregistrer »,
   « Ajouter des morceaux ») au lieu d'une phrase en italique.
+- **Écoutes des prises** (admins du groupe) : la page se lit mieux — pochette, session,
+  photos des auditeurs, noms regroupés par jour et total par prise.
 
 ## [1.23.1] — 2026-11-18
 

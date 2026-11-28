@@ -1,4 +1,6 @@
 import sql from './db'
+import { AVATAR_VERSION_SQL } from './avatars'
+import type { SessionType } from '$lib/types'
 
 /**
  * Écoutes d'une prise par les membres (`recording_listens`, migration 054). Le navigateur
@@ -38,9 +40,13 @@ export async function listenerCount(recordingId: number): Promise<number> {
 export type GroupListens = {
 	recording_id: number
 	take: number
+	song_id: number
 	song_title: string
+	song_cover_version: number | null
+	session_id: number
+	session_type: SessionType
 	session_date: string
-	listeners: { name: string; last_day: string }[]
+	listeners: { user_id: number; name: string; avatar_version: number | null; last_day: string }[]
 }
 
 /**
@@ -50,21 +56,29 @@ export type GroupListens = {
  */
 export async function groupListens(groupId: number, limit: number): Promise<GroupListens[]> {
 	return sql<GroupListens[]>`
-		SELECT r.id AS recording_id, r.take, so.title AS song_title,
+		SELECT r.id AS recording_id, r.take, so.id AS song_id, so.title AS song_title,
+		       floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS song_cover_version,
+		       ses.id AS session_id, ses.type AS session_type,
 		       to_char(ses.date, 'YYYY-MM-DD') AS session_date,
-		       json_agg(json_build_object('name', l.name, 'last_day', l.last_day)
-		                ORDER BY l.last_day DESC, l.name) AS listeners
+		       json_agg(json_build_object(
+		           'user_id', l.user_id, 'name', l.name, 'avatar_version', l.avatar_version,
+		           'last_day', l.last_day
+		       ) ORDER BY l.last_day DESC, l.name) AS listeners
 		FROM (
-			SELECT rl.recording_id, u.display_name AS name, to_char(MAX(rl.day), 'YYYY-MM-DD') AS last_day
+			SELECT rl.recording_id, u.id AS user_id, u.display_name AS name,
+			       ${AVATAR_VERSION_SQL} AS avatar_version,
+			       to_char(MAX(rl.day), 'YYYY-MM-DD') AS last_day
 			FROM recording_listens rl
 			JOIN users u ON u.id = rl.user_id
-			GROUP BY rl.recording_id, u.id
+			LEFT JOIN user_avatars ua ON ua.user_id = u.id
+			GROUP BY rl.recording_id, u.id, ua.updated_at
 		) l
 		JOIN recordings r ON r.id = l.recording_id
 		JOIN sessions ses ON ses.id = r.session_id
 		JOIN songs so ON so.id = r.song_id
+		LEFT JOIN song_covers sc ON sc.song_id = so.id
 		WHERE ses.group_id = ${groupId}
-		GROUP BY r.id, so.title, ses.date
+		GROUP BY r.id, so.id, sc.updated_at, ses.id
 		ORDER BY MAX(l.last_day) DESC, ses.date DESC, r.take
 		LIMIT ${limit}
 	`

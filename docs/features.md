@@ -1664,7 +1664,10 @@ que personne n'écoute plus — c'est le préalable à tout rangement pour gagne
   auditeurs désignerait par déduction ceux qui n'ont pas écouté
 - **Le détail est dans `/group/listens`**, réservé aux admins du groupe (`canManageGroup`,
   admins globaux compris), liée depuis `/group` et `/admin` : pour le groupe actif, les 100
-  prises écoutées le plus récemment, chaque auditeur avec le jour de sa dernière écoute
+  prises écoutées le plus récemment, chaque auditeur avec le jour de sa dernière écoute.
+  Un tableau : la prise (pochette, morceau, numéro), sa session (feuillet, date), les
+  auditeurs — photos en pile, noms regroupés par jour (« Julie, Marc (aujourd'hui) ·
+  Thomas (hier) ») — et leur nombre. La page rappelle que les noms ne se lisent qu'ici
 - **Pas compté** : les enregistrements perso (ils ne sont qu'à leur propriétaire), les liens
   d'écoute publics (voir « Lien d'écoute public » : la dernière ouverture suffit), la vidéo
   YouTube d'une prise, et l'écoute comparée de l'amélioration du son
