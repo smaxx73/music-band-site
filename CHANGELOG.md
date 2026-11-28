@@ -22,6 +22,10 @@ Aucune migration.
 - **Page d'une prise, plus compacte** : l'en-tête tient en une ligne d'informations, et
   « Changer de morceau » passe dans le menu ⋮. Le son amélioré, les paroles et les accords
   se retrouvent en bas de la carte du lecteur : les commentaires remontent d'autant.
+- **Lecteur réduit en lisant les commentaires** : une fois le lecteur d'une prise sorti de
+  l'écran, une barre fine reste en haut, avec lecture / pause, la position et les repères
+  des commentaires. Elle remplace le lecteur entier qui restait collé et mangeait près de la
+  moitié de l'écran. Elle vaut aussi pour une vidéo.
 
 ## [1.23.1] — 2026-11-18
 

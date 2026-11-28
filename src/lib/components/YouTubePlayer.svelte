@@ -12,12 +12,15 @@
 		videoId,
 		markers = [],
 		seekRequest = null,
+		toggleRequest = null,
 		onStateChange = () => {},
 		onMarkerSelect = () => {}
 	}: {
 		videoId: string
 		markers?: Marker[]
 		seekRequest?: { seconds: number; token: number } | null
+		/** Lecture / pause demandée de l'extérieur (barre réduite de la page d'une prise). */
+		toggleRequest?: { token: number } | null
 		onStateChange?: (state: PlayerState) => void
 		onMarkerSelect?: (markerId: Marker['id']) => void
 	} = $props()
@@ -30,6 +33,7 @@
 	let duration = $state(0)
 	let errorMessage = $state<string | null>(null)
 	let lastSeekToken: number | null = null
+	let lastToggleToken: number | null = null
 	let poll: ReturnType<typeof setInterval> | null = null
 
 	$effect(() => {
@@ -105,6 +109,13 @@
 		if (seekRequest.token === lastSeekToken) return
 		lastSeekToken = seekRequest.token
 		seek(seekRequest.seconds)
+	})
+
+	$effect(() => {
+		if (!toggleRequest || !ready) return
+		if (toggleRequest.token === lastToggleToken) return
+		lastToggleToken = toggleRequest.token
+		togglePlay()
 	})
 
 	function seek(seconds: number) {

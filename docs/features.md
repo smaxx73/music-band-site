@@ -1269,7 +1269,7 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
   vidéo (`.player-controls`, `src/app.css`), pour que les deux ne divergent pas
 - La partie lue de la forme d'onde est orange (`--color-accent`), le reste gris : les
   repères de commentaire y sont donc un trait sombre surmonté d'une pastille orange
-- Le lecteur reste collé en haut de la page tant qu'il laisse de quoi lire, et la liste peut
+- Le lecteur se réduit à une barre collée en haut de la page quand on le quitte, et la liste peut
   suivre la lecture — voir « Naviguer dans une prise très commentée »
 - Ajout de commentaire : global OU ancré à la position courante du lecteur. Le formulaire
   tient en deux lignes au repos — voir « Boîte d'ajout d'un commentaire »
@@ -1370,7 +1370,7 @@ peut viser des fichiers qui n'existent plus.
   ligne. Actualiser la page »
 - Les bandeaux (mise à jour, bascule de groupe) sont **collés sous la barre du haut** : un
   bandeau qui défile avec la page se manque dès qu'on a quitté le haut. Leur hauteur est
-  publiée dans `--banners-h` pour que le lecteur collé d'une prise se cale dessous
+  publiée dans `--banners-h` pour que la barre réduite du lecteur d'une prise se cale dessous
 - **Jamais de rechargement imposé** : il couperait la lecture en cours, un enregistrement
   ou un formulaire entamé. Le bandeau se ferme, et ne revient pas dans cet onglet. SvelteKit
   recharge de lui-même une navigation qui échouerait faute des anciens fichiers
@@ -1522,11 +1522,18 @@ Tout est chargé d'un coup (`commentsWithReactions`) : le nombre de commentaires
 est borné par la taille du groupe. Ce qui manquait n'était pas la pagination, mais de quoi
 s'orienter dans la liste.
 
-- **Le lecteur reste collé en haut** pendant qu'on lit : la waveform et ses marqueurs sont
-  l'index de la discussion, ils n'ont pas à disparaître au premier défilement. Il ne se colle
-  que s'il laisse de quoi lire (au plus 45 % de la hauteur de fenêtre) — une vidéo 16/9 sur un
-  téléphone occuperait la moitié de l'écran. Les commentaires portent la marge de défilement
-  correspondante (`--comment-scroll-margin`), pour qu'un commentaire visé ne finisse pas dessous
+- **Le lecteur reste à portée, réduit** (`RecordingMiniBar.svelte`) : la forme d'onde et ses
+  repères sont l'index de la discussion, ils n'ont pas à disparaître au premier défilement.
+  Mais la carte entière, collée, prenait jusqu'à 45 % de la fenêtre — et une vidéo ne se
+  collait pas du tout. Quand moins de 40 % de la carte reste à l'écran, une **barre de
+  56 px** se colle sous la barre du haut et les bandeaux : ▶ / ⏸, le titre (« Sunny · Prise
+  4 », qui ramène au lecteur complet), une forme d'onde réduite où l'on se déplace au clic
+  ou aux flèches (±5 s, ±30 s avec Maj), les repères des commentaires — cliquer l'un d'eux
+  y amène la lecture et met le commentaire en évidence, comme sur la grande forme d'onde —
+  et les temps. Vidéo comprise, avec une simple barre de progression à la place de la
+  forme d'onde. La barre ne prend aucune place dans la page : rien ne saute à son
+  apparition. Les commentaires portent la marge de défilement correspondante
+  (`--comment-scroll-margin`), pour qu'un commentaire visé ne finisse pas dessous
 - **Commentaire courant** : le dernier commentaire ancré que la lecture a dépassé est marqué
   d'un liseré. Avec « Suivre la lecture », la liste défile toute seule d'un commentaire au
   suivant — on relit les retours au rythme où ils ont été posés. Le défilement n'a lieu qu'au

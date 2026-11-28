@@ -26,6 +26,7 @@
 	import type { EnhanceState } from '$lib/audio-enhance'
 	import RecordingContextBar from '$lib/components/RecordingContextBar.svelte'
 	import RecordingFollowUp from '$lib/components/RecordingFollowUp.svelte'
+	import RecordingMiniBar from '$lib/components/RecordingMiniBar.svelte'
 	import { originPath, sessionContextLabel, sessionHref, shortSessionDate, type RecordingContext } from '$lib/recording-origin'
 
 	let { data }: { data: PageData } = $props()
@@ -399,15 +400,67 @@
 		hasAudio && !!data.user?.current_group_id && canSharePublicly(data.user, { groupId: data.user.current_group_id })
 	)
 
-	// Le lecteur reste à l'écran pendant qu'on lit les commentaires : la waveform et ses
-	// marqueurs sont l'index de la discussion, ils n'ont pas à disparaître au premier
-	// défilement. Il ne se colle que s'il laisse de quoi lire — une vidéo 16/9 sur un
-	// téléphone occuperait la moitié de l'écran.
-	let innerHeight = $state(0)
-	let playerHeight = $state(0)
-	const stickyPlayer = $derived(
-		playerHeight > 0 && innerHeight > 0 && playerHeight <= innerHeight * 0.45
-	)
+	// Le lecteur reste à portée pendant qu'on lit les commentaires : la forme d'onde et ses
+	// repères sont l'index de la discussion. Mais la carte entière, collée, prenait jusqu'à
+	// 45 % de la fenêtre : une fois qu'elle a quitté l'écran, c'est une barre de 56 px qui
+	// se colle à sa place, sous la barre du haut et les bandeaux.
+	let playerCard = $state<HTMLElement | null>(null)
+	let miniDock = $state<HTMLElement | null>(null)
+	let showMini = $state(false)
+
+	function updateMini() {
+		if (!playerCard || !miniDock) return
+		const card = playerCard.getBoundingClientRect()
+		const top = parseFloat(getComputedStyle(miniDock).top) || 0
+		// Moins de 40 % de la carte encore visible : la forme d'onde est passée sous la barre.
+		showMini = card.bottom - top < card.height * 0.4
+	}
+
+	$effect(() => {
+		if (!playerCard || !miniDock) return
+		let frame = 0
+		const schedule = () => {
+			if (frame) return
+			frame = requestAnimationFrame(() => {
+				frame = 0
+				updateMini()
+			})
+		}
+		updateMini()
+		window.addEventListener('scroll', schedule, { passive: true })
+		window.addEventListener('resize', schedule)
+		return () => {
+			cancelAnimationFrame(frame)
+			window.removeEventListener('scroll', schedule)
+			window.removeEventListener('resize', schedule)
+		}
+	})
+
+	let videoToggleToken = $state(0)
+	let videoToggleRequest = $state<{ token: number } | null>(null)
+
+	function toggleFromMini() {
+		if (showVideo) {
+			videoToggleToken += 1
+			videoToggleRequest = { token: videoToggleToken }
+		} else if (sharedTrackMatches) {
+			player.toggle()
+		} else {
+			// Pas encore dans la barre du bas : comme le ▶ de la carte, la prise y passe.
+			playThisRecording(playerState.currentTime)
+		}
+	}
+
+	function selectMarker(markerId: number | string) {
+		highlightToken += 1
+		highlightRequest = { id: Number(markerId), token: highlightToken }
+	}
+
+	function expandPlayer() {
+		const top = parseFloat(getComputedStyle(miniDock ?? document.body).top) || 0
+		const y = (playerCard?.getBoundingClientRect().top ?? 0) + window.scrollY - top - 12
+		window.scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+	}
 
 	// --- Suppression ---
 	//
@@ -481,9 +534,8 @@
 	<title>{recording.song_title} — Prise {recording.take}</title>
 </svelte:head>
 
-<svelte:window bind:innerHeight />
-
-<main class="page" style="--comment-scroll-margin: {stickyPlayer ? playerHeight + 24 : 16}px">
+<!-- Un commentaire visé ne doit pas finir sous la barre réduite du lecteur (56 px). -->
+<main class="page" style="--comment-scroll-margin: 80px">
 	<!-- Le fil d'Ariane ne menait qu'à la session ; on arrive aussi par le morceau. -->
 	<RecordingContextBar {context} onBack={backToOrigin} />
 
@@ -672,7 +724,7 @@
 	</div>
 
 	<!-- Lecteur -->
-	<div class="player-card" class:sticky={stickyPlayer} bind:clientHeight={playerHeight}>
+	<div class="player-card" bind:this={playerCard}>
 		{#if hasAudio && recording.youtube_video_id}
 			<div class="view-tabs" role="tablist" aria-label="Lecteur">
 				<button role="tab" class="view-tab" class:active={view === 'audio'} aria-selected={view === 'audio'} onclick={() => selectView('audio')}><Icon name="waveform" size="0.9rem" /> Audio</button>
@@ -684,13 +736,11 @@
 				videoId={recording.youtube_video_id}
 				markers={commentMarkers}
 				seekRequest={seekRequest}
+				toggleRequest={videoToggleRequest}
 				onStateChange={(state) => {
 					playerState = state
 				}}
-				onMarkerSelect={(markerId) => {
-					highlightToken += 1
-					highlightRequest = { id: Number(markerId), token: highlightToken }
-				}}
+				onMarkerSelect={selectMarker}
 			/>
 		{:else}
 			{#key `${sharedTrackMatches}-${audioGeneration}`}
@@ -703,10 +753,7 @@
 					onStateChange={(state) => {
 						playerState = state
 					}}
-					onMarkerSelect={(markerId) => {
-						highlightToken += 1
-						highlightRequest = { id: Number(markerId), token: highlightToken }
-					}}
+					onMarkerSelect={selectMarker}
 				/>
 			{/key}
 		{/if}
@@ -759,6 +806,27 @@
 						{/if}
 					</span>
 				{/if}
+			</div>
+		{/if}
+	</div>
+
+	<!-- Hauteur nulle dans la page : la barre ne prend de place qu'une fois collée. -->
+	<div class="mini-dock" bind:this={miniDock}>
+		{#if showMini}
+			<div class="mini-dock-bar">
+				<RecordingMiniBar
+					title="{recording.song_title} · Prise {recording.take}"
+					currentTime={playerState.currentTime}
+					duration={playerState.duration || (recording.duration_s ?? 0)}
+					isPlaying={playerState.isPlaying}
+					ready={playerState.ready}
+					peaks={showVideo ? [] : (data.peaks as number[])}
+					markers={commentMarkers}
+					onToggle={toggleFromMini}
+					onSeek={seekTo}
+					onMarkerSelect={selectMarker}
+					onExpand={expandPlayer}
+				/>
 			</div>
 		{/if}
 	</div>
@@ -1179,12 +1247,24 @@
 		overflow-y: auto;
 	}
 
-	/* Collé sous la barre du haut, elle-même collée en haut de la fenêtre, et sous les
-	   bandeaux d'information quand il y en a (`--banners-h`, posée par le layout). */
-	.player-card.sticky {
+	/* Collée sous la barre du haut, elle-même collée en haut de la fenêtre, et sous les
+	   bandeaux d'information quand il y en a (`--banners-h`, posée par le layout). Le
+	   support n'a pas de hauteur : la barre déborde dessous, sans rien pousser. */
+	.mini-dock {
 		position: sticky;
 		top: calc(var(--top-bar-h) + var(--banners-h, 0px));
+		height: 0;
 		z-index: 5;
+	}
+
+	/* Le fond de page au-dessus de la barre : rien ne dépasse entre elle et la barre du haut. */
+	.mini-dock-bar {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		padding-top: var(--space-2);
+		background: var(--color-bg);
 	}
 
 	/* ─── Responsive ───────────────────── */

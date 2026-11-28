@@ -73,6 +73,8 @@ src/
 │       │                          #   commentaire courant, suivi de lecture, repli des plus anciens
 │       ├── RecordingContextBar.svelte # page d'une prise : retour à la session ou au morceau,
 │       │                          #   l'autre page, précédent / suivant (src/lib/recording-origin.ts)
+│       ├── RecordingMiniBar.svelte # page d'une prise : le lecteur réduit à 56 px, collé en haut
+│       │                          #   quand sa carte a quitté l'écran (lecture, repères, position)
 │       ├── RecordingFollowUp.svelte # page d'une prise, sous les commentaires : retour, prise suivante
 │       ├── RecordingRow.svelte     # une prise en piste de tracklist (vues session et morceau) ;
 │       │                          #   porte le menu ⋮ de la prise et l'état « en lecture »
