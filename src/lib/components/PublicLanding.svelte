@@ -83,11 +83,6 @@
 		margin-bottom: 0.5rem;
 	}
 
-	.landing h1 {
-		margin: 0;
-		font-size: var(--text-xl);
-	}
-
 	.landing-tagline {
 		max-width: 32rem;
 		margin: 0;

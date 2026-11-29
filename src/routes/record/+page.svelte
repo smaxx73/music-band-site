@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageData } from './$types'
-	import { onDestroy } from 'svelte'
+	import { onDestroy, untrack } from 'svelte'
 	import { afterNavigate, goto, invalidateAll } from '$app/navigation'
 	import { backLinkFrom, type BackLink } from '$lib/back-link'
 	import Icon from '$lib/components/Icon.svelte'
@@ -78,7 +78,9 @@
 	// Où va l'enregistrement. Le groupe d'abord — c'est la répétition qu'on capte le plus
 	// souvent —, mais une idée jouée seul n'a rien à y faire tant qu'on ne l'a pas décidé :
 	// l'espace perso l'accueille, et elle se classera en prise plus tard si elle le mérite.
-	let destination = $state<'group' | 'perso'>(data.currentGroup ? 'group' : 'perso')
+	// Valeur de départ seulement : le choix appartient ensuite au membre, et changer de
+	// groupe depuis la page n'a pas à le défaire.
+	let destination = $state<'group' | 'perso'>(untrack(() => (data.currentGroup ? 'group' : 'perso')))
 	let persoTitle = $state('')
 	let persoNotes = $state('')
 

@@ -111,7 +111,7 @@ CREATE TABLE songs (
 
 -- Pochette d'un morceau, déposée par un membre (migration 036). En base, comme le logo :
 -- elle suit le morceau dans pg_dump. L'original n'est pas gardé, seulement deux JPEG
--- carrés recadrés à l'envoi. Sans pochette, l'écran génère un dégradé (songHue).
+-- carrés recadrés à l'envoi. Sans pochette, l'écran dessine un disque teinté (songHue).
 CREATE TABLE song_covers (
     song_id             INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
     image               BYTEA NOT NULL,         -- JPEG carré 512 px (en-têtes)

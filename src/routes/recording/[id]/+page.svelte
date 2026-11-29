@@ -704,6 +704,7 @@
 					oncreate={(song) => (songs = sortedWithSong(songs, song))}
 					label="Rattacher la prise à"
 					disabled={moving}
+					focusOnMount
 				/>
 				<p class="song-fix-hint">Elle prendra le numéro de prise suivant de ce morceau.</p>
 				<div class="song-fix-row">

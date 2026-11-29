@@ -1,5 +1,5 @@
 <script lang="ts" generics="T extends { id: number; title: string; cover_version?: number | null }">
-	import { tick } from 'svelte'
+	import { tick, untrack } from 'svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import SongCover from '$lib/components/SongCover.svelte'
 	import { createSong, placeholderSongTitle, type CreatedSong } from '$lib/songs'
@@ -21,6 +21,7 @@
 		required = false,
 		disabled = false,
 		cover = false,
+		focusOnMount = false,
 		class: className = ''
 	}: {
 		songs: T[]
@@ -36,6 +37,11 @@
 		disabled?: boolean
 		/** Pochette du morceau choisi devant le champ : là où il voisine un choix de session. */
 		cover?: boolean
+		/**
+		 * Le champ prend le focus à son apparition : là où il s'ouvre d'un geste (menu ⋮ d'une
+		 * prise), le clavier ne doit pas avoir à le chercher dans la page.
+		 */
+		focusOnMount?: boolean
 		class?: string
 	} = $props()
 
@@ -48,6 +54,11 @@
 	let saving = $state(false)
 	let error = $state<string | null>(null)
 	let input = $state<HTMLInputElement | null>(null)
+	let selectEl = $state<HTMLSelectElement | null>(null)
+
+	$effect(() => {
+		if (focusOnMount && selectEl) untrack(() => selectEl?.focus())
+	})
 
 	async function openCreate() {
 		error = null
@@ -96,6 +107,7 @@
 
 {#snippet select()}
 	<select
+		bind:this={selectEl}
 		class="form-input"
 		value={value}
 		{onchange}

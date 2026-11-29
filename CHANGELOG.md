@@ -13,6 +13,13 @@ en montant de version (voir `deploy.md`).
 
 ## [Non publié]
 
+## [1.24.1] — 2026-11-29
+
+Aucune migration.
+
+- **Changer de morceau** : ouvert depuis le menu ⋮ d'une prise, le choix du morceau est
+  directement prêt à la saisie au clavier.
+
 ## [1.24.0] — 2026-11-28
 
 Aucune migration.
