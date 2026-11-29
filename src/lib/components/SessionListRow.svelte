@@ -41,6 +41,34 @@
 
 	const others = $derived(songTitles.filter((t) => !highlighted.includes(t)))
 
+	// Ce qui dépasse de la ligne des morceaux, en px : la distance que le défilement
+	// parcourt au survol. Remesuré quand la ligne change de largeur ou de contenu.
+	let songsEl: HTMLElement | undefined = $state()
+	let overflow = $state(0)
+	let scrolledToEnd = $state(false)
+
+	$effect(() => {
+		void [songTitles, highlighted]
+		const el = songsEl
+		if (!el) return
+		const measure = () => {
+			overflow = Math.max(0, el.scrollWidth - el.clientWidth)
+		}
+		measure()
+		const observer = new ResizeObserver(measure)
+		observer.observe(el)
+		return () => observer.disconnect()
+	})
+
+	const overflowing = $derived(overflow > 4)
+	// Une vitesse de lecture plutôt qu'une durée fixe : une longue liste ne file pas plus vite.
+	const marqueeSeconds = $derived(Math.max(3, overflow / 35))
+
+	function onSongsScroll(event: Event) {
+		const el = event.currentTarget as HTMLElement
+		scrolledToEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
+	}
+
 	const stats = $derived(
 		recordingCount > 0
 			? [
@@ -61,12 +89,20 @@
 	<span class="title">
 		{title || sessionTypeLabel(type)}{#if location}<span class="place">{' · '}{location}</span>{/if}
 	</span>
-	<span class="songs">
+	<span
+		class="songs"
+		class:overflowing
+		class:at-end={scrolledToEnd}
+		bind:this={songsEl}
+		onscroll={onSongsScroll}
+		style:--marquee-dist="{overflow}px"
+		style:--marquee-s="{marqueeSeconds}s"
+	>
 		{#if songTitles.length === 0}
 			<span class="none">Aucune prise</span>
 		{:else}
 			<!-- Séparateurs en expressions : Svelte rogne les espaces en bord de bloc. -->
-			{#each highlighted as song, i}{#if i > 0}{' · '}{/if}<strong>{song}</strong>{/each}{#if highlighted.length > 0 && others.length > 0}{' · '}{/if}{others.join(' · ')}
+			<span class="track">{#each highlighted as song, i}{#if i > 0}{' · '}{/if}<strong>{song}</strong>{/each}{#if highlighted.length > 0 && others.length > 0}{' · '}{/if}{others.join(' · ')}</span>
 		{/if}
 	</span>
 	{#if stats}<span class="stats">{stats}</span>{/if}
@@ -149,6 +185,42 @@
 	}
 
 	.songs strong { color: var(--color-text); }
+
+	/* Morceaux qui dépassent. À la souris, ils défilent au survol (ou au focus clavier),
+	   aller-retour avec une pause à chaque bout ; au repos, l'ellipse. Pas en continu :
+	   vingt lignes qui bougent à la fois ne se lisent plus. */
+	@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+		.session-row:is(:hover, :focus-visible) .songs.overflowing { text-overflow: clip; }
+
+		.session-row:is(:hover, :focus-visible) .overflowing .track {
+			display: inline-block;
+			animation: songs-marquee var(--marquee-s) ease-in-out 0.3s infinite alternate;
+		}
+	}
+
+	/* Sans animation voulue, le survol déplie la liste sur plusieurs lignes. */
+	@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+		.session-row:is(:hover, :focus-visible) .songs.overflowing { white-space: normal; }
+	}
+
+	/* Au doigt, pas de survol : la ligne se fait glisser de côté. Un fondu au bord droit
+	   remplace l'ellipse, qui ne suivrait pas le glissement. */
+	@media (hover: none) {
+		.songs.overflowing {
+			overflow-x: auto;
+			text-overflow: clip;
+			scrollbar-width: none;
+			mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+		}
+
+		.songs.overflowing::-webkit-scrollbar { display: none; }
+		.songs.overflowing.at-end { mask-image: none; }
+	}
+
+	@keyframes songs-marquee {
+		0%, 15% { transform: translateX(0); }
+		85%, 100% { transform: translateX(calc(-1 * var(--marquee-dist))); }
+	}
 
 	.none {
 		font-style: italic;

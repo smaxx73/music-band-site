@@ -771,6 +771,11 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
   **morceaux joués** sur la seconde ligne, et à droite le nombre de prises et la durée. Les
   morceaux remplacent les présents : c'est ce qui distingue une répétition d'une autre. La
   photo de bandeau ne s'y voit pas ; les sessions **à venir** gardent le bandeau complet
+- **Morceaux qui dépassent la ligne** : à la souris, ils défilent au survol (et au focus
+  clavier), aller-retour, une pause à chaque bout, à vitesse de lecture ; au repos, une
+  ellipse. Au doigt, la ligne se fait glisser de côté, un fondu au bord droit disant qu'il
+  y a une suite. Jamais en continu : vingt lignes qui bougent à la fois ne se lisent plus.
+  Avec `prefers-reduced-motion`, le survol déplie la liste sur plusieurs lignes
 - Chaque mois a son intitulé (« Novembre 2026 ») avec son nombre de sessions et sa durée
 - **Barre des mois**, collée sous la barre du haut pendant le défilement : l'année, puis les
   mois de cette année, qui mènent à leur section. Le mois qu'on lit s'y allume, et l'année
