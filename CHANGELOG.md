@@ -18,6 +18,10 @@ Aucune migration.
 - **Chargement plus léger** : chaque page télécharge environ 13 kB de moins, et la page d'une
   prise près d'un cinquième de moins. La fenêtre « Améliorer le son » ne se télécharge plus
   qu'à sa première ouverture, et la forme d'onde d'une prise pèse trois fois moins.
+- **Sessions plus faciles à parcourir** : les sessions passées tiennent chacune sur une ligne,
+  avec les morceaux qu'on y a joués, et se rangent par mois. Une barre des mois reste en haut
+  de l'écran pendant qu'on fait défiler la liste : elle montre où l'on en est et mène d'un
+  geste à n'importe quel mois.
 
 ## [1.24.1] — 2026-11-29
 

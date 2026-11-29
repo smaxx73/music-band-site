@@ -11,6 +11,8 @@
 	import MembersInput from '$lib/components/MembersInput.svelte'
 	import LocationInput from '$lib/components/LocationInput.svelte'
 	import SessionHeader from '$lib/components/SessionHeader.svelte'
+	import SessionListRow from '$lib/components/SessionListRow.svelte'
+	import Menu from '$lib/components/Menu.svelte'
 	import { SESSION_PHOTO_VEIL, sessionPhotoUrl } from '$lib/session-photo'
 	import { SESSION_TYPES, formatDurationLong, sessionTypeLabel, type SessionType } from '$lib/types'
 	import type { Coords } from '$lib/places'
@@ -141,18 +143,124 @@
 		typeFilter = 'all'
 	}
 
-	// Repères temporels : les sessions arrivent déjà triées par date décroissante
-	type YearGroup = { year: string; sessions: SessionRow[] }
+	// ─── Repères temporels : par mois, les sessions arrivant triées par date décroissante ───
+	// Un groupe qui répète deux fois par semaine fait une centaine de sessions par an :
+	// l'année seule ne suffisait plus à s'y retrouver.
+	type MonthGroup = {
+		key: string // « 2026-11 », aussi l'ancre de la section
+		year: string
+		label: string // « Novembre 2026 »
+		short: string // « nov. »
+		sessions: SessionRow[]
+		durationS: number
+	}
 
-	const sessionsByYear = $derived.by(() => {
-		const groups: YearGroup[] = []
+	const sessionsByMonth = $derived.by(() => {
+		const groups: MonthGroup[] = []
 		for (const s of filteredSessions) {
-			const year = toDateOnly(s.date).slice(0, 4)
-			const last = groups[groups.length - 1]
-			if (last?.year === year) last.sessions.push(s)
-			else groups.push({ year, sessions: [s] })
+			const key = toDateOnly(s.date).slice(0, 7)
+			let last = groups[groups.length - 1]
+			if (last?.key !== key) {
+				const label = formatDateOnly(s.date, { month: 'long', year: 'numeric' })
+				last = {
+					key,
+					year: key.slice(0, 4),
+					label: label.charAt(0).toUpperCase() + label.slice(1),
+					short: formatDateOnly(s.date, { month: 'short' }),
+					sessions: [],
+					durationS: 0
+				}
+				groups.push(last)
+			}
+			last.sessions.push(s)
+			last.durationS += s.total_duration_s
 		}
 		return groups
+	})
+
+	const years = $derived.by(() => {
+		const list: { year: string; count: number; firstKey: string }[] = []
+		for (const m of sessionsByMonth) {
+			const last = list[list.length - 1]
+			if (last?.year === m.year) last.count += m.sessions.length
+			else list.push({ year: m.year, count: m.sessions.length, firstKey: m.key })
+		}
+		return list
+	})
+
+	function monthSummary(m: MonthGroup) {
+		const n = m.sessions.length
+		return [`${n} session${n > 1 ? 's' : ''}`, m.durationS > 0 ? formatDurationLong(m.durationS) : null]
+			.filter(Boolean)
+			.join(' · ')
+	}
+
+	// ─── Mois en cours de lecture ───
+	// La barre des mois reste collée en haut pendant le défilement et y allume le mois
+	// qu'on lit : c'est ce qui dit où l'on est dans une longue liste.
+	let activeKey = $state<string | null>(null)
+	let monthNav = $state<HTMLElement | null>(null)
+	let monthChips = $state<HTMLElement | null>(null)
+	let monthNavHeight = $state(0)
+	let yearMenuOpen = $state(false)
+	// Un saut demandé (pastille, année) allume sa cible : sans cela, un mois court en
+	// bas de page, qui ne peut pas monter jusqu'à la barre, n'aurait jamais sa pastille.
+	let followScrollFrom = 0
+
+	const activeMonth = $derived(
+		sessionsByMonth.find((m) => m.key === activeKey) ?? sessionsByMonth[0] ?? null
+	)
+	const activeYear = $derived(activeMonth?.year ?? null)
+	const monthsOfActiveYear = $derived(sessionsByMonth.filter((m) => m.year === activeYear))
+
+	function updateActiveMonth() {
+		if (!monthNav || performance.now() < followScrollFrom) return
+		const sections = document.querySelectorAll<HTMLElement>('[data-month]')
+		if (sections.length === 0) return
+		const line = monthNav.getBoundingClientRect().bottom + 8
+		let current = sections[0]
+		for (const section of sections) {
+			if (section.getBoundingClientRect().top <= line) current = section
+		}
+		activeKey = current.dataset.month ?? null
+	}
+
+	$effect(() => {
+		let frame = 0
+		const onScroll = () => {
+			cancelAnimationFrame(frame)
+			frame = requestAnimationFrame(updateActiveMonth)
+		}
+		window.addEventListener('scroll', onScroll, { passive: true })
+		window.addEventListener('resize', onScroll)
+		return () => {
+			cancelAnimationFrame(frame)
+			window.removeEventListener('scroll', onScroll)
+			window.removeEventListener('resize', onScroll)
+		}
+	})
+
+	// Une recherche change la liste des mois : le mois allumé se recalcule.
+	$effect(() => {
+		void sessionsByMonth
+		tick().then(updateActiveMonth)
+	})
+
+	function jumpToMonth(key: string) {
+		activeKey = key
+		followScrollFrom = performance.now() + 400
+		yearMenuOpen = false
+		document.getElementById(`mois-${key}`)?.scrollIntoView({ block: 'start' })
+	}
+
+	// Au téléphone, les mois défilent de côté dans la barre : celui qu'on lit reste en vue.
+	$effect(() => {
+		const key = activeMonth?.key
+		if (!monthChips || !key) return
+		const chip = monthChips.querySelector<HTMLElement>(`[data-chip="${key}"]`)
+		if (!chip) return
+		const left = chip.offsetLeft - (monthChips.clientWidth - chip.offsetWidth) / 2
+		monthChips.scrollTo({ left: Math.max(0, left) })
 	})
 
 	let showCreateModal = $state(false)
@@ -414,42 +522,89 @@
 					</p>
 				{/if}
 
-				<!-- Plusieurs années de répétitions sont longues à faire défiler : on saute à l'année. -->
-				{#if sessionsByYear.length > 1}
-					<nav class="year-jump" aria-label="Aller à une année">
-						{#each sessionsByYear as group (group.year)}
-							<a href="#annee-{group.year}" class="filter-pill">
-								{group.year} <span class="pill-count">{group.sessions.length}</span>
-							</a>
-						{/each}
+				{#if sessionsByMonth.length > 1}
+					<nav
+						class="month-nav"
+						aria-label="Aller à un mois"
+						bind:this={monthNav}
+						bind:offsetHeight={monthNavHeight}
+					>
+						{#if years.length > 1}
+							<Menu bind:open={yearMenuOpen} --menu-min-width="9rem">
+								{#snippet trigger(menu)}
+									<button {...menu} type="button" class="year-button" aria-label="Année {activeYear}, changer d'année">
+										{activeYear}
+										<Icon name="chevron-down" size="0.9rem" />
+									</button>
+								{/snippet}
+								{#each years as y (y.year)}
+									<button
+										type="button"
+										class="menu-item"
+										role="menuitem"
+										aria-current={y.year === activeYear ? 'true' : undefined}
+										onclick={() => jumpToMonth(y.firstKey)}
+									>
+										<span class="year-option">{y.year}</span>
+										<span class="year-option-count">
+											{y.count} session{y.count > 1 ? 's' : ''}
+										</span>
+									</button>
+								{/each}
+							</Menu>
+						{:else}
+							<span class="year-label">{activeYear}</span>
+						{/if}
+						<span class="month-nav-sep" aria-hidden="true"></span>
+						<!-- Le mois seul : « nov. 7 » se lisait « 7 novembre ». Le nombre de
+						     sessions est dans l'intitulé du mois, et au survol. -->
+						<div class="month-chips" bind:this={monthChips}>
+							{#each monthsOfActiveYear as m (m.key)}
+								<a
+									href="#mois-{m.key}"
+									class="filter-pill"
+									class:active={m.key === activeMonth?.key}
+									aria-current={m.key === activeMonth?.key ? 'true' : undefined}
+									data-chip={m.key}
+									title="{m.label} · {monthSummary(m)}"
+									onclick={(e) => {
+										e.preventDefault()
+										jumpToMonth(m.key)
+									}}
+								>{m.short}</a>
+							{/each}
+						</div>
 					</nav>
 				{/if}
 
-				{#each sessionsByYear as group (group.year)}
-					<section class="year-group" id="annee-{group.year}">
-						<h3 class="year-heading">
-							{group.year}
-							<span class="year-count">
-								{group.sessions.length} session{group.sessions.length > 1 ? 's' : ''}
-							</span>
-						</h3>
+				<div class="months" style="--month-nav-h: {monthNavHeight}px">
+					{#each sessionsByMonth as m (m.key)}
+						<section class="month-group" id="mois-{m.key}" data-month={m.key} aria-labelledby="titre-mois-{m.key}">
+							<h3 class="month-heading" id="titre-mois-{m.key}">
+								<span>{m.label}</span>
+								<span class="month-summary">{monthSummary(m)}</span>
+							</h3>
 
-						<ul class="sessions-list">
-							{#each group.sessions as s (s.id)}
-								{@const songs = matchedSongs(s)}
-								<li>
-									{@render sessionCard(s, sessionStats(s), 4)}
-									{#if songs.length > 0}
-										<p class="match">
-											<Icon name="music" size="0.8rem" label="Morceaux joués" />
-											{songs.join(' · ')}
-										</p>
-									{/if}
-								</li>
-							{/each}
-						</ul>
-					</section>
-				{/each}
+							<ul class="session-rows">
+								{#each m.sessions as s (s.id)}
+									<li>
+										<SessionListRow
+											id={s.id}
+											date={s.date}
+											type={s.type ?? 'repetition'}
+											title={s.title}
+											location={s.location}
+											recordingCount={s.recording_count}
+											durationS={s.total_duration_s}
+											songTitles={s.song_titles ?? []}
+											highlighted={matchedSongs(s)}
+										/>
+									</li>
+								{/each}
+							</ul>
+						</section>
+					{/each}
+				</div>
 			{/if}
 		</section>
 	{/if}
@@ -601,14 +756,11 @@
 		min-width: 0;
 	}
 
-	.type-filters,
-	.year-jump {
+	.type-filters {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.3rem;
 	}
-
-	.year-jump { margin-bottom: 1.25rem; }
 
 	.results {
 		font-size: var(--text-sm);
@@ -617,15 +769,6 @@
 	}
 
 	.results .btn-link { margin-left: 0.35rem; }
-
-	.match {
-		display: flex;
-		align-items: center;
-		gap: 0.35rem;
-		margin: 0.35rem 0 0 0.5rem;
-		font-size: var(--text-xs);
-		color: var(--color-text-secondary);
-	}
 
 	.filter-pill {
 		display: inline-flex;
@@ -657,28 +800,123 @@
 		opacity: 0.65;
 	}
 
-	.year-group {
-		margin-bottom: 1.75rem;
-		/* Un saut à l'année ne doit pas glisser son intitulé sous la barre du haut. */
-		scroll-margin-top: 4.5rem;
-	}
-
-	.year-heading {
+	/* ─── Barre des mois, collée sous la barre du haut (et ses bandeaux) ─── */
+	.month-nav {
+		position: sticky;
+		top: calc(var(--top-bar-h) + var(--banners-h, 0px));
+		z-index: 20;
 		display: flex;
-		align-items: baseline;
+		align-items: center;
 		gap: 0.6rem;
-		font-size: var(--text-sm);
-		font-weight: 700;
-		color: var(--color-text-muted);
-		letter-spacing: 0.04em;
-		margin: 0 0 0.6rem;
-		padding-bottom: 0.3rem;
+		padding: 0.6rem 0;
+		background: var(--color-bg);
 		border-bottom: 1px solid var(--color-border-light);
 	}
 
-	.year-count {
+	.year-button,
+	.year-label {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		min-height: 32px;
+		padding: 0 0.6rem;
+		font-size: var(--text-sm);
+		font-weight: 700;
+		color: var(--color-text);
+		white-space: nowrap;
+	}
+
+	.year-button {
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		background: var(--color-bg);
+		font-family: inherit;
+		cursor: pointer;
+	}
+
+	.year-button:hover { border-color: var(--color-text-muted); }
+
+	.year-label { padding: 0 0.1rem; }
+
+	.year-option { font-weight: 700; }
+
+	.year-option-count {
+		margin-left: auto;
+		padding-left: 1rem;
+		font-size: var(--text-xs);
+		color: var(--color-text-muted);
+	}
+
+	.menu-item[aria-current] { background: var(--color-bg-subtle); }
+
+	.month-nav-sep {
+		flex-shrink: 0;
+		width: 1px;
+		height: 20px;
+		background: var(--color-border-light);
+	}
+
+	/* Une ligne qui défile de côté plutôt que deux rangées : douze mois ne tiennent pas
+	   dans la colonne, et une barre collée sur deux rangées mangerait l'écran. */
+	.month-chips {
+		position: relative;
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		gap: 0.3rem;
+		overflow-x: auto;
+		scrollbar-width: thin;
+		/* Le focus clavier d'une pastille ne doit pas être rogné par le défilement. */
+		padding: 3px 2px;
+	}
+
+	@media (pointer: coarse) {
+		.month-chips { scrollbar-width: none; }
+		.month-chips::-webkit-scrollbar { display: none; }
+	}
+
+	.month-chips .filter-pill {
+		flex-shrink: 0;
+		min-height: 32px;
+		padding: 0 0.8rem;
+		white-space: nowrap;
+	}
+
+	.month-group {
+		margin-top: 1.4rem;
+		/* Un saut au mois ne doit pas glisser son intitulé sous les barres collées. */
+		scroll-margin-top: calc(var(--top-bar-h) + var(--banners-h, 0px) + var(--month-nav-h, 0px) + 0.5rem);
+	}
+
+	.month-heading {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 0.75rem;
+		margin: 0 0 0.25rem;
+		padding: 0 0.625rem 0.35rem;
+		border-bottom: 1px solid var(--color-border-light);
+		font-size: var(--text-sm);
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		color: var(--color-text-muted);
+	}
+
+	.month-summary {
 		font-size: var(--text-xs);
 		font-weight: 400;
+		letter-spacing: 0;
+		white-space: nowrap;
+	}
+
+	.session-rows {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		container: session-rows / inline-size;
 	}
 
 	.sessions-list {

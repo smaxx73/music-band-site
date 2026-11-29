@@ -102,6 +102,8 @@ src/
 │       ├── PlaylistQueue.svelte   # mode édition d'une playlist : ordre (glisser), retrait
 │       ├── PlaylistTrackRow.svelte # une piste de playlist, en lecture
 │       ├── SongListRow.svelte     # un morceau du référentiel, en lecture (/songs)
+│       ├── SessionListRow.svelte  # une session passée en une ligne (/sessions) : feuillet,
+│       │                          #   titre, lieu, morceaux joués, prises et durée
 │       ├── TrackRow.svelte        # socle de toute piste (prise, piste de playlist, morceau) :
 │       │                          #   grille, repli, survol, état « en cours », tiroir
 │       ├── TrackLead.svelte       # colonne de tête d'une piste : numéro, ▶ au survol, égaliseur

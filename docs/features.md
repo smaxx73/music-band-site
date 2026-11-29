@@ -763,7 +763,22 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
 - Liste des sessions du groupe actif en deux sections. **À venir** (date du jour comprise,
   à l'heure de l'appareil) : la plus proche d'abord, chaque carte disant le temps qui
   reste (« Demain », « Dans 5 jours ») plutôt que « 0 prise ». **Passées** : la plus
-  récente d'abord, regroupées par année, avec des pastilles pour sauter à une année
+  récente d'abord, **une ligne par session, regroupées par mois**
+- **Une session passée tient sur une ligne** (`SessionListRow.svelte`), pas en bandeau : un
+  groupe qui répète deux fois par semaine en fait une centaine par an, et à 150 px le
+  bandeau rendait la liste interminable. Un petit feuillet teinté du type (jour de la
+  semaine, quantième), le titre — le type s'il n'y en a pas — et le lieu, puis les
+  **morceaux joués** sur la seconde ligne, et à droite le nombre de prises et la durée. Les
+  morceaux remplacent les présents : c'est ce qui distingue une répétition d'une autre. La
+  photo de bandeau ne s'y voit pas ; les sessions **à venir** gardent le bandeau complet
+- Chaque mois a son intitulé (« Novembre 2026 ») avec son nombre de sessions et sa durée
+- **Barre des mois**, collée sous la barre du haut pendant le défilement : l'année, puis les
+  mois de cette année, qui mènent à leur section. Le mois qu'on lit s'y allume, et l'année
+  suit. Une pastille ne porte que le nom du mois : « nov. 7 » se lisait « 7 novembre » ; le
+  nombre de sessions est dans l'intitulé du mois et au survol. Plusieurs années : l'année
+  est un menu qui mène à la plus récente session de chacune. Les mois défilent de côté
+  plutôt que sur deux rangées, et celui qu'on lit reste en vue. Pas de barre pour un seul
+  mois
 - **Retrouver une session passée** : « Rechercher », à droite de l'intitulé « Passées »,
   déplie la barre de recherche et les filtres par type — repliés par défaut, on parcourt
   la liste plus souvent qu'on n'y cherche. « Fermer » (ou Échap sur un champ vide) la
@@ -772,7 +787,8 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
   les **morceaux joués**, le lieu, les présents, le titre, les notes, le type et la date
   en toutes lettres (« mars », « 2025 », « samedi »). Chaque mot doit se trouver quelque
   part : « sunny elise » = Sunny joué chez Élise. Les morceaux désignés par la recherche
-  s'affichent sous la carte — c'est le plus souvent eux qu'on cherche. Les filtres par
+  passent en tête de leur ligne, en gras — c'est le plus souvent eux qu'on cherche. Les
+  mois et la barre suivent les résultats. Les filtres par
   type s'y ajoutent. Tout se fait côté client, la liste étant chargée en entier, et la
   recherche est rétablie au retour d'une session (`snapshot` SvelteKit)
 - Bouton [+ Nouvelle session] → modale de création (type, date, titre, lieu, membres, notes)
