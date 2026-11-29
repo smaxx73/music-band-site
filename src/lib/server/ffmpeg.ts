@@ -114,6 +114,16 @@ export async function convertToMp3(
 }
 
 /**
+ * Trois chiffres significatifs : la forme d'onde n'en montre pas plus, et le float32 en
+ * donnait seize (≈ 20 kB par prise au lieu de ≈ 6). Significatifs et non décimales : le
+ * lecteur normalise la hauteur, une prise très faible est agrandie, et trois décimales
+ * fixes l'y dessineraient en escalier. Écart au plus 0,5 % de la valeur.
+ */
+export function roundPeaks(peaks: number[]): number[] {
+	return peaks.map((peak) => Number(peak.toPrecision(3)))
+}
+
+/**
  * Extrait les pics d'amplitude d'un fichier audio.
  * Retourne un tableau de `numPoints` valeurs entre 0 et 1.
  */
@@ -152,7 +162,7 @@ export function extractPeaks(filePath: string, numPoints = 1000): Promise<number
 				peaks.push(max)
 			}
 
-			resolve(peaks)
+			resolve(roundPeaks(peaks))
 		})
 
 		ff.on('error', () => resolve([]))

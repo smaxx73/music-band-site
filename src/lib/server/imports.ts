@@ -2,7 +2,7 @@ import { access, mkdir, readdir, rm, stat, unlink, writeFile, readFile } from 'f
 import { join } from 'path'
 import { tmpdir } from 'os'
 import sql from './db'
-import { detectSilences, extractPeaks, getExactDuration, LEVEL_WINDOW_S, measureLevels, type Silence } from './ffmpeg'
+import { detectSilences, extractPeaks, getExactDuration, LEVEL_WINDOW_S, measureLevels, roundPeaks, type Silence } from './ffmpeg'
 import { splitAtTrim } from './trim-segments'
 import {
 	MIN_SEGMENT_LENGTH_S,
@@ -396,7 +396,8 @@ export async function analyzeImport(
  */
 export async function importPeaks(id: string): Promise<number[]> {
 	try {
-		return JSON.parse(await readFile(peaksPath(id), 'utf-8')) as number[]
+		// Arrondi à la lecture pour un cache d'avant l'arrondi, comme peaks.ts.
+		return roundPeaks(JSON.parse(await readFile(peaksPath(id), 'utf-8')) as number[])
 	} catch {
 		const peaks = await extractPeaks(proxyPath(id), OVERVIEW_POINTS)
 		if (peaks.length > 0) writeFile(peaksPath(id), JSON.stringify(peaks)).catch(() => {})

@@ -1,7 +1,7 @@
 import { readFile, unlink, writeFile } from 'fs/promises'
 import { join } from 'path'
 import { audioDir } from '$lib/server/config'
-import { extractPeaks, getDuration } from '$lib/server/ffmpeg'
+import { extractPeaks, getDuration, roundPeaks } from '$lib/server/ffmpeg'
 
 export type PeaksCache = { peaks: number[]; duration: number | null }
 
@@ -26,7 +26,10 @@ export async function loadPeaksAt(filePath: string, cacheName: string): Promise<
 	const dir = audioDir()
 	const peaksPath = join(dir, cacheName)
 	try {
-		return JSON.parse(await readFile(peaksPath, 'utf-8')) as PeaksCache
+		const cached = JSON.parse(await readFile(peaksPath, 'utf-8')) as PeaksCache
+		// Un cache écrit avant l'arrondi porte encore seize chiffres : arrondi à la lecture,
+		// plutôt que de refaire toutes les formes d'onde.
+		return { ...cached, peaks: roundPeaks(cached.peaks) }
 	} catch {
 		// Les liens sont préchargés au survol : survoler puis cliquer une prise jamais
 		// affichée demanderait deux fois la même extraction, en même temps.

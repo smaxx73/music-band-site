@@ -13,6 +13,12 @@ en montant de version (voir `deploy.md`).
 
 ## [Non publié]
 
+Aucune migration.
+
+- **Chargement plus léger** : chaque page télécharge environ 13 kB de moins, et la page d'une
+  prise près d'un cinquième de moins. La fenêtre « Améliorer le son » ne se télécharge plus
+  qu'à sa première ouverture, et la forme d'onde d'une prise pèse trois fois moins.
+
 ## [1.24.1] — 2026-11-29
 
 Aucune migration.
