@@ -13,6 +13,8 @@ en montant de version (voir `deploy.md`).
 
 ## [Non publié]
 
+## [1.25.0] — 2026-11-29
+
 Aucune migration.
 
 - **Chargement plus léger** : chaque page télécharge environ 13 kB de moins, et la page d'une
