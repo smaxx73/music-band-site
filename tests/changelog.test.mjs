@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseChangelog, compareVersions, entriesSince, splitInline } from '../src/lib/changelog-parse.ts'
+import { parseChangelog, compareVersions, versionsSince, splitInline } from '../src/lib/changelog-parse.ts'
 
 const SOURCE = `# Changelog
 
@@ -40,11 +40,11 @@ test('les versions se comparent en nombres, pas en texte', () => {
 	assert.equal(compareVersions('1.2.0', '1.2.0'), 0)
 })
 
-test('entriesSince exclut la version vue et ce qui dépasse la version en service', () => {
-	const entries = parseChangelog(SOURCE)
-	assert.deepEqual(entriesSince(entries, '1.1.0', '1.2.0').map((e) => e.version), ['1.2.0'])
-	assert.deepEqual(entriesSince(entries, '1.2.0', '1.2.0'), [])
-	assert.deepEqual(entriesSince(entries, '1.0.0', '1.1.0').map((e) => e.version), ['1.1.0'])
+test('versionsSince exclut la version vue et ce qui dépasse la version en service', () => {
+	const versions = parseChangelog(SOURCE).map((e) => e.version)
+	assert.deepEqual(versionsSince(versions, '1.1.0', '1.2.0'), ['1.2.0'])
+	assert.deepEqual(versionsSince(versions, '1.2.0', '1.2.0'), [])
+	assert.deepEqual(versionsSince(versions, '1.0.0', '1.1.0'), ['1.1.0'])
 })
 
 test('splitInline repère gras et code, le reste est du texte', () => {

@@ -12,7 +12,7 @@
 	import Avatar from '$lib/components/Avatar.svelte'
 	import LegalLinks from '$lib/components/LegalLinks.svelte'
 	import { APP_VERSION } from '$lib/version'
-	import { loadSeen, markSeen, pendingEntries, whatsNew } from '$lib/whats-new.svelte'
+	import { loadSeen, markSeen, pendingReleases, whatsNew } from '$lib/whats-new.svelte'
 	import type { IconName } from '$lib/icons'
 	import { recordingOrigin } from '$lib/recording-origin'
 
@@ -42,7 +42,7 @@
 	$effect(() => {
 		if (data.user) loadSeen()
 	})
-	const newReleases = $derived(pendingEntries())
+	const newReleases = $derived(pendingReleases())
 
 	// Les non lues des autres groupes : rendues avec la page, puis sondées comme la cloche.
 	// Une nouvelle valeur du serveur (navigation) reprend la main.

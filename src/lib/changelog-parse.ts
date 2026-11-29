@@ -46,14 +46,13 @@ export function compareVersions(a: string, b: string): number {
 	return 0
 }
 
-/** Les versions publiées après `seen`, jusqu'à `current` comprise, la plus récente d'abord. */
-export function entriesSince(
-	entries: ChangelogEntry[],
-	seen: string,
-	current: string
-): ChangelogEntry[] {
-	return entries.filter(
-		(entry) => compareVersions(entry.version, seen) > 0 && compareVersions(entry.version, current) <= 0
+/**
+ * Les versions publiées après `seen`, jusqu'à `current` comprise, dans l'ordre reçu. Sur les
+ * seuls numéros : c'est tout ce que le bandeau, chargé sur chaque page, embarque du journal.
+ */
+export function versionsSince(versions: string[], seen: string, current: string): string[] {
+	return versions.filter(
+		(version) => compareVersions(version, seen) > 0 && compareVersions(version, current) <= 0
 	)
 }
 

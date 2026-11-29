@@ -22,7 +22,6 @@
 	import DeletionRequestDialog from '$lib/components/DeletionRequestDialog.svelte'
 	import TrimRestore from '$lib/components/TrimRestore.svelte'
 	import { isPlaceholderSongTitle, sortedWithSong } from '$lib/songs'
-	import AudioEnhanceDialog from '$lib/components/AudioEnhanceDialog.svelte'
 	import type { EnhanceState } from '$lib/audio-enhance'
 	import RecordingContextBar from '$lib/components/RecordingContextBar.svelte'
 	import RecordingFollowUp from '$lib/components/RecordingFollowUp.svelte'
@@ -293,6 +292,20 @@
 	let enhance = $state<EnhanceState | null>(null)
 	let enhanceFailed = $state(false)
 	let enhanceOpen = $state(false)
+	// La fenêtre, son mode expert et ses graphiques pèsent la moitié du code de la page, pour
+	// un geste rare : ils ne se téléchargent qu'à la première ouverture.
+	let EnhanceDialog = $state<typeof import('$lib/components/AudioEnhanceDialog.svelte').default | null>(null)
+	let enhanceLoadFailed = $state(false)
+	async function openEnhance() {
+		enhanceLoadFailed = false
+		try {
+			EnhanceDialog ??= (await import('$lib/components/AudioEnhanceDialog.svelte')).default
+			enhanceOpen = true
+		} catch {
+			// Réseau coupé, ou version remplacée entre-temps : le bandeau de mise à jour le dira.
+			enhanceLoadFailed = true
+		}
+	}
 	// Remonte le lecteur quand le fichier de la prise change : nouvelle forme d'onde.
 	let audioGeneration = $state(0)
 	const firstEnhanceIssue = $derived(enhance?.diagnosis?.issues.find((issue) => issue.fixable) ?? null)
@@ -779,12 +792,12 @@
 						<Icon name="sliders" size="0.85rem" />
 						{#if soundLine === 'enhanced'}
 							<span>Son amélioré ·</span>{' '}
-							<button class="btn-link" onclick={() => (enhanceOpen = true)}>Comparer avec l'original</button>
+							<button class="btn-link" onclick={openEnhance}>Comparer avec l'original</button>
 						{:else if soundLine === 'suggest' && firstEnhanceIssue}
 							<span>{firstEnhanceIssue.label}.</span>{' '}
-							<button class="btn-link" onclick={() => (enhanceOpen = true)}>Améliorer le son</button>
+							<button class="btn-link" onclick={openEnhance}>Améliorer le son</button>
 						{:else if soundLine === 'offer'}
-							<button class="btn-link btn-link-muted" onclick={() => (enhanceOpen = true)}>Améliorer le son</button>
+							<button class="btn-link btn-link-muted" onclick={openEnhance}>Améliorer le son</button>
 						{:else if soundLine === 'failed'}
 							<span>Amélioration du son indisponible : l'analyse a échoué.</span>
 						{:else}
@@ -916,8 +929,8 @@
 		/>
 	{/if}
 
-	{#if enhanceOpen}
-		<AudioEnhanceDialog
+	{#if enhanceOpen && EnhanceDialog}
+		<EnhanceDialog
 			recordingId={recording.id}
 			initial={enhance}
 			onClose={() => (enhanceOpen = false)}

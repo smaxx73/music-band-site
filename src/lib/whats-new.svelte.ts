@@ -1,6 +1,6 @@
 import { APP_VERSION } from '$lib/version'
-import { CHANGELOG } from '$lib/changelog'
-import { entriesSince } from '$lib/changelog-parse'
+import RELEASES from 'virtual:changelog-releases'
+import { versionsSince } from '$lib/changelog-parse'
 
 // Dernière version dont ce navigateur a vu les nouveautés. Par navigateur et non par compte :
 // un message de version ne vaut pas une table, et le revoir sur un autre appareil est sans mal.
@@ -29,7 +29,7 @@ export function markSeen() {
 	}
 }
 
-/** Ce qui est sorti depuis la dernière visite ; vide tant que la lecture n'a pas eu lieu. */
-export function pendingEntries() {
-	return whatsNew.seen ? entriesSince(CHANGELOG, whatsNew.seen, APP_VERSION) : []
+/** Les versions sorties depuis la dernière visite ; vide tant que la lecture n'a pas eu lieu. */
+export function pendingReleases() {
+	return whatsNew.seen ? versionsSince(RELEASES, whatsNew.seen, APP_VERSION) : []
 }

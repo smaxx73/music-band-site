@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount, tick, untrack, type Snippet } from 'svelte'
-	import { strFromU8, unzipSync } from 'fflate'
 	import { chartSections, chordProTitle, chordRows, lyricLines, parseChordPro, type SheetView } from '$lib/chordpro'
 	import { moveAbcPitch } from '$lib/abc-editor'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
@@ -345,6 +344,8 @@ K:D
 		const bytes = new Uint8Array(await file.arrayBuffer())
 		if (!compressed) return decodeXml(bytes)
 
+		// Chargé ici, comme abc-tools : seul l'import d'un MXL s'en sert, pas la lecture au pupitre.
+		const { strFromU8, unzipSync } = await import('fflate')
 		let archive: Record<string, Uint8Array>
 		try {
 			archive = unzipSync(bytes)
