@@ -483,6 +483,8 @@ export type ActivityNotification = {
 	link: string
 	read_at: string | null
 	created_at: string
+	/** Nombre de choses annoncées : plusieurs prises déposées d'affilée ne font qu'une ligne. */
+	item_count: number
 	/** Demande de présence : l'événement, la réponse du destinataire, et si elle a encore cours. */
 	event_id: number | null
 	attendance: AttendanceResponse | null
@@ -495,9 +497,9 @@ export type NotificationFeed = {
 }
 
 // Libellé de l'action, sans le sujet — celui-ci est mis en valeur à part à l'écran.
-export function notificationLabel(type: NotificationType): string {
+export function notificationLabel(type: NotificationType, count = 1): string {
 	switch (type) {
-		case 'recording': return 'a ajouté une prise'
+		case 'recording': return count > 1 ? `a ajouté ${count} prises` : 'a ajouté une prise'
 		case 'comment': return 'a commenté'
 		case 'mention': return "t'a mentionné sur"
 		case 'session': return 'a créé une session'

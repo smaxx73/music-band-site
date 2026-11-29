@@ -451,6 +451,10 @@ CREATE TABLE notifications (
     setlist_id    INTEGER REFERENCES setlists(id)   ON DELETE CASCADE,
     post_id       INTEGER REFERENCES posts(id)      ON DELETE CASCADE,
     event_id      INTEGER REFERENCES calendar_events(id) ON DELETE CASCADE,
+    recording_ids INTEGER[],                     -- 'recording' : les prises annoncées, une ou
+                                                 -- plusieurs déposées d'affilée (migration 057) ;
+                                                 -- à plusieurs, recording_id est NULL et la
+                                                 -- notification part avec la session
     read_at       TIMESTAMPTZ,                   -- NULL = non lue
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );

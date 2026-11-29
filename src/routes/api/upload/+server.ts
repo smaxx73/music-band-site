@@ -18,7 +18,7 @@ import {
 	MAX_UPLOAD_SIZE,
 	receiveMultipartAudio
 } from '$lib/server/upload-stream'
-import { notifyGroup } from '$lib/server/notifications'
+import { notifyRecordings } from '$lib/server/notifications'
 import { resolveYouTubeVideo } from '$lib/server/youtube'
 import type { Recording } from '$lib/types'
 
@@ -139,15 +139,13 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 
 		const { song_title, ...created } = recording
 
-		await notifyGroup({
+		// Un envoi par lots passe ici fichier après fichier : chaque prise prolonge la
+		// notification des précédentes plutôt que d'en ajouter une à la cloche.
+		await notifyRecordings({
 			groupId,
 			actor: { id: userId, display_name: user },
-			type: 'recording',
-			subject: song_title,
-			excerpt: `Prise ${created.take}`,
-			link: `/recording/${created.id}`,
-			recordingId: created.id,
-			sessionId: created.session_id
+			sessionId: created.session_id,
+			recordingIds: [created.id]
 		})
 
 		return json(

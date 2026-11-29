@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types'
 import { json } from '@sveltejs/kit'
 import { classifyPersonalRecording } from '$lib/server/personal'
-import { notifyGroup } from '$lib/server/notifications'
+import { notifyRecordings } from '$lib/server/notifications'
 
 /**
  * Classer un enregistrement perso : il quitte le carnet et devient une prise de la session
@@ -42,15 +42,11 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 	}
 
 	// Une prise de plus pour le groupe : elle s'annonce comme celle d'un upload.
-	await notifyGroup({
+	await notifyRecordings({
 		groupId,
 		actor: { id: locals.user.id, display_name: locals.user.display_name },
-		type: 'recording',
-		subject: result.song_title,
-		excerpt: `Prise ${result.recording.take}`,
-		link: `/recording/${result.recording.id}`,
-		recordingId: result.recording.id,
-		sessionId: result.recording.session_id
+		sessionId: result.recording.session_id,
+		recordingIds: [result.recording.id]
 	})
 
 	return json(result.recording, { status: 201 })

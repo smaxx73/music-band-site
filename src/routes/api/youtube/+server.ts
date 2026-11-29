@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types'
 import { json } from '@sveltejs/kit'
 import sql from '$lib/server/db'
-import { notifyGroup } from '$lib/server/notifications'
+import { notifyRecordings } from '$lib/server/notifications'
 import { resolveYouTubeVideo } from '$lib/server/youtube'
 import { MAX_VIDEO_LENGTH_S } from '$lib/youtube'
 import type { Recording } from '$lib/types'
@@ -74,15 +74,11 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 
 		const { song_title, ...created } = recording
 
-		await notifyGroup({
+		await notifyRecordings({
 			groupId,
 			actor: { id: userId, display_name: user },
-			type: 'recording',
-			subject: song_title,
-			excerpt: `Prise ${created.take} (vidéo)`,
-			link: `/recording/${created.id}`,
-			recordingId: created.id,
-			sessionId: created.session_id
+			sessionId: created.session_id,
+			recordingIds: [created.id]
 		})
 
 		return json(created, { status: 201 })

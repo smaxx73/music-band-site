@@ -76,7 +76,8 @@ verser un par un, formulaire compris, décourage de les verser tous.
   (« À nommer — … » à l'heure du fichier), comme dans la découpe. Un par fichier, pas un
   pour tous
 - **Un fichier après l'autre**, chacun par `POST /api/upload` comme un envoi seul :
-  conversion, doublon, notification. **Rien de neuf côté serveur.** La conversion est la
+  conversion, doublon, notification — que chaque prise prolonge, pour qu'une série n'en
+  fasse qu'une (voir « Prises déposées d'affilée »). **Rien de neuf côté serveur.** La conversion est la
   partie coûteuse : le serveur ne gagnerait rien à en mener plusieurs de front
 - Un échec n'arrête pas la série : le fichier le dit, et « Réessayer » ne renvoie que ceux
   qui ont échoué, dans la même session — une session créée à la volée n'est créée qu'une
@@ -619,7 +620,8 @@ Premier des outils d'amélioration audio branchés à la suite de l'upload.
   Si quoi que ce soit échoue, les prises déjà insérées repartent et l'import redevient découpable
 - L'import est **réclamé** (`consumed_at`) avant tout travail : un double envoi ne crée pas
   deux séries de prises. Un import déjà découpé répond `409`
-- Une notification par prise créée, comme pour un upload simple
+- Une seule notification pour toutes les prises créées (« Marc a ajouté 12 prises ») — voir
+  « Prises déposées d'affilée » dans « Notifications d'activité »
 
 ### Découpe vers l'espace perso
 
@@ -1933,7 +1935,8 @@ oublié de créer avant de jouer, l'idée venue seule. Elle se range après coup
 - Le fichier est copié **dans la transaction**, avant le point de non-retour : un échec
   laisse l'enregistrement perso entier, et la copie inachevée est effacée. Les octets
   d'origine ne partent qu'une fois la prise acquise
-- Une notification `recording` au groupe, comme pour un upload
+- Une notification `recording` au groupe, comme pour un upload, qui rejoint au besoin celle
+  des prises déposées juste avant dans la session
 - **Supprimer** un enregistrement perso emporte son fichier, ses publications, leurs
   commentaires et leurs notifications : la confirmation (`danger`) dit combien. C'est le
   sens du choix « renvoi plutôt que copie » : l'auteur garde la main sur ce qu'il a publié
@@ -2443,6 +2446,26 @@ Qui est qui, et qui a fait quoi, dans le groupe actif.
   session (`session`), playlist (`playlist`), setlist (`setlist`), publication (`post`),
   événement d'agenda (`agenda`, indisponibilité comprise). Une session crée déjà sa notification : l'événement
   d'agenda qu'elle génère n'en crée pas une seconde
+- **Prises déposées d'affilée** : une seule ligne, « Marc a ajouté 6 prises »
+  (`notifyRecordings`). Envoi par lots, prises en série, découpe : dix fichiers faisaient
+  dix lignes et une pastille à « 9+ », pour une seule nouvelle. Une prise qui arrive
+  **prolonge** la notification du même auteur pour la même session, si elle est **non lue**
+  et que la précédente prise date de moins de **6 h** ; la ligne remonte alors en tête.
+  - Une notification **lue n'est jamais rouverte** : qui a vu les trois premières prises
+    reçoit une ligne à part pour les suivantes. Pas de fusion sur la fenêtre seule : une
+    prise s'y cacherait à qui a déjà ouvert la notification
+  - **6 h glissantes** plutôt que « le même jour » : une prise ajoutée plus tard à une vieille
+    session ne se fond pas dans une notification oubliée, et une répétition qui passe minuit
+    reste une seule nouvelle. Le fil, lui, regroupe par jour
+  - **Une prise** : son morceau et son numéro, vers la prise, comme avant. **Plusieurs** : la
+    session (son titre, sinon « Répétition du 12 mars 2026 ») et ses morceaux (« Sunny,
+    Superstition et 2 autres »), vers la session — à la section du morceau s'il n'y en a qu'un
+  - La notification garde la liste des prises qu'elle annonce (`notifications.recording_ids`,
+    migration 057), d'où se tire leur nombre. À plusieurs, elle n'a plus de `recording_id` :
+    supprimer une prise n'emporte pas l'annonce des autres, et elle part avec la session. Une
+    prise supprimée entre-temps sort du compte à la fusion suivante, pas avant
+  - La découpe annonce toutes ses prises d'un coup ; un envoi par lots, prise après prise,
+    chacune rejoignant la précédente
 - **Mentions** (`mention`) : un membre cité par `@pseudo` dans un commentaire reçoit « t'a
   mentionné » **à la place** du « a commenté » générique, pas en plus (`notifyMentions`).
   Pseudo comparé sans casse, ponctuation finale ignorée (« @marc, »), membres actifs du

@@ -1,9 +1,7 @@
 import type { RequestHandler } from './$types'
 import { json } from '@sveltejs/kit'
 import sql from '$lib/server/db'
-import { notifyGroup } from '$lib/server/notifications'
-import { formatDateOnly } from '$lib/date'
-import { sessionTypeLabel } from '$lib/types'
+import { notifyGroup, sessionNotificationSubject } from '$lib/server/notifications'
 import { parseCoords } from '$lib/places'
 import { askAttendance, restartAttendance } from '$lib/server/attendance'
 
@@ -173,9 +171,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 		groupId: locals.user.current_group_id,
 		actor: locals.user,
 		type: 'session',
-		subject:
-			resolvedTitle ??
-			`${sessionTypeLabel(resolvedType)} du ${formatDateOnly(date.trim(), { day: 'numeric', month: 'long', year: 'numeric' })}`,
+		subject: sessionNotificationSubject({ title: resolvedTitle, type: resolvedType, date: date.trim() }),
 		excerpt: resolvedLocation,
 		link: `/sessions/${session.id}`,
 		sessionId: session.id

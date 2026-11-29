@@ -256,7 +256,7 @@
 								<Icon name={notificationIcon(item.type)} class="notif-icon" size="1rem" />
 								<span class="notif-text">
 									<span class="notif-action">
-										{item.actor_name} {notificationLabel(item.type)}
+										{item.actor_name} {notificationLabel(item.type, item.item_count)}
 									</span>
 									{#if item.subject}<span class="notif-subject">{item.subject}</span>{/if}
 									{#if item.excerpt}<span class="notif-excerpt">{item.excerpt}</span>{/if}

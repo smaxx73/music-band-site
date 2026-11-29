@@ -7,7 +7,7 @@ import sql from '$lib/server/db'
 import { detectSingleChannel, extractSegment, getDuration } from '$lib/server/ffmpeg'
 import { audioPath, ensureAudioDir, hashFile, removeRecordingFiles } from '$lib/server/storage'
 import { claimImport, loadImport, releaseImport, sourcePath } from '$lib/server/imports'
-import { notifyGroup } from '$lib/server/notifications'
+import { notifyRecordings } from '$lib/server/notifications'
 import { createPersonalFromSlices, normalizeTitle } from '$lib/server/personal'
 import { MIN_SEGMENT_LENGTH_S, type AudioImport, type Recording } from '$lib/types'
 
@@ -151,18 +151,13 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 			recording.file_path = `${recording.id}.mp3`
 		}
 
-		for (const recording of created) {
-			await notifyGroup({
-				groupId,
-				actor: { id: userId, display_name: author },
-				type: 'recording',
-				subject: recording.song_title,
-				excerpt: `Prise ${recording.take}`,
-				link: `/recording/${recording.id}`,
-				recordingId: recording.id,
-				sessionId: sessionId!
-			})
-		}
+		// Une découpe est une seule nouvelle : « Marc a ajouté 12 prises », pas douze lignes.
+		await notifyRecordings({
+			groupId,
+			actor: { id: userId, display_name: author },
+			sessionId: sessionId!,
+			recordingIds: created.map((r) => r.id)
+		})
 
 		return json(
 			{

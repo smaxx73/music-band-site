@@ -13,6 +13,13 @@ en montant de version (voir `deploy.md`).
 
 ## [Non publié]
 
+Migration à appliquer : `057_notification_recording_ids.sql`.
+
+- **Notifications plus calmes** : plusieurs prises ajoutées d'affilée à une session ne font plus
+  qu'une notification, « Marc a ajouté 6 prises », qui mène à la session. Une découpe ou un envoi
+  de dix fichiers ne remplit plus la cloche. Si tu as déjà ouvert la notification, les prises
+  suivantes t'arrivent dans une nouvelle.
+
 ## [1.25.0] — 2026-11-29
 
 Aucune migration.
