@@ -13,6 +13,10 @@ en montant de version (voir `deploy.md`).
 
 ## [Non publié]
 
+- **Le lecteur réduit d'une prise ne cache plus rien** : quand il te gêne, place-le en bas de
+  l'écran, ou replie-le en petite pastille (lecture et position seules). Ton choix est gardé
+  pour toutes les prises.
+
 ## [1.26.0] — 2026-11-29
 
 Migration à appliquer : `057_notification_recording_ids.sql`.

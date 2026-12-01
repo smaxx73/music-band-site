@@ -26,6 +26,7 @@
 	import RecordingContextBar from '$lib/components/RecordingContextBar.svelte'
 	import RecordingFollowUp from '$lib/components/RecordingFollowUp.svelte'
 	import RecordingMiniBar from '$lib/components/RecordingMiniBar.svelte'
+	import { DEFAULT_MINIBAR_PREFS, loadMiniBarPrefs, saveMiniBarPrefs, type MiniBarPrefs } from '$lib/recording-minibar'
 	import { originPath, sessionContextLabel, sessionHref, shortSessionDate, type RecordingContext } from '$lib/recording-origin'
 
 	let { data }: { data: PageData } = $props()
@@ -421,6 +422,16 @@
 	let miniDock = $state<HTMLElement | null>(null)
 	let showMini = $state(false)
 
+	// Collée en haut, elle peut cacher ce qu'on lit dessous : chacun la place en bas, ou la
+	// replie en pastille. Lu après le rendu serveur, qui ne connaît pas ce navigateur.
+	let miniPrefs = $state<MiniBarPrefs>({ ...DEFAULT_MINIBAR_PREFS })
+	onMount(() => { miniPrefs = loadMiniBarPrefs() })
+
+	function setMiniPrefs(next: Partial<MiniBarPrefs>) {
+		miniPrefs = { ...miniPrefs, ...next }
+		saveMiniBarPrefs(miniPrefs)
+	}
+
 	function updateMini() {
 		if (!playerCard || !miniDock) return
 		const card = playerCard.getBoundingClientRect()
@@ -547,8 +558,9 @@
 	<title>{recording.song_title} — Prise {recording.take}</title>
 </svelte:head>
 
-<!-- Un commentaire visé ne doit pas finir sous la barre réduite du lecteur (56 px). -->
-<main class="page" style="--comment-scroll-margin: 80px">
+<!-- Un commentaire visé ne doit pas finir sous la barre réduite du lecteur (56 px), quand
+     elle est en haut. -->
+<main class="page" style="--comment-scroll-margin: {miniPrefs.position === 'top' ? 80 : 16}px">
 	<!-- Le fil d'Ariane ne menait qu'à la session ; on arrive aussi par le morceau. -->
 	<RecordingContextBar {context} onBack={backToOrigin} />
 
@@ -824,24 +836,33 @@
 		{/if}
 	</div>
 
-	<!-- Hauteur nulle dans la page : la barre ne prend de place qu'une fois collée. -->
+	{#snippet miniBar()}
+		<div class="mini-dock-bar" class:collapsed={miniPrefs.collapsed}>
+			<RecordingMiniBar
+				title="{recording.song_title} · Prise {recording.take}"
+				currentTime={playerState.currentTime}
+				duration={playerState.duration || (recording.duration_s ?? 0)}
+				isPlaying={playerState.isPlaying}
+				ready={playerState.ready}
+				peaks={showVideo ? [] : (data.peaks as number[])}
+				markers={commentMarkers}
+				onToggle={toggleFromMini}
+				onSeek={seekTo}
+				onMarkerSelect={selectMarker}
+				onExpand={expandPlayer}
+				position={miniPrefs.position}
+				collapsed={miniPrefs.collapsed}
+				onMove={() => setMiniPrefs({ position: miniPrefs.position === 'top' ? 'bottom' : 'top' })}
+				onCollapse={(collapsed) => setMiniPrefs({ collapsed })}
+			/>
+		</div>
+	{/snippet}
+
+	<!-- Hauteur nulle dans la page : la barre ne prend de place qu'une fois collée. Le
+	     support du haut reste monté même barre en bas : c'est lui qui mesure le seuil. -->
 	<div class="mini-dock" bind:this={miniDock}>
-		{#if showMini}
-			<div class="mini-dock-bar">
-				<RecordingMiniBar
-					title="{recording.song_title} · Prise {recording.take}"
-					currentTime={playerState.currentTime}
-					duration={playerState.duration || (recording.duration_s ?? 0)}
-					isPlaying={playerState.isPlaying}
-					ready={playerState.ready}
-					peaks={showVideo ? [] : (data.peaks as number[])}
-					markers={commentMarkers}
-					onToggle={toggleFromMini}
-					onSeek={seekTo}
-					onMarkerSelect={selectMarker}
-					onExpand={expandPlayer}
-				/>
-			</div>
+		{#if showMini && miniPrefs.position === 'top'}
+			{@render miniBar()}
 		{/if}
 	</div>
 
@@ -945,6 +966,14 @@
 			onCountChange={(count) => (shareCount = count)}
 		/>
 	{/if}
+
+	<!-- En bas, collée au-dessus de la barre d'onglets et de la barre du bas : posée en fin
+	     de page, elle s'y colle tant que la fin n'est pas atteinte, puis reprend sa place. -->
+	<div class="mini-dock mini-dock-bottom">
+		{#if showMini && miniPrefs.position === 'bottom'}
+			{@render miniBar()}
+		{/if}
+	</div>
 </main>
 
 <style>
@@ -1278,6 +1307,32 @@
 		padding-top: var(--space-2);
 		background: var(--color-bg);
 	}
+
+	/* En bas, elle prend sa place en fin de page plutôt que de déborder : arrivé au bout,
+	   elle ne cache pas la fin. Ajoutée après tout le contenu, elle ne déplace rien. */
+	.mini-dock-bottom {
+		top: auto;
+		bottom: calc(var(--footer-actions-h) + var(--mini-player-h));
+		height: auto;
+	}
+
+	/* Le fond de page dessous : rien ne dépasse entre elle et le bas de la fenêtre. */
+	.mini-dock-bottom .mini-dock-bar {
+		position: relative;
+		padding-top: 0;
+		padding-bottom: var(--space-2);
+	}
+
+	/* Repliée, seule la pastille occupe l'écran, calée à droite : ni bande de fond, ni
+	   zone invisible qui intercepterait les clics sur la page. */
+	.mini-dock-bar.collapsed {
+		display: flex;
+		justify-content: flex-end;
+		background: none;
+		pointer-events: none;
+	}
+
+	.mini-dock-bar.collapsed > :global(*) { pointer-events: auto; }
 
 	/* ─── Responsive ───────────────────── */
 	@media (max-width: 640px) {

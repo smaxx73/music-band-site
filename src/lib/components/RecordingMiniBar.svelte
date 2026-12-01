@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte'
 	import { formatTimecode } from '$lib/youtube'
+	import type { MiniBarPosition } from '$lib/recording-minibar'
 
 	// Le lecteur d'une prise, réduit à une barre de 56 px quand sa carte a quitté l'écran :
 	// on lit les commentaires sans perdre la lecture, ni les repères qui les situent dans
@@ -18,7 +19,11 @@
 		onToggle,
 		onSeek,
 		onMarkerSelect,
-		onExpand
+		onExpand,
+		position = 'top',
+		collapsed = false,
+		onMove,
+		onCollapse
 	}: {
 		title: string
 		currentTime: number
@@ -33,6 +38,12 @@
 		onMarkerSelect: (id: Marker['id']) => void
 		/** Revenir au lecteur complet. */
 		onExpand: () => void
+		/** Collée en haut ou en bas de la fenêtre : en haut, elle peut cacher ce qu'on lit. */
+		position?: MiniBarPosition
+		/** Repliée en pastille (lecture et position seules), pour ne rien cacher. */
+		collapsed?: boolean
+		onMove: () => void
+		onCollapse: (collapsed: boolean) => void
 	} = $props()
 
 	const BAR_COUNT = 72
@@ -79,6 +90,28 @@
 	}
 </script>
 
+{#if collapsed}
+	<div class="mini-pill" role="region" aria-label="Lecteur réduit, replié">
+		<button
+			class="mini-play"
+			onclick={onToggle}
+			disabled={!ready}
+			aria-label={isPlaying ? 'Pause' : 'Lecture'}
+			title={isPlaying ? 'Pause' : 'Lecture'}
+		>
+			<Icon name={isPlaying ? 'pause' : 'play'} size="1.1rem" />
+		</button>
+		<span class="mini-pill-time" aria-hidden="true">{formatTimecode(currentTime)}</span>
+		<button
+			class="mini-tool"
+			onclick={() => onCollapse(false)}
+			aria-label="Déplier le lecteur réduit"
+			title="Déplier le lecteur réduit"
+		>
+			<Icon name="waveform" size="1rem" />
+		</button>
+	</div>
+{:else}
 <div class="mini-bar" role="region" aria-label="Lecteur réduit">
 	<button
 		class="mini-play"
@@ -135,7 +168,27 @@
 		<span>{formatTimecode(currentTime)}</span>
 		<span class="mini-total">{formatTimecode(duration)}</span>
 	</span>
+
+	<span class="mini-tools">
+		<button
+			class="mini-tool"
+			onclick={onMove}
+			aria-label={position === 'top' ? 'Placer le lecteur réduit en bas' : 'Placer le lecteur réduit en haut'}
+			title={position === 'top' ? 'Placer en bas' : 'Placer en haut'}
+		>
+			<Icon name={position === 'top' ? 'arrow-down' : 'arrow-up'} size="0.95rem" />
+		</button>
+		<button
+			class="mini-tool"
+			onclick={() => onCollapse(true)}
+			aria-label="Replier le lecteur réduit"
+			title="Replier"
+		>
+			<Icon name="minus" size="0.95rem" />
+		</button>
+	</span>
 </div>
+{/if}
 
 <style>
 	.mini-bar {
@@ -265,4 +318,53 @@
 	}
 
 	.mini-total { color: var(--color-text-muted); }
+
+	/* Déplacer, replier : secondaires, ils ne prennent ni fond ni cadre. */
+	.mini-tools {
+		flex: none;
+		display: flex;
+		gap: 0.1rem;
+		margin-right: calc(-1 * var(--space-1));
+	}
+
+	.mini-tool {
+		width: 32px;
+		height: 32px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0;
+		border: none;
+		border-radius: var(--radius-pill);
+		background: none;
+		color: var(--color-text-secondary);
+		cursor: pointer;
+	}
+
+	.mini-tool:hover { background: var(--color-border-light); color: var(--color-text); }
+
+	/* Repliée : la lecture, la position et de quoi déplier — rien d'autre ne cache la page. */
+	.mini-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		height: 48px;
+		padding: 0 var(--space-1);
+		background: var(--color-bg-subtle);
+		border: 1px solid var(--color-border-light);
+		border-radius: var(--radius-pill);
+		box-shadow: var(--shadow-popover);
+	}
+
+	.mini-pill .mini-play { width: 38px; height: 38px; }
+
+	.mini-pill-time {
+		font-size: var(--text-xs);
+		color: var(--color-text-secondary);
+		font-variant-numeric: tabular-nums;
+	}
+
+	@media (max-width: 640px) {
+		.mini-tool { width: 36px; height: 36px; }
+	}
 </style>

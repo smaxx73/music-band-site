@@ -1571,6 +1571,12 @@ s'orienter dans la liste.
   forme d'onde. La barre ne prend aucune place dans la page : rien ne saute à son
   apparition. Les commentaires portent la marge de défilement correspondante
   (`--comment-scroll-margin`), pour qu'un commentaire visé ne finisse pas dessous
+- **Collée en haut, elle peut cacher ce qu'on lit dessous** : deux boutons discrets à son bout
+  la **placent en bas** (au-dessus de la barre d'onglets et de la barre du bas) ou la
+  **replient** en pastille calée à droite — ▶ / ⏸, la position, et de quoi la déplier. En bas,
+  elle prend sa place en fin de page, pour ne pas cacher la fin. Le choix est gardé dans le
+  navigateur (`src/lib/recording-minibar.ts`), pour toutes les prises. Pas de glisser-déposer
+  libre : deux places suffisent, et une barre lâchée n'importe où cacherait autre chose
 - **Commentaire courant** : le dernier commentaire ancré que la lecture a dépassé est marqué
   d'un liseré. Avec « Suivre la lecture », la liste défile toute seule d'un commentaire au
   suivant — on relit les retours au rythme où ils ont été posés. Le défilement n'a lieu qu'au
