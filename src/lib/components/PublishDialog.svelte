@@ -5,6 +5,7 @@
 	import Icon from '$lib/components/Icon.svelte'
 	import { deleteTakes, takeIdOf } from '$lib/recording-store'
 	import { sendAudioFile, trimFields } from '$lib/upload-client'
+	import { formatTimecode } from '$lib/youtube'
 	import type { AudioTrim } from '$lib/types'
 	import type { PostType } from '$lib/types'
 
@@ -19,8 +20,20 @@
 	 * Un enregistrement se publie aussi sans être passé par l'espace perso : déposé ou
 	 * enregistré ici, il y est rangé puis publié dans la foulée. Il y reste de toute
 	 * façon — la publication le désigne sans le copier.
+	 *
+	 * Ouverte depuis `/record` ou `/upload` (`initialAudio`), elle reprend le fichier déjà
+	 * choisi : c'est la sortie de qui ne trouve pas de session où le classer.
 	 */
 	export type PublishChoice = { id: number; title: string; published_here: boolean; has_audio: boolean }
+	/** Un fichier choisi ou enregistré ailleurs, à ranger dans l'espace perso puis publier. */
+	export type PublishAudio = {
+		file: File
+		/** Fait dans l'enregistreur : sa copie de secours s'efface une fois le fichier envoyé. */
+		recorded: boolean
+		trim: AudioTrim | null
+		durationS: number
+		title: string
+	}
 	type Choice = PublishChoice
 
 	let {
@@ -28,6 +41,8 @@
 		recordings,
 		initialType = 'recording',
 		initialRecordingId = null,
+		initialAudio = null,
+		initialVideoUrl = '',
 		onClose,
 		onPublished
 	}: {
@@ -35,6 +50,8 @@
 		recordings: Choice[]
 		initialType?: PostType
 		initialRecordingId?: number | null
+		initialAudio?: PublishAudio | null
+		initialVideoUrl?: string
 		onClose: () => void
 		onPublished: (postId: number) => void
 	} = $props()
@@ -62,13 +79,17 @@
 	let type = $state<PostType>(initialType)
 	// svelte-ignore state_referenced_locally
 	let recordingId = $state(initialRecordingId !== null ? String(initialRecordingId) : '')
+	// svelte-ignore state_referenced_locally
+	const carried = initialAudio
 	// Espace vide : il n'y a rien à y choisir, on propose d'emblée de déposer un fichier.
 	// svelte-ignore state_referenced_locally
-	let source = $state<Source>(recordings.some((r) => !r.published_here) ? 'existing' : 'file')
-	let file = $state<File | null>(null)
-	let audioTrim = $state<AudioTrim | null>(null)
-	let recordedDurationS = $state(0)
-	let newTitle = $state('')
+	let source = $state<Source>(
+		carried ? (carried.recorded ? 'record' : 'file') : recordings.some((r) => !r.published_here) ? 'existing' : 'file'
+	)
+	let file = $state<File | null>(carried?.file ?? null)
+	let audioTrim = $state<AudioTrim | null>(carried?.trim ?? null)
+	let recordedDurationS = $state(carried?.durationS ?? 0)
+	let newTitle = $state(carried?.title ?? '')
 	let recorderBusy = $state(false)
 	let progress = $state<number | null>(null)
 	/**
@@ -76,7 +97,8 @@
 	 * renvoie pas le fichier, elle ne refait que la publication.
 	 */
 	let saved = $state<Choice | null>(null)
-	let videoUrl = $state('')
+	// svelte-ignore state_referenced_locally
+	let videoUrl = $state(initialVideoUrl)
 	let songTitle = $state('')
 	let songArtist = $state('')
 	let message = $state('')
@@ -122,7 +144,7 @@
 			const created = await sendAudioFile<{ id: number; title: string }>(
 				'/api/personal',
 				audio,
-				{ title: newTitle.trim(), notes: '', ...(source === 'record' ? trimFields(audioTrim) : {}) },
+				{ title: newTitle.trim(), notes: '', ...trimFields(audioTrim) },
 				(p) => (progress = p)
 			)
 			// Le serveur a le fichier : la copie de secours de l'enregistreur n'a plus lieu d'être.
@@ -198,6 +220,10 @@
 		<div class="modal-body fields">
 			{#if locked}
 				<p class="locked">« {locked.title} »{locked.has_audio ? '' : ' (vidéo)'}</p>
+			{:else if carried}
+				<p class="locked">
+					{carried.recorded ? `Enregistrement de ${formatTimecode(recordedDurationS)}` : carried.file.name}
+				</p>
 			{:else}
 				<div class="type-choice" role="radiogroup" aria-label="Que publier ?">
 					{#each TYPES as option (option)}
@@ -211,6 +237,12 @@
 
 			{#if locked}
 				<p class="hint">Le groupe l'écoutera depuis ton espace perso, sans copie : le supprimer retire aussi la publication.</p>
+			{:else if carried}
+				<label class="form-label">
+					Titre
+					<input class="form-input" type="text" bind:value={newTitle} maxlength="200" disabled={submitting} />
+				</label>
+				<p class="hint">Rangé dans ton espace perso, et publié ici sans copie : le supprimer de ton espace perso retire aussi la publication.</p>
 			{:else if type === 'recording'}
 				<div class="source-tabs" role="tablist" aria-label="Source">
 					{#each SOURCES as option (option.value)}

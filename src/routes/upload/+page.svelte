@@ -13,6 +13,7 @@
 	import SongSelect from '$lib/components/SongSelect.svelte'
 	import PendingImports from '$lib/components/PendingImports.svelte'
 	import UploadBatch from '$lib/components/UploadBatch.svelte'
+	import PublishDialog, { type PublishAudio } from '$lib/components/PublishDialog.svelte'
 	import { sortedWithSong } from '$lib/songs'
 	import { songFromFileName } from '$lib/song-match'
 	import { parseYouTubeVideoId } from '$lib/youtube'
@@ -128,6 +129,23 @@
 	let uploading = $state(false)
 	let progress = $state(0)
 	let error = $state<string | null>(null)
+
+	// Aucune session ne convient (une idée jouée seul, une vidéo repérée) : on publie dans le
+	// groupe sans en inventer une. Un fichier, une vidéo ; ni lot ni découpe.
+	const groupName = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id)?.name ?? null)
+	const canPublishInstead = $derived(
+		!!groupName && !isBatch && !isSplit && (source === 'audio' ? !!file : !!videoId)
+	)
+	let publishOpen = $state(false)
+	let publishAudio = $state<PublishAudio | null>(null)
+
+	function openPublish() {
+		publishAudio =
+			source === 'audio' && file
+				? { file, recorded: false, trim: null, durationS: 0, title: file.name.replace(/\.[^.]+$/, '') }
+				: null
+		publishOpen = true
+	}
 	let duplicate = $state<DuplicateInfo | null>(null)
 
 	// Session proposée d'après la date du fichier : tant qu'on n'y a pas touché, un autre
@@ -353,6 +371,18 @@
 <!-- Un onglet fermé coupe l'envoi en cours ; une navigation dans l'application, non. -->
 <svelte:window onbeforeunload={(e) => { if (uploading) e.preventDefault() }} />
 
+{#if publishOpen && groupName}
+	<PublishDialog
+		{groupName}
+		recordings={[]}
+		initialType={publishAudio ? 'recording' : 'youtube'}
+		initialAudio={publishAudio}
+		initialVideoUrl={publishAudio ? '' : videoUrl.trim()}
+		onClose={() => (publishOpen = false)}
+		onPublished={(postId) => { publishOpen = false; goto(`/posts/${postId}`) }}
+	/>
+{/if}
+
 <main class="page page-narrow">
 	<nav class="breadcrumb">
 		<a href={back.href} onclick={(e) => { if (back.fromHistory) { e.preventDefault(); history.back() } }}>{back.label}</a> /
@@ -418,6 +448,12 @@
 					</label>
 					<LocationInput bind:value={newLocation} bind:coords={newCoords} disabled={uploading} />
 				</div>
+			{/if}
+			{#if canPublishInstead}
+				<p class="hint">
+					Aucune session ne convient ?
+					<button type="button" class="btn-link" onclick={openPublish} disabled={uploading}>Publier dans le groupe</button>
+				</p>
 			{/if}
 		</fieldset>
 

@@ -13,6 +13,7 @@
 	import JourneySteps from '$lib/components/JourneySteps.svelte'
 	import UploadBatch from '$lib/components/UploadBatch.svelte'
 	import LocationInput from '$lib/components/LocationInput.svelte'
+	import PublishDialog, { type PublishAudio } from '$lib/components/PublishDialog.svelte'
 	import type { Coords } from '$lib/places'
 	import { SESSION_TYPES, sessionTypeLabel, type AudioTrim, type SessionType } from '$lib/types'
 	import { sortedWithSong } from '$lib/songs'
@@ -83,6 +84,21 @@
 	let destination = $state<'group' | 'perso'>(untrack(() => (data.currentGroup ? 'group' : 'perso')))
 	let persoTitle = $state('')
 	let persoNotes = $state('')
+
+	// Aucune session ne convient (une idée jouée seul, un essai chez soi) : on publie dans le
+	// groupe sans en inventer une. Le fichier passe par l'espace perso, comme toute publication.
+	let publishing = $state<PublishAudio | null>(null)
+
+	function openPublish() {
+		if (!file || !recordedAt) return
+		publishing = {
+			file,
+			recorded: true,
+			trim: audioTrim,
+			durationS: recordedDurationS,
+			title: persoTitle.trim() || `Enregistrement du ${recordedAt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`
+		}
+	}
 
 	let uploading = $state(false)
 	let progress = $state(0)
@@ -646,6 +662,12 @@
 				{/if}
 			{:else}
 			{@render sessionFields(false)}
+			{#if !multiTake}
+				<p class="hint">
+					Aucune session ne convient ?
+					<button type="button" class="btn-link" onclick={openPublish} disabled={uploading}>Publier dans le groupe</button>
+				</p>
+			{/if}
 
 			<!-- Avant « Contenu » : c'est le seul champ à remplir, il doit se voir sans défiler. -->
 			{#if !multiTake}
@@ -713,6 +735,16 @@
 
 <!-- Un onglet fermé coupe l'envoi en cours ; une navigation dans l'application, non. -->
 <svelte:window onbeforeunload={(e) => { if (uploading) e.preventDefault() }} />
+
+{#if publishing && data.currentGroup}
+	<PublishDialog
+		groupName={data.currentGroup.name}
+		recordings={[]}
+		initialAudio={publishing}
+		onClose={() => (publishing = null)}
+		onPublished={(postId) => { publishing = null; goto(`/posts/${postId}`) }}
+	/>
+{/if}
 
 <!-- Une prise de la série n'existe encore que dans ce navigateur. -->
 <ConfirmDialog

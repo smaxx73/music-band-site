@@ -367,7 +367,9 @@ au milieu de la salle, ou l'interface audio branchée au PC.
   « À découper sur les blancs » y vaut aussi : l'enregistrement part en découpe vers l'espace
   perso (voir « Découpe vers l'espace perso ») : le titre saisi devient le titre commun
   des passages, et la note, sans équivalent, disparaît du formulaire
-  Sans groupe actif, l'espace perso est la seule destination proposée
+  Sans groupe actif, l'espace perso est la seule destination proposée. Le groupe choisi mais
+  aucune session qui convienne : « Publier dans le groupe », sous la session — voir
+  « Publications »
 - Tout se passe dans le navigateur (`getUserMedia` + `MediaRecorder`, sans dépendance) :
   `src/lib/components/AudioRecorder.svelte`. Le résultat est un `File` ordinaire, envoyé
   exactement comme un fichier choisi (`src/lib/upload-client.ts`, partagé avec `/upload`) —
@@ -1978,6 +1980,13 @@ Chacune porte un **message** facultatif (« écoutez le pont, j'ai changé les a
   `POST /api/posts`), **rien de neuf côté serveur**. Si la publication échoue après l'envoi,
   rien n'est perdu ni à moitié fait : l'enregistrement est entier dans l'espace, l'écran le
   dit, et « Publier » ne refait que la publication, sans renvoyer le fichier
+- **Quand aucune session ne convient** : sous le champ « Session » de `/record` et `/upload`,
+  « Aucune session ne convient ? Publier dans le groupe » ouvre le même formulaire avec le
+  fichier déjà choisi (ou enregistré, recadrage compris), ou la vidéo YouTube déjà collée.
+  Ne restent que le titre et le message : une idée jouée seule, un essai chez soi, n'a pas
+  à faire naître une session. Rangé dans l'espace perso puis publié, comme ci-dessus, et
+  l'écran mène à la publication. Pas pour un lot de fichiers ni une découpe
+  (`initialAudio`, `initialVideoUrl` de `PublishDialog.svelte`)
 - Le formulaire ne se ferme ni à Échap ni au clic à côté pendant un enregistrement ou un
   envoi : ce qu'on vient de capter ne doit pas tenir à une touche
 - `/posts/[id]` est un permalien comme les autres : destination conservée à la connexion,
