@@ -16,6 +16,12 @@ en montant de version (voir `deploy.md`).
 - **Le lecteur réduit d'une prise ne cache plus rien** : quand il te gêne, place-le en bas de
   l'écran, ou replie-le en petite pastille (lecture et position seules). Ton choix est gardé
   pour toutes les prises.
+- **Publier depuis « + Ajouter »** : la fenêtre de publication se referme bien après l'envoi,
+  au lieu de se rouvrir aussitôt.
+
+- **Le lecteur réduit d'une prise ne cache plus rien** : quand il te gêne, place-le en bas de
+  l'écran, ou replie-le en petite pastille (lecture et position seules). Ton choix est gardé
+  pour toutes les prises.
 
 ## [1.26.0] — 2026-11-29
 

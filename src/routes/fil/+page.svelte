@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { PageData } from './$types'
-	import { untrack } from 'svelte'
-	import { invalidateAll, replaceState } from '$app/navigation'
+	import { afterNavigate, invalidateAll, replaceState } from '$app/navigation'
 	import { page } from '$app/state'
 	import FeedItem from '$lib/components/FeedItem.svelte'
 	import PublishDialog, { type PublishChoice } from '$lib/components/PublishDialog.svelte'
@@ -42,17 +41,20 @@
 	let publishOpen = $state(false)
 
 	// `/fil?publier` : « Publier » du menu Ajouter et du tableau de bord arrive ici,
-	// formulaire ouvert. Suivi sur l'URL, pas au montage : le menu y mène aussi depuis
-	// le fil lui-même, sans remonter la page.
-	$effect(() => {
-		if (!page.url.searchParams.has('publier')) return
-		untrack(() => {
-			publishOpen = true
-			// Retiré de l'URL : un rechargement ne doit pas rouvrir le formulaire.
-			const url = new URL(page.url)
-			url.searchParams.delete('publier')
-			replaceState(url, page.state)
-		})
+	// formulaire ouvert. À chaque navigation, pas seulement au montage : le menu y mène
+	// aussi depuis le fil lui-même, sans remonter la page. Pas un $effect sur `page.url` :
+	// `replaceState` ne retire le paramètre que de la barre d'adresse, et l'`invalidateAll`
+	// qui suit une publication rechargeait la page sur l'ancienne URL — l'effet rouvrait
+	// alors le formulaire à peine fermé. `afterNavigate`, lui, ne se déclenche pas sur un
+	// rechargement des données.
+	afterNavigate(({ to }) => {
+		if (!to?.url.searchParams.has('publier')) return
+		publishOpen = true
+		// Retiré de l'URL : un rechargement ne doit pas rouvrir le formulaire. Différé : à
+		// l'ouverture directe de la page, le routeur n'est pas encore prêt à cet instant.
+		const url = new URL(to.url)
+		url.searchParams.delete('publier')
+		queueMicrotask(() => replaceState(url, page.state))
 	})
 
 	async function onPublished() {
