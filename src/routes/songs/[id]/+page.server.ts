@@ -4,6 +4,7 @@ import sql from '$lib/server/db'
 import { retargetActiveGroup } from '$lib/server/group-scope'
 import { loginRedirect } from '$lib/redirect'
 import { deleteSong, importCatalogCover, parseSongForm, updateSong } from '$lib/server/songs'
+import { listSongAttachments } from '$lib/server/song-attachments'
 
 export const load: PageServerLoad = async ({ locals, params, cookies, url, isDataRequest }) => {
 	if (!locals.user) redirect(302, loginRedirect(url))
@@ -54,7 +55,9 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		WHERE d.song_id = ${id}
 	`
 
-	return { song, recordings, sheet: sheet ? { updated_at: sheet.updated_at as Date, updated_by: sheet.updated_by as string | null } : null }
+	const attachments = await listSongAttachments(id)
+
+	return { song, recordings, attachments, sheet: sheet ? { updated_at: sheet.updated_at as Date, updated_by: sheet.updated_by as string | null } : null }
 }
 
 // Même fiche, mêmes règles que le tableau de /songs : tout membre du groupe actif.

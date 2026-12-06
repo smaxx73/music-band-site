@@ -121,6 +121,21 @@ CREATE TABLE song_covers (
     updated_by_user_id  INTEGER REFERENCES users(id) ON DELETE SET NULL
 );
 
+-- Fichiers joints à un morceau (migration 058) : partitions et grilles en PDF, déposés par
+-- tout membre. En base, comme la pochette : ils suivent le morceau dans pg_dump et partent
+-- avec lui. Voir src/lib/server/song-attachments.ts.
+CREATE TABLE song_attachments (
+    id                  SERIAL PRIMARY KEY,
+    song_id             INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+    file_name           TEXT NOT NULL,           -- nom tel que déposé
+    mime_type           TEXT NOT NULL CHECK (mime_type IN ('application/pdf')),
+                                                 -- d'autres formats viendront peut-être (MusicXML)
+    size_bytes          INTEGER NOT NULL,
+    content             BYTEA NOT NULL,
+    uploaded_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE sessions (
     id          SERIAL PRIMARY KEY,
     group_id    INTEGER NOT NULL REFERENCES groups(id),
@@ -518,6 +533,7 @@ CREATE INDEX idx_share_links_recording  ON share_links(recording_id) WHERE recor
 CREATE INDEX idx_share_links_personal   ON share_links(personal_recording_id) WHERE personal_recording_id IS NOT NULL;
 CREATE UNIQUE INDEX group_places_label  ON group_places (group_id, lower(btrim(label)));
 CREATE INDEX idx_recording_listens_user ON recording_listens(user_id);
+CREATE INDEX idx_song_attachments_song ON song_attachments(song_id, created_at);
 -- Feuilles de répétition (voir migration 041)
 CREATE TABLE score_documents (
     id SERIAL PRIMARY KEY,

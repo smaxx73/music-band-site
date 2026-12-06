@@ -31,6 +31,8 @@ api/sessions/[id]/photo/+server.ts
 api/songs/+server.ts
 api/songs/[id]/+server.ts
 api/songs/[id]/cover/+server.ts
+api/songs/[id]/attachments/+server.ts
+api/songs/[id]/attachments/[attachmentId]/+server.ts
 api/score-documents/+server.ts
 api/score-documents/[id]/+server.ts
 api/score-documents/[id]/originals/[blockId]/+server.ts
@@ -206,6 +208,15 @@ un cache long). Un morceau d'un autre groupe répond `404`. Passer par
 la pochette de l'album de ce titre, que le serveur va chercher chez Deezer — l'id seul,
 jamais une URL venue du client.
 
+Les **partitions PDF** d'un morceau (`api/songs/[id]/attachments`) sont groupe-scopées :
+`GET` les liste (sans contenu), `POST` (multipart, un ou plusieurs champs `file`, 10 au plus,
+20 Mo chacun, 50 Mo par envoi — `413` au-delà, `415` si un fichier n'est pas un PDF) les
+dépose, tout membre du groupe actif, et répond `201` avec `{ attachments }`. Tous les
+fichiers sont vérifiés avant d'en écrire un. `GET .../[attachmentId]` sert le PDF
+(`?download` pour le télécharger sous son nom), `DELETE` le retire — déposant et admins du
+groupe (`canDeleteGroupContent`, `403` sinon). Un morceau d'un autre groupe répond `404`.
+Passer par `src/lib/server/song-attachments.ts`.
+
 La **photo de bandeau** d'une session (`api/sessions/[id]/photo`) suit les mêmes règles que
 la pochette : groupe-scopée, tout membre du groupe actif la dépose (`POST`, multipart, champ
 `photo`, 8 Mo au plus, `veil` facultatif — réponse `{ session_id, photo_version, veil }`) ou
@@ -257,7 +268,7 @@ existe déjà : un sélecteur qui crée un morceau à la volée choisit alors l'
 la prise change de morceau et prend le numéro suivant de celui-ci, dans une transaction qui
 verrouille le morceau visé (`400` s'il est `abandonne`). Un morceau « À nommer — … » vidé de
 sa dernière prise, absent de toute setlist et de tout programme de travail, et sans rien d'écrit ni déposé (paroles, notes,
-pochette, feuille, suggestion d'origine) est supprimé au passage (`removed_song_id`).
+pochette, feuille, partition PDF, suggestion d'origine) est supprimé au passage (`removed_song_id`).
 
 Une **playlist** (`api/playlists/`) désigne des prises du groupe actif.
 `DELETE /api/playlists/[id]` est réservé à son auteur et aux admins du groupe

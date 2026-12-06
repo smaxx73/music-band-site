@@ -7,6 +7,7 @@
 	import AddToSetlistButton from '$lib/components/AddToSetlistButton.svelte'
 	import SongCover from '$lib/components/SongCover.svelte'
 	import SongCoverEditor from '$lib/components/SongCoverEditor.svelte'
+	import SongAttachments from '$lib/components/SongAttachments.svelte'
 	import MediaHeader from '$lib/components/MediaHeader.svelte'
 	import { canSharePublicly, formatDurationLong } from '$lib/types'
 	import PlayAllButton from '$lib/components/PlayAllButton.svelte'
@@ -245,7 +246,7 @@
 					if (ask.intercept(formElement, cancel, {
 						level: 'danger',
 						title: 'Supprimer ce morceau ?',
-						message: `« ${song.title} » sera retiré du référentiel, avec ses paroles, ses notes, sa pochette, sa feuille de répétition et sa place dans les setlists. Cette action est irréversible.`,
+						message: `« ${song.title} » sera retiré du référentiel, avec ses paroles, ses notes, sa pochette, sa feuille de répétition, ses partitions PDF et sa place dans les setlists. Cette action est irréversible.`,
 						confirmLabel: 'Supprimer le morceau'
 					})) return
 					editError = null
@@ -261,6 +262,12 @@
 		{/if}
 	{:else}
 		<SongDetails lyrics={song.lyrics} musicNotes={song.music_notes} />
+		<SongAttachments
+			songId={song.id}
+			attachments={data.attachments}
+			user={data.user}
+			groupId={data.user?.current_group_id}
+		/>
 	{/if}
 
 	<!-- Avant la liste, pas après : sous un morceau de trente prises, il fallait tout

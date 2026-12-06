@@ -38,6 +38,7 @@ src/
 │   │   ├── songs.ts       # référentiel : lecture du formulaire de fiche, modification,
 │   │   │                  #   suppression d'un morceau (scopée au groupe, sans prise)
 │   │   ├── song-covers.ts # pochettes de morceau : dépôt (recadrage ffmpeg), lecture, retrait
+│   │   ├── song-attachments.ts # partitions PDF d'un morceau : dépôt (plusieurs à la fois), lecture, retrait
 │   │   ├── score-documents.ts # feuilles de répétition : validation, accès, droit de suppression
 │   │   ├── session-photos.ts # photo de bandeau d'une session : dépôt (recadrage ffmpeg), lecture, retrait
 │   │   ├── members.ts     # page d'un membre : fiche dans le groupe actif, activité récente
@@ -85,6 +86,7 @@ src/
 │       ├── SongFields.svelte      # champs de la fiche d'un morceau (ajout, tableau de /songs,
 │       │                          #   édition sur la page du morceau)
 │       ├── SongCoverEditor.svelte # déposer, remplacer, retirer la pochette (page du morceau)
+│       ├── SongAttachments.svelte # partitions PDF d'un morceau : liste, ajout, retrait (page du morceau)
 │       ├── CatalogSearch.svelte   # recherche d'une reprise sur Deezer (fiche et pochette)
 │       ├── PlayAllButton.svelte   # « tout écouter » : enchaîne des prises dans le mini-lecteur
 │       ├── RoundPlayButton.svelte # le ▶ rond orange des en-têtes (affichage seul)

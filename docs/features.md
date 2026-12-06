@@ -338,7 +338,7 @@ fait perdre le fil, surtout au téléphone en répétition.
 - Un morceau « À nommer » vidé de sa dernière prise **disparaît** avec le déplacement :
   il n'existait que pour la porter. Pas s'il est programmé dans une setlist ou à une date, ni un morceau
   nommé — quelqu'un l'a choisi —, ni s'il porte ce qu'on y a mis : paroles, notes
-  musicales, pochette, feuille de répétition, ou la suggestion dont il est issu
+  musicales, pochette, feuille de répétition, partition PDF, ou la suggestion dont il est issu
 - `/songs` marque ces morceaux d'une étiquette « à nommer » et propose un filtre dédié,
   pour qu'ils ne s'accumulent pas sans qu'on le voie
 
@@ -1104,6 +1104,29 @@ public de Deezer (API sans clé) les connaît.
   de Deezer — déclaré dans la politique de confidentialité
 - Pas dans la création rapide d'un morceau (« + Nouveau morceau… » pendant un envoi) :
   c'est un geste de répétition, pressé, pas un moment de catalogage
+
+## Partitions PDF d'un morceau
+
+Une partition reçue d'un professeur, une grille imprimée, une tablature : le groupe les
+retrouve sur la page du morceau plutôt que dans une messagerie.
+
+- Section **« Partitions »** de `/songs/[id]`, sous les paroles (`SongAttachments.svelte`) :
+  le nom du fichier, son poids, qui l'a déposé et quand. Le nom ouvre le PDF dans un nouvel
+  onglet (lecteur du navigateur) ; le bouton à côté le télécharge sous son nom d'origine
+- **Tout membre** en dépose, comme il gère le reste du référentiel. « Ajouter un PDF »
+  accepte **plusieurs fichiers** d'un coup (10 au plus, 50 Mo par envoi), **20 Mo** chacun.
+  Le type est lu dans les octets (`%PDF-`) ; un envoi passe entier ou pas du tout
+- **Retirer** : celui qui l'a déposé et les admins du groupe (`canDeleteGroupContent`),
+  confirmation `danger`. Pas de remplacement : on retire, on redépose
+- En base (`song_attachments`, migration 058), comme une pochette : ils suivent le morceau
+  dans `pg_dump` et partent avec lui. Ils n'entrent pas dans l'archive JSON d'un groupe
+- Servis par `GET /api/songs/[id]/attachments/[attachmentId]` aux **seuls membres du
+  groupe**, jamais en cache partagé. Rien n'est public
+- Un morceau « À nommer » qui porte une partition n'est plus supprimé quand sa dernière
+  prise le quitte
+- Pas de notification, pas d'aperçu dans l'application : le lecteur PDF du navigateur suffit.
+  MusicXML n'est pas accepté ici — il s'importe dans la feuille de répétition, en
+  mini-partition
 
 ## Feuille de répétition (`/songs/[id]/partition`)
 

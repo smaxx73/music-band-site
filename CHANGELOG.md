@@ -13,6 +13,12 @@ en montant de version (voir `deploy.md`).
 
 ## [Non publié]
 
+Migration `058_song_attachments.sql`.
+
+- **Partitions en PDF sur la page d'un morceau** : dépose la partition, la grille ou la
+  tablature du morceau (un ou plusieurs PDF d'un coup), et tout le groupe la retrouve au même
+  endroit, à ouvrir ou télécharger.
+
 ## [1.27.0] — 2026-12-01
 
 Aucune migration.

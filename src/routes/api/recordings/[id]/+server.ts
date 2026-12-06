@@ -131,7 +131,7 @@ async function moveToSong(id: number, songId: number, groupId: number) {
 		// encombrerait le référentiel sans rien désigner. Un morceau nommé, lui, reste —
 		// quelqu'un l'a choisi. Programmé dans une setlist ou à une date, il a pris un sens : il reste aussi.
 		// De même s'il porte ce qu'on y a écrit ou déposé (paroles, notes, pochette, feuille,
-		// suggestion d'origine) : la suppression partirait sans un mot avec ce travail.
+		// partitions PDF, suggestion d'origine) : la suppression partirait sans un mot avec ce travail.
 		const [removed] = await tx<{ id: number }[]>`
 			DELETE FROM songs s
 			WHERE s.id = ${current.song_id}
@@ -143,6 +143,7 @@ async function moveToSong(id: number, songId: number, groupId: number) {
 			  AND NOT EXISTS (SELECT 1 FROM event_program_songs WHERE song_id = s.id)
 			  AND NOT EXISTS (SELECT 1 FROM song_covers WHERE song_id = s.id)
 			  AND NOT EXISTS (SELECT 1 FROM score_documents WHERE song_id = s.id)
+			  AND NOT EXISTS (SELECT 1 FROM song_attachments WHERE song_id = s.id)
 			  AND NOT EXISTS (SELECT 1 FROM posts WHERE song_id = s.id)
 			RETURNING s.id
 		`
