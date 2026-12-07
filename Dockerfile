@@ -1,4 +1,4 @@
-FROM node:22-alpine AS builder
+FROM node:22-alpine3.24 AS builder
 
 RUN npm install -g pnpm
 
@@ -11,7 +11,8 @@ COPY . .
 RUN pnpm build
 
 
-FROM node:22-alpine
+# Alpine épinglée : la 3.25 n'a plus postgresql16-client, et pg_dump doit suivre la base (16).
+FROM node:22-alpine3.24
 
 RUN apk add --no-cache postgresql16-client ffmpeg
 
