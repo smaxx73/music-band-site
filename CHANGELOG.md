@@ -16,6 +16,10 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+- **Des sessions plus compactes.** Tous les morceaux sont dépliés d’office, et la forme
+  d’onde n’apparaît que sous la prise que tu écoutes. La date de dépôt se lit à côté du
+  nom du fichier.
+
 ## [3.1.0] — 2026-12-20
 
 Aucune migration.

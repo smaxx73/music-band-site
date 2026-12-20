@@ -826,6 +826,10 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
   et la reprend. Une prise lancée seule remplace la file au lieu de s'y ajouter, et
   l'enchaînement s'arrête sur la page d'une prise, dont la waveform montrerait sinon une
   autre prise que celle qu'on entend (`src/lib/player.svelte.ts`)
+- **Tous les morceaux sont dépliés** à l'ouverture : on vient voir les prises. Replier un
+  morceau, ou « Tout replier », ne vaut que jusqu'à ce qu'on quitte la session
+- **La forme d'onde ne paraît que sous la prise chargée dans le lecteur**, en pause comprise
+  (`TakeWave.svelte`), pour s'y déplacer. Une par prise doublait la hauteur de la liste
 - Modification possible : date, type, titre, lieu, notes, membres de la session
   (mêmes vignettes qu'à la création — `src/lib/components/MembersInput.svelte`)
 - Modification possible par prise : la **qualité libre**, et elle seule. Elle se règle
@@ -866,7 +870,7 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
 - Une prise est une **piste de tracklist**, pas une ligne de tableau (`RecordingRow.svelte`,
   partagé avec la vue morceau) : sans cadre, un fond au survol. Colonne de tête pour le
   numéro, puis « Prise n » — lien vers le lecteur complet — avec la provenance en gris
-  dessous (fichier, déposant), les pastilles (qualité, note, commentaires), les commandes, et la **durée calée à droite** en
+  dessous (date de dépôt, fichier, déposant), les pastilles (qualité, note, commentaires), les commandes, et la **durée calée à droite** en
   chiffres alignés. Elle ne redevient une carte que dépliée, pour que le tiroir des
   commentaires ait des bords à rejoindre. La grille se replie sur la largeur de la ligne
   (requête de conteneur) : ligne étroite, les pastilles passent sous le titre — jamais de

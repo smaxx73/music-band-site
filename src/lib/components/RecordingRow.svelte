@@ -21,6 +21,7 @@
 		songId,
 		songTitle,
 		sessionDate,
+		deposited = null,
 		allowPublicShare = false,
 		editableQuality = false,
 		editMode = false,
@@ -35,6 +36,8 @@
 		songId: number
 		songTitle: string
 		sessionDate: string
+		/** Vue session : date de dépôt déjà mise en forme, en tête de la provenance. */
+		deposited?: string | null
 		allowPublicShare?: boolean
 		/** La qualité ne se règle que dans la vue session ; ailleurs, simple badge. */
 		editableQuality?: boolean
@@ -248,6 +251,9 @@
 		<a class="row-link" href="/sessions/{session.id}">{session.label}</a>
 	{:else}
 		<a class="row-link" href={recordingHref(recording.id, origin)}>Prise {recording.take}</a>
+		{#if recording.status && qualityClass(recording.status) === 'reference'}
+			<span class="star" title="Prise de référence">★</span>
+		{/if}
 	{/if}
 {/snippet}
 
@@ -258,7 +264,8 @@
 			<a class="row-link" href={recordingHref(recording.id, origin)}>Prise {recording.take}</a>{#if session.location} · {session.location}{/if} · {recording.uploaded_by}
 		</span>
 	{:else}
-		<span
+		<!-- Avant le nom du fichier : sur une ligne étroite, c'est lui qui se tronque, pas elle. -->
+		{#if deposited}<span title="Déposée le {deposited}">{deposited}</span>{' · '}{/if}<span
 			class="file-name"
 			class:fallback={!!recording.file_path && !recording.source_file_name}
 			title={sourceTitle}
@@ -725,6 +732,7 @@
 	.file-name { color: var(--color-text-secondary); }
 	.file-name.fallback { color: var(--color-text-muted); font-style: italic; }
 	.listeners { white-space: nowrap; }
+	.star { color: var(--color-accent-dark); }
 
 	/* La note se lit comme une citation : un filet à gauche, orange quand elle est
 	   dépliée ou survolée. */

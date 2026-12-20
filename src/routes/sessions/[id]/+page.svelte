@@ -88,8 +88,9 @@
 		.sort((a, b) => (a.r.depositedAt ?? Infinity) - (b.r.depositedAt ?? Infinity) || a.r.id - b.r.id))
 	const sessionTracks = $derived(timeline.filter(({ r }) => r.file_path).map(({ group, r }) => trackFor(group, r)))
 	const multiple = $derived(groups.filter(g => g.recordings.length > 1).map(g => g.song.id))
-	let expanded = $state<number[]>([])
-	const allOpen = $derived(multiple.every(id => expanded.includes(id)))
+	// Tout est déplié d'office : on retient ce que le membre a replié.
+	let collapsed = $state<number[]>([])
+	const allOpen = $derived(!multiple.some(id => collapsed.includes(id)))
 	let chronological = $state(false)
 	let tab = $state('Prises')
 	let draft = $state<Participant[] | null>(null)
@@ -115,13 +116,13 @@
 		const id = Number(match[1])
 		tab = 'Prises'
 		chronological = false
-		if (multiple.includes(id) && !expanded.includes(id)) expanded = [...expanded, id]
+		collapsed = collapsed.filter(n => n !== id)
 		requestAnimationFrame(() => document.getElementById('song-' + id)?.scrollIntoView())
 	})
 
 	function resetView() {
 		tab = 'Prises'
-		expanded = []
+		collapsed = []
 		chronological = false
 		editMode = false
 		draft = null
@@ -430,7 +431,7 @@
 					<button aria-pressed={chronological} onclick={() => chronological = true}>Ordre de dépôt</button>
 				</div>
 				{#if !chronological && multiple.length}
-					<button class="btn btn-ghost btn-sm" onclick={() => expanded = allOpen ? [] : [...multiple]}>
+					<button class="btn btn-ghost btn-sm" onclick={() => collapsed = allOpen ? [...multiple] : []}>
 						{allOpen ? 'Tout replier' : 'Tout déplier'}
 					</button>
 				{/if}
@@ -445,7 +446,7 @@
 				{#each groups as group (group.song.id)}
 					{@const id = group.song.id}
 					{@const single = group.recordings.length === 1}
-					{@const open = single || expanded.includes(id)}
+					{@const open = single || !collapsed.includes(id)}
 					{@const active = group.recordings.some(r => player.isRecording(r.id))}
 					<section class="song-section" id="song-{id}" class:active>
 						<header class="song-head">
@@ -455,7 +456,7 @@
 									<h2><a href="/songs/{id}">{group.song.title}</a></h2>
 								{:else}
 									<h2><button class="toggle" aria-expanded={open}
-										onclick={() => expanded = open ? expanded.filter(n => n !== id) : [...expanded, id]}>
+										onclick={() => collapsed = open ? [...collapsed, id] : collapsed.filter(n => n !== id)}>
 										<span class="grow">{group.song.title}
 											{#if group.recordings.some(reference)}<span class="star" title="Prise de référence">★</span>{/if}
 											<small>{group.recordings.length} prises{#if groupDurationS(group)}{' · '}{formatDurationLong(groupDurationS(group))}{/if}</small>
@@ -482,16 +483,13 @@
 
 	{#snippet take(group: Group, r: SessionRecording)}
 		<div class="take" class:current={player.isRecording(r.id)}>
-			<div class="stamp">
-				{#if chronological}<a href="/songs/{group.song.id}">{group.song.title}</a>{/if}
-				{#if reference(r)}<span class="star" title="Prise de référence">★</span>{/if}
-				{#if r.depositedAt}Déposé le {depositDate.format(r.depositedAt)}{/if}
-			</div>
+			{#if chronological}<a class="take-song" href="/songs/{group.song.id}">{group.song.title}</a>{/if}
 			<RecordingRow
 				recording={r}
 				songId={group.song.id}
 				songTitle={group.song.title}
 				sessionDate={String(session.date)}
+				deposited={r.depositedAt ? depositDate.format(r.depositedAt) : null}
 				{allowPublicShare}
 				editableQuality
 				{editMode}
@@ -501,7 +499,8 @@
 				onDelete={() => (pendingDelete = { kind: 'recording', id: r.id, songTitle: group.song.title, take: r.take, shareCount: r.share_count })}
 				onRequestDelete={() => (deletionRequest = { id: r.id, label: `${group.song.title} — prise ${r.take}` })}
 			/>
-			{#if r.file_path}<TakeWave track={trackFor(group, r)} />{/if}
+			<!-- Une forme d'onde par prise doublait la hauteur de la liste : seule celle du lecteur, en pause comprise. -->
+			{#if r.file_path && player.isRecording(r.id)}<TakeWave track={trackFor(group, r)} />{/if}
 		</div>
 	{/snippet}
 
@@ -546,7 +545,7 @@
 		margin-bottom: 1.25rem;
 	}
 
-	.roster, .song-head, .toggle, .tools, .switch, .sections, .pile, .stamp {
+	.roster, .song-head, .toggle, .tools, .switch, .sections, .pile {
 		display: flex; align-items: center; gap: .75rem;
 	}
 	.roster, .toggle, .sections button, .switch button {
@@ -560,7 +559,7 @@
 	.pile:empty { display: none; }
 	.pile :global(.avatar + .avatar) { margin-left: -.55rem; box-shadow: 0 0 0 2px white; }
 	.grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-	small, .artist, .stamp { display: block; font-size: var(--text-sm); font-weight: 400; color: var(--color-text-secondary); margin-top: .2rem; }
+	small, .artist { display: block; font-size: var(--text-sm); font-weight: 400; color: var(--color-text-secondary); margin-top: .2rem; }
 	.sections { gap: clamp(.55rem, 3vw, 2rem); border-bottom: 1px solid var(--color-border-light); margin: .4rem 0 1rem; flex-wrap: wrap; }
 	.sections button { font-weight: 600; padding: .8rem 0; border-bottom: 2px solid transparent; }
 	.sections button[aria-pressed=true] { border-color: currentColor; color: var(--color-accent-dark); }
@@ -577,10 +576,9 @@
 	.toggle { width: 100%; min-height: 46px; }
 	.rotated { transform: rotate(180deg); }
 	.active h2, .toggle:hover, .star { color: var(--color-accent-dark); }
-	.take { padding: .6rem .8rem; border-top: 1px solid var(--color-border-light); margin-top: .5rem; }
+	.take { padding: .3rem .8rem; border-top: 1px solid var(--color-border-light); margin-top: .2rem; }
 	.current { background: var(--color-accent-light); border-radius: .7rem; }
-	.stamp { font-size: var(--text-xs); overflow-wrap: anywhere; }
-	.stamp a { font-size: var(--text-base); font-weight: 650; margin-right: .5rem; }
+	.take-song { display: block; font-weight: 650; overflow-wrap: anywhere; }
 	.notes { white-space: pre-wrap; overflow-wrap: anywhere; }
 	summary { cursor: pointer; font-weight: 600; padding: 1rem 0; }
 	@media (max-width: 640px) {
