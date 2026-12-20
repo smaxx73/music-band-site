@@ -27,8 +27,6 @@
 		notes: string | null
 		location: string | null
 		session_id: number | null
-		session_date: string | null
-		session_location: string | null
 		location_lat: number | null
 		location_lon: number | null
 		start_time: string | null
@@ -49,14 +47,7 @@
 		return locationDetails(event.location, place, coords)
 	}
 
-	type SessionRow = {
-		id: number
-		date: string
-		location: string | null
-	}
-
 	const events = $derived(data.events as unknown as CalendarEventRow[])
-	const sessions = $derived(data.sessions as unknown as SessionRow[])
 	const userName = $derived(data.userName as string)
 	const userId = $derived(data.userId as number)
 
@@ -176,7 +167,6 @@
 	let formNotes = $state('')
 	let formLocation = $state('')
 	let formCoords = $state<Coords | null>(null)
-	let formSessionId = $state('')
 	let formStart = $state('')
 	let formEnd = $state('')
 	let formProgram = $state<EventProgramSong[]>([])
@@ -190,7 +180,6 @@
 	$effect(() => {
 		if (formType === 'indisponibilite') {
 			formTitle = ''
-			formSessionId = ''
 			formStart = ''
 			formEnd = ''
 			formProgram = []
@@ -247,7 +236,6 @@
 		formNotes = ''
 		formLocation = ''
 		formCoords = null
-		formSessionId = ''
 		formStart = ''
 		formEnd = ''
 		formProgram = []
@@ -285,7 +273,6 @@
 					notes: formNotes || null,
 					location,
 					location_coords: location ? formCoords : null,
-					session_id: formSessionId ? parseInt(formSessionId) : null,
 					start_time: formStart || null,
 					end_time: formStart ? formEnd || null : null,
 					song_ids: formProgram.map((song) => song.id)
@@ -299,7 +286,6 @@
 				formNotes = ''
 				formLocation = ''
 				formCoords = null
-				formSessionId = ''
 				formStart = ''
 				formEnd = ''
 				formProgram = []
@@ -319,9 +305,6 @@
 	let editingEvent = $state<CalendarEventRow | null>(null)
 	let formDate = $state('')
 	let formHeading: HTMLElement | undefined = $state()
-
-	// La date, le titre, le type, le lieu et les notes d'une session se changent sur sa fiche.
-	const editingOwnFields = $derived(editingEvent === null || editingEvent.session_id === null)
 
 	// Déplacer une date remet ses présences en cause : le dire avant d'enregistrer.
 	const moveNotice = $derived.by(() => {
@@ -363,22 +346,18 @@
 	function changedFields(event: CalendarEventRow): string[] {
 		const differs = (typed: string, saved: string | null) => typed.trim() !== (saved ?? '')
 		const changes: string[] = []
-		if (editingOwnFields) {
-			if (formType !== event.type) changes.push('le type')
-			if (formDate !== event.date) changes.push('la date')
-			if (differs(formTitle, event.title)) changes.push('le titre')
-		}
+		if (formType !== event.type) changes.push('le type')
+		if (formDate !== event.date) changes.push('la date')
+		if (differs(formTitle, event.title)) changes.push('le titre')
 		if (event.type !== 'indisponibilite') {
 			const savedEnd = eventEndTime(event.start_time, event.duration_min)
 			if (differs(formStart, event.start_time) || (formStart && differs(formEnd, savedEnd))) changes.push('l’heure')
 			const savedProgram = (programs[event.id] ?? []).map((song) => song.id).join()
 			if (formProgram.map((song) => song.id).join() !== savedProgram) changes.push('le programme')
 		}
-		if (editingOwnFields) {
-			const coordsDiffer = (formCoords?.lat ?? null) !== event.location_lat || (formCoords?.lon ?? null) !== event.location_lon
-			if (differs(formLocation, event.location) || coordsDiffer) changes.push('le lieu')
-			if (differs(formNotes, event.notes)) changes.push('les notes')
-		}
+		const coordsDiffer = (formCoords?.lat ?? null) !== event.location_lat || (formCoords?.lon ?? null) !== event.location_lon
+		if (differs(formLocation, event.location) || coordsDiffer) changes.push('le lieu')
+		if (differs(formNotes, event.notes)) changes.push('les notes')
 		return changes
 	}
 
@@ -406,19 +385,17 @@
 		formError = ''
 		const location = formLocation.trim() || null
 		const isGroupEvent = event.type !== 'indisponibilite'
-		const newDate = editingOwnFields ? formDate : event.date
+		const newDate = formDate
 		try {
 			const res = await fetch(`/api/agenda/${event.id}`, {
 				method: 'PATCH',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({
-					...(editingOwnFields && {
-						date: formDate,
-						notes: formNotes,
-						location,
-						location_coords: location ? formCoords : null
-					}),
-					...(editingOwnFields && isGroupEvent && { title: formTitle, type: formType }),
+					date: formDate,
+					notes: formNotes,
+					location,
+					location_coords: location ? formCoords : null,
+					...(isGroupEvent && { title: formTitle, type: formType }),
 					...(isGroupEvent && {
 						start_time: formStart || null,
 						end_time: formStart ? formEnd || null : null,
@@ -494,16 +471,6 @@
 		return new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })
 	}
 
-	function sessionCreateUrl(event: CalendarEventRow) {
-		const params = new URLSearchParams({
-			link_event_id: String(event.id),
-			date: event.date,
-			type: event.type,
-		})
-		if (event.title) params.set('title', event.title)
-		if (event.location) params.set('location', event.location)
-		return `/sessions?${params.toString()}`
-	}
 </script>
 
 <svelte:head>
@@ -643,14 +610,15 @@
 									{#if event.notes}
 										<span class="panel-event-notes">{event.notes}</span>
 									{/if}
-									{#if event.session_id && event.session_date}
+									{#if event.session_id}
 										<a href="/sessions/{event.session_id}" class="panel-event-session">
-											Session du {fmtDate(event.session_date)}{event.session_location ? ` — ${event.session_location}` : ''}
+											Ouvrir la session
 										</a>
 									{:else}
-										<a href={sessionCreateUrl(event)} class="link-more panel-event-create">
-											Créer la session <Icon name="chevron-right" size="0.9em" />
+										<a href="/upload?event_id={event.id}" class="link-more panel-event-create">
+											Ajouter une prise <Icon name="chevron-right" size="0.9em" />
 										</a>
+										<a href="/record?event_id={event.id}" class="link-more">Enregistrer</a>
 									{/if}
 									<span class="panel-event-meta">par {event.author}</span>
 								</div>
@@ -736,7 +704,7 @@
 						{/if}
 					</h3>
 
-					{#if editingEvent === null || (editingOwnFields && editingEvent.type !== 'indisponibilite')}
+					{#if editingEvent === null || (editingEvent.type !== 'indisponibilite')}
 						<div class="form-row">
 							<select class="form-input" bind:value={formType} bind:this={formTypeSelect}>
 								<!-- Une indisponibilité est personnelle, un événement au groupe : l'un ne devient pas l'autre. -->
@@ -750,7 +718,7 @@
 						</div>
 					{/if}
 
-					{#if editingEvent && editingOwnFields}
+					{#if editingEvent}
 						<div class="form-row">
 							<label class="time-field">
 								<span>Date</span>
@@ -761,16 +729,14 @@
 					{/if}
 
 					{#if formType !== 'indisponibilite'}
-						{#if editingOwnFields}
-							<div class="form-row">
-								<input
-									class="form-input"
-									type="text"
-									placeholder="Titre (optionnel)"
-									bind:value={formTitle}
-								/>
-							</div>
-						{/if}
+						<div class="form-row">
+							<input
+								class="form-input"
+								type="text"
+								placeholder="Titre (optionnel)"
+								bind:value={formTitle}
+							/>
+						</div>
 						<div class="form-row time-row">
 							<label class="time-field">
 								<span>De</span>
@@ -781,18 +747,6 @@
 								<input class="form-input" type="time" bind:value={formEnd} disabled={!formStart} aria-label="Heure de fin (optionnel)" />
 							</label>
 						</div>
-						{#if !editingEvent}
-							<div class="form-row">
-								<select class="form-input" bind:value={formSessionId}>
-									<option value="">Aucune session liée</option>
-									{#each sessions as s}
-										<option value={String(s.id)}>
-											{fmtDate(s.date)}{s.location ? ` — ${s.location}` : ''}
-										</option>
-									{/each}
-								</select>
-							</div>
-						{/if}
 						{#if showProgramField}
 							<div class="form-row">
 								<EventProgramField
@@ -805,30 +759,23 @@
 						{/if}
 					{/if}
 
-					{#if editingOwnFields}
-						<div class="form-row">
-							<LocationInput
-								bind:value={formLocation}
-								bind:coords={formCoords}
-								optional
-								hideLabel
-							/>
-						</div>
+					<div class="form-row">
+						<LocationInput
+							bind:value={formLocation}
+							bind:coords={formCoords}
+							optional
+							hideLabel
+						/>
+					</div>
 
-						<div class="form-row">
-							<input
-								class="form-input"
-								type="text"
-								placeholder="Notes (optionnel)"
-								bind:value={formNotes}
-							/>
-						</div>
-					{:else if editingEvent?.session_id}
-						<p class="form-hint">
-							La date, le titre, le type, le lieu et les notes se modifient sur
-							<a href="/sessions/{editingEvent.session_id}">la session</a>.
-						</p>
-					{/if}
+					<div class="form-row">
+						<input
+							class="form-input"
+							type="text"
+							placeholder="Notes (optionnel)"
+							bind:value={formNotes}
+						/>
+					</div>
 
 					{#if formError}
 						<p class="message-error">{formError}</p>
@@ -1434,7 +1381,7 @@
 		color: var(--color-text-secondary);
 	}
 
-	.form-hint a { color: inherit; }
+
 
 	.form-row {
 		display: flex;

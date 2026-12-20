@@ -147,12 +147,9 @@ export function relativeDayLabel(value: DateValue, today = localDateOnly()) {
 	return days > 0 ? `Dans ${span}` : `Il y a ${span}`
 }
 
-/**
- * La session tenue le jour où un son a été capté : c'est elle qu'on propose pour le
- * classer. Le jour de l'enregistrement, pas celui du classement — on valide souvent
- * le lendemain, ou après minuit.
- */
-export function sessionOfDay<T extends { date: DateValue }>(sessions: T[], recordedAt: Date) {
+/** Une seule activité ce jour-là : on la propose. Plusieurs : le membre doit choisir. */
+export function activityOfDay<T extends { date: DateValue }>(activities: T[], recordedAt: Date) {
 	const day = localDateOnly(recordedAt)
-	return sessions.find((s) => toDateOnly(s.date) === day)
+	const matches = activities.filter((s) => toDateOnly(s.date) === day)
+	return matches.length > 1 ? 'ambiguous' : matches[0] ?? null
 }

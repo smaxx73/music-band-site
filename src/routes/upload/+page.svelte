@@ -4,7 +4,7 @@
 	import { onDestroy } from 'svelte'
 	import { afterNavigate, goto, invalidateAll } from '$app/navigation'
 	import { backLinkFrom, type BackLink } from '$lib/back-link'
-	import { formatDateOnly, localDateOnly, sessionOfDay } from '$lib/date'
+	import { activityOfDay, formatDateOnly, localDateOnly } from '$lib/date'
 	import SongDetails from '$lib/components/SongDetails.svelte'
 	import LocationInput from '$lib/components/LocationInput.svelte'
 	import type { Coords } from '$lib/places'
@@ -36,7 +36,7 @@
 	const acceptedAudioFiles =
 		'.mp3,.wav,.flac,.aac,.m4a,.ogg,.oga,.opus,.webm,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/flac,audio/x-flac,audio/aac,audio/mp4,audio/m4a,audio/x-m4a,audio/ogg,audio/opus,audio/webm,video/webm'
 
-	type SessionRow = { id: number; date: string; location: string | null }
+	import { activityKey, activityLabel, type AudioActivity as SessionRow } from '$lib/activity'
 	type SongRow = { id: number; title: string; lyrics: string | null; music_notes: string | null }
 
 	const sessions = $derived(data.sessions as unknown as SessionRow[])
@@ -52,7 +52,9 @@
 	afterNavigate(({ from }) => {
 		back = backLinkFrom(
 			from?.url,
-			requestedSessionId
+			requestedSessionId.startsWith('event:')
+				? { href: '/agenda', label: 'Agenda' }
+				: requestedSessionId
 				? { href: `/sessions/${requestedSessionId}`, label: 'Session' }
 				: { href: '/', label: 'Tableau de bord' }
 		)
@@ -176,8 +178,8 @@
 	function proposeSession(recordedAt: Date) {
 		if (!newDate) newDate = localDateOnly(recordedAt)
 		if (selectedSession === '' || selectedSession === proposedSession) {
-			const daySession = sessionOfDay(sessions, recordedAt)
-			selectedSession = proposedSession = daySession ? String(daySession.id) : ''
+			const match = activityOfDay(sessions, recordedAt)
+			selectedSession = proposedSession = match && match !== 'ambiguous' ? activityKey(match) : ''
 		}
 	}
 
@@ -308,6 +310,12 @@
 
 	/** Session existante, ou création à la volée. `null` = l'erreur est déjà affichée. */
 	async function resolveSessionId(): Promise<number | null> {
+		if (selectedSession.startsWith('event:')) {
+			const id = await createSession({ link_event_id: Number(selectedSession.slice(6)) })
+			await invalidateAll()
+			selectedSession = String(id)
+			return id
+		}
 		if (selectedSession !== 'new') {
 			const sessionId = parseInt(selectedSession)
 			if (isNaN(sessionId)) { error = 'Session invalide.'; return null }
@@ -421,8 +429,8 @@
 					<option value="" disabled>— Choisir —</option>
 					<option value="new">+ Nouvelle session</option>
 					{#each sessions as s}
-						<option value={String(s.id)}>
-							{formatDate(s.date)}{s.location ? ` — ${s.location}` : ''}
+						<option value={activityKey(s)}>
+							{formatDate(s.date)} — {activityLabel(s)}
 						</option>
 					{/each}
 				</select>

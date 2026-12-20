@@ -28,7 +28,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	const groupId = locals.user.current_group_id
 	if (!groupId) {
-		return { events: [], sessions: [], places: [], attendance: {}, programs: {}, songs: [], setlists: [], month, openDay, openForm, userName: locals.user.display_name }
+		return { events: [], places: [], attendance: {}, programs: {}, songs: [], setlists: [], month, openDay, openForm, userName: locals.user.display_name }
 	}
 
 	const [y, m] = month.split('-').map(Number)
@@ -37,17 +37,15 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const nextM = m === 12 ? 1 : m + 1
 	const end = `${nextY}-${String(nextM).padStart(2, '0')}-01`
 
-	const [events, sessions, places, songs, setlists] = await Promise.all([
+	const [events, places, songs, setlists] = await Promise.all([
 		sql`
 			SELECT
-				e.id, e.group_id, e.user_id, e.type, COALESCE(u.display_name, e.author) AS author, e.title, e.notes, e.location, e.session_id, e.created_at,
+				e.id, e.group_id, e.user_id, e.type, COALESCE(u.display_name, e.author) AS author, e.title, e.notes, e.location, s.id AS session_id, e.created_at,
 				to_char(e.date, 'YYYY-MM-DD') AS date,
-				to_char(s.date, 'YYYY-MM-DD') AS session_date,
-				s.location AS session_location,
 				e.location_lat, e.location_lon,
 				to_char(e.start_time, 'HH24:MI') AS start_time, e.duration_min, e.attendance_requested
 			FROM calendar_events e
-			LEFT JOIN sessions s ON s.id = e.session_id
+			LEFT JOIN session_details s ON s.event_id = e.id
 			LEFT JOIN users u ON u.id = e.user_id
 			WHERE e.date >= ${start}::date
 				AND e.date < ${end}::date
@@ -59,13 +57,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 					))
 				)
 			ORDER BY e.date, e.start_time NULLS LAST, e.type, e.created_at
-		`,
-		sql`
-			SELECT id, to_char(date, 'YYYY-MM-DD') AS date, location
-			FROM sessions
-			WHERE group_id = ${groupId}
-			ORDER BY date DESC
-			LIMIT 50
 		`,
 		// Pour relire l'adresse d'un lieu d'événement, désigné par son étiquette.
 		listGroupPlaces(groupId),
@@ -82,5 +73,5 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const attendance: Record<number, EventAttendance> = Object.fromEntries(attendanceByEvent)
 	const programs: Record<number, EventProgramSong[]> = Object.fromEntries(programByEvent)
 
-	return { events, sessions, places, attendance, programs, songs, setlists, month, openDay, openForm, userName: locals.user.display_name, userId: locals.user.id }
+	return { events, places, attendance, programs, songs, setlists, month, openDay, openForm, userName: locals.user.display_name, userId: locals.user.id }
 }

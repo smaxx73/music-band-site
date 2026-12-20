@@ -247,7 +247,7 @@ export async function remindAttendance(
 export async function pendingAttendance(userId: number, groupId: number): Promise<PendingAttendance[]> {
 	return sql<PendingAttendance[]>`
 		SELECT
-			e.id AS event_id, e.session_id, e.date::text AS date, e.type, e.title, e.location,
+			e.id AS event_id, (SELECT id FROM session_details WHERE event_id = e.id) AS session_id, e.date::text AS date, e.type, e.title, e.location,
 			to_char(e.start_time, 'HH24:MI') AS start_time, e.duration_min
 		FROM calendar_events e
 		WHERE e.group_id = ${groupId}

@@ -43,11 +43,8 @@ export async function listGroupPlaces(groupId: number): Promise<GroupPlace[]> {
 		SELECT
 			gp.id, gp.label, gp.address, gp.latitude, gp.longitude,
 			(
-				(SELECT COUNT(*) FROM sessions s
-				  WHERE s.group_id = gp.group_id AND lower(btrim(s.location)) = lower(btrim(gp.label)))
-				-- L'événement d'une session reprend son lieu : ne compter que la session.
-				+ (SELECT COUNT(*) FROM calendar_events e
-				  WHERE e.group_id = gp.group_id AND e.session_id IS NULL
+				(SELECT COUNT(*) FROM calendar_events e
+				  WHERE e.group_id = gp.group_id
 				    AND lower(btrim(e.location)) = lower(btrim(gp.label)))
 			)::int AS uses
 		FROM group_places gp
@@ -134,10 +131,6 @@ export async function updateGroupPlace(
 			if (previous.label !== checked.value) {
 				// Les coordonnées d'une adresse ponctuelle n'ont plus lieu d'être : le texte
 				// désigne désormais un lieu du groupe, dont l'adresse se relit ici.
-				await tx`
-					UPDATE sessions SET location = ${checked.value}, location_lat = NULL, location_lon = NULL
-					WHERE group_id = ${groupId} AND lower(btrim(location)) = lower(btrim(${previous.label}))
-				`
 				await tx`
 					UPDATE calendar_events SET location = ${checked.value}, location_lat = NULL, location_lon = NULL
 					WHERE group_id = ${groupId} AND lower(btrim(location)) = lower(btrim(${previous.label}))

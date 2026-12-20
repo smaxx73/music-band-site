@@ -3,7 +3,7 @@
 	import SongSelect from '$lib/components/SongSelect.svelte'
 	import LocationInput from '$lib/components/LocationInput.svelte'
 	import type { Coords } from '$lib/places'
-	import { formatDateOnly, localDateOnly, sessionOfDay } from '$lib/date'
+	import { formatDateOnly, localDateOnly, activityOfDay } from '$lib/date'
 	import { createSession } from '$lib/upload-client'
 	import { sortedWithSong } from '$lib/songs'
 	import { SESSION_TYPES, sessionTypeLabel } from '$lib/types'
@@ -36,7 +36,7 @@
 		onclassified: (recordingId: number) => void
 	} = $props()
 
-	type SessionRow = { id: number; date: string; type: string; title: string | null; location: string | null }
+	import { activityKey, activityLabel, type AudioActivity as SessionRow } from '$lib/activity'
 
 	let sessions = $state<SessionRow[]>([])
 	let songs = $state<{ id: number; title: string }[]>([])
@@ -64,7 +64,7 @@
 
 	function sessionLabel(s: SessionRow): string {
 		const date = formatDateOnly(s.date, { day: '2-digit', month: 'short', year: 'numeric' })
-		const detail = s.title || s.location || sessionTypeLabel(s.type)
+		const detail = activityLabel(s)
 		return detail ? `${date} — ${detail}` : date
 	}
 
@@ -73,17 +73,15 @@
 	$effect(() => {
 		let cancelled = false
 		Promise.all([
-			fetch('/api/sessions').then((r) => (r.ok ? r.json() : Promise.reject(new Error('sessions')))),
+			fetch('/api/sessions?activities').then((r) => (r.ok ? r.json() : Promise.reject(new Error('sessions')))),
 			fetch('/api/songs').then((r) => (r.ok ? r.json() : Promise.reject(new Error('songs'))))
 		])
 			.then(([s, g]) => {
 				if (cancelled) return
 				sessions = s as SessionRow[]
 				songs = g as { id: number; title: string }[]
-				// La session du jour de l'enregistrement si elle existe : c'est la répétition
-				// où il a été joué. Sinon une nouvelle, datée de ce jour.
-				const daySession = sessionOfDay(sessions, recordedAt)
-				selectedSession = daySession ? String(daySession.id) : 'new'
+				const match = activityOfDay(sessions, recordedAt)
+				selectedSession = match === 'ambiguous' ? '' : match ? activityKey(match) : 'new'
 				newDate = localDateOnly(recordedAt)
 				loading = false
 			})
@@ -97,12 +95,14 @@
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault()
-		if (saving || !selectedSong) return
+		if (saving || !selectedSong || !selectedSession) return
 		saving = true
 		error = null
 		try {
 			let sessionId: number
-			if (selectedSession === 'new') {
+			if (selectedSession.startsWith('event:')) {
+				sessionId = await createSession({ link_event_id: Number(selectedSession.slice(6)) })
+			} else if (selectedSession === 'new') {
 				sessionId = await createSession({
 					date: newDate,
 					type: newType,
@@ -168,9 +168,10 @@
 				<label class="form-label">
 					Session
 					<select class="form-input" bind:value={selectedSession} disabled={saving} required>
+						<option value="" disabled>— Choisir une activité —</option>
 						<option value="new">+ Nouvelle session</option>
-						{#each sessions as s (s.id)}
-							<option value={String(s.id)}>{sessionLabel(s)}</option>
+						{#each sessions as s (s.event_id)}
+							<option value={activityKey(s)}>{sessionLabel(s)}</option>
 						{/each}
 					</select>
 				</label>

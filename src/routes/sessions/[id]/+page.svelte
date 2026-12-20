@@ -9,6 +9,7 @@
 	import RecordingRow from '$lib/components/RecordingRow.svelte'
 	import SongCover from '$lib/components/SongCover.svelte'
 	import PlayAllButton from '$lib/components/PlayAllButton.svelte'
+	import EventAttendance from '$lib/components/EventAttendance.svelte'
 	import EventProgram from '$lib/components/EventProgram.svelte'
 	import type { PlayerTrack } from '$lib/player.svelte'
 	import { canDeleteGroupContent, canSharePublicly, formatDurationLong } from '$lib/types'
@@ -31,7 +32,7 @@
 	type Group = { song: Song; recordings: SessionRecording[] }
 
 	type SessionData = {
-		id: number; date: string; type: SessionType; title: string | null
+		id: number; start_time: string | null; duration_min: number | null; date: string; type: SessionType; title: string | null
 		location: string | null; location_lat: number | null; location_lon: number | null
 		notes: string | null; members: string[]
 		created_by_user_id: number | null
@@ -41,7 +42,7 @@
 	// dès que `data` est rechargé (navigation, invalidation).
 	let session = $derived(data.session as unknown as SessionData)
 	let groups = $derived(data.groups as unknown as Group[])
-	const hasCalendarEvent = $derived(data.hasCalendarEvent as boolean)
+	let attendance = $derived(data.attendance)
 	const allowPublicShare = $derived(
 		!!data.user?.current_group_id && canSharePublicly(data.user, { groupId: data.user.current_group_id })
 	)
@@ -113,9 +114,6 @@
 
 	let sessionSaving = $state(false)
 	let sessionError = $state<string | null>(null)
-	let addingToAgenda = $state(false)
-	let agendaError = $state<string | null>(null)
-
 	async function saveSession(patch: {
 		date: string
 		type: SessionType
@@ -143,32 +141,6 @@
 			return false
 		} finally {
 			sessionSaving = false
-		}
-	}
-
-	async function addToAgenda() {
-		addingToAgenda = true
-		agendaError = null
-		try {
-			const res = await fetch('/api/agenda', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					date: session.date,
-					type: session.type,
-					title: session.title,
-					notes: session.notes,
-					location: session.location,
-					session_id: session.id
-				})
-			})
-			const json = await res.json()
-			if (!res.ok) { agendaError = json.error ?? 'Erreur lors de l’ajout à l’agenda.'; return }
-			await invalidateAll()
-		} catch {
-			agendaError = 'Erreur réseau.'
-		} finally {
-			addingToAgenda = false
 		}
 	}
 
@@ -308,6 +280,10 @@
 	</div>
 
 	<SessionEditor
+		program={data.program}
+		songs={data.songs}
+		setlists={data.setlists}
+		expected={attendance?.members.filter(m => m.response === 'present').map(m => m.name) ?? []}
 		session={session}
 		groupMembers={data.groupMembers as string[]}
 		bind:editing={editMode}
@@ -330,21 +306,15 @@
 		{/snippet}
 	</SessionEditor>
 
-	{#if !hasCalendarEvent}
-		<div class="agenda-restore">
-			<span>Cette session ne figure pas dans l’agenda.</span>
-			<button class="btn btn-secondary btn-sm" onclick={addToAgenda} disabled={addingToAgenda}>
-				{addingToAgenda ? 'Ajout en cours…' : '＋ Ajouter à l’agenda'}
-			</button>
-			{#if agendaError}<span class="message-error">{agendaError}</span>{/if}
-		</div>
+	{#if !editMode && data.user && attendance && (attendance.requested || attendance.members.some(m => m.response) || session.date >= localDateOnly())}
+		<section class="session-program">
+			<h2>Présences prévues</h2>
+			<EventAttendance {attendance} userId={data.user.id} upcoming={session.date >= localDateOnly()} onchange={(value) => (attendance = value)} />
+		</section>
 	{/if}
-
-	{#if data.program.length > 0}
+	{#if !editMode && data.program.length > 0}
 		<div class="session-program">
-			<EventProgram songs={data.program}>
-				<a class="btn-link btn-link-muted" href="/agenda?date={session.date}">Modifier dans l’agenda</a>
-			</EventProgram>
+			<EventProgram songs={data.program} />
 		</div>
 	{/if}
 
@@ -373,7 +343,7 @@
 				: "Dépose les fichiers de la répétition : un enregistrement entier se découpe sur les blancs."}
 		>
 			<a href="/upload?session_id={session.id}" class="btn btn-primary"><Icon name="plus" /> Ajouter une prise</a>
-			{#if today}<a href="/record" class="btn btn-secondary"><Icon name="mic" /> Enregistrer</a>{/if}
+			{#if today}<a href="/record?session_id={session.id}" class="btn btn-secondary"><Icon name="mic" /> Enregistrer</a>{/if}
 		</EmptyState>
 	{:else}
 		<div class="list-actions">
@@ -463,19 +433,6 @@
 		margin-bottom: 1.25rem;
 	}
 
-	.agenda-restore {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 0.6rem;
-		margin: 1rem 0;
-		padding: 0.65rem 0.8rem;
-		border: 1px dashed var(--color-border);
-		border-radius: var(--radius-sm);
-		color: var(--color-text-secondary);
-		font-size: var(--text-sm);
-	}
-
 	/* Sommaire cliquable : évite de scroller une session à plusieurs morceaux */
 	.song-toc {
 		display: flex;
@@ -512,7 +469,7 @@
 	}
 
 	.session-program { margin-bottom: 1.25rem; }
-	.session-program .btn-link { font-size: var(--text-xs); }
+
 
 	.list-actions { margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.6rem; }
 
@@ -569,7 +526,7 @@
 		.breadcrumb { margin-bottom: 0.5rem; }
 
 		.session-nav > * { flex: 1; }
-		.agenda-restore { align-items: stretch; }
+
 		.list-actions > * { flex: 1 1 auto; }
 
 	}

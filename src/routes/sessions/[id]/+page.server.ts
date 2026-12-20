@@ -5,7 +5,8 @@ import { retargetActiveGroup } from '$lib/server/group-scope'
 import { listGroupMemberNames } from '$lib/server/groups'
 import { getSessionPhotoInfo } from '$lib/server/session-photos'
 import { findGroupPlace } from '$lib/server/places'
-import { sessionProgram } from '$lib/server/event-program'
+import { listAttendance } from '$lib/server/attendance'
+import { sessionProgram, programmableSongs, programSetlists } from '$lib/server/event-program'
 import { loginRedirect } from '$lib/redirect'
 
 export const load: PageServerLoad = async ({ locals, params, cookies, url, isDataRequest }) => {
@@ -18,11 +19,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 	const [session] = await sql`
 		SELECT
 			s.*,
-			COALESCE(u.display_name, s.created_by) AS created_by,
-			EXISTS (
-				SELECT 1 FROM calendar_events e
-				WHERE e.session_id = s.id AND e.group_id = ${locals.user.current_group_id}
-			) AS has_calendar_event
+			COALESCE(u.display_name, s.created_by) AS created_by
 		FROM sessions s
 		LEFT JOIN users u ON u.id = s.created_by_user_id
 		WHERE s.id = ${id} AND s.group_id = ${locals.user.current_group_id}
@@ -40,7 +37,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 	// timestamp et risquerait un décalage d'un jour selon le fuseau.
 	// Requêtes indépendantes les unes des autres : lancées ensemble, une fois la session
 	// vérifiée dans le groupe actif.
-	const [[prevSession], [nextSession], rows, groupMembers, photo, place, program] = await Promise.all([
+	const [[prevSession], [nextSession], rows, groupMembers, photo, place, program, attendance, songs, setlists] = await Promise.all([
 		sql`
 			SELECT id, date, title, type FROM sessions
 			WHERE group_id = ${locals.user.current_group_id}
@@ -85,7 +82,10 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		// À part de `session` : le PATCH de la session renvoie sa ligne sans la photo.
 		getSessionPhotoInfo(id),
 		findGroupPlace(locals.user.current_group_id, session.location),
-		sessionProgram(id, locals.user.current_group_id)
+		sessionProgram(id, locals.user.current_group_id),
+		listAttendance(locals.user.current_group_id, [session.event_id]),
+		programmableSongs(locals.user.current_group_id),
+		programSetlists(locals.user.current_group_id)
 	])
 
 	// Grouper par morceau côté serveur
@@ -144,7 +144,8 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 
 	return {
 		session,
-		hasCalendarEvent: Boolean(session.has_calendar_event),
+		attendance: attendance.get(session.event_id) ?? null,
+		songs, setlists,
 		groupMembers,
 		photo,
 		place,

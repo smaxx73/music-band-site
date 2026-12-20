@@ -47,9 +47,7 @@ export function sessionProgram(sessionId: number, groupId: number) {
 		FROM event_program_songs p
 		JOIN songs so ON so.id = p.song_id
 		WHERE p.event_id = (
-			SELECT e.id FROM calendar_events e
-			WHERE e.session_id = ${sessionId} AND e.group_id = ${groupId}
-			ORDER BY e.id LIMIT 1
+			SELECT event_id FROM session_details WHERE id = ${sessionId} AND group_id = ${groupId}
 		)
 		ORDER BY p.position
 	`

@@ -10,6 +10,7 @@
 
 	let {
 		date,
+		time = null,
 		type,
 		title,
 		location,
@@ -24,6 +25,7 @@
 		linkLocation = true
 	}: {
 		date: string
+		time?: string | null
 		type: SessionType
 		title: string | null
 		location: string | null
@@ -56,6 +58,9 @@
 	{#snippet cover()}
 		<SessionCover {date} {type} />
 	{/snippet}
+	{#if time}
+		<p class="meta"><Icon name="clock" size="0.85rem" label="Horaire" /> {time}</p>
+	{/if}
 	{#if location}
 		{@const details = locationDetails(location, place, coords)}
 		<p class="meta location">

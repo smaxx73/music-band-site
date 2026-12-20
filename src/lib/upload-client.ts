@@ -88,7 +88,7 @@ export type NewSession = {
 }
 
 /** Crée une session à la volée ; lève une erreur lisible en cas d'échec. */
-export async function createSession(session: NewSession): Promise<number> {
+export async function createSession(session: NewSession | { link_event_id: number }): Promise<number> {
 	const res = await fetch('/api/sessions', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },

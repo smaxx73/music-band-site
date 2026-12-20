@@ -3,7 +3,8 @@ import { json } from '@sveltejs/kit'
 import sql from '$lib/server/db'
 import { removeRecordingFiles } from '$lib/server/storage'
 import { canDeleteGroupContent } from '$lib/types'
-import { parseCoords } from '$lib/places'
+import { activityPatch } from '$lib/server/activities'
+import { writeEventProgram } from '$lib/server/event-program'
 import { restartAttendance } from '$lib/server/attendance'
 
 export const GET: RequestHandler = async ({ locals, params }) => {
@@ -78,88 +79,38 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 	if (isNaN(id)) return json({ error: 'ID invalide.' }, { status: 400 })
 
 	const body = await request.json()
-	const validTypes = ['repetition', 'concert', 'studio', 'autre']
-
-	if (body.date !== undefined && (typeof body.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.date))) {
-		return json({ error: 'Format de date invalide (YYYY-MM-DD attendu).' }, { status: 400 })
-	}
-	if (body.type !== undefined && !validTypes.includes(body.type)) {
-		return json({ error: 'Type de session invalide.' }, { status: 400 })
-	}
 	if (body.members !== undefined && !Array.isArray(body.members)) {
 		return json({ error: 'members doit être un tableau.' }, { status: 400 })
 	}
-	const coords = parseCoords(body.location_coords)
-	if (coords === undefined) {
-		return json({ error: 'location_coords invalide.' }, { status: 400 })
-	}
+	const members = (body.members as string[] | undefined)?.filter((m) => typeof m === 'string' && m.trim())
+	const groupId = locals.user.current_group_id
+	const [detail] = await sql`SELECT event_id FROM session_details WHERE id = ${id} AND group_id = ${groupId}`
+	if (!detail) return json({ error: 'Session introuvable.' }, { status: 404 })
+	const patch = await activityPatch(body, groupId, detail.event_id)
+	if ('error' in patch) return json({ error: patch.error }, { status: 400 })
+	const { updates, songIds } = patch
+	if (!Object.keys(updates).length && !members && !songIds) return json({ error: 'Aucun champ à modifier.' }, { status: 400 })
 
-	const updates: Record<string, unknown> = {}
-	if (body.date !== undefined) updates.date = body.date
-	if (body.type !== undefined) updates.type = body.type
-	if ('title' in body)
-		updates.title =
-			typeof body.title === 'string' && body.title.trim() ? body.title.trim() : null
-	if ('location' in body) {
-		updates.location =
-			typeof body.location === 'string' && body.location.trim() ? body.location.trim() : null
-		// Le lieu change avec ses coordonnées : sans elles (lieu du groupe, saisie libre),
-		// celles d'une ancienne adresse ponctuelle ne doivent pas lui survivre.
-		updates.location_lat = updates.location ? (coords?.lat ?? null) : null
-		updates.location_lon = updates.location ? (coords?.lon ?? null) : null
-	}
-	if ('notes' in body)
-		updates.notes =
-			typeof body.notes === 'string' && body.notes.trim() ? body.notes.trim() : null
-	if (body.members !== undefined)
-		updates.members = (body.members as string[]).filter((m) => typeof m === 'string' && m.trim())
-
-	if (Object.keys(updates).length === 0) {
-		return json({ error: 'Aucun champ à modifier.' }, { status: 400 })
-	}
-
-	// Événement dont la date vient de changer : ses présences sont à redemander.
 	let movedEventId: number | null = null
-
 	const result = await sql.begin(async (tx) => {
-		const [session] = await tx`
-			UPDATE sessions SET ${tx(updates)}
-			WHERE id = ${id} AND group_id = ${locals.user!.current_group_id}
-			RETURNING *
+		const [current] = await tx`
+			SELECT event_id, date FROM sessions WHERE id = ${id} AND group_id = ${groupId} FOR UPDATE
 		`
-		if (!session) return null
-
-		// Garder l'agenda synchronisé avec la session, quel que soit son type
-		const [linkedEvent] = await tx`
-			SELECT id, date::text AS date FROM calendar_events WHERE session_id = ${id}
-		`
-
-		if (linkedEvent) {
-			if (linkedEvent.date !== session.date) movedEventId = linkedEvent.id
-			await tx`
-				UPDATE calendar_events
-				SET date = ${session.date}, type = ${session.type}, title = ${session.title},
-					notes = ${session.notes}, location = ${session.location},
-					location_lat = ${session.location_lat}, location_lon = ${session.location_lon}
-				WHERE id = ${linkedEvent.id}
-			`
-		} else {
-			await tx`
-				INSERT INTO calendar_events (group_id, user_id, date, type, author, title, notes, location, location_lat, location_lon, session_id)
-				VALUES (
-					${session.group_id}, ${locals.user!.id}, ${session.date}, ${session.type}, ${locals.user!.display_name},
-					${session.title}, ${session.notes}, ${session.location}, ${session.location_lat}, ${session.location_lon}, ${session.id}
-				)
-			`
+		if (!current) return null
+		if (updates.date && updates.date !== current.date) movedEventId = current.event_id
+		if (Object.keys(updates).length) {
+			await tx`UPDATE calendar_events SET ${tx(updates)} WHERE id = ${current.event_id} AND group_id = ${groupId}`
 		}
-
+		if (songIds) await writeEventProgram(tx, current.event_id, songIds)
+		if (members) await tx`UPDATE session_details SET members = ${tx.array(members)} WHERE id = ${id}`
+		const [session] = await tx`SELECT * FROM sessions WHERE id = ${id} AND group_id = ${groupId}`
 		return session
 	})
 
 	if (!result) return json({ error: 'Session introuvable.' }, { status: 404 })
 
 	// Les réponses données pour l'ancienne date ne valent plus : la question est reposée.
-	if (movedEventId) await restartAttendance(movedEventId, locals.user.current_group_id, locals.user)
+	if (movedEventId) await restartAttendance(movedEventId, groupId, locals.user, { fromToday: true })
 
 	return json(result)
 }
@@ -193,17 +144,11 @@ export const DELETE: RequestHandler = async ({ locals, params }) => {
 	`
 
 	const deleted = await sql.begin(async (tx) => {
-		const [session] = await tx`
-			SELECT id FROM sessions WHERE id = ${id} AND group_id = ${locals.user!.current_group_id}
-		`
-		if (!session) return null
-
-		// Retirer l'événement d'agenda lié avant de supprimer la session
-		await tx`DELETE FROM calendar_events WHERE session_id = ${id}`
-
 		const [deleted] = await tx`
-			DELETE FROM sessions WHERE id = ${id} RETURNING id
+			DELETE FROM session_details WHERE id = ${id} AND group_id = ${locals.user!.current_group_id}
+			RETURNING event_id
 		`
+		if (deleted) await tx`DELETE FROM calendar_events WHERE id = ${deleted.event_id}`
 		return deleted
 	})
 	if (!deleted) return json({ error: 'Session introuvable.' }, { status: 404 })

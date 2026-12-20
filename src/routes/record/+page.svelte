@@ -4,7 +4,7 @@
 	import { afterNavigate, goto, invalidateAll } from '$app/navigation'
 	import { backLinkFrom, type BackLink } from '$lib/back-link'
 	import Icon from '$lib/components/Icon.svelte'
-	import { formatDateOnly, localDateOnly, nearDayLabel, sessionOfDay } from '$lib/date'
+	import { activityOfDay, formatDateOnly, localDateOnly, nearDayLabel } from '$lib/date'
 	import AudioRecorder from '$lib/components/AudioRecorder.svelte'
 	import SessionCover from '$lib/components/SessionCover.svelte'
 	import TrimNotice from '$lib/components/TrimNotice.svelte'
@@ -43,7 +43,7 @@
 		back = backLinkFrom(from?.url, { href: '/', label: 'Tableau de bord' })
 	})
 
-	type SessionRow = { id: number; date: string | Date; type: string; title: string | null; location: string | null }
+	import { activityKey, activityLabel, type AudioActivity as SessionRow } from '$lib/activity'
 	type SongRow = { id: number; title: string; cover_version?: number | null }
 
 	const sessions = $derived(data.sessions as unknown as SessionRow[])
@@ -288,15 +288,15 @@
 	}
 
 	function proposeSession(at: Date) {
-		const daySession = sessionOfDay(sessions, at)
-		selectedSession = daySession ? String(daySession.id) : 'new'
+		const match = activityOfDay(sessions, at)
+		selectedSession = data.selectedSessionId || (match === 'ambiguous' ? '' : match ? activityKey(match) : 'new')
 		newDate = localDateOnly(at)
 		sessionEditing = false
 	}
 
 	function sessionLabel(s: SessionRow): string {
 		const date = nearDayLabel(s.date) ?? formatDateOnly(s.date, { day: '2-digit', month: 'short', year: 'numeric' })
-		const detail = s.title || s.location || sessionTypeLabel(s.type)
+		const detail = activityLabel(s)
 		return detail ? `${date} — ${detail}` : date
 	}
 
@@ -306,18 +306,24 @@
 			const day = near ? near.toLowerCase() : `le ${formatDateOnly(newDate, { day: 'numeric', month: 'long' })}`
 			return `Nouvelle session — ${sessionTypeLabel(newType)}, ${day}`
 		}
-		const session = sessions.find((s) => String(s.id) === selectedSession)
+		const session = sessions.find((s) => activityKey(s) === selectedSession)
 		return session ? sessionLabel(session) : ''
 	})
 
 	// Le feuillet de la session : à côté de la pochette du morceau, on ne confond pas les deux champs.
 	const sessionVisual = $derived.by(() => {
 		if (selectedSession === 'new') return newDate ? { date: newDate, type: newType as SessionType } : null
-		const session = sessions.find((s) => String(s.id) === selectedSession)
+		const session = sessions.find((s) => activityKey(s) === selectedSession)
 		return session ? { date: session.date, type: session.type as SessionType } : null
 	})
 
 	async function resolveSessionId(): Promise<number> {
+		if (selectedSession.startsWith('event:')) {
+			const id = await createSession({ link_event_id: Number(selectedSession.slice(6)) })
+			await invalidateAll()
+			selectedSession = String(id)
+			return id
+		}
 		if (selectedSession !== 'new') {
 			const id = parseInt(selectedSession)
 			if (isNaN(id)) throw new Error('Session invalide.')
@@ -483,9 +489,10 @@
 			<span class="session-picked">
 				{@render sessionTile()}
 				<select class="form-input" bind:value={selectedSession} disabled={uploading || locked} required>
+					<option value="" disabled>— Choisir une activité —</option>
 					<option value="new">+ Nouvelle session</option>
 					{#each sessions as s}
-						<option value={String(s.id)}>{sessionLabel(s)}</option>
+						<option value={activityKey(s)}>{sessionLabel(s)}</option>
 					{/each}
 				</select>
 			</span>

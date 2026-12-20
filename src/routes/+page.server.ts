@@ -59,12 +59,11 @@ export const load: PageServerLoad = async ({ locals }) => {
 		sql`
 			SELECT
 				s.id, s.date::text AS date, s.type, s.title, s.location,
-				e.id AS event_id, to_char(e.start_time, 'HH24:MI') AS start_time, e.duration_min
+				s.event_id, s.start_time, s.duration_min
 			FROM sessions s
-			LEFT JOIN calendar_events e ON e.session_id = s.id
 			WHERE s.group_id = ${groupId}
 			  AND s.date >= CURRENT_DATE
-			ORDER BY s.date ASC, e.start_time ASC NULLS LAST, s.id ASC
+			ORDER BY s.date ASC, s.start_time ASC NULLS LAST, s.id ASC
 			LIMIT ${UPCOMING_LIMIT + 1}
 		`,
 		// Événements d'agenda de type session (répétition/concert/studio/autre) pas encore
@@ -77,7 +76,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			FROM calendar_events
 			WHERE group_id = ${groupId}
 			  AND date >= CURRENT_DATE
-			  AND session_id IS NULL
+			  AND NOT EXISTS (SELECT FROM session_details d WHERE d.event_id = calendar_events.id)
 			  AND type IN ('repetition', 'concert', 'studio', 'autre')
 			ORDER BY date ASC, start_time ASC NULLS LAST
 			LIMIT ${UPCOMING_LIMIT}
@@ -127,7 +126,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			JOIN songs so ON so.id = r.song_id
 			LEFT JOIN users u ON u.id = r.uploaded_by_user_id
 			WHERE s.group_id = ${groupId} AND r.created_at IS NOT NULL
-			GROUP BY s.id, COALESCE(r.uploaded_by_user_id::text, r.uploaded_by),
+			GROUP BY s.id, s.date, s.title, COALESCE(r.uploaded_by_user_id::text, r.uploaded_by),
 				date_trunc('day', r.created_at)
 			ORDER BY MAX(r.created_at) DESC, MIN(r.id) DESC
 			LIMIT ${ACTIVITY_LIMIT}

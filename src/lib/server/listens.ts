@@ -78,7 +78,7 @@ export async function groupListens(groupId: number, limit: number): Promise<Grou
 		JOIN songs so ON so.id = r.song_id
 		LEFT JOIN song_covers sc ON sc.song_id = so.id
 		WHERE ses.group_id = ${groupId}
-		GROUP BY r.id, so.id, sc.updated_at, ses.id
+		GROUP BY r.id, so.id, sc.updated_at, ses.id, ses.type, ses.date
 		ORDER BY MAX(l.last_day) DESC, ses.date DESC, r.take
 		LIMIT ${limit}
 	`

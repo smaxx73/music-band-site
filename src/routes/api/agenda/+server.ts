@@ -27,13 +27,13 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 
 	const events = await sql`
 		SELECT
-			e.id, e.group_id, e.user_id, e.type, COALESCE(u.display_name, e.author) AS author, e.title, e.notes, e.location, e.session_id, e.created_at,
+			e.id, e.group_id, e.user_id, e.type, COALESCE(u.display_name, e.author) AS author, e.title, e.notes, e.location, s.id AS session_id, e.created_at,
 			to_char(e.date, 'YYYY-MM-DD') AS date,
 			to_char(e.start_time, 'HH24:MI') AS start_time, e.duration_min, e.attendance_requested,
-			to_char(s.date, 'YYYY-MM-DD') AS session_date,
-			s.location AS session_location
+			CASE WHEN s.id IS NOT NULL THEN to_char(e.date, 'YYYY-MM-DD') END AS session_date,
+			CASE WHEN s.id IS NOT NULL THEN e.location END AS session_location
 		FROM calendar_events e
-		LEFT JOIN sessions s ON s.id = e.session_id
+		LEFT JOIN session_details s ON s.event_id = e.id
 		LEFT JOIN users u ON u.id = e.user_id
 		WHERE e.date >= ${start}::date
 			AND e.date < ${end}::date
@@ -110,23 +110,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	const programError = await programSongsError(locals.user.current_group_id, songIds, null)
 	if (programError) return json({ error: programError }, { status: 400 })
 
-	let resolvedSessionId: number | null = null
-	if (typeof session_id === 'number') {
-		const [session] = await sql`
-			SELECT id FROM sessions WHERE id = ${session_id} AND group_id = ${locals.user.current_group_id}
-		`
-		if (!session) return json({ error: 'Session introuvable.' }, { status: 400 })
-
-		// Une session ne doit figurer qu'une fois dans l'agenda. Cette réponse
-		// idempotente couvre notamment un double-clic sur « Ajouter à l’agenda ».
-		const [existingEvent] = await sql`
-			SELECT * FROM calendar_events
-			WHERE group_id = ${locals.user.current_group_id} AND session_id = ${session_id}
-			LIMIT 1
-		`
-		if (existingEvent) return json(existingEvent)
-		resolvedSessionId = session_id
-	}
+	if (session_id != null) return json({ error: 'Chaque session a déjà son événement.' }, { status: 409 })
 
 	// Une date posée dans l'agenda se prépare : même ajoutée le jour même (« ce soir »),
 	// elle demande qui vient. Une session créée le jour même, elle, l'est presque toujours
@@ -136,7 +120,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	const event = await sql.begin(async (tx) => {
 		const [created] = await tx`
 			INSERT INTO calendar_events (
-				group_id, user_id, date, type, author, title, notes, location, location_lat, location_lon, session_id,
+				group_id, user_id, date, type, author, title, notes, location, location_lat, location_lon,
 				start_time, duration_min, attendance_requested
 			)
 			VALUES (
@@ -150,7 +134,6 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 				${resolvedLocation},
 				${resolvedCoords?.lat ?? null},
 				${resolvedCoords?.lon ?? null},
-				${resolvedSessionId},
 				${time.start_time},
 				${time.duration_min},
 				${date}::date >= CURRENT_DATE
@@ -167,7 +150,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	// apparaîtrait deux fois.
 	if (event.attendance_requested) {
 		await askAttendance(event.id, locals.user.current_group_id, locals.user)
-	} else if (resolvedSessionId === null) {
+	} else {
 		await notifyGroup({
 			groupId: locals.user.current_group_id,
 			actor: locals.user,

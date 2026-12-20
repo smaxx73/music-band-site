@@ -1,5 +1,7 @@
 import type { PageServerLoad } from './$types'
 import { redirect } from '@sveltejs/kit'
+import { audioActivities } from '$lib/server/activities'
+import { activityKey } from '$lib/activity'
 import sql from '$lib/server/db'
 import { listRecentImports } from '$lib/server/imports'
 import { loginRedirect } from '$lib/redirect'
@@ -13,12 +15,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const groupId = locals.user.current_group_id
 
 	const [sessions, songs, imports] = await Promise.all([
-		sql`
-			SELECT id, date, location
-			FROM sessions
-			WHERE group_id = ${groupId}
-			ORDER BY date DESC
-		`,
+		audioActivities(groupId),
 		sql`
 			SELECT id, title, lyrics, music_notes
 			FROM songs
@@ -32,10 +29,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	// Une arrivée depuis une session porte son identifiant dans l'URL. Le valider
 	// contre les sessions du groupe avant de le renvoyer : l'interface peut ainsi
 	// présélectionner la bonne session dès le rendu serveur.
-	const requestedSessionId = url.searchParams.get('session_id')
-	const selectedSessionId = sessions.some((session) => String(session.id) === requestedSessionId)
-		? requestedSessionId!
-		: ''
+	const requested = sessions.find((s) => String(s.event_id) === url.searchParams.get('event_id')
+		|| (s.id != null && String(s.id) === url.searchParams.get('session_id')))
+	const selectedSessionId = requested ? activityKey(requested) : ''
 	const requestedSongId = url.searchParams.get('song_id')
 	const selectedSongId = songs.some((song) => String(song.id) === requestedSongId)
 		? requestedSongId!

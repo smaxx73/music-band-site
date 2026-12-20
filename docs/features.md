@@ -30,10 +30,10 @@ recoupent **pas** les mots de l'écran.
 
 ## Upload d'une prise
 
-1. Sélection de la **session** (existante ou création à la volée) et du **morceau**
+1. Sélection de la **session** (existante, activité planifiée ou création à la volée) et du **morceau**
    (liste depuis `songs` où `status != 'abandonne'`). Choisir un fichier propose la session
    tenue le jour de sa date (`lastModified`, celle de l'enregistrement sur un téléphone),
-   sans jamais défaire une session choisie à la main ou passée par `?session_id=`.
+   sans jamais défaire une session choisie à la main ou passée par `?session_id=` ou `?event_id=`.
    Son **nom** propose de même le morceau qui s'y lit à peu près (`songFromFileName`,
    `src/lib/song-match.ts`) : « 2025-03-12 Sunny v2.m4a », « WeWillRockYou-live.mp3 ».
    Mots entiers seulement (« sunnyday » ne désigne pas « Sunny »), sans casse ni accents,
@@ -800,8 +800,8 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
   mois et la barre suivent les résultats. Les filtres par
   type s'y ajoutent. Tout se fait côté client, la liste étant chargée en entier, et la
   recherche est rétablie au retour d'une session (`snapshot` SvelteKit)
-- Bouton [+ Nouvelle session] → modale de création (type, date, titre, lieu, membres, notes)
-- La création passe par `POST /api/sessions` et crée l'événement d'agenda lié
+- Bouton [+ Nouvelle session] → modale de création (type, date, horaires, titre, lieu, membres, notes)
+- La création passe par `POST /api/sessions` et propose de reprendre une activité déjà prévue ce jour-là
 - **Participants** : la modale s'ouvre avec **tous les membres du groupe actif** déjà présents — c'est
   le cas courant, on retire les absents plutôt que de retaper les présents. Chaque nom est une
   vignette supprimable d'un clic ; un membre retiré se repropose sous le champ pour être remis
@@ -2165,10 +2165,14 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
 - `indisponibilite` — indisponibilité personnelle, liée à `user_id` et sans `group_id`
 - `repetition` | `concert` | `studio` | `autre` — événement de groupe, lié au groupe actif ;
   ces quatre types reflètent exactement `sessions.type`
-- Toute session créée apparaît automatiquement dans l'agenda, quel que soit son type :
-  `POST /api/sessions` insère l'événement lié, `PATCH` le synchronise (date, type, titre,
-  notes, lieu) et `DELETE` le retire
-- Un événement de groupe peut être lié à une `session` existante (optionnel)
+- Une activité de groupe est enregistrée une seule fois dans `calendar_events`. La migration
+  060 conserve les identifiants. `session_details` porte son éventuelle session, ses participants
+  réels et son auteur. La vue `sessions` réunit les deux pour les lectures.
+- Depuis l'agenda, « Ajouter une prise » et « Enregistrer » ouvrent l'activité choisie.
+  La session est créée à la validation du classement ou de l'envoi, avant le transfert audio.
+  En cas d'échec du transfert, la session reste disponible pour réessayer.
+- Les sélecteurs de prise proposent les activités planifiées. Si plusieurs activités tombent
+  le même jour, le membre choisit. Une date commune ne suffit jamais à fusionner deux activités.
 - Chaque événement peut avoir `title`, `notes` et `location`
 - Les indisponibilités affichées sont celles des utilisateurs membres du groupe actif
 - Clic sur un jour → panneau détail : liste des événements du jour + formulaire d'ajout
@@ -2201,8 +2205,8 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
   - **Déplacer la date** efface les réponses et redemande qui vient si la nouvelle date est à
     venir, aujourd'hui compris — voir « Présences ». Le formulaire le dit dès que la date change,
     et le panneau suit l'événement à sa nouvelle date, au besoin dans un autre mois
-  - Sur l'**événement d'une session**, seuls l'heure et le programme : le reste vient de la
-    session, dont la modification le réécrirait. Le formulaire renvoie vers elle
+  - L'agenda et la session permettent de modifier les mêmes informations communes, y compris
+    l'horaire et le programme. Seule la session permet de gérer la photo et les présents réels.
   - Sur une **indisponibilité**, la date, le lieu et les notes, pour son auteur seul. Elle ne
     devient pas un événement de groupe, ni l'inverse
   - Le lien à une session ne s'y change pas : une session a déjà son événement
@@ -2222,9 +2226,8 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
   fin** (« 19:30 – 22:00 »). On saisit la fin, on stocke une durée
   (`calendar_events.start_time`, `duration_min`, migration 052) : une fin après minuit
   n'est pas un cas particulier. Une fin sans début est refusée (`400`)
-- Saisie à l'ajout dans le panneau du jour, et après coup par « Modifier » sur l'événement —
-  c'est là que se règle l'heure d'une **session**, dont l'événement porte l'heure (la fiche
-  de la session ne la demande pas)
+- Saisie à la création et à la modification dans l'agenda ou dans les sessions.
+  La fiche session, son aperçu et les listes affichent la plage horaire quand elle est connue.
 - Elle se lit dans la case du jour (masquée sous 600 px), le panneau du jour, la carte et
   les lignes « À venir » du tableau de bord, et la demande de présence
 - Changer l'heure garde les réponses et ne notifie personne
@@ -2253,8 +2256,7 @@ les bons morceaux.
   pas le programme. Une setlist déjà tout entière au programme ne se propose plus
 - Un morceau `abandonne` ne se programme pas (`400`). Abandonné après coup, il reste au
   programme, qui peut encore être réordonné. Supprimé du référentiel, il en sort
-- **Où il se lit** : panneau du jour, page de la session liée (avec un renvoi vers l'agenda
-  pour le modifier) et carte de la prochaine date au tableau de bord (« Au programme », 5
+- **Où il se lit** : panneau du jour, page de la session liée (modifiable sur place) et carte de la prochaine date au tableau de bord (« Au programme », 5
   titres au plus)
 - Pas de notification, comme pour l'heure : il se lit sur la date. Une date créée avec un
   programme notifie comme toute date, sans le détailler
@@ -2294,10 +2296,10 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
   n'est pas passée. Une seule demande par membre dans la cloche : la relance remplace la
   précédente. Sur un événement qui ne l'a pas posée (session du jour), le même bouton dit
   « Demander les présences »
-- **La date change** (fiche de la session, événement qui devient session à une autre date, ou
-  « Modifier » dans l'agenda) : les réponses ne valent plus, elles sont effacées avec leurs
-  notifications, et la question est reposée si la nouvelle date est à venir — dès le jour même
-  pour une date de l'agenda, à partir du lendemain pour une session, comme à leur création
+- **La date change** depuis l'agenda ou la session. Les anciennes réponses et notifications
+  sont retirées. La question est reposée si la nouvelle date est aujourd'hui ou plus tard.
+- Sur la fiche session, les réponses positives peuvent être reprises explicitement comme
+  liste de présents. Modifier les présences réelles ne change aucune réponse prévisionnelle.
 - Les réponses partent avec l'événement (`ON DELETE CASCADE`), donc avec la session. Un
   membre qui quitte le groupe sort de la liste
 - Pas de rappel automatique la veille : sans e-mail ni tâche planifiée, la relance est un

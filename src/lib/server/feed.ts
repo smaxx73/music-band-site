@@ -247,7 +247,7 @@ function loadSessions(ids: number[], groupId: number) {
 		LEFT JOIN recordings r ON r.session_id = s.id
 		LEFT JOIN songs so     ON so.id = r.song_id
 		WHERE s.id = ANY(${ids}) AND s.group_id = ${groupId}
-		GROUP BY s.id
+		GROUP BY s.id, s.date, s.type, s.title, s.location, s.created_by, s.created_by_user_id
 	`
 }
 

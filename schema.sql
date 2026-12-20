@@ -136,29 +136,21 @@ CREATE TABLE song_attachments (
     created_at          TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE sessions (
+CREATE TABLE session_details (
     id          SERIAL PRIMARY KEY,
     group_id    INTEGER NOT NULL REFERENCES groups(id),
-    date        DATE NOT NULL,
-    type        TEXT NOT NULL DEFAULT 'repetition',
-                                             -- repetition | concert | studio | autre
-    title       TEXT,
-    location    TEXT,                        -- étiquette d'un lieu du groupe, ou adresse ponctuelle
-    location_lat DOUBLE PRECISION,           -- coordonnées d'une adresse ponctuelle (migration 039) ;
-    location_lon DOUBLE PRECISION,           -- NULL pour un lieu du groupe, dont l'adresse est dans group_places
-    notes       TEXT,
-    members     TEXT[],                      -- ["Marc", "Julie", "Thomas"]
+    event_id    INTEGER NOT NULL UNIQUE,
+    members     TEXT[],
     created_by  TEXT NOT NULL,
     created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-    created_at  TIMESTAMPTZ DEFAULT now(),
-    CONSTRAINT sessions_location_coords CHECK ((location_lat IS NULL) = (location_lon IS NULL))
+    created_at  TIMESTAMPTZ DEFAULT now()
 );
 
 -- Photo de bandeau d'une session, déposée par un membre (migration 037). En base, comme
 -- la pochette : elle suit la session dans pg_dump. L'original n'est pas gardé, seulement
 -- un JPEG recadré au format du bandeau. Sans photo, le bandeau prend la teinte du type.
 CREATE TABLE session_photos (
-    session_id          INTEGER PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+    session_id          INTEGER PRIMARY KEY REFERENCES session_details(id) ON DELETE CASCADE,
     image               BYTEA NOT NULL,         -- JPEG 1600 × 600, recadré au centre
     veil                SMALLINT NOT NULL DEFAULT 75 CHECK (veil BETWEEN 20 AND 95),
                                                 -- opacité (%) du voile sombre sous le titre
@@ -170,7 +162,7 @@ CREATE TABLE session_photos (
 
 CREATE TABLE recordings (
     id          SERIAL PRIMARY KEY,
-    session_id  INTEGER REFERENCES sessions(id) ON DELETE CASCADE,
+    session_id  INTEGER REFERENCES session_details(id) ON DELETE CASCADE,
     song_id     INTEGER REFERENCES songs(id),
     take        INTEGER NOT NULL DEFAULT 1,  -- compteur global du morceau, calculé automatiquement
     -- Une prise a une piste audio, une vidéo YouTube, ou les deux (contrainte recordings_source).
@@ -410,7 +402,6 @@ CREATE TABLE calendar_events (
     location    TEXT,
     location_lat DOUBLE PRECISION,           -- comme sessions.location_lat (migration 039)
     location_lon DOUBLE PRECISION,
-    session_id  INTEGER REFERENCES sessions(id) ON DELETE SET NULL,
     start_time  TIME,                        -- heure de début, locale au groupe (migration 052)
     duration_min INTEGER CHECK (duration_min BETWEEN 1 AND 1440),
                                              -- déduite de l'heure de fin saisie ; fin après minuit possible
@@ -421,6 +412,16 @@ CREATE TABLE calendar_events (
     CONSTRAINT calendar_events_location_coords CHECK ((location_lat IS NULL) = (location_lon IS NULL)),
     CONSTRAINT calendar_events_duration_start CHECK (duration_min IS NULL OR start_time IS NOT NULL)
 );
+
+ALTER TABLE calendar_events ADD UNIQUE (id, group_id);
+ALTER TABLE session_details ADD CONSTRAINT session_activity_fk
+    FOREIGN KEY (event_id, group_id) REFERENCES calendar_events(id, group_id) ON DELETE RESTRICT;
+
+CREATE VIEW sessions AS
+SELECT d.id, d.group_id, e.date, e.type, e.title, e.location, e.location_lat, e.location_lon,
+       e.notes, d.members, d.created_by, d.created_by_user_id, d.created_at, d.event_id,
+       to_char(e.start_time, 'HH24:MI') AS start_time, e.duration_min
+FROM session_details d JOIN calendar_events e ON e.id = d.event_id;
 
 -- Réponse d'un membre à la question « tu viens ? » d'un événement de groupe (migration 052).
 -- Indépendante des indisponibilités : celles-ci valent pour la journée et tous les groupes,
@@ -460,7 +461,7 @@ CREATE TABLE notifications (
     excerpt       TEXT,                          -- extrait tronque a l'ecriture
     link          TEXT NOT NULL,                 -- cible dans l'application
     -- Une notification disparait avec le contenu qu'elle annonce.
-    session_id    INTEGER REFERENCES sessions(id)   ON DELETE CASCADE,
+    session_id    INTEGER REFERENCES session_details(id)   ON DELETE CASCADE,
     recording_id  INTEGER REFERENCES recordings(id) ON DELETE CASCADE,
     playlist_id   INTEGER REFERENCES playlists(id)  ON DELETE CASCADE,
     setlist_id    INTEGER REFERENCES setlists(id)   ON DELETE CASCADE,
@@ -487,7 +488,7 @@ CREATE TABLE audio_imports (
                                                  -- (migration 035) : les passages deviennent
                                                  -- des personal_recordings, pas des prises
     user_id     INTEGER NOT NULL REFERENCES users(id)    ON DELETE CASCADE,
-    session_id  INTEGER          REFERENCES sessions(id) ON DELETE SET NULL,
+    session_id  INTEGER          REFERENCES session_details(id) ON DELETE SET NULL,
                                                  -- session proposee a la decoupe ; supprimee,
                                                  -- l'import reste et en fera choisir une
                                                  -- autre (migration 044)
@@ -505,7 +506,7 @@ CREATE TABLE audio_imports (
 );
 
 CREATE INDEX idx_songs_group_id     ON songs(group_id);
-CREATE INDEX idx_sessions_group_id  ON sessions(group_id);
+CREATE INDEX idx_sessions_group_id  ON session_details(group_id);
 CREATE INDEX idx_playlists_group_id ON playlists(group_id);
 CREATE INDEX idx_setlists_group_id  ON setlists(group_id);
 CREATE INDEX idx_setlist_items_setlist ON setlist_items(setlist_id, position);
@@ -517,7 +518,7 @@ CREATE INDEX idx_recordings_youtube_video ON recordings(youtube_video_id) WHERE 
 CREATE INDEX idx_calendar_events_group_date ON calendar_events(group_id, date);
 CREATE INDEX idx_calendar_events_user ON calendar_events(user_id) WHERE user_id IS NOT NULL;
 CREATE INDEX idx_comment_reactions_comment ON comment_reactions(comment_id);
-CREATE INDEX idx_sessions_created_by_user ON sessions(created_by_user_id) WHERE created_by_user_id IS NOT NULL;
+CREATE INDEX idx_sessions_created_by_user ON session_details(created_by_user_id) WHERE created_by_user_id IS NOT NULL;
 CREATE INDEX idx_recordings_uploaded_by_user ON recordings(uploaded_by_user_id) WHERE uploaded_by_user_id IS NOT NULL;
 CREATE INDEX idx_comments_author_user ON comments(author_user_id) WHERE author_user_id IS NOT NULL;
 CREATE INDEX idx_playlists_created_by_user ON playlists(created_by_user_id) WHERE created_by_user_id IS NOT NULL;

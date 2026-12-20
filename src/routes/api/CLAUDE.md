@@ -303,14 +303,17 @@ actif, via `findCommentThread` (`src/lib/server/comments.ts`). Ne jamais rejoind
 `recordings` à la main pour retrouver le groupe d'un commentaire : un commentaire de
 setlist n'a pas de prise.
 
-`PATCH /api/agenda/[id]` ne change que les champs envoyés : `date`, `title`, `notes`, `location`
-(avec `location_coords`, absentes = effacées), `type` (les quatre types de groupe, `400` sinon,
-jamais sur une indisponibilité), `start_time` / `end_time`, `song_ids`. La date, le titre, le type,
-le lieu et les notes de l'événement d'une session sont ignorés : c'est `PATCH /api/sessions/[id]`
-qui les porte. Une date changée efface les réponses et repose la question (`restartAttendance`).
+Depuis la migration 060, `sessions` est une vue de lecture. Les champs communs sont dans
+`calendar_events`, les membres réels et le créateur de la session dans `session_details`.
+`POST /api/sessions` avec `link_event_id` réutilise l'activité du groupe sans réécrire ses
+champs. La création est idempotente (201, puis 200). Sans cet identifiant, la création
+insère les deux lignes dans une transaction. `GET /api/sessions?activities` sert les sélecteurs audio.
+Les deux PATCH passent par `activityPatch` pour la date, le type, le titre, le lieu, les notes,
+les horaires et le programme. La date seule déclenche la remise à zéro des présences.
+Une indisponibilité reste personnelle et ne peut pas recevoir de session.
 
 Le **programme de travail** d'un événement de groupe s'écrit par `song_ids` (entiers, dans
-l'ordre, 50 au plus), facultatif sur `POST /api/agenda` et `PATCH /api/agenda/[id]`, où il
+l'ordre, 50 au plus), facultatif à la création dans l’agenda et sur les deux PATCH, où il
 réécrit toute la liste (`[]` = plus de programme, absent = inchangé). `400` si un morceau
 n'est pas du groupe actif, ou s'il est `abandonne` sans figurer déjà au programme. Ignoré
 sur une indisponibilité. Passer par `src/lib/server/event-program.ts`.

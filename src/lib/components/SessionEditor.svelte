@@ -1,4 +1,8 @@
 <script lang="ts">
+	import ActivityTimeFields from './ActivityTimeFields.svelte'
+	import EventProgramField from './EventProgramField.svelte'
+	import type { EventProgramSong, ProgramSetlist } from '$lib/types'
+	import { eventEndTime, formatEventTime } from '$lib/event-time'
 	import { toDateOnly } from '$lib/date'
 	import MembersInput from '$lib/components/MembersInput.svelte'
 	import SessionHeader from '$lib/components/SessionHeader.svelte'
@@ -14,6 +18,8 @@
 
 	type SessionData = {
 		id: number
+		start_time: string | null
+		duration_min: number | null
 		date: string
 		type: SessionType
 		title: string | null
@@ -25,6 +31,9 @@
 	}
 
 	type SessionPatch = {
+		start_time?: string | null
+		end_time?: string | null
+		song_ids?: number[]
 		date: string
 		type: SessionType
 		title: string | null
@@ -36,6 +45,10 @@
 
 	let {
 		session,
+		program,
+		songs,
+		setlists,
+		expected,
 		groupMembers = [],
 		saving = false,
 		error = null,
@@ -48,6 +61,10 @@
 		dangerActions
 	}: {
 		session: SessionData
+		program: EventProgramSong[]
+		songs: EventProgramSong[]
+		setlists: ProgramSetlist[]
+		expected: string[]
 		/** Membres du groupe actif, proposés comme participants. */
 		groupMembers?: string[]
 		saving?: boolean
@@ -68,6 +85,9 @@
 		dangerActions?: Snippet
 	} = $props()
 
+	let editStart = $state('')
+	let editEnd = $state('')
+	let editProgram = $state<EventProgramSong[]>([])
 	let editDate = $state('')
 	let editType = $state<SessionType>('repetition')
 	let editTitle = $state('')
@@ -121,6 +141,9 @@
 	}
 
 	function startEditSession() {
+		editStart = session.start_time ?? ''
+		editEnd = eventEndTime(session.start_time, session.duration_min) ?? ''
+		editProgram = [...program]
 		editDate = toDateOnly(session.date)
 		editType = session.type ?? 'repetition'
 		editTitle = session.title ?? ''
@@ -197,6 +220,10 @@
 
 		const saved = await onSave({
 			date: editDate,
+			...((editStart !== (session.start_time ?? '') || editEnd !== (eventEndTime(session.start_time, session.duration_min) ?? ''))
+				&& { start_time: editStart || null, end_time: editStart ? editEnd || null : null }),
+			...(editProgram.map(s => s.id).join() !== program.map(s => s.id).join()
+				&& { song_ids: editProgram.map(s => s.id) }),
 			type: editType,
 			title: editTitle.trim() || null,
 			location: editLocation.trim() || null,
@@ -217,7 +244,7 @@
 <!-- Le même bandeau sert à la lecture et, en édition, d'aperçu fidèle : titre, type et
      voile s'y voient changer avant d'être enregistrés. -->
 {#snippet banner(b: Banner, actions?: Snippet)}
-	<SessionHeader {...b} {stats} {actions} />
+	<SessionHeader time={editing ? [editStart, editEnd].filter(Boolean).join(' – ') : formatEventTime(session.start_time, session.duration_min)} {...b} {stats} {actions} />
 {/snippet}
 
 {#snippet viewActions()}
@@ -264,6 +291,10 @@
 					<input class="form-input" type="date" bind:value={editDate} required disabled={busy} />
 				</label>
 			</div>
+			{#if editDate !== session.date}
+				<p class="hint">Changer la date effacera les réponses de présence. Pour aujourd’hui ou une date future, le groupe sera sollicité à nouveau.</p>
+			{/if}
+			<ActivityTimeFields bind:start={editStart} bind:end={editEnd} disabled={busy} />
 			<label class="form-label">
 				Titre <span class="hint">(optionnel)</span>
 				<input class="form-input" type="text" placeholder="ex : Répète avant Ducasse" bind:value={editTitle} disabled={busy} />
@@ -276,12 +307,19 @@
 			/>
 			<div class="form-label">
 				Membres présents
+				{#if expected.length}
+					<button type="button" class="btn btn-ghost btn-sm" disabled={busy} onclick={() => (editMembers = [...expected])}>Reprendre les réponses positives ({expected.length})</button>
+				{/if}
 				<MembersInput bind:members={editMembers} suggestions={groupMembers} disabled={busy} />
 			</div>
 			<label class="form-label">
 				Notes
 				<textarea class="form-input" rows="3" bind:value={editNotes} disabled={busy}></textarea>
 			</label>
+			<div class="form-label">
+				Programme
+				<EventProgramField {songs} {setlists} bind:value={editProgram} />
+			</div>
 			<SessionPhotoField
 				hasPhoto={photo !== null}
 				bind:file={photoFile}

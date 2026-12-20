@@ -11,6 +11,7 @@
 	let {
 		id,
 		date,
+		time = null,
 		type,
 		title,
 		location,
@@ -21,6 +22,7 @@
 	}: {
 		id: number
 		date: string
+		time?: string | null
 		type: SessionType
 		title: string | null
 		location: string | null
@@ -87,7 +89,7 @@
 		<span class="day">{day}</span>
 	</span>
 	<span class="title">
-		{title || sessionTypeLabel(type)}{#if location}<span class="place">{' · '}{location}</span>{/if}
+		{#if time}{time} · {/if}{title || sessionTypeLabel(type)}{#if location}<span class="place">{' · '}{location}</span>{/if}
 	</span>
 	<span
 		class="songs"

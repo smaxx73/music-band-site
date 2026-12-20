@@ -519,11 +519,11 @@ export async function deleteGroup(
 		// Les publications emportent leurs commentaires ; les enregistrements perso
 		// qu'elles montraient restent chez leurs auteurs, fichiers compris.
 		await tx`DELETE FROM posts WHERE group_id = ${groupId}`
-		await tx`DELETE FROM calendar_events WHERE group_id = ${groupId}`
+		await tx`DELETE FROM session_details WHERE group_id = ${groupId}`
 		// Les prises tombent en cascade avec leurs sessions, entraînant commentaires,
 		// réactions et entrées de playlist. Les morceaux ne partent qu'ensuite,
 		// puisque recordings.song_id les retient.
-		await tx`DELETE FROM sessions WHERE group_id = ${groupId}`
+		await tx`DELETE FROM calendar_events WHERE group_id = ${groupId}`
 		await tx`DELETE FROM songs WHERE group_id = ${groupId}`
 		// Les notifications du groupe tomberaient avec lui, mais elles sont retirées
 		// explicitement comme le reste : rien ne part par une cascade implicite ici.
@@ -634,7 +634,8 @@ export async function exportGroup(
 				WHERE sl.group_id = ${groupId} ORDER BY si.setlist_id, si.position
 			`,
 			sql`SELECT * FROM posts WHERE group_id = ${groupId} ORDER BY id`,
-			sql`SELECT * FROM calendar_events WHERE group_id = ${groupId} ORDER BY id`,
+			sql`SELECT e.*, d.id AS session_id FROM calendar_events e
+				LEFT JOIN session_details d ON d.event_id = e.id WHERE e.group_id = ${groupId} ORDER BY e.id`,
 			sql`
 				SELECT p.* FROM event_program_songs p
 				JOIN calendar_events e ON e.id = p.event_id

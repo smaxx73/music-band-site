@@ -193,17 +193,6 @@
 		return item.kind === 'session' ? `/sessions/${item.id}` : agendaDayUrl(item.date)
 	}
 
-	function sessionCreateUrl(item: UpcomingItem) {
-		const params = new URLSearchParams({
-			link_event_id: String(item.id),
-			date: toDateOnly(item.date),
-			type: item.type,
-		})
-		if (item.title) params.set('title', item.title)
-		if (item.location) params.set('location', item.location)
-		return `/sessions?${params.toString()}`
-	}
-
 	const nextItem = $derived(upcomingItems[0] ?? null)
 	const laterItems = $derived(upcomingItems.slice(1))
 
@@ -492,7 +481,7 @@
 								{/if}
 							</a>
 							{#if nextItem.kind === 'event'}
-								<a href={sessionCreateUrl(nextItem)} class="link-more event-create-btn">Créer la session <Icon name="chevron-right" size="0.9em" /></a>
+								<a href="/upload?event_id={nextItem.id}" class="link-more event-create-btn">Ajouter une prise <Icon name="chevron-right" size="0.9em" /></a>
 							{/if}
 						</div>
 						{#if laterItems.length > 0}

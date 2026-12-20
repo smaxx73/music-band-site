@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { createSession as attachSession } from '$lib/upload-client'
+	import ActivityTimeFields from '$lib/components/ActivityTimeFields.svelte'
+	import { formatEventTime } from '$lib/event-time'
+	import { activityLabel } from '$lib/activity'
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData, Snapshot } from './$types'
 	import { invalidateAll, goto } from '$app/navigation'
@@ -23,6 +27,8 @@
 	type SessionRow = {
 		id: number
 		date: string
+		start_time: string | null
+		duration_min: number | null
 		type: SessionType
 		title: string | null
 		location: string | null
@@ -277,7 +283,8 @@
 	// les absents d'un clic plutôt que de retaper les présents à chaque session.
 	let newMembers = $state<string[]>([])
 	let newNotes = $state('')
-	let newLinkEventId = $state<number | null>(null)
+	let newStart = $state('')
+	let newEnd = $state('')
 
 	function openCreateModal() {
 		newDate = toDateOnly(new Date())
@@ -287,7 +294,8 @@
 		newCoords = null
 		newMembers = [...groupMembers]
 		newNotes = ''
-		newLinkEventId = null
+		newStart = ''
+		newEnd = ''
 		createError = null
 		createSuccess = null
 		showCreateModal = true
@@ -301,35 +309,18 @@
 		goto('/sessions', { replaceState: true, noScroll: true, keepFocus: true })
 	})
 
-	// Arrivée depuis « Créer la session » sur un événement d'agenda (dashboard ou /agenda) :
-	// la modale s'ouvre pré-remplie, et la création liera l'événement au lieu d'en dupliquer un.
-	let prefillHandled = false
-	$effect(() => {
-		if (prefillHandled) return
-		const params = page.url.searchParams
-		const linkEventId = params.get('link_event_id')
-		if (!linkEventId || !/^\d+$/.test(linkEventId)) return
-		prefillHandled = true
-
-		newDate = params.get('date') && /^\d{4}-\d{2}-\d{2}$/.test(params.get('date')!)
-			? params.get('date')!
-			: toDateOnly(new Date())
-		const typeParam = params.get('type')
-		newType = SESSION_TYPES.includes(typeParam as SessionType)
-			? (typeParam as SessionType)
-			: 'repetition'
-		newTitle = params.get('title') ?? ''
-		newLocation = params.get('location') ?? ''
-		newCoords = null
-		newMembers = [...groupMembers]
-		newNotes = ''
-		newLinkEventId = parseInt(linkEventId, 10)
-		createError = null
-		createSuccess = null
-		showCreateModal = true
-
-		goto('/sessions', { replaceState: true, noScroll: true, keepFocus: true })
-	})
+	async function usePlanned(eventId: number) {
+		creating = true
+		try {
+			const id = await attachSession({ link_event_id: eventId })
+			showCreateModal = false
+			await goto(`/sessions/${id}`)
+		} catch (err) {
+			createError = err instanceof Error ? err.message : 'Activité indisponible.'
+		} finally {
+			creating = false
+		}
+	}
 
 	async function createSession(event: SubmitEvent) {
 		event.preventDefault()
@@ -353,7 +344,8 @@
 					location,
 					location_coords: location ? newCoords : null,
 					notes: newNotes.trim() || null,
-					link_event_id: newLinkEventId,
+					start_time: newStart || null,
+					end_time: newStart ? newEnd || null : null,
 					members: newMembers
 				})
 			})
@@ -406,7 +398,7 @@
 {#snippet sessionCard(s: SessionRow, stats: string, headingLevel: 3 | 4)}
 	<a href="/sessions/{s.id}" class="session-card">
 		<SessionHeader
-			date={s.date}
+			date={s.date} time={formatEventTime(s.start_time, s.duration_min)}
 			type={s.type ?? 'repetition'}
 			title={s.title}
 			location={s.location}
@@ -590,7 +582,7 @@
 									<li>
 										<SessionListRow
 											id={s.id}
-											date={s.date}
+											date={s.date} time={formatEventTime(s.start_time, s.duration_min)}
 											type={s.type ?? 'repetition'}
 											title={s.title}
 											location={s.location}
@@ -617,9 +609,6 @@
 				{#if createError}
 					<p class="message-error">{createError}</p>
 				{/if}
-				{#if newLinkEventId}
-					<p class="message-info">Cette session sera liée à l'événement déjà prévu dans l'agenda.</p>
-				{/if}
 				<div class="fields">
 					<div class="fields-row">
 						<label class="form-label">
@@ -635,6 +624,12 @@
 							<input class="form-input" type="date" bind:value={newDate} required disabled={creating} />
 						</label>
 					</div>
+					{#each data.planned.filter(item => item.date === newDate) as item}
+						<button class="btn btn-secondary" type="button" disabled={creating} onclick={() => usePlanned(item.event_id)}>
+							Utiliser l’activité prévue · {activityLabel(item)}
+						</button>
+					{/each}
+					<ActivityTimeFields bind:start={newStart} bind:end={newEnd} disabled={creating} />
 					<label class="form-label">
 						Titre <span class="hint">(optionnel)</span>
 						<input

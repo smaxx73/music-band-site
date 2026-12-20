@@ -43,7 +43,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		LEFT JOIN users u ON u.id = r.uploaded_by_user_id
 		LEFT JOIN comments c ON c.recording_id = r.id
 		WHERE r.song_id = ${id} AND ses.group_id = ${locals.user.current_group_id}
-		GROUP BY r.id, ses.id
+		GROUP BY r.id, ses.id, ses.date, ses.location
 		ORDER BY ses.date DESC, r.take ASC
 	`
 
