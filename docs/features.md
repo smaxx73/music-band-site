@@ -2619,6 +2619,42 @@ Annoncer ce qui change dans la plateforme, sans écrire un message à part : le
   (navigation privée), pas de bandeau plutôt qu'un bandeau à chaque page
 - Rien n'est envoyé : ni notification, ni e-mail
 
+## Annonces
+
+Signaler quelque chose à **certains** membres, précisément : un profil incomplet, une
+fonctionnalité qui concerne les admins de groupe, un geste à découvrir. Là où le bandeau des
+nouveautés dit à tous « il y a du nouveau » et renvoie au journal, une annonce vise et dit
+quoi faire.
+
+- **Déclarées dans le code** (`ANNOUNCEMENTS`, `src/lib/server/announcements.ts`), pas en
+  base ni depuis un écran d'admin : une annonce part avec la fonctionnalité qu'elle annonce,
+  et sa condition (« sans prénom ») est du code. Chacune a un `id` stable, une fenêtre
+  d'affichage (`since`, `until` facultatif), une condition sur le compte (`appliesTo`, lue
+  sur la session, sans requête), un message et une action facultative
+- **Nouveauté** (`news`) : seulement aux comptes qui existaient au premier jour de
+  l'annonce. Un membre arrivé ensuite découvre l'application telle qu'elle est
+- **Un bandeau**, sous la barre du haut avec les autres, teinté pour ne pas se lire comme
+  un avis système. **Une annonce à la fois**, dans l'ordre de la liste : la suivante paraît
+  à la navigation qui suit la fermeture. Calculée dans `+layout.server.ts`
+- **Fermée par compte**, pas par navigateur (`announcement_dismissals`, migration 059) :
+  on la ferme sur son téléphone, elle ne revient pas sur l'ordinateur. Contrairement au
+  bandeau des nouveautés, qu'on peut revoir sans mal sur un autre appareil, une annonce
+  demande souvent un geste, et la répéter à chaque appareil lasserait.
+  `POST /api/announcements/[id]/dismissal`, `404` pour un id absent de la liste
+- **Suivre son action vaut fermeture**, et le bandeau ne paraît pas sur la page que
+  l'action ouvre. Une annonce dont la condition cesse (prénom et nom renseignés)
+  disparaît d'elle-même, fermée ou non
+- Tant qu'aucune annonce ne vise le compte, aucune requête : la base n'est lue que si une
+  annonce est dans sa fenêtre et que sa condition vaut
+- Pas de notification, pas d'e-mail : une annonce attend qu'on passe
+
+### Prénom et nom au profil
+
+Première annonce (`profil-prenom-nom`) : à tout compte dont le profil n'a pas à la fois un
+prénom et un nom. « Compléter mon profil » ouvre `/profile#informations`, la saisie déjà
+dépliée et le curseur dans le premier champ manquant. Le format d'affichage reste au choix
+du membre : avoir renseigné son nom ne l'oblige pas à l'afficher.
+
 ## Pages légales (`/mentions-legales`, `/confidentialite`)
 
 - **Publiques** (`PUBLIC_PATHS`, `src/routes/+layout.server.ts`) : la LCEN exige des mentions

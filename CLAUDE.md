@@ -146,6 +146,9 @@ NODE_ENV=production
   préchargement n'y disent rien de ce qui a été entendu. Une ligne par membre, prise et jour,
   via `src/lib/server/listens.ts`. Le groupe n'en voit que le nombre, les noms restent dans
   `/group/listens`, pour l'admin du groupe. Voir « Écoutes d'une prise » dans docs/features.md
+- Une annonce en bandeau se déclare dans `ANNOUNCEMENTS` (`src/lib/server/announcements.ts`),
+  jamais en base ni par un bandeau écrit à la main dans le layout. Son `id` ne se réutilise
+  pas : c'est lui que mémorise la fermeture, par compte. Voir « Annonces » dans docs/features.md
 - Une prise peut n'avoir qu'une vidéo YouTube, sans fichier : tout code qui touche à `AUDIO_DIR`,
   au lecteur audio partagé ou aux playlists vérifie `file_path IS NOT NULL`. Voir « Prises vidéo
   YouTube » dans docs/features.md

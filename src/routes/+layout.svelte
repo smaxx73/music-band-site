@@ -36,6 +36,32 @@
 	// Fermé, le bandeau de mise à jour ne revient pas dans cet onglet : actualiser coupe
 	// la lecture en cours et un formulaire entamé, c'est au membre de choisir son moment.
 	let updateNoticeDismissed = $state(false)
+
+	// Annonce adressée au membre (src/lib/server/announcements.ts) : fermée ici aussitôt, et
+	// en base pour ne revenir sur aucun appareil. La suivante paraît à la navigation d'après.
+	let closedAnnouncements = $state<string[]>([])
+	let failedDismissal = $state<string | null>(null)
+	const announcementKey = $derived(data.announcement ? `${data.user?.id}:${data.announcement.id}` : null)
+	const announcement = $derived(
+		announcementKey && !closedAnnouncements.includes(announcementKey) ? data.announcement : null
+	)
+
+	async function closeAnnouncement(id: string) {
+		const key = announcementKey
+		if (!key || closedAnnouncements.includes(key)) return
+		closedAnnouncements = [...closedAnnouncements, key]
+		failedDismissal = null
+		try {
+			// Suivre le lien peut quitter la page avant la réponse.
+			const response = await fetch(`/api/announcements/${encodeURIComponent(id)}/dismissal`, {
+				method: 'POST', keepalive: true
+			})
+			if (!response.ok) throw new Error()
+		} catch {
+			closedAnnouncements = closedAnnouncements.filter(item => item !== key)
+			failedDismissal = key
+		}
+	}
 	let bannersHeight = $state(0)
 
 	// Lu une fois connecté seulement : un visiteur de l'accueil public n'a rien « vu » à mémoriser.
@@ -332,6 +358,30 @@
 						</button>
 					</div>
 				{/if}
+				{#if announcement}
+					{@const a = announcement}
+					<div class="app-banner app-banner-announcement" role="status">
+						<Icon name="info" size="1rem" />
+						<span>
+							{a.message}
+							{#if failedDismissal === announcementKey}
+								<strong>Fermeture non enregistrée. Réessaie dans un instant.</strong>
+							{/if}
+							{#if a.link}
+								<a href={a.link.href} class="btn-link" onclick={() => closeAnnouncement(a.id)}>{a.link.label}</a>
+							{/if}
+						</span>
+						<button
+							type="button"
+							class="app-banner-close"
+							aria-label="Fermer l'annonce"
+							title="Fermer"
+							onclick={() => closeAnnouncement(a.id)}
+						>
+							<Icon name="close" size="1rem" />
+						</button>
+					</div>
+				{/if}
 				{#if groupSwitchNotice}
 					<!-- Un lien reçu visait un autre groupe : la bascule a déjà eu lieu, mais
 					     elle vaut pour tous les onglets — la taire serait plus déroutant. -->
@@ -620,7 +670,7 @@
 	/* ─── Barre d'onglets (téléphone) ────────────── */
 	.tab-bar { display: none; }
 
-	/* ─── Bandeaux d'information (bascule de groupe, mise à jour) ─ */
+	/* ─── Bandeaux d'information (bascule de groupe, mise à jour, annonces) ─ */
 	.app-banners {
 		position: sticky;
 		top: var(--top-bar-h);
@@ -640,6 +690,13 @@
 	}
 
 	.app-banner strong { color: var(--color-text); }
+
+	/* Une annonce s'adresse au membre : teintée, pour ne pas se lire comme un avis système. */
+	.app-banner-announcement {
+		background: var(--color-accent-light);
+		color: var(--color-text);
+	}
+	.app-banner-announcement > :global(svg) { flex-shrink: 0; color: var(--color-accent-dark); }
 	.app-banner > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 	.app-banner-close {

@@ -35,6 +35,20 @@
 	// La cloche mène ici (`#notifications-<id>`) : le réglage visé s'ouvre d'emblée,
 	// y compris quand on est déjà sur le profil.
 	afterNavigate(({ to }) => {
+		// L'annonce « prénom et nom » mène ici : la saisie s'ouvre sur le premier champ manquant.
+		if (to?.url.hash === '#informations') {
+			editingProfile = true
+			const field = data.user?.first_name?.trim() ? 'last_name' : 'first_name'
+			tick().then(() => {
+				document.getElementById('informations')?.scrollIntoView({ block: 'start' })
+				// SvelteKit replace le point de focus sur l'ancre dans un setTimeout après la
+				// navigation : poser le nôtre après lui, sinon il est aussitôt perdu.
+				setTimeout(() => {
+					document.querySelector<HTMLInputElement>(`.profile-form input[name="${field}"]`)?.focus({ preventScroll: true })
+				})
+			})
+			return
+		}
 		const id = Number(to?.url.hash.match(/^#notifications-(\d+)$/)?.[1])
 		if (id && data.user?.groups.some((g) => g.id === id)) {
 			editing = { groupId: id, part: 'notifications' }
@@ -141,7 +155,7 @@
 	</section>
 
 	<!-- Informations -->
-	<section class="section">
+	<section class="section" id="informations">
 		<div class="section-header">
 			<h2 class="section-title">Informations</h2>
 			{#if !editingProfile}

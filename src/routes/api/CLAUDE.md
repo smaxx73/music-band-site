@@ -74,6 +74,7 @@ api/posts/[id]/reactions/+server.ts
 api/feed/+server.ts
 api/share-links/+server.ts
 api/share-links/[id]/+server.ts
+api/announcements/[id]/dismissal/+server.ts
 api/agenda/+server.ts
 api/agenda/[id]/+server.ts
 api/agenda/[id]/attendance/+server.ts
@@ -336,6 +337,10 @@ Le serveur relit le nom de chaque compte du groupe. Un invité a un `user_id` nu
 Le PATCH conserve la liste si elle est omise. Un tableau vide efface seulement les présences
 réelles. `activity_participants` porte aussi les réponses, avec une seule ligne par compte et
 activité. `sessions.members` reste la liste calculée des présents pour la lecture.
+
+Une **annonce** se ferme par `POST /api/announcements/[id]/dismissal`, pour le compte
+connecté (`201`), `404` si l'id n'est pas dans `ANNOUNCEMENTS`. Les annonces sont dans le code,
+seule la fermeture est en base. Passer par `src/lib/server/announcements.ts`.
 
 Les notifications font exception au scope habituel : elles appartiennent à un destinataire.
 Le filtre `user_id = locals.user.id` **est** la vérification de droit — personne, admin compris,

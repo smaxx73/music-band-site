@@ -50,6 +50,8 @@ src/
 │   │   ├── addresses.ts   # Base Adresse Nationale : recherche d'une adresse pour un lieu
 │   │   ├── images.ts      # images déposées : format lu dans les octets, taille de requête
 │   │   ├── deezer.ts      # catalogue Deezer : recherche d'une reprise, détail, pochette d'album
+│   │   ├── announcements.ts # annonces en bandeau : liste déclarée dans le code, condition par
+│   │   │                  #   compte, la prochaine à montrer, fermeture (par compte)
 │   │   └── notifications.ts # écriture (fan-out, filtré par les préférences) et lecture
 	│   └── components/
 	│       ├── ConfirmDialog.svelte   # confirmation réutilisable, selon le niveau de risque

@@ -461,6 +461,15 @@ CREATE TABLE event_program_songs (
     UNIQUE (event_id, position)
 );
 
+-- Annonces fermées par un membre (migration 059). Les annonces sont dans le code
+-- (src/lib/server/announcements.ts) ; seule la fermeture est ici, par compte.
+CREATE TABLE announcement_dismissals (
+    user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    announcement_id TEXT NOT NULL,               -- id d'une entrée d'ANNOUNCEMENTS, jamais réutilisé
+    dismissed_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, announcement_id)
+);
+
 CREATE TABLE notifications (
     id            SERIAL PRIMARY KEY,
     user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,   -- destinataire

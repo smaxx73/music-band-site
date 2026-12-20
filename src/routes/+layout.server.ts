@@ -2,6 +2,7 @@ import type { LayoutServerLoad } from './$types'
 import { redirect } from '@sveltejs/kit'
 import { unreadCount, unreadByGroup } from '$lib/server/notifications'
 import { loginRedirect } from '$lib/redirect'
+import { pendingAnnouncement } from '$lib/server/announcements'
 
 // "/" (hors connexion) et "/accueil" (toujours) servent la page d'accueil publique —
 // voir +page.server.ts et routes/accueil — elles ne redirigent jamais vers /login.
@@ -44,5 +45,8 @@ export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
 	const unread_by_group =
 		locals.user && locals.user.groups.length > 1 ? await unreadByGroup(locals.user.id) : {}
 
-	return { user: locals.user, unread_notifications, unread_by_group, group_switched_to }
+	// Une annonce à la fois, la suivante une fois celle-ci fermée (src/lib/server/announcements.ts).
+	const announcement = locals.user ? await pendingAnnouncement(locals.user, url.pathname) : null
+
+	return { user: locals.user, unread_notifications, unread_by_group, group_switched_to, announcement }
 }
