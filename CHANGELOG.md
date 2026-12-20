@@ -16,10 +16,6 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
-- **Des sessions plus compactes.** Tous les morceaux sont dépliés d’office, et la forme
-  d’onde n’apparaît que sous la prise que tu écoutes. La date de dépôt se lit à côté du
-  nom du fichier.
-
 ## [3.2.0] — 2026-12-20
 
 Appliquer la migration `059_announcement_dismissals.sql` avant de démarrer la nouvelle version.
@@ -29,6 +25,9 @@ Appliquer la migration `059_announcement_dismissals.sql` avant de démarrer la n
 - **Compléter ton profil en un clic.** Si ton prénom ou ton nom manque, le bandeau
   t’amène directement au premier champ à remplir. Ces informations restent facultatives
   et tu gardes le choix du nom affiché dans tes groupes.
+- **Des sessions plus compactes.** Tous les morceaux sont dépliés d’office, et la forme
+  d’onde n’apparaît que sous la prise que tu écoutes. La date de dépôt se lit à côté du
+  nom du fichier.
 
 ## [3.1.0] — 2026-12-20
 
