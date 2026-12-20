@@ -13,6 +13,8 @@ en montant de version (voir `deploy.md`).
 
 ## [Non publié]
 
+## [2.0.0] — 2026-12-20
+
 Migrations `058_song_attachments.sql`, `060_activity_sessions.sql`.
 
 - **Agenda et sessions** partagent les horaires, le lieu, les notes et le programme. Pour
