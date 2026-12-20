@@ -348,7 +348,7 @@ const SELECT_COLUMNS = sql`
 const JOINS = sql`
 	LEFT JOIN users u ON u.id = n.actor_user_id
 	LEFT JOIN calendar_events ce ON ce.id = n.event_id
-	LEFT JOIN event_attendance ea ON ea.event_id = n.event_id AND ea.user_id = n.user_id
+	LEFT JOIN activity_participants ea ON ea.event_id = n.event_id AND ea.user_id = n.user_id
 `
 
 export async function listNotifications(

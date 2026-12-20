@@ -2,6 +2,7 @@ import type { RequestHandler } from './$types'
 import { json } from '@sveltejs/kit'
 import { audioActivities, listSessions } from '$lib/server/activities'
 import sql from '$lib/server/db'
+import { writeParticipants } from '$lib/server/participants'
 import { notifyGroup, sessionNotificationSubject } from '$lib/server/notifications'
 import { parseCoords } from '$lib/places'
 import { parseEventTime } from '$lib/event-time'
@@ -35,8 +36,8 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 			`
 			if (!event) return null
 			const [created] = await tx`
-				INSERT INTO session_details (event_id, group_id, members, created_by, created_by_user_id)
-				VALUES (${eventId}, ${groupId}, '{}', ${actor.display_name}, ${actor.id})
+				INSERT INTO session_details (event_id, group_id, created_by, created_by_user_id)
+				VALUES (${eventId}, ${groupId}, ${actor.display_name}, ${actor.id})
 				ON CONFLICT (event_id) DO NOTHING RETURNING id
 			`
 			const [session] = await tx`SELECT * FROM sessions WHERE event_id = ${eventId} AND group_id = ${groupId}`
@@ -74,10 +75,6 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	if (coords === undefined) {
 		return json({ error: 'location_coords invalide.' }, { status: 400 })
 	}
-	const membersArray: string[] = Array.isArray(members)
-		? members.filter((m) => typeof m === 'string' && m.trim()).map((m: string) => m.trim())
-		: []
-
 	const resolvedType = typeof type === 'string' ? type : 'repetition'
 	const resolvedTitle = typeof title === 'string' && title.trim() ? title.trim() : null
 	const resolvedLocation = typeof location === 'string' && location.trim() ? location.trim() : null
@@ -94,9 +91,10 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 			RETURNING id, attendance_requested
 		`
 		await tx`
-			INSERT INTO session_details (event_id, group_id, members, created_by, created_by_user_id)
-			VALUES (${event.id}, ${groupId}, ${sql.array(membersArray)}, ${actor.display_name}, ${actor.id})
+			INSERT INTO session_details (event_id, group_id, created_by, created_by_user_id)
+			VALUES (${event.id}, ${groupId}, ${actor.display_name}, ${actor.id})
 		`
+		if ('participants' in body || 'members' in body) await writeParticipants(tx, event.id, groupId, body)
 		const [session] = await tx`SELECT * FROM sessions WHERE event_id = ${event.id}`
 		return { session, event }
 	})

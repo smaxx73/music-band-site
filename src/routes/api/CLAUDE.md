@@ -329,7 +329,13 @@ le membre connecté, `409` si la question n'est pas posée ou la date passée ; 
 `{ attendance }`. `POST .../attendance/remind` relance les sans-réponse (tout membre), ou pose
 la question si elle ne l'était pas : `{ reminded, attendance }`, `409` sur une date passée.
 Changer la date d'une session efface les réponses et repose la question
-(`restartAttendance`). Passer par `src/lib/server/attendance.ts`.
+(`resetAttendance` dans la transaction, puis `askAttendance`). Voir `src/lib/server/attendance.ts`.
+
+Les sessions acceptent `participants: [{user_id, name, attended}]` dès le jour de l’activité.
+Le serveur relit le nom de chaque compte du groupe. Un invité a un `user_id` nul.
+Le PATCH conserve la liste si elle est omise. Un tableau vide efface seulement les présences
+réelles. `activity_participants` porte aussi les réponses, avec une seule ligne par compte et
+activité. `sessions.members` reste la liste calculée des présents pour la lecture.
 
 Les notifications font exception au scope habituel : elles appartiennent à un destinataire.
 Le filtre `user_id = locals.user.id` **est** la vérification de droit — personne, admin compris,

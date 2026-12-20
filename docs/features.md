@@ -802,11 +802,12 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
   recherche est rétablie au retour d'une session (`snapshot` SvelteKit)
 - Bouton [+ Nouvelle session] → modale de création (type, date, horaires, titre, lieu, membres, notes)
 - La création passe par `POST /api/sessions` et propose de reprendre une activité déjà prévue ce jour-là
-- **Participants** : la modale s'ouvre avec **tous les membres du groupe actif** déjà présents — c'est
-  le cas courant, on retire les absents plutôt que de retaper les présents. Chaque nom est une
-  vignette supprimable d'un clic ; un membre retiré se repropose sous le champ pour être remis
-- Un nom **hors du groupe** (remplaçant, invité) s'ajoute librement au clavier : les participants
-  d'une session sont du texte (`sessions.members`), jamais des comptes
+- La liste des **présences réelles** est vide par défaut. Dès le jour de l’activité, chaque
+  membre peut être marqué présent, absent ou non renseigné. Les invités sont saisis librement.
+  Les homonymes sont distingués par leur pseudo. Les réponses positives ou le bouton de groupe
+  complètent les cases inconnues sans remplacer un absent ou retirer un invité.
+- La migration 061 rapproche les noms historiques uniquement lorsqu’un seul compte du groupe
+  correspond. Les autres noms restent libres. Les listes futures sont à confirmer.
 
 ## Vue session (`/sessions/[id]`)
 
@@ -2269,7 +2270,7 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
 
 - **Tout événement de groupe à venir** pose la question — répétition, concert, studio,
   autre. C'est l'**événement d'agenda** qui la porte (`calendar_events.attendance_requested`,
-  `event_attendance`), jamais la session : toute session a le sien, et un événement
+  `activity_participants`), jamais la session : toute session a le sien, et un événement
   transformé en session garde sa ligne, ses réponses avec. Passer par
   `src/lib/server/attendance.ts`
 - **Trois réponses** : Présent, Peut-être, Absent, et un mot facultatif (« j'arrive à
@@ -2300,6 +2301,8 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
   sont retirées. La question est reposée si la nouvelle date est aujourd'hui ou plus tard.
 - Sur la fiche session, les réponses positives peuvent être reprises explicitement comme
   liste de présents. Modifier les présences réelles ne change aucune réponse prévisionnelle.
+  Une activité déplacée dans le futur conserve ses participants à confirmer. Les réponses et
+  leurs anciennes notifications sont retirées dans la transaction du changement de date.
 - Les réponses partent avec l'événement (`ON DELETE CASCADE`), donc avec la session. Un
   membre qui quitte le groupe sort de la liste
 - Pas de rappel automatique la veille : sans e-mail ni tâche planifiée, la relance est un
@@ -2369,9 +2372,9 @@ Qui est qui, et qui a fait quoi, dans le groupe actif.
   mène à lui-même, au repère de la prise), ses publications, ses indisponibilités à venir
   (déjà visibles dans l'agenda). Rien de ses autres groupes, rien de son espace perso hors
   de ce qu'il a publié (`src/lib/server/members.ts`)
-- **Pas de présence aux sessions** : les participants d'une session sont du texte libre
-  (`sessions.members`), pas des comptes, et un rapprochement par nom se tromperait dès
-  qu'un membre change de nom affiché ou qu'un participant est tapé autrement
+- **Participations** : compteur et historique des sessions du groupe où le compte a été
+  marqué présent, avec accès direct à chaque session. Les cinq dernières apparaissent d’abord.
+  Ni une réponse positive ni la création d’une session ne valent présence réelle.
 - **Membres du groupe actif seulement** : un compte qui n'en est pas répond `404`. Un lien
   vers un membre qui partage un **autre** de ses groupes bascule vers le premier groupe
   commun (`retargetActiveGroupToMember`, `src/lib/server/group-scope.ts`), comme tout

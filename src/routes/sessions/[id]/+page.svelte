@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Participant } from '$lib/participants'
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
 	import { songAlbumArtist } from '$lib/songs'
@@ -34,7 +35,7 @@
 	type SessionData = {
 		id: number; start_time: string | null; duration_min: number | null; date: string; type: SessionType; title: string | null
 		location: string | null; location_lat: number | null; location_lon: number | null
-		notes: string | null; members: string[]
+		notes: string | null; members: string[]; participants: Participant[]
 		created_by_user_id: number | null
 	}
 
@@ -120,7 +121,7 @@
 		title: string | null
 		location: string | null
 		location_coords: { lat: number; lon: number } | null
-		members: string[]
+		participants?: Participant[]
 		notes: string | null
 	}) {
 		sessionSaving = true
@@ -283,9 +284,9 @@
 		program={data.program}
 		songs={data.songs}
 		setlists={data.setlists}
-		expected={attendance?.members.filter(m => m.response === 'present').map(m => m.name) ?? []}
+		responses={attendance?.members ?? []}
 		session={session}
-		groupMembers={data.groupMembers as string[]}
+		groupMembers={data.groupMembers}
 		bind:editing={editMode}
 		saving={sessionSaving}
 		error={sessionError ?? sessionDeleteError}
@@ -306,6 +307,12 @@
 		{/snippet}
 	</SessionEditor>
 
+	{#if !editMode}
+		{@const absent = session.participants.filter(p => p.attended === false)}
+		{@const pending = session.participants.filter(p => p.attended === null)}
+		{#if absent.length}<p class="muted">Absents · {absent.map(p => p.name).join(', ')}</p>{/if}
+		{#if pending.length}<p class="muted">À confirmer · {pending.map(p => p.name).join(', ')}</p>{/if}
+	{/if}
 	{#if !editMode && data.user && attendance && (attendance.requested || attendance.members.some(m => m.response) || session.date >= localDateOnly())}
 		<section class="session-program">
 			<h2>Présences prévues</h2>

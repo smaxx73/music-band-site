@@ -1,198 +1,97 @@
 <script lang="ts">
-	// Participants d'une session : une vignette par nom, retirable d'un clic.
-	// Les membres du groupe sont proposés, mais la saisie reste libre — un remplaçant
-	// ou un invité d'un soir n'a pas de compte sur l'application.
-	let {
-		members = $bindable<string[]>([]),
-		suggestions = [],
-		disabled = false
-	}: {
-		members: string[]
-		suggestions?: string[]
+	import { addPresent, type GroupParticipant, type Participant } from '$lib/participants'
+	import { ATTENDANCE_LABELS, type AttendanceMember } from '$lib/attendance'
+
+	let { participants = $bindable([]), suggestions, responses = [], disabled = false }: {
+		participants: Participant[]
+		suggestions: GroupParticipant[]
+		responses?: AttendanceMember[]
 		disabled?: boolean
 	} = $props()
 
 	let draft = $state('')
+	const expected = $derived(suggestions.filter(m => responses.some(r => r.user_id === m.user_id && r.response === 'present')))
+	const extras = $derived(participants.filter(p => !suggestions.some(m => m.user_id === p.user_id)))
+	const status = (id: number) => participants.find(p => p.user_id === id)?.attended
 
-	const absent = $derived(suggestions.filter((name) => !has(name)))
-
-	function has(name: string): boolean {
-		const key = name.trim().toLowerCase()
-		return members.some((member) => member.toLowerCase() === key)
+	function mark(member: GroupParticipant, value: string) {
+		const rest = participants.filter(p => p.user_id !== member.user_id)
+		participants = value === '' ? rest : [...rest, {
+			user_id: member.user_id, name: member.name, attended: value === 'yes'
+		}]
 	}
 
-	/** Accepte aussi un collage « Marc, Julie » : les virgules séparent toujours des noms. */
-	function add(raw: string) {
-		const added = raw
-			.split(',')
-			.map((name) => name.trim())
-			.filter((name) => name && !has(name))
-		if (added.length) members = [...members, ...added]
-	}
-
-	function remove(name: string) {
-		members = members.filter((member) => member !== name)
-	}
-
-	function commitDraft() {
-		add(draft)
-		draft = ''
-	}
-
-	function onKeydown(event: KeyboardEvent) {
-		// Entrée valide le nom en cours sans soumettre le formulaire qui entoure le champ.
-		if (event.key === 'Enter' || event.key === ',') {
-			event.preventDefault()
-			commitDraft()
-		} else if (event.key === 'Backspace' && !draft && members.length) {
-			remove(members[members.length - 1])
+	function addGuest() {
+		const names = draft.split(',').map(s => s.trim()).filter(Boolean)
+		for (const name of names) {
+			if (!participants.some(p => p.user_id === null && p.name.toLowerCase() === name.toLowerCase())) {
+				participants = [...participants, { user_id: null, name, attended: true }]
+			}
 		}
+		draft = ''
 	}
 </script>
 
-<div class="members-input" class:disabled>
-	{#if members.length}
-		<ul class="chips">
-			{#each members as member (member)}
-				<li class="chip">
-					<span>{member}</span>
-					<button
-						type="button"
-						class="chip-remove"
-						aria-label="Retirer {member}"
-						onclick={() => remove(member)}
-						{disabled}
-					>×</button>
-				</li>
-			{/each}
-		</ul>
-	{:else}
-		<p class="empty">Personne pour l'instant.</p>
-	{/if}
-
-	<div class="add-row">
-		<input
-			class="form-input"
-			type="text"
-			placeholder="Ajouter un nom…"
-			bind:value={draft}
-			onkeydown={onKeydown}
-			onblur={commitDraft}
-			{disabled}
-		/>
-		<button type="button" class="btn btn-ghost" onclick={commitDraft} disabled={disabled || !draft.trim()}>
-			Ajouter
-		</button>
+<fieldset {disabled}>
+	<legend>Présences réelles</legend>
+	<div class="actions">
+		{#if expected.length}
+			<button type="button" class="btn btn-ghost btn-sm" onclick={() => (participants = addPresent(participants, expected))}>
+				Reprendre les réponses positives ({expected.length})
+			</button>
+		{/if}
+		{#if suggestions.length > 1}
+			<button type="button" class="btn btn-ghost btn-sm" onclick={() => (participants = addPresent(participants, suggestions))}>
+				Compléter avec le groupe
+			</button>
+		{/if}
 	</div>
-
-	{#if absent.length}
-		<div class="suggestions">
-			{#each absent as name (name)}
-				<button type="button" class="chip chip-add" onclick={() => add(name)} {disabled}>
-					+ {name}
-				</button>
-			{/each}
-			{#if absent.length > 1}
-				<button type="button" class="all" onclick={() => add(absent.join(','))} {disabled}>
-					Tout le groupe
-				</button>
-			{/if}
+	{#each suggestions as member (member.user_id)}
+		{@const response = responses.find(r => r.user_id === member.user_id)?.response}
+		{@const label = suggestions.some(m => m.user_id !== member.user_id && m.name === member.name)
+			? member.name + ' (@' + member.nickname + ')' : member.name}
+		<label class="row">
+			<span>{label}
+				{#if response}<small>Réponse · {ATTENDANCE_LABELS[response]}</small>{/if}
+				{#if status(member.user_id) === null}<small>À confirmer</small>{/if}
+			</span>
+			<select class="form-input" value={status(member.user_id) == null ? '' : status(member.user_id) ? 'yes' : 'no'}
+				onchange={(e) => mark(member, e.currentTarget.value)}>
+				<option value="">Non renseigné</option>
+				<option value="yes">Présent</option>
+				<option value="no">Absent</option>
+			</select>
+		</label>
+	{/each}
+	{#each extras as person}
+		<div class="row">
+			<span>{person.name}<small>{person.user_id === null ? 'Invité' : 'Ancien membre'} · {person.attended === null ? 'À confirmer' : person.attended ? 'Présent' : 'Absent'}</small></span>
+			<div class="actions">
+				{#if person.attended === null}
+					<button type="button" class="btn btn-ghost btn-sm" onclick={() => (participants = participants.map(p => p === person ? { ...p, attended: true } : p))}>Présent</button>
+				{/if}
+				<button type="button" class="btn btn-ghost btn-sm" aria-label="Retirer {person.name}" onclick={() => (participants = participants.filter(p => p !== person))}>Retirer</button>
+			</div>
 		</div>
-	{/if}
-</div>
+	{/each}
+	<div class="guest">
+		<input class="form-input" type="text" placeholder="Nom d’un invité" aria-label="Nom d’un invité" maxlength="200"
+			bind:value={draft} onblur={addGuest} onkeydown={(e) => {
+				if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addGuest() }
+			}} />
+		<button type="button" class="btn btn-secondary btn-sm" onclick={addGuest}>Ajouter</button>
+	</div>
+</fieldset>
 
 <style>
-	.members-input {
-		display: flex;
-		flex-direction: column;
-		gap: 0.4rem;
-		font-weight: 400;
-	}
-
-	.chips {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.3rem;
-	}
-
-	.chip {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3rem;
-		background: var(--color-bg-muted);
-		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-pill);
-		padding: 0.15rem 0.35rem 0.15rem 0.65rem;
-		font-size: var(--text-xs);
-		color: var(--color-text);
-	}
-
-	.chip-remove {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 1.05rem;
-		height: 1.05rem;
-		border: none;
-		border-radius: 50%;
-		background: none;
-		color: var(--color-text-muted);
-		font-size: 0.85rem;
-		line-height: 1;
-		font-family: inherit;
-		cursor: pointer;
-	}
-
-	.chip-remove:hover:not(:disabled) {
-		background: var(--color-border-light);
-		color: var(--color-text);
-	}
-
-	.empty {
-		margin: 0;
-		font-size: var(--text-xs);
-		color: var(--color-text-muted);
-	}
-
-	.add-row {
-		display: flex;
-		gap: 0.4rem;
-	}
-
-	.add-row .form-input { flex: 1; }
-
-	.add-row .btn { white-space: nowrap; }
-
-	.suggestions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.3rem;
-	}
-
-	.chip-add {
-		padding: 0.15rem 0.65rem;
-		background: none;
-		font-family: inherit;
-		cursor: pointer;
-	}
-
-	.chip-add:hover:not(:disabled) { background: var(--color-bg-muted); }
-
-	.all {
-		background: none;
-		border: none;
-		padding: 0.15rem 0.2rem;
-		font-family: inherit;
-		font-size: var(--text-xs);
-		color: var(--color-text-muted);
-		text-decoration: underline;
-		cursor: pointer;
-	}
-
-	.all:hover:not(:disabled) { color: var(--color-text); }
-
-	button:disabled { cursor: default; opacity: 0.6; }
+	fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+	legend { font-size: var(--text-sm); font-weight: 600; padding: 0; }
+	.actions, .guest, .row { display: flex; align-items: center; gap: 0.45rem; }
+	.actions { flex-wrap: wrap; }
+	.guest { margin-top: 0.6rem; }
+	.guest input { min-width: 0; flex: 1; }
+	.row { justify-content: space-between; padding: 0.35rem 0; border-bottom: 1px solid var(--color-border-light); font-size: var(--text-sm); }
+	.row span { min-width: 0; overflow-wrap: anywhere; }
+	.row select { width: auto; max-width: 60%; font-size: var(--text-sm); }
+	small { display: block; color: var(--color-text-muted); }
 </style>

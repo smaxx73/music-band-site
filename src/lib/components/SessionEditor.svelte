@@ -3,7 +3,9 @@
 	import EventProgramField from './EventProgramField.svelte'
 	import type { EventProgramSong, ProgramSetlist } from '$lib/types'
 	import { eventEndTime, formatEventTime } from '$lib/event-time'
-	import { toDateOnly } from '$lib/date'
+	import type { Participant, GroupParticipant } from '$lib/participants'
+	import type { AttendanceMember } from '$lib/attendance'
+	import { localDateOnly, toDateOnly } from '$lib/date'
 	import MembersInput from '$lib/components/MembersInput.svelte'
 	import SessionHeader from '$lib/components/SessionHeader.svelte'
 	import Icon from '$lib/components/Icon.svelte'
@@ -27,6 +29,7 @@
 		location_lat: number | null
 		location_lon: number | null
 		notes: string | null
+		participants: Participant[]
 		members: string[]
 	}
 
@@ -39,7 +42,7 @@
 		title: string | null
 		location: string | null
 		location_coords: Coords | null
-		members: string[]
+		participants?: Participant[]
 		notes: string | null
 	}
 
@@ -48,7 +51,7 @@
 		program,
 		songs,
 		setlists,
-		expected,
+		responses,
 		groupMembers = [],
 		saving = false,
 		error = null,
@@ -64,9 +67,9 @@
 		program: EventProgramSong[]
 		songs: EventProgramSong[]
 		setlists: ProgramSetlist[]
-		expected: string[]
+		responses: AttendanceMember[]
 		/** Membres du groupe actif, proposés comme participants. */
-		groupMembers?: string[]
+		groupMembers?: GroupParticipant[]
 		saving?: boolean
 		error?: string | null
 		onSave?: (patch: SessionPatch) => Promise<boolean>
@@ -94,7 +97,7 @@
 	let editLocation = $state('')
 	let editCoords = $state<Coords | null>(null)
 	let editPlace = $state<GroupPlace | null>(null)
-	let editMembers = $state<string[]>([])
+	let editParticipants = $state<Participant[]>([])
 	let editNotes = $state('')
 	let localError = $state<string | null>(null)
 	let photoFile = $state<File | null>(null)
@@ -150,7 +153,7 @@
 		editLocation = session.location ?? ''
 		editCoords = sessionCoords
 		editPlace = place
-		editMembers = [...(session.members ?? [])]
+		editParticipants = [...session.participants]
 		editNotes = session.notes ?? ''
 		photoFile = null
 		photoRemoved = false
@@ -228,7 +231,8 @@
 			title: editTitle.trim() || null,
 			location: editLocation.trim() || null,
 			location_coords: editLocation.trim() ? editCoords : null,
-			members: editMembers,
+			...(editDate <= localDateOnly() && JSON.stringify(editParticipants) !== JSON.stringify(session.participants)
+				&& { participants: editParticipants }),
 			notes: editNotes.trim() || null
 		})
 
@@ -268,7 +272,7 @@
 				location: editLocation.trim() || null,
 				place: editPlace,
 				coords: editCoords,
-				members: editMembers,
+				members: editDate > localDateOnly() ? [] : editParticipants.filter(p => p.attended).map(p => p.name),
 				photoUrl: previewPhotoUrl,
 				veil: editVeil
 			})}
@@ -292,7 +296,8 @@
 				</label>
 			</div>
 			{#if editDate !== session.date}
-				<p class="hint">Changer la date effacera les réponses de présence. Pour aujourd’hui ou une date future, le groupe sera sollicité à nouveau.</p>
+				<p class="hint">Changer la date effacera les réponses de présence. Pour aujourd’hui ou une date future, le groupe sera sollicité à nouveau.
+					{#if editDate > localDateOnly() && session.participants.length}Les présences réelles seront à confirmer.{/if}</p>
 			{/if}
 			<ActivityTimeFields bind:start={editStart} bind:end={editEnd} disabled={busy} />
 			<label class="form-label">
@@ -305,13 +310,12 @@
 				bind:place={editPlace}
 				disabled={busy}
 			/>
-			<div class="form-label">
-				Membres présents
-				{#if expected.length}
-					<button type="button" class="btn btn-ghost btn-sm" disabled={busy} onclick={() => (editMembers = [...expected])}>Reprendre les réponses positives ({expected.length})</button>
-				{/if}
-				<MembersInput bind:members={editMembers} suggestions={groupMembers} disabled={busy} />
-			</div>
+			{#if editDate && editDate <= localDateOnly()}
+				<MembersInput bind:participants={editParticipants} suggestions={groupMembers}
+					responses={editDate === session.date ? responses : []} disabled={busy} />
+			{:else}
+				<p class="hint">Les présences réelles pourront être renseignées le jour de l’activité.</p>
+			{/if}
 			<label class="form-label">
 				Notes
 				<textarea class="form-input" rows="3" bind:value={editNotes} disabled={busy}></textarea>

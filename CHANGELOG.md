@@ -13,6 +13,17 @@ en montant de version (voir `deploy.md`).
 
 ## [Non publié]
 
+## [3.0.0] — 2026-12-20
+
+Migration `061_activity_participants.sql`. Sauvegarder la base avant la mise à jour et
+arrêter l’ancienne application pendant la migration.
+
+- **Qui était là ?** Dès le jour de la session, tu peux reprendre les réponses positives,
+  préciser les absences et ajouter des invités. Les réponses données dans l’agenda restent
+  visibles, même si les participants ont changé.
+- **Historique des participations** — la fiche de chaque membre regroupe les sessions
+  auxquelles il a participé dans ce groupe, même s’il change de pseudo.
+
 ## [2.0.0] — 2026-12-20
 
 Migrations `058_song_attachments.sql`, `060_activity_sessions.sql`.

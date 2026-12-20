@@ -34,7 +34,7 @@
 	<li>
 		<strong>Contenus que vous déposez</strong> : enregistrements audio (et nom du fichier
 		d'origine), liens vers des vidéos YouTube, commentaires, réactions, publications, notes,
-		sessions (dont les noms des participants saisis), morceaux, playlists, setlists, images
+		sessions (présences et absences renseignées, noms des invités), morceaux, playlists, setlists, images
 		(logo du groupe, pochettes de morceaux, photos de session). Pochettes, photos de session
 		et photos de profil sont réencodées à l'envoi : leurs métadonnées (EXIF, dont la position GPS d'une photo) ne
 		sont pas conservées. Un enregistrement recadré à l'envoi garde son passage écarté, pour que
@@ -43,7 +43,8 @@
 	</li>
 	<li>
 		<strong>Agenda</strong> : événements du groupe et indisponibilités personnelles que vous
-		y indiquez.
+		y indiquez, réponses de présence et notes associées. Les membres du groupe peuvent
+		consulter les participations renseignées sur votre fiche dans ce groupe.
 	</li>
 	<li>
 		<strong>Espace personnel</strong> : enregistrements que vous gardez pour vous. Ils ne

@@ -1,4 +1,5 @@
 import sql from './db'
+import type { TransactionSql } from 'postgres'
 import { notifyGroup } from './notifications'
 import { formatDateOnly } from '$lib/date'
 import { sessionTypeLabel } from '$lib/types'
@@ -100,29 +101,17 @@ export async function askAttendance(eventId: number, groupId: number, actor: Act
 	if (event?.attendance_requested) await notifyAttendance(event, actor)
 }
 
-/**
- * La date de l'événement a changé : les réponses données pour l'ancienne ne valent plus,
- * ni les notifications qui la demandaient. La question est reposée si la nouvelle date
- * est à venir. Retourne vrai si elle l'a été — le groupe vient alors d'être notifié.
- * `fromToday` : une date posée dans l'agenda demande qui vient même pour ce soir, là où
- * une session du jour se crée presque toujours pendant la répétition.
- */
-export async function restartAttendance(
-	eventId: number,
-	groupId: number,
-	actor: Actor,
-	{ fromToday = false }: { fromToday?: boolean } = {}
-): Promise<boolean> {
-	await sql`DELETE FROM event_attendance WHERE event_id = ${eventId}`
-	await sql`DELETE FROM notifications WHERE event_id = ${eventId} AND type = 'attendance'`
-	const [row] = await sql<{ attendance_requested: boolean }[]>`
-		UPDATE calendar_events SET attendance_requested = (date >= CURRENT_DATE + ${fromToday ? 0 : 1}::int)
-		WHERE id = ${eventId} AND group_id = ${groupId}
-		RETURNING attendance_requested
-	`
-	if (!row?.attendance_requested) return false
-	await askAttendance(eventId, groupId, actor)
-	return true
+// Sous le verrou de la date, retirer uniquement le prévisionnel. Une réponse seule
+// disparaît, un participant renseigné reste dans l'historique de la session.
+export async function resetAttendance<T extends Record<string, unknown>>(tx: TransactionSql<T>, eventId: number) {
+	await tx`DELETE FROM activity_participants WHERE event_id = ${eventId} AND position IS NULL`
+	await tx`UPDATE activity_participants p SET response = NULL, note = NULL, answered_at = NULL,
+			attended = CASE WHEN e.date > CURRENT_DATE THEN NULL ELSE p.attended END
+		FROM calendar_events e WHERE e.id = ${eventId} AND p.event_id = e.id`
+	await tx`DELETE FROM notifications WHERE event_id = ${eventId} AND type = 'attendance'`
+	const [row] = await tx`UPDATE calendar_events SET attendance_requested = (date >= CURRENT_DATE)
+		WHERE id = ${eventId} RETURNING attendance_requested`
+	return row.attendance_requested
 }
 
 /** Réponses et membres du groupe, événement par événement. Les membres actifs seulement. */
@@ -144,7 +133,7 @@ export async function listAttendance(groupId: number, eventIds: number[]): Promi
 		FROM calendar_events e
 		JOIN user_groups ug ON ug.group_id = e.group_id
 		JOIN users u ON u.id = ug.user_id AND u.active
-		LEFT JOIN event_attendance a ON a.event_id = e.id AND a.user_id = u.id
+		LEFT JOIN activity_participants a ON a.event_id = e.id AND a.user_id = u.id
 		WHERE e.id = ANY(${sql.array(eventIds, INT4_OID)}) AND e.group_id = ${groupId}
 		ORDER BY e.id, lower(u.display_name)
 	`
@@ -195,14 +184,19 @@ export async function setAttendance(
 	if (!event.open) return { ok: false, status: 409, error: 'Cette date est passée.' }
 
 	const keepNote = note === undefined
-	await sql`
-		INSERT INTO event_attendance (event_id, user_id, response, note)
-		VALUES (${eventId}, ${userId}, ${response}, ${note ?? null})
+	const saved = await sql`
+		INSERT INTO activity_participants (event_id, user_id, response, note, answered_at)
+		SELECT e.id, ${userId}, ${response}, ${note ?? null}, now()
+		FROM calendar_events e WHERE e.id = ${eventId} AND e.group_id = ${groupId}
+		  AND e.attendance_requested AND e.date = ${event.date} AND e.date >= CURRENT_DATE
+		FOR UPDATE
 		ON CONFLICT (event_id, user_id) DO UPDATE SET
 			response = EXCLUDED.response,
-			note = CASE WHEN ${keepNote} THEN event_attendance.note ELSE EXCLUDED.note END,
+			note = CASE WHEN ${keepNote} THEN activity_participants.note ELSE EXCLUDED.note END,
 			answered_at = now()
+		RETURNING id
 	`
+	if (!saved.length) return { ok: false, status: 409, error: 'Cette date a changé. Recharge la page.' }
 	await sql`
 		UPDATE notifications SET read_at = now()
 		WHERE event_id = ${eventId} AND user_id = ${userId} AND type = 'attendance' AND read_at IS NULL
@@ -254,7 +248,7 @@ export async function pendingAttendance(userId: number, groupId: number): Promis
 		  AND e.type <> 'indisponibilite'
 		  AND e.attendance_requested
 		  AND e.date >= CURRENT_DATE
-		  AND NOT EXISTS (SELECT 1 FROM event_attendance a WHERE a.event_id = e.id AND a.user_id = ${userId})
+		  AND NOT EXISTS (SELECT 1 FROM activity_participants a WHERE a.event_id = e.id AND a.user_id = ${userId} AND a.response IS NOT NULL)
 		ORDER BY e.date, e.start_time NULLS LAST, e.id
 		LIMIT 5
 	`

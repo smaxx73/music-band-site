@@ -134,6 +134,9 @@ export const actions: Actions = {
 			// Les feuilles libres sont à lui seul ; celles d'un morceau restent au groupe
 			// (user_id passe à NULL, migration 043).
 			await tx`DELETE FROM score_documents WHERE user_id = ${id} AND song_id IS NULL`
+			// Conserver la liste historique comme noms libres. Les réponses et notes sont personnelles.
+			await tx`UPDATE activity_participants SET user_id=NULL, response=NULL, note=NULL, answered_at=NULL
+				WHERE user_id=${id} AND position IS NOT NULL`
 			const [row] = await tx`DELETE FROM users WHERE id = ${id} RETURNING id`
 			return row
 		})

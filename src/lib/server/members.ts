@@ -73,6 +73,7 @@ export type MemberPost = {
 export type MemberUnavailability = { id: number; date: string; title: string | null }
 
 export type MemberActivity = {
+	participations: { session_id: number; session_date: string; session_title: string | null; session_type: string }[]
 	counts: { recordings: number; comments: number; sessions: number; posts: number }
 	recordings: MemberRecording[]
 	comments: MemberComment[]
@@ -81,7 +82,7 @@ export type MemberActivity = {
 }
 
 export async function memberActivity(groupId: number, userId: number): Promise<MemberActivity> {
-	const [[counts], recordings, commentRows, posts, unavailabilities] = await Promise.all([
+	const [[counts], recordings, commentRows, posts, unavailabilities, participations] = await Promise.all([
 		sql<MemberActivity['counts'][]>`
 			SELECT
 				(SELECT COUNT(*)::int FROM recordings r JOIN sessions s ON s.id = r.session_id
@@ -157,6 +158,14 @@ export async function memberActivity(groupId: number, userId: number): Promise<M
 			WHERE type = 'indisponibilite' AND user_id = ${userId} AND date >= CURRENT_DATE
 			ORDER BY date
 			LIMIT ${UNAVAILABILITIES_SHOWN}
+		`,
+		sql<MemberActivity['participations']>`
+			SELECT d.id AS session_id, e.date::text AS session_date, e.title AS session_title, e.type AS session_type
+			FROM activity_participants p
+			JOIN session_details d ON d.event_id = p.event_id
+			JOIN calendar_events e ON e.id = p.event_id
+			WHERE d.group_id = ${groupId} AND p.user_id = ${userId} AND p.attended AND e.date <= CURRENT_DATE
+			ORDER BY e.date DESC, e.start_time DESC NULLS LAST, d.id DESC
 		`
 	])
 
@@ -177,5 +186,5 @@ export async function memberActivity(groupId: number, userId: number): Promise<M
 		}
 	})
 
-	return { counts, recordings, comments, posts, unavailabilities }
+	return { counts, recordings, comments, posts, unavailabilities, participations }
 }

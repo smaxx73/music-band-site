@@ -3,7 +3,7 @@ import { json } from '@sveltejs/kit'
 import sql from '$lib/server/db'
 import { activityPatch } from '$lib/server/activities'
 import { writeEventProgram } from '$lib/server/event-program'
-import { restartAttendance } from '$lib/server/attendance'
+import { resetAttendance, askAttendance } from '$lib/server/attendance'
 
 async function getAccessibleEvent(id: number, locals: App.Locals) {
 	if (!locals.user || !locals.user.current_group_id) return null
@@ -54,11 +54,12 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 			? await tx`UPDATE calendar_events SET ${tx(updates)} WHERE id = ${id} RETURNING *`
 			: [current]
 		if (songIds) await writeEventProgram(tx, id, songIds)
+		if (!personal && moved) row.attendance_requested = await resetAttendance(tx, id)
 		return { ...row, session_id: event.session_id }
 	})
 	if (!updated) return json({ error: 'Événement introuvable.' }, { status: 404 })
 	if (!personal && moved) {
-		await restartAttendance(id, locals.user.current_group_id, locals.user, { fromToday: true })
+		await askAttendance(id, locals.user.current_group_id, locals.user)
 	}
 
 	return json(updated)

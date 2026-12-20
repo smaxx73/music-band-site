@@ -311,7 +311,8 @@
 		if (!editingEvent || editingEvent.type === 'indisponibilite' || !formDate || formDate === editingEvent.date) return ''
 		const answers = attendanceFor(editingEvent).members.filter((member) => member.response).length
 		const erased = answers === 0 ? '' : answers === 1 ? 'La réponse déjà donnée sera effacée. ' : `Les ${answers} réponses déjà données seront effacées. `
-		return `${erased}${formDate >= today ? 'Le groupe sera prévenu, et on lui redemandera qui vient.' : ''}`.trim()
+		const actual = editingEvent.session_id && formDate > today ? ' Les présences réelles seront à confirmer.' : ''
+		return `${erased}${formDate >= today ? 'Le groupe sera prévenu, et on lui redemandera qui vient.' : ''}${actual}`.trim()
 	})
 
 	// Une date passée n'a plus de travail à prévoir : on ne garde que le programme qu'elle a.

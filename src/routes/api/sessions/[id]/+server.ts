@@ -1,11 +1,12 @@
 import type { RequestHandler } from './$types'
 import { json } from '@sveltejs/kit'
 import sql from '$lib/server/db'
+import { writeParticipants } from '$lib/server/participants'
 import { removeRecordingFiles } from '$lib/server/storage'
 import { canDeleteGroupContent } from '$lib/types'
 import { activityPatch } from '$lib/server/activities'
 import { writeEventProgram } from '$lib/server/event-program'
-import { restartAttendance } from '$lib/server/attendance'
+import { resetAttendance, askAttendance } from '$lib/server/attendance'
 
 export const GET: RequestHandler = async ({ locals, params }) => {
 	if (!locals.user) return json({ error: 'Non autorisé' }, { status: 401 })
@@ -79,22 +80,20 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 	if (isNaN(id)) return json({ error: 'ID invalide.' }, { status: 400 })
 
 	const body = await request.json()
-	if (body.members !== undefined && !Array.isArray(body.members)) {
-		return json({ error: 'members doit être un tableau.' }, { status: 400 })
-	}
-	const members = (body.members as string[] | undefined)?.filter((m) => typeof m === 'string' && m.trim())
+	const hasParticipants = 'participants' in body || 'members' in body
 	const groupId = locals.user.current_group_id
 	const [detail] = await sql`SELECT event_id FROM session_details WHERE id = ${id} AND group_id = ${groupId}`
 	if (!detail) return json({ error: 'Session introuvable.' }, { status: 404 })
 	const patch = await activityPatch(body, groupId, detail.event_id)
 	if ('error' in patch) return json({ error: patch.error }, { status: 400 })
 	const { updates, songIds } = patch
-	if (!Object.keys(updates).length && !members && !songIds) return json({ error: 'Aucun champ à modifier.' }, { status: 400 })
+	if (!Object.keys(updates).length && !hasParticipants && !songIds) return json({ error: 'Aucun champ à modifier.' }, { status: 400 })
 
 	let movedEventId: number | null = null
 	const result = await sql.begin(async (tx) => {
 		const [current] = await tx`
-			SELECT event_id, date FROM sessions WHERE id = ${id} AND group_id = ${groupId} FOR UPDATE
+			SELECT d.event_id, e.date FROM session_details d JOIN calendar_events e ON e.id = d.event_id
+			WHERE d.id = ${id} AND d.group_id = ${groupId} FOR UPDATE OF e, d
 		`
 		if (!current) return null
 		if (updates.date && updates.date !== current.date) movedEventId = current.event_id
@@ -102,7 +101,8 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 			await tx`UPDATE calendar_events SET ${tx(updates)} WHERE id = ${current.event_id} AND group_id = ${groupId}`
 		}
 		if (songIds) await writeEventProgram(tx, current.event_id, songIds)
-		if (members) await tx`UPDATE session_details SET members = ${tx.array(members)} WHERE id = ${id}`
+		if (movedEventId) await resetAttendance(tx, current.event_id)
+		if (hasParticipants) await writeParticipants(tx, current.event_id, groupId, body)
 		const [session] = await tx`SELECT * FROM sessions WHERE id = ${id} AND group_id = ${groupId}`
 		return session
 	})
@@ -110,7 +110,7 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 	if (!result) return json({ error: 'Session introuvable.' }, { status: 404 })
 
 	// Les réponses données pour l'ancienne date ne valent plus : la question est reposée.
-	if (movedEventId) await restartAttendance(movedEventId, groupId, locals.user, { fromToday: true })
+	if (movedEventId) await askAttendance(movedEventId, groupId, locals.user)
 
 	return json(result)
 }

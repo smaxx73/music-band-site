@@ -2,7 +2,7 @@ import type { PageServerLoad } from './$types'
 import { error, redirect } from '@sveltejs/kit'
 import sql from '$lib/server/db'
 import { retargetActiveGroup } from '$lib/server/group-scope'
-import { listGroupMemberNames } from '$lib/server/groups'
+import { groupParticipants } from '$lib/server/participants'
 import { getSessionPhotoInfo } from '$lib/server/session-photos'
 import { findGroupPlace } from '$lib/server/places'
 import { listAttendance } from '$lib/server/attendance'
@@ -78,7 +78,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			ORDER BY s.title, r.take ASC
 		`,
 		// Participants proposés à l'édition de la session : les membres du groupe actif.
-		listGroupMemberNames(locals.user.current_group_id),
+		groupParticipants(locals.user.current_group_id),
 		// À part de `session` : le PATCH de la session renvoie sa ligne sans la photo.
 		getSessionPhotoInfo(id),
 		findGroupPlace(locals.user.current_group_id, session.location),

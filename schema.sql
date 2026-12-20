@@ -140,7 +140,6 @@ CREATE TABLE session_details (
     id          SERIAL PRIMARY KEY,
     group_id    INTEGER NOT NULL REFERENCES groups(id),
     event_id    INTEGER NOT NULL UNIQUE,
-    members     TEXT[],
     created_by  TEXT NOT NULL,
     created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
     created_at  TIMESTAMPTZ DEFAULT now()
@@ -417,23 +416,40 @@ ALTER TABLE calendar_events ADD UNIQUE (id, group_id);
 ALTER TABLE session_details ADD CONSTRAINT session_activity_fk
     FOREIGN KEY (event_id, group_id) REFERENCES calendar_events(id, group_id) ON DELETE RESTRICT;
 
+CREATE TABLE activity_participants (
+    id          SERIAL PRIMARY KEY,
+    event_id    INTEGER NOT NULL REFERENCES calendar_events(id) ON DELETE CASCADE,
+    user_id     INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    response    TEXT CHECK (response IN ('present', 'maybe', 'absent')),
+    note        TEXT,
+    answered_at TIMESTAMPTZ,
+    attended    BOOLEAN, -- NULL : non renseigné, y compris les anciennes listes futures
+    name_snapshot TEXT,  -- nom de l'invité ou nom du membre lors de la saisie
+    position    INTEGER,
+    UNIQUE (event_id, user_id),
+    CHECK (user_id IS NOT NULL OR (position IS NOT NULL AND response IS NULL)),
+    CHECK ((response IS NULL) = (answered_at IS NULL)),
+    CHECK (response IS NOT NULL OR note IS NULL),
+    CHECK (position IS NOT NULL OR (response IS NOT NULL AND attended IS NULL)),
+    CHECK ((position IS NULL) = (name_snapshot IS NULL)),
+    CHECK (position > 0 AND btrim(name_snapshot) <> '')
+);
+CREATE INDEX idx_participant_history ON activity_participants (user_id, event_id) WHERE attended;
+
 CREATE VIEW sessions AS
 SELECT d.id, d.group_id, e.date, e.type, e.title, e.location, e.location_lat, e.location_lon,
-       e.notes, d.members, d.created_by, d.created_by_user_id, d.created_at, d.event_id,
-       to_char(e.start_time, 'HH24:MI') AS start_time, e.duration_min
-FROM session_details d JOIN calendar_events e ON e.id = d.event_id;
-
--- Réponse d'un membre à la question « tu viens ? » d'un événement de groupe (migration 052).
--- Indépendante des indisponibilités : celles-ci valent pour la journée et tous les groupes,
--- une réponse pour cet événement seul. Voir src/lib/server/attendance.ts.
-CREATE TABLE event_attendance (
-    event_id    INTEGER NOT NULL REFERENCES calendar_events(id) ON DELETE CASCADE,
-    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    response    TEXT NOT NULL CHECK (response IN ('present', 'maybe', 'absent')),
-    note        TEXT,                        -- « j'arrive à 20 h »
-    answered_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    PRIMARY KEY (event_id, user_id)
-);
+       e.notes, coalesce(roster.members, '{}') AS members, d.created_by, d.created_by_user_id,
+       d.created_at, d.event_id, to_char(e.start_time, 'HH24:MI') AS start_time, e.duration_min,
+       coalesce(roster.participants, '[]'::jsonb) AS participants
+FROM session_details d JOIN calendar_events e ON e.id = d.event_id
+CROSS JOIN LATERAL (
+    SELECT array_agg(coalesce(u.display_name,p.name_snapshot) ORDER BY p.position)
+               FILTER (WHERE p.attended) AS members,
+           jsonb_agg(jsonb_build_object('user_id',p.user_id,'name',coalesce(u.display_name,p.name_snapshot),
+                     'attended',p.attended) ORDER BY p.position) AS participants
+    FROM activity_participants p LEFT JOIN users u ON u.id=p.user_id
+    WHERE p.event_id=d.event_id AND p.position IS NOT NULL
+) roster;
 
 -- Programme de travail d'un événement de groupe (migration 055) : les morceaux qu'on prévoit
 -- de travailler à cette date, dans l'ordre. Voir src/lib/server/event-program.ts.

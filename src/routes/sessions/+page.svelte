@@ -12,6 +12,7 @@
 	import { searchKey, searchTerms } from '$lib/search'
 	import Icon from '$lib/components/Icon.svelte'
 	import Modal from '$lib/components/Modal.svelte'
+	import type { Participant } from '$lib/participants'
 	import MembersInput from '$lib/components/MembersInput.svelte'
 	import LocationInput from '$lib/components/LocationInput.svelte'
 	import SessionHeader from '$lib/components/SessionHeader.svelte'
@@ -43,7 +44,7 @@
 	}
 
 	const sessions = $derived(data.sessions as unknown as SessionRow[])
-	const groupMembers = $derived(data.groupMembers as string[])
+	const groupMembers = $derived(data.groupMembers)
 
 	// ─── À venir / passées ───
 	// Jour civil de l'appareil : une session datée d'aujourd'hui est encore à venir —
@@ -279,9 +280,7 @@
 	let newTitle = $state('')
 	let newLocation = $state('')
 	let newCoords = $state<Coords | null>(null)
-	// Par défaut, tout le groupe est présent : c'est le cas courant, et on retire
-	// les absents d'un clic plutôt que de retaper les présents à chaque session.
-	let newMembers = $state<string[]>([])
+	let newParticipants = $state<Participant[]>([])
 	let newNotes = $state('')
 	let newStart = $state('')
 	let newEnd = $state('')
@@ -292,7 +291,7 @@
 		newTitle = ''
 		newLocation = ''
 		newCoords = null
-		newMembers = [...groupMembers]
+		newParticipants = []
 		newNotes = ''
 		newStart = ''
 		newEnd = ''
@@ -346,7 +345,7 @@
 					notes: newNotes.trim() || null,
 					start_time: newStart || null,
 					end_time: newStart ? newEnd || null : null,
-					members: newMembers
+					participants: newDate <= localDateOnly() ? newParticipants : []
 				})
 			})
 			const json = await res.json()
@@ -645,10 +644,11 @@
 						bind:coords={newCoords}
 						disabled={creating}
 					/>
-					<div class="form-label">
-						Membres présents
-						<MembersInput bind:members={newMembers} suggestions={groupMembers} disabled={creating} />
-					</div>
+					{#if newDate && newDate <= localDateOnly()}
+						<MembersInput bind:participants={newParticipants} suggestions={groupMembers} disabled={creating} />
+					{:else}
+						<p class="hint">Les présences réelles pourront être renseignées le jour de l’activité.</p>
+					{/if}
 					<label class="form-label">
 						Notes
 						<textarea class="form-input" rows="3" bind:value={newNotes} disabled={creating}></textarea>

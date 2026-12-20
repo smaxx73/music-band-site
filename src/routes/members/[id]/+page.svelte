@@ -24,6 +24,7 @@
 		[
 			[activity.counts.recordings, 'prise déposée', 'prises déposées'],
 			[activity.counts.comments, 'commentaire', 'commentaires'],
+			[activity.participations.length, 'participation', 'participations'],
 			[activity.counts.sessions, 'session créée', 'sessions créées'],
 			[activity.counts.posts, 'publication', 'publications']
 		]
@@ -32,7 +33,7 @@
 	)
 
 	const isEmpty = $derived(
-		!activity.recordings.length && !activity.comments.length && !activity.posts.length && !activity.unavailabilities.length
+		!activity.participations.length && !activity.recordings.length && !activity.comments.length && !activity.posts.length && !activity.unavailabilities.length
 	)
 
 	function sessionLabel(rec: { session_date: string; session_type: string; session_title: string | null }) {
@@ -85,6 +86,27 @@
 
 	{#if isEmpty}
 		<p class="empty">Rien de déposé ni de commenté dans {data.groupName} pour l'instant.</p>
+	{/if}
+
+	{#if activity.participations.length}
+		<section class="section">
+			<h2 class="section-title">Sessions auxquelles {member.display_name} a participé</h2>
+			<ul class="plain-list">
+				{#each activity.participations.slice(0, 5) as item}
+					<li><a class="entry" href="/sessions/{item.session_id}">{sessionLabel(item)}</a></li>
+				{/each}
+			</ul>
+			{#if activity.participations.length > 5}
+				<details>
+					<summary>Voir les {activity.participations.length - 5} autres sessions</summary>
+					<ul class="plain-list">
+						{#each activity.participations.slice(5) as item}
+							<li><a class="entry" href="/sessions/{item.session_id}">{sessionLabel(item)}</a></li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
+		</section>
 	{/if}
 
 	{#if activity.recordings.length}
