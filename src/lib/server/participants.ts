@@ -1,3 +1,4 @@
+import { AVATAR_VERSION_SQL } from './avatars'
 import { error } from '@sveltejs/kit'
 import type { TransactionSql } from 'postgres'
 import sql from './db'
@@ -5,8 +6,10 @@ import { parseParticipants, type GroupParticipant } from '$lib/participants'
 
 export function groupParticipants(groupId: number) {
 	return sql<GroupParticipant[]>`
-		SELECT u.id AS user_id, u.display_name AS name, u.nickname
+		SELECT u.id AS user_id, u.display_name AS name, u.nickname, ug.instruments,
+		       ${AVATAR_VERSION_SQL} AS avatar_version
 		FROM user_groups ug JOIN users u ON u.id = ug.user_id
+		LEFT JOIN user_avatars ua ON ua.user_id = u.id
 		WHERE ug.group_id = ${groupId} AND u.active
 		ORDER BY lower(u.display_name), u.nickname
 	`

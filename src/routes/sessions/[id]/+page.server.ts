@@ -99,7 +99,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			cover_version: number | null
 		}
 		recordings: {
-			id: number; take: number; status: string | null; notes: string | null
+			id: number; depositedAt: number | null; take: number; status: string | null; notes: string | null
 			duration_s: number | null; uploaded_by: string; uploaded_by_user_id: number | null
 			comment_count: number; share_count: number; listener_count: number; file_path: string | null; source_file_name: string | null
 			youtube_video_id: string | null; youtube_title: string | null
@@ -123,6 +123,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		}
 		groupMap.get(sid)!.recordings.push({
 			id: row.id,
+			depositedAt: row.created_at?.getTime() ?? null,
 			take: row.take,
 			status: row.status,
 			notes: row.notes,

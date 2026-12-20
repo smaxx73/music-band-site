@@ -1,17 +1,33 @@
 # Changelog
 
-Les versions suivent [SemVer](https://semver.org/lang/fr/), lu pour une application et non
-pour une bibliothèque :
+BandStash adapte [SemVer](https://semver.org/lang/fr/) à une application. Le niveau de
+version dépend de l’impact sur les usages, les données et le déploiement.
 
-- **MAJEUR** — un déploiement qui demande plus qu'un `git pull` + migrations : variable
-  d'environnement nouvelle ou renommée, migration destructive, changement d'infra
-- **MINEUR** — une fonctionnalité nouvelle, avec ou sans migration
-- **CORRECTIF** — une correction, sans changement de comportement attendu
+- **MAJEUR** — rupture fonctionnelle ou technique incompatible avec les usages ou
+  l’installation existante, par exemple la suppression d’une fonctionnalité, une perte
+  de données ou un changement d’infrastructure obligatoire.
+- **MINEUR** — nouvelle fonctionnalité ou évolution compatible, y compris une migration
+  qui reprend intégralement les données. Supprimer une table ou une colonne après
+  transfert et vérification de son contenu reste une évolution mineure si les usages
+  et le déploiement restent compatibles.
+- **CORRECTIF** — correction qui rétablit le comportement attendu.
 
-Chaque version liste les migrations qu'elle apporte : ce sont elles qu'il faut appliquer
-en montant de version (voir `deploy.md`).
+Chaque version indique les migrations à appliquer lors de la mise à jour (voir `deploy.md`).
 
 ## [Non publié]
+
+## [3.1.0] — 2026-12-20
+
+Aucune migration.
+
+- **Une nouvelle pochette pour chaque session.** Ta photo ou un vinyle habille la fiche.
+  Retrouve les prises, les participants, le programme et les infos dans quatre onglets.
+- **Réécoute les prises par morceau ou dans l’ordre de dépôt.** Déplie un morceau,
+  repère les prises de référence grâce à l’étoile et avance dans l’audio en touchant
+  la forme d’onde. « Tout écouter » enchaîne les prises audio de la session.
+- **Qui était là ?** Dans l’onglet Participants, compare les réponses aux présences
+  réelles. Dès le jour de la session, reprends les réponses positives, corrige les
+  absences et ajoute tes invités.
 
 ## [3.0.0] — 2026-12-20
 

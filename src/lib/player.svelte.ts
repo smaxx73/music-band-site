@@ -80,6 +80,8 @@ class SharedPlayer {
 	// Prises à enchaîner après celle en cours (« tout écouter » d'un morceau). Vide
 	// hors de ce cas : une prise lancée seule remplace la file au lieu de s'y ajouter.
 	queue = $state<PlayerTrack[]>([])
+	// Identifie la série même sur sa dernière piste, quand la file est déjà vide.
+	seriesId = $state<string | null>(null)
 
 	// Nombre de waveforms montées sur le média partagé. Tant qu'il y en a une, la barre
 	// du bas reste masquée : elle ferait doublon avec les contrôles déjà à l'écran.
@@ -98,14 +100,18 @@ class SharedPlayer {
 	 * la lecture continue là où elle en est (cas du retour sur une page qui la porte).
 	 */
 	load(next: PlayerTrack, autoplay = false) {
-		if (!sameTrack(this.track, next)) this.queue = []
+		if (!sameTrack(this.track, next)) {
+			this.seriesId = null
+			this.queue = []
+		}
 		this.#setTrack(next, autoplay)
 	}
 
 	/** Lance la première prise et garde les suivantes en file. */
-	playAll(tracks: PlayerTrack[]) {
+	playAll(tracks: PlayerTrack[], seriesId: string | null = null) {
 		if (tracks.length === 0) return
 		this.#setTrack(tracks[0], true)
+		this.seriesId = seriesId
 		this.queue = tracks.slice(1)
 	}
 
@@ -131,7 +137,7 @@ class SharedPlayer {
 
 	next() {
 		const [following, ...rest] = this.queue
-		if (!following) return
+		if (!following) { this.seriesId = null; return }
 		this.#setTrack(following, true)
 		this.queue = rest
 	}
@@ -145,7 +151,7 @@ class SharedPlayer {
 		this.isPlaying = false
 		this.#listen.reset()
 		if (this.viewCount === 0) this.next()
-		else this.queue = []
+		else { this.queue = []; this.seriesId = null }
 	}
 
 	#setTrack(next: PlayerTrack, autoplay: boolean) {
@@ -248,6 +254,7 @@ class SharedPlayer {
 		this.pause()
 		this.#reconnect?.reset()
 		this.track = null
+		this.seriesId = null
 		this.queue = []
 		this.isPlaying = false
 		this.currentTime = 0

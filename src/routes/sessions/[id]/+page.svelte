@@ -12,10 +12,15 @@
 	import PlayAllButton from '$lib/components/PlayAllButton.svelte'
 	import EventAttendance from '$lib/components/EventAttendance.svelte'
 	import EventProgram from '$lib/components/EventProgram.svelte'
-	import type { PlayerTrack } from '$lib/player.svelte'
+	import Avatar from '$lib/components/Avatar.svelte'
+	import MembersInput from '$lib/components/MembersInput.svelte'
+	import TakeWave from '$lib/components/TakeWave.svelte'
+	import { qualityClass } from '$lib/quality'
+	import { sessionTypeLabel } from '$lib/types'
+	import { player, type RecordingTrack } from '$lib/player.svelte'
 	import { canDeleteGroupContent, canSharePublicly, formatDurationLong } from '$lib/types'
 	import type { RecordingListItem, SessionType } from '$lib/types'
-	import { invalidateAll } from '$app/navigation'
+	import { afterNavigate, invalidateAll } from '$app/navigation'
 	import Icon from '$lib/components/Icon.svelte'
 
 	let { data }: { data: PageData } = $props()
@@ -29,7 +34,7 @@
 	}
 	// La vue session ajoute au socle partagé l'auteur du dépôt : c'est lui qui décide
 	// du droit de suppression (voir canDeleteGroupContent).
-	type SessionRecording = RecordingListItem & { uploaded_by_user_id: number | null }
+	type SessionRecording = RecordingListItem & { depositedAt: number | null; uploaded_by_user_id: number | null }
 	type Group = { song: Song; recordings: SessionRecording[] }
 
 	type SessionData = {
@@ -64,30 +69,63 @@
 		return formatDateOnly(d, { day: 'numeric', month: 'short', year: '2-digit' })
 	}
 
-	// Ancre de section pour le sommaire des morceaux
-	function songAnchor(songId: number) {
-		return `song-${songId}`
+	function trackFor(group: Group, r: SessionRecording): RecordingTrack {
+		return {
+			recordingId: r.id, songId: group.song.id, songTitle: group.song.title,
+			take: r.take, sessionDate: session.date, durationS: r.duration_s
+		}
 	}
 
-	function scrollToSong(songId: number) {
-		document.getElementById(songAnchor(songId))?.scrollIntoView({
-			behavior: 'smooth',
-			block: 'start'
-		})
+	function groupTracks(group: Group) {
+		return group.recordings.filter(r => r.file_path).map(r => trackFor(group, r))
 	}
 
-	// « Tout écouter » d'un morceau : ses prises avec piste audio, dans l'ordre affiché.
-	function groupTracks(group: Group): PlayerTrack[] {
-		return group.recordings
-			.filter((r) => r.file_path)
-			.map((r) => ({
-				recordingId: r.id,
-				songId: group.song.id,
-				songTitle: group.song.title,
-				take: r.take,
-				sessionDate: String(session.date),
-				durationS: r.duration_s
-			}))
+	function reference(r: SessionRecording) {
+		return r.status && qualityClass(r.status) === 'reference'
+	}
+
+	const timeline = $derived(groups.flatMap(group => group.recordings.map(r => ({ group, r })))
+		.sort((a, b) => (a.r.depositedAt ?? Infinity) - (b.r.depositedAt ?? Infinity) || a.r.id - b.r.id))
+	const sessionTracks = $derived(timeline.filter(({ r }) => r.file_path).map(({ group, r }) => trackFor(group, r)))
+	const multiple = $derived(groups.filter(g => g.recordings.length > 1).map(g => g.song.id))
+	let expanded = $state<number[]>([])
+	const allOpen = $derived(multiple.every(id => expanded.includes(id)))
+	let chronological = $state(false)
+	let tab = $state('Prises')
+	let draft = $state<Participant[] | null>(null)
+	const present = $derived(session.participants.filter(p => p.attended))
+	const future = $derived(session.date > localDateOnly())
+	const expected = $derived(attendance?.members.filter(m => m.response === 'present') ?? [])
+	const roster = $derived(future ? expected : present)
+	const pending = $derived(session.participants.filter(p => p.attended === null).length)
+	const tabs = ['Prises', 'Participants', 'Programme', 'Infos']
+	const depositDate = new Intl.DateTimeFormat('fr-FR', {
+		day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'
+	})
+
+	// SvelteKit réutilise la page en naviguant vers une autre session.
+	let displayedId: number | undefined
+	afterNavigate(({ to }) => {
+		if (displayedId !== session.id) {
+			displayedId = session.id
+			resetView()
+		}
+		const match = to?.url.hash.match(/^#song-(\d+)$/)
+		if (!match) return
+		const id = Number(match[1])
+		tab = 'Prises'
+		chronological = false
+		if (multiple.includes(id) && !expanded.includes(id)) expanded = [...expanded, id]
+		requestAnimationFrame(() => document.getElementById('song-' + id)?.scrollIntoView())
+	})
+
+	function resetView() {
+		tab = 'Prises'
+		expanded = []
+		chronological = false
+		editMode = false
+		draft = null
+		sessionError = null
 	}
 
 	function groupDurationS(group: Group) {
@@ -111,11 +149,11 @@
 					.filter(Boolean)
 					.join(' · ')
 	)
-	const sessionTracks = $derived(groups.flatMap(groupTracks))
+
 
 	let sessionSaving = $state(false)
 	let sessionError = $state<string | null>(null)
-	async function saveSession(patch: {
+	async function saveSession(patch: { participants: Participant[] } | {
 		date: string
 		type: SessionType
 		title: string | null
@@ -280,124 +318,192 @@
 		</div>
 	</div>
 
-	<SessionEditor
-		program={data.program}
-		songs={data.songs}
-		setlists={data.setlists}
-		responses={attendance?.members ?? []}
-		session={session}
-		groupMembers={data.groupMembers}
-		bind:editing={editMode}
-		saving={sessionSaving}
-		error={sessionError ?? sessionDeleteError}
-		onSave={saveSession}
-		stats={sessionStats}
-		photo={data.photo}
-		place={data.place}
-	>
-		{#snippet actions()}
-			<PlayAllButton tracks={sessionTracks} label="Écouter toute la session à la suite" />
-		{/snippet}
-		{#snippet dangerActions()}
-			{#if canDeleteSession}
-				<button type="button" class="btn btn-danger" onclick={() => (pendingDelete = { kind: 'session' })} disabled={deleting}>
-					{deleting ? 'Suppression…' : 'Supprimer la session'}
-				</button>
-			{/if}
-		{/snippet}
-	</SessionEditor>
+	{#key session.id}
+		<SessionEditor
+			{groupName}
+			participantDraft={draft !== null}
+			program={data.program}
+			songs={data.songs}
+			setlists={data.setlists}
+			responses={attendance?.members ?? []}
+			session={session}
+			groupMembers={data.groupMembers}
+			bind:editing={editMode}
+			saving={sessionSaving}
+			error={sessionError ?? sessionDeleteError}
+			onSave={saveSession}
+			stats={sessionStats}
+			photo={data.photo}
+			place={data.place}
+		>
+			{#snippet actions()}
+				<PlayAllButton full series tracks={sessionTracks} label="Écouter toute la session à la suite" />
+			{/snippet}
+			{#snippet dangerActions()}
+				{#if canDeleteSession}
+					<button type="button" class="btn btn-danger" onclick={() => (pendingDelete = { kind: 'session' })} disabled={deleting}>
+						{deleting ? 'Suppression…' : 'Supprimer la session'}
+					</button>
+				{/if}
+			{/snippet}
+		</SessionEditor>
+	{/key}
 
 	{#if !editMode}
-		{@const absent = session.participants.filter(p => p.attended === false)}
-		{@const pending = session.participants.filter(p => p.attended === null)}
-		{#if absent.length}<p class="muted">Absents · {absent.map(p => p.name).join(', ')}</p>{/if}
-		{#if pending.length}<p class="muted">À confirmer · {pending.map(p => p.name).join(', ')}</p>{/if}
-	{/if}
-	{#if !editMode && data.user && attendance && (attendance.requested || attendance.members.some(m => m.response) || session.date >= localDateOnly())}
-		<section class="session-program">
-			<h2>Présences prévues</h2>
-			<EventAttendance {attendance} userId={data.user.id} upcoming={session.date >= localDateOnly()} onchange={(value) => (attendance = value)} />
-		</section>
-	{/if}
-	{#if !editMode && data.program.length > 0}
-		<div class="session-program">
-			<EventProgram songs={data.program} />
-		</div>
-	{/if}
-
-	<!-- Morceaux & prises -->
-	{#if groups.length > 1}
-		<nav class="song-toc" aria-label="Morceaux de la session">
-			{#each groups as group}
-				<button class="song-toc-pill" onclick={() => scrollToSong(group.song.id)}>
-					{group.song.title}
-					<span class="song-toc-count">{group.recordings.length}</span>
+		{#if draft && tab !== 'Participants'}
+			<button class="btn btn-secondary btn-sm" onclick={() => tab = 'Participants'}>Présences non enregistrées · Revenir</button>
+		{:else if tab !== 'Participants'}
+			<button class="roster" onclick={() => tab = 'Participants'}>
+				<span class="pile">
+					{#each roster.slice(0, 5) as person}
+						<Avatar userId={person.user_id} name={person.name}
+							version={data.groupMembers.find(m => m.user_id === person.user_id)?.avatar_version} />
+					{/each}
+				</span>
+				<span class="grow">
+					<strong>{roster.length} {future ? 'prévu' : 'présent'}{roster.length > 1 ? 's' : ''}</strong>
+					<small>{pending && !future ? pending + ' à confirmer' : roster.map(p => p.name).join(', ') || 'Voir les participants'}</small>
+				</span>
+				<Icon name="chevron-right" />
+			</button>
+		{/if}
+		<nav class="sections" aria-label="Rubriques de la session">
+			{#each tabs as name}
+				<button aria-pressed={tab === name} onclick={() => tab = name}>
+					{name}{#if name === 'Prises'}{' · '}{takeCount}{/if}{#if name === 'Participants' && draft} *{/if}
 				</button>
 			{/each}
 		</nav>
 	{/if}
 
-	<!-- Avant la liste, pas après : sous une session de vingt prises, il fallait tout faire
-	     défiler pour le trouver. Même place et même poids que sur la page d'un morceau. -->
-	{#if groups.length === 0}
-		<!-- L'enregistreur classe dans la session du jour : il ne se propose que le jour même. -->
-		{@const today = String(session.date).slice(0, 10) === localDateOnly()}
-		<EmptyState
-			icon="waveform"
-			title="Aucune prise dans cette session"
-			text={today
-				? 'Dépose les fichiers de la répétition, ou enregistre directement depuis le téléphone.'
-				: "Dépose les fichiers de la répétition : un enregistrement entier se découpe sur les blancs."}
-		>
-			<a href="/upload?session_id={session.id}" class="btn btn-primary"><Icon name="plus" /> Ajouter une prise</a>
-			{#if today}<a href="/record?session_id={session.id}" class="btn btn-secondary"><Icon name="mic" /> Enregistrer</a>{/if}
-		</EmptyState>
-	{:else}
-		<div class="list-actions">
-			<a href="/upload?session_id={session.id}" class="btn btn-primary"><Icon name="plus" /> Ajouter une prise</a>
-		</div>
-
-		{#each groups as group}
-			<section class="song-section" id={songAnchor(group.song.id)}>
-				<!-- Chaque morceau s'ouvre comme un album : pochette, titre, ce qu'il contient,
-				     et de quoi enchaîner ses prises dans le mini-lecteur. -->
-				<header class="song-head">
-					<SongCover songId={group.song.id} title={group.song.title} size={56} coverVersion={group.song.cover_version} />
-					<div class="song-head-text">
-						<span class="song-kicker">{songAlbumArtist(group.song, groupName)}</span>
-						<h2><a href="/songs/{group.song.id}">{group.song.title}</a></h2>
-						<span class="song-head-sub">
-							{group.recordings.length} prise{group.recordings.length > 1 ? 's' : ''}
-							{#if groupDurationS(group) > 0} · {formatDurationLong(groupDurationS(group))}{/if}
-						</span>
-					</div>
-					<PlayAllButton
-						tracks={groupTracks(group)}
-						label="Écouter les prises de {group.song.title} à la suite"
-					/>
-				</header>
-
-				<div class="recording-list">
-					{#each group.recordings as r (r.id)}
-						<RecordingRow
-							recording={r}
-							songId={group.song.id}
-							songTitle={group.song.title}
-							sessionDate={String(session.date)}
-							{allowPublicShare}
-							editableQuality
-							{editMode}
-							canDelete={canDeleteRecording(r)}
-							deleting={deletingRecordingId === r.id}
-							onQualityChange={(status) => applyQuality(r.id, status)}
-							onDelete={() => (pendingDelete = { kind: 'recording', id: r.id, songTitle: group.song.title, take: r.take, shareCount: r.share_count })}
-							onRequestDelete={() => (deletionRequest = { id: r.id, label: `${group.song.title} — prise ${r.take}` })}
-						/>
-					{/each}
+	{#if !editMode && tab === 'Participants'}
+		{#if !future}
+			<MembersInput bind:participants={() => draft ?? session.participants, value => draft = value}
+				suggestions={data.groupMembers} responses={attendance?.members ?? []} disabled={sessionSaving} />
+			{#if draft}
+				<div class="tools draft">
+					<button class="btn btn-primary" disabled={sessionSaving} onclick={async () => {
+						if (draft && await saveSession({ participants: draft })) draft = null
+					}}>Enregistrer les présences</button>
+					<button class="btn btn-secondary" disabled={sessionSaving} onclick={() => { draft = null; sessionError = null }}>Annuler</button>
 				</div>
-			</section>
-		{/each}
+				{#if sessionError}<p class="message-error" role="alert">{sessionError}</p>{/if}
+			{/if}
+		{:else}
+			<p class="muted">Les présences réelles pourront être renseignées le jour de l’activité.</p>
+		{/if}
+		{#if data.user && attendance && (attendance.requested || attendance.members.some(m => m.response) || session.date >= localDateOnly())}
+			<details open={session.date >= localDateOnly()}>
+				<summary>Présences prévues et messages</summary>
+				<EventAttendance {attendance} userId={data.user.id} upcoming={session.date >= localDateOnly()} onchange={(value) => attendance = value} />
+			</details>
+		{/if}
+	{:else if !editMode && tab === 'Programme'}
+		{#if data.program.length}
+			<EventProgram songs={data.program} />
+		{:else}
+			<p class="muted">Aucun morceau prévu. Utilise « Modifier » pour préparer le programme.</p>
+		{/if}
+	{:else if !editMode && tab === 'Infos'}
+		<h2>{sessionTypeLabel(session.type)} · {formatDate(session.date)}</h2>
+		<p class="notes">{session.notes || 'Aucune note pour cette session.'}</p>
+	{:else}
+		<!-- Avant la liste, pas après : sous une session de vingt prises, il fallait tout faire
+		     défiler pour le trouver. Même place et même poids que sur la page d'un morceau. -->
+		{#if groups.length === 0}
+			<!-- L'enregistreur classe dans la session du jour : il ne se propose que le jour même. -->
+			{@const today = String(session.date).slice(0, 10) === localDateOnly()}
+			<EmptyState
+				icon="waveform"
+				title="Aucune prise dans cette session"
+				text={today
+					? 'Dépose les fichiers de la session, ou enregistre directement depuis le téléphone.'
+					: "Dépose les fichiers de la session : un enregistrement entier se découpe sur les blancs."}
+			>
+				<a href="/upload?session_id={session.id}" class="btn btn-primary"><Icon name="plus" /> Ajouter une prise</a>
+				{#if today}<a href="/record?session_id={session.id}" class="btn btn-secondary"><Icon name="mic" /> Enregistrer</a>{/if}
+			</EmptyState>
+		{:else}
+			<div class="tools">
+				<div class="switch">
+					<button aria-pressed={!chronological} onclick={() => chronological = false}>Par morceau</button>
+					<button aria-pressed={chronological} onclick={() => chronological = true}>Ordre de dépôt</button>
+				</div>
+				{#if !chronological && multiple.length}
+					<button class="btn btn-ghost btn-sm" onclick={() => expanded = allOpen ? [] : [...multiple]}>
+						{allOpen ? 'Tout replier' : 'Tout déplier'}
+					</button>
+				{/if}
+				<a href="/upload?session_id={session.id}" class="btn btn-primary btn-sm"><Icon name="plus" /> Ajouter une prise</a>
+			</div>
+
+			{#if chronological}
+				{#each timeline as { group, r } (r.id)}
+					{@render take(group, r)}
+				{/each}
+			{:else}
+				{#each groups as group (group.song.id)}
+					{@const id = group.song.id}
+					{@const single = group.recordings.length === 1}
+					{@const open = single || expanded.includes(id)}
+					{@const active = group.recordings.some(r => player.isRecording(r.id))}
+					<section class="song-section" id="song-{id}" class:active>
+						<header class="song-head">
+							<SongCover songId={id} title={group.song.title} size={46} coverVersion={group.song.cover_version} />
+							<div class="grow">
+								{#if single}
+									<h2><a href="/songs/{id}">{group.song.title}</a></h2>
+								{:else}
+									<h2><button class="toggle" aria-expanded={open}
+										onclick={() => expanded = open ? expanded.filter(n => n !== id) : [...expanded, id]}>
+										<span class="grow">{group.song.title}
+											{#if group.recordings.some(reference)}<span class="star" title="Prise de référence">★</span>{/if}
+											<small>{group.recordings.length} prises{#if groupDurationS(group)}{' · '}{formatDurationLong(groupDurationS(group))}{/if}</small>
+										</span>
+										<span class:rotated={open}><Icon name="chevron-down" /></span>
+									</button></h2>
+								{/if}
+							</div>
+							{#if !single}
+								<PlayAllButton series tracks={groupTracks(group)} label="Écouter les prises de {group.song.title} à la suite" />
+							{/if}
+						</header>
+						{#if open}
+							{#if !single}<a class="artist" href="/songs/{id}">Voir le morceau · {songAlbumArtist(group.song, groupName)}</a>{/if}
+							{#each group.recordings as r (r.id)}
+								{@render take(group, r)}
+							{/each}
+						{/if}
+					</section>
+				{/each}
+			{/if}
+		{/if}
 	{/if}
+
+	{#snippet take(group: Group, r: SessionRecording)}
+		<div class="take" class:current={player.isRecording(r.id)}>
+			<div class="stamp">
+				{#if chronological}<a href="/songs/{group.song.id}">{group.song.title}</a>{/if}
+				{#if reference(r)}<span class="star" title="Prise de référence">★</span>{/if}
+				{#if r.depositedAt}Déposé le {depositDate.format(r.depositedAt)}{/if}
+			</div>
+			<RecordingRow
+				recording={r}
+				songId={group.song.id}
+				songTitle={group.song.title}
+				sessionDate={String(session.date)}
+				{allowPublicShare}
+				editableQuality
+				{editMode}
+				canDelete={canDeleteRecording(r)}
+				deleting={deletingRecordingId === r.id}
+				onQualityChange={(status) => applyQuality(r.id, status)}
+				onDelete={() => (pendingDelete = { kind: 'recording', id: r.id, songTitle: group.song.title, take: r.take, shareCount: r.share_count })}
+				onRequestDelete={() => (deletionRequest = { id: r.id, label: `${group.song.title} — prise ${r.take}` })}
+			/>
+			{#if r.file_path}<TakeWave track={trackFor(group, r)} />{/if}
+		</div>
+	{/snippet}
 
 	{#if deleteError}
 		<p class="message-error" style="margin-top: 0.5rem;">{deleteError}</p>
@@ -440,101 +546,53 @@
 		margin-bottom: 1.25rem;
 	}
 
-	/* Sommaire cliquable : évite de scroller une session à plusieurs morceaux */
-	.song-toc {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.35rem;
-		margin-bottom: 1.5rem;
+	.roster, .song-head, .toggle, .tools, .switch, .sections, .pile, .stamp {
+		display: flex; align-items: center; gap: .75rem;
 	}
-
-	.song-toc-pill {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		background: var(--color-bg-subtle);
-		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-pill);
-		padding: 0.25rem 0.65rem;
-		font-size: var(--text-xs);
-		font-family: inherit;
-		color: var(--color-text-secondary);
-		cursor: pointer;
-		transition: background 0.1s, color 0.1s, border-color 0.1s;
+	.roster, .toggle, .sections button, .switch button {
+		background: transparent; border: 0; cursor: pointer; color: inherit; font: inherit; text-align: left; padding: 0;
 	}
-
-	.song-toc-pill:hover {
-		background: var(--color-accent-light);
-		border-color: var(--color-accent);
-		color: var(--color-accent);
-	}
-
-	.song-toc-count {
-		font-weight: 700;
-		font-size: var(--text-2xs);
-		color: var(--color-text-muted);
-	}
-
-	.session-program { margin-bottom: 1.25rem; }
-
-
-	.list-actions { margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.6rem; }
-
-	.song-section {
-		margin-bottom: 2rem;
-		scroll-margin-top: 1rem;
-	}
-
-	.song-head {
-		display: flex;
-		align-items: center;
-		gap: 0.9rem;
-		margin-bottom: 0.6rem;
-	}
-
-	.song-head-text {
-		flex: 1;
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.05rem;
-	}
-
-	.song-kicker {
-		font-size: var(--text-xs);
-		font-weight: 600;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-		color: var(--color-text-muted);
-	}
-
-	h2 { font-size: var(--text-lg); line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
-	h2 a { color: var(--color-primary); text-decoration: none; }
-	h2 a:hover { text-decoration: underline; }
-
-	.song-head-sub {
-		font-size: var(--text-sm);
-		color: var(--color-text-secondary);
-		font-variant-numeric: tabular-nums;
-	}
-
-	/* Même signal visuel que l'action « Uploader » de la navigation. */
-
-	/* Les prises se replient toutes seules (voir RecordingRow) : il ne reste ici que
-	   ce qui entoure la liste. */
+	.roster { width: 100%; padding: .8rem 1rem; border: 1px solid var(--color-border-light); border-radius: .9rem; background: white; }
+	.roster:hover { border-color: var(--color-accent); }
+	.pile { gap: 0; }
+	.pile :global(.avatar:nth-child(3n + 2)) { --avatar-bg: #cce9dd; --avatar-fg: #23583b; }
+	.pile :global(.avatar:nth-child(3n)) { --avatar-bg: #e6d6ee; --avatar-fg: #653a75; }
+	.pile:empty { display: none; }
+	.pile :global(.avatar + .avatar) { margin-left: -.55rem; box-shadow: 0 0 0 2px white; }
+	.grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+	small, .artist, .stamp { display: block; font-size: var(--text-sm); font-weight: 400; color: var(--color-text-secondary); margin-top: .2rem; }
+	.sections { gap: clamp(.55rem, 3vw, 2rem); border-bottom: 1px solid var(--color-border-light); margin: .4rem 0 1rem; flex-wrap: wrap; }
+	.sections button { font-weight: 600; padding: .8rem 0; border-bottom: 2px solid transparent; }
+	.sections button[aria-pressed=true] { border-color: currentColor; color: var(--color-accent-dark); }
+	.tools { flex-wrap: wrap; margin: 1rem 0; font-size: var(--text-sm); }
+	.draft { background: var(--color-bg); padding: .5rem 0; }
+	.tools a { margin-left: auto; }
+	.switch { background: var(--color-bg-muted); border-radius: .7rem; gap: 0; padding: .2rem; }
+	.switch button { padding: .55rem .7rem; border-radius: .5rem; }
+	.switch button[aria-pressed=true] { background: white; font-weight: 600; }
+	.song-section { border-bottom: 1px solid var(--color-border-light); padding: .8rem 0; }
+	.song-head { min-width: 0; }
+	h2 { font-size: var(--text-lg); line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
+	h2 a { color: inherit; }
+	.toggle { width: 100%; min-height: 46px; }
+	.rotated { transform: rotate(180deg); }
+	.active h2, .toggle:hover, .star { color: var(--color-accent-dark); }
+	.take { padding: .6rem .8rem; border-top: 1px solid var(--color-border-light); margin-top: .5rem; }
+	.current { background: var(--color-accent-light); border-radius: .7rem; }
+	.stamp { font-size: var(--text-xs); overflow-wrap: anywhere; }
+	.stamp a { font-size: var(--text-base); font-weight: 650; margin-right: .5rem; }
+	.notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+	summary { cursor: pointer; font-weight: 600; padding: 1rem 0; }
 	@media (max-width: 640px) {
-
-		.breadcrumb-row {
-			flex-direction: column;
-			align-items: stretch;
-			gap: 0.5rem;
-		}
-
-		.breadcrumb { margin-bottom: 0.5rem; }
-
-		.session-nav > * { flex: 1; }
-
-		.list-actions > * { flex: 1 1 auto; }
-
+		.breadcrumb-row { gap: .25rem; }
+		.breadcrumb { margin-bottom: .5rem; }
+		.sections { font-size: clamp(.75rem, 3.45vw, .95rem); justify-content: space-between; gap: .35rem; }
+		.tools { gap: .45rem; }
+		.tools a { margin-left: 0; }
+		.switch { flex: 1 0 100%; }
+		.switch button { flex: 1; text-align: center; }
+		.take { padding-inline: .25rem; }
+		.song-head { gap: .55rem; }
+		h2 { font-size: 1rem; }
 	}
 </style>

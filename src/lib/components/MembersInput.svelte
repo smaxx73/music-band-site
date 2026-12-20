@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Avatar from './Avatar.svelte'
 	import { addPresent, type GroupParticipant, type Participant } from '$lib/participants'
 	import { ATTENDANCE_LABELS, type AttendanceMember } from '$lib/attendance'
 
@@ -10,7 +11,7 @@
 	} = $props()
 
 	let draft = $state('')
-	const expected = $derived(suggestions.filter(m => responses.some(r => r.user_id === m.user_id && r.response === 'present')))
+	const expected = $derived(suggestions.filter(m => status(m.user_id) == null && responses.some(r => r.user_id === m.user_id && r.response === 'present')))
 	const extras = $derived(participants.filter(p => !suggestions.some(m => m.user_id === p.user_id)))
 	const status = (id: number) => participants.find(p => p.user_id === id)?.attended
 
@@ -51,13 +52,15 @@
 		{@const label = suggestions.some(m => m.user_id !== member.user_id && m.name === member.name)
 			? member.name + ' (@' + member.nickname + ')' : member.name}
 		<label class="row">
-			<span>{label}
-				{#if response}<small>Réponse · {ATTENDANCE_LABELS[response]}</small>{/if}
+			<Avatar userId={member.user_id} name={label} version={member.avatar_version} />
+			<span class="identity">{label}
+				{#if member.instruments?.length}<small>{member.instruments.join(' · ')}</small>{/if}
 				{#if status(member.user_id) === null}<small>À confirmer</small>{/if}
 			</span>
-			<select class="form-input" value={status(member.user_id) == null ? '' : status(member.user_id) ? 'yes' : 'no'}
+			<span class="reply"><small>Réponse</small>{response ? ATTENDANCE_LABELS[response] : '—'}</span>
+			<select aria-label="Présence réelle de {label}" class="form-input" class:present={status(member.user_id) === true} class:absent={status(member.user_id) === false} value={status(member.user_id) == null ? '' : status(member.user_id) ? 'yes' : 'no'}
 				onchange={(e) => mark(member, e.currentTarget.value)}>
-				<option value="">Non renseigné</option>
+				<option value="">À vérifier</option>
 				<option value="yes">Présent</option>
 				<option value="no">Absent</option>
 			</select>
@@ -90,8 +93,22 @@
 	.actions { flex-wrap: wrap; }
 	.guest { margin-top: 0.6rem; }
 	.guest input { min-width: 0; flex: 1; }
-	.row { justify-content: space-between; padding: 0.35rem 0; border-bottom: 1px solid var(--color-border-light); font-size: var(--text-sm); }
+	.row { justify-content: space-between; padding: 0.65rem 0; border-bottom: 1px solid var(--color-border-light); font-size: var(--text-sm); }
 	.row span { min-width: 0; overflow-wrap: anywhere; }
 	.row select { width: auto; max-width: 60%; font-size: var(--text-sm); }
 	small { display: block; color: var(--color-text-muted); }
+	.identity { flex: 1; font-weight: 600; }
+	.reply { width: 23%; }
+	.row select.present { background: #e4f3e8; color: #23583b; }
+	.row select.absent { background: #fbe8e4; color: #922f26; }
+	@media (max-width: 520px) {
+		.row { flex-wrap: wrap; }
+		label.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .1rem .5rem; }
+		.identity { grid-column: 2; }
+		.reply { width: auto; grid-column: 2; font-size: var(--text-xs); color: var(--color-text-secondary); }
+		.reply small { display: inline; }
+		.reply small::after { content: ' · '; }
+		label.row select { grid-column: 3; grid-row: 1 / 3; max-width: 100%; }
+		.row select { min-height: 44px; }
+	}
 </style>

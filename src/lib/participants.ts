@@ -1,5 +1,5 @@
 export type Participant = { user_id: number | null; name: string; attended: boolean | null }
-export type GroupParticipant = { user_id: number; name: string; nickname: string }
+export type GroupParticipant = { user_id: number; name: string; nickname: string; instruments?: string[]; avatar_version?: number | null }
 
 /** Les invités ne sont jamais identifiés par ressemblance avec un compte. */
 export function parseParticipants(value: unknown): Participant[] | null {

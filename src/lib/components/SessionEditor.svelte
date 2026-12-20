@@ -7,7 +7,7 @@
 	import type { AttendanceMember } from '$lib/attendance'
 	import { localDateOnly, toDateOnly } from '$lib/date'
 	import MembersInput from '$lib/components/MembersInput.svelte'
-	import SessionHeader from '$lib/components/SessionHeader.svelte'
+	import SessionSleeve from '$lib/components/SessionSleeve.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import SessionPhotoAdd from '$lib/components/SessionPhotoAdd.svelte'
 	import SessionPhotoField from '$lib/components/SessionPhotoField.svelte'
@@ -30,7 +30,6 @@
 		location_lon: number | null
 		notes: string | null
 		participants: Participant[]
-		members: string[]
 	}
 
 	type SessionPatch = {
@@ -60,10 +59,14 @@
 		photo = null,
 		place = null,
 		editing = $bindable(false),
+		groupName,
+		participantDraft,
 		actions: outerActions,
 		dangerActions
 	}: {
 		session: SessionData
+		groupName: string | null
+		participantDraft: boolean
 		program: EventProgramSong[]
 		songs: EventProgramSong[]
 		setlists: ProgramSetlist[]
@@ -138,7 +141,6 @@
 		location: string | null
 		place: GroupPlace | null
 		coords: Coords | null
-		members: string[]
 		photoUrl: string | null
 		veil: number
 	}
@@ -248,11 +250,13 @@
 <!-- Le même bandeau sert à la lecture et, en édition, d'aperçu fidèle : titre, type et
      voile s'y voient changer avant d'être enregistrés. -->
 {#snippet banner(b: Banner, actions?: Snippet)}
-	<SessionHeader time={editing ? [editStart, editEnd].filter(Boolean).join(' – ') : formatEventTime(session.start_time, session.duration_min)} {...b} {stats} {actions} />
+	<SessionSleeve {groupName} time={editing ? [editStart, editEnd].filter(Boolean).join(' – ') : formatEventTime(session.start_time, session.duration_min)} {...b} {stats} {actions} />
 {/snippet}
 
 {#snippet viewActions()}
-	<button class="btn btn-ghost mh-secondary" onclick={startEditSession}>
+	<button class="btn btn-ghost mh-secondary" disabled={participantDraft || saving}
+		title={participantDraft ? 'Enregistre ou annule les présences en cours avant de modifier la session' : 'Modifier la session'}
+		onclick={startEditSession}>
 		<Icon name="pencil" size="0.9rem" /> <span class="mh-label">Modifier</span>
 	</button>
 	<!-- Une photo déjà posée ne se change qu'en édition : ici, seulement l'ajout. -->
@@ -272,7 +276,6 @@
 				location: editLocation.trim() || null,
 				place: editPlace,
 				coords: editCoords,
-				members: editDate > localDateOnly() ? [] : editParticipants.filter(p => p.attended).map(p => p.name),
 				photoUrl: previewPhotoUrl,
 				veil: editVeil
 			})}
@@ -353,7 +356,6 @@
 				location: session.location,
 				place,
 				coords: sessionCoords,
-				members: session.members ?? [],
 				photoUrl: savedPhotoUrl,
 				veil: photo?.veil ?? SESSION_PHOTO_VEIL.default
 			},
@@ -362,25 +364,12 @@
 		{#if photoAddError}
 			<p class="message-error" role="alert">{photoAddError}</p>
 		{/if}
-		{#if session.notes}
-			<p class="notes">{session.notes}</p>
-		{/if}
 	{/if}
 </div>
 
 <style>
 	.session-header {
 		margin-bottom: 1.5rem;
-	}
-
-	.notes {
-		font-size: var(--text-sm);
-		color: var(--color-text);
-		background: var(--color-bg-subtle);
-		border-left: 3px solid var(--color-border-light);
-		padding: 0.5rem 0.75rem;
-		margin-top: 0.75rem;
-		border-radius: 0 var(--radius-md) var(--radius-md) 0;
 	}
 
 	.edit-form { margin-top: 0; }
