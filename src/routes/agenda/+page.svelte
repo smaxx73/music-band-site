@@ -253,7 +253,11 @@
 	$effect(() => {
 		if (!openDay) return
 		// Ni les événements ni le reste des données ne doivent relancer l'ouverture.
-		untrack(() => openDayPanel(openDay, data.openForm || undefined))
+		untrack(() => {
+			openDayPanel(openDay, data.openForm || undefined)
+			const event = eventsForDay(openDay).find((e) => e.id === data.editEventId)
+			if (event && canEdit(event)) startEdit(event)
+		})
 		tick().then(() => dayPanel?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
 	})
 

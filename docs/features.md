@@ -2217,7 +2217,7 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
   - Le lien à une session ne s'y change pas : une session a déjà son événement
 - `?date=YYYY-MM-DD` ouvre le mois de ce jour avec son panneau déplié et amené à l'écran
   (liens du tableau de bord) ; il l'emporte sur `?month=`. `&ajouter` l'ouvre sur le
-  formulaire d'ajout
+  formulaire d'ajout, `&modifier=<id>` sur la saisie de cet événement
 - Badges colorés : rouge = indisponible, orange = répétition, vert = concert, violet = studio, gris = autre
   (mêmes teintes que le visuel d'une session, `SessionCover.svelte`)
 - Droits : seul l'auteur peut modifier ou supprimer son indisponibilité ; les événements de groupe sont modifiables/supprimables par les membres du groupe actif
@@ -2288,8 +2288,8 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
   comme une mention, elle attend une réponse. Elle remplace la notification de création
   (session, événement), pas en plus. On répond **depuis la cloche**, boutons sur la ligne ;
   répondre la marque lue
-- **« À toi »** du tableau de bord garde la question tant qu'on n'a pas répondu, boutons
-  compris : la cloche se lit et s'oublie. L'auteur de l'événement y répond aussi
+- **Le tableau de bord** garde la question tant qu'on n'a pas répondu, boutons compris — sur la
+  grande carte pour la prochaine activité, dans « À toi » pour les suivantes : la cloche se lit et s'oublie. L'auteur de l'événement y répond aussi
 - **Une indisponibilité ne répond pas à la place du membre** : elle vaut pour la journée et
   tous ses groupes, la réponse pour cet événement seul. Elle se signale à côté de lui
   (« indisponible ce jour-là »), et répondre « Absent » ne crée pas d'indisponibilité
@@ -2548,31 +2548,59 @@ Qui est qui, et qui a fait quoi, dans le groupe actif.
 ## Tableau de bord (`/`)
 
 Il répond à ce qui attend le membre, pas à ce qui s'est passé — c'est le rôle du fil et de
-la cloche. Dans l'ordre où on ouvre l'application : réécouter la dernière répétition, voir
-la prochaine date, puis seulement l'activité.
+la cloche. D'abord la prochaine activité et ce qu'il y a à faire maintenant, puis la dernière
+répétition à réécouter, puis seulement l'activité.
 
 - En-tête : le salut seul. Créer une session ou publier passe par « + Ajouter » de la
   navigation (voir « Navigation ») ; des boutons ici ne feraient que le répéter. Plus de
   compteurs (sessions, prises, playlists) : un total n'appelle aucune action
-- **« À réécouter »**, en tête : la dernière session passée ou du jour qui a au moins une
+- **La prochaine activité, en grand** (`NextActivity.svelte`), sur toute la largeur : type,
+  temps qui reste (« Dans 2 jours »), titre ou date, heure, lieu, membres en pastilles,
+  programme (5 titres au plus). Toute la carte mène à l'activité
+  - **En fond, une photo** (`activityPhoto`, `src/lib/server/session-photos.ts`) : celle de la
+    session, sinon la dernière prise **au même lieu**, sinon la dernière du groupe. Sans
+    aucune, le vinyle de la fiche session. Rien à déposer exprès. Le voile y est d'au moins
+    85 %, quel que soit celui réglé pour la session d'où vient la photo
+  - **Qui vient** : contour plein pour présent, en tirets pour peut-être et sans réponse, éteint
+    pour absent ; le texte à côté compte les présents, nomme les « peut-être » et les absents.
+    Une indisponibilité sans réponse vaut absence ; une réponse l'emporte (`groupAttendance`,
+    `src/lib/attendance.ts`)
+  - **« Tu viens ? »** s'y répond sur place. Répondu, les trois boutons se replient sur
+    « Je viens ✓ », qui les rouvre
+  - **Une action selon le moment** (`activityActions`, `src/lib/next-activity.ts`, testé) :
+
+    | Moment | Action principale | Seconde |
+    |---|---|---|
+    | avant, sans programme | Préparer la session (concert : la setlist) | |
+    | avant, programme écrit | Voir le programme (concert : Consulter la setlist) | |
+    | le jour même | Enregistrer | le programme, s'il y en a un |
+    | le jour même, du son déposé | Réécouter les prises | Enregistrer |
+
+    La « setlist » d'un concert est son **programme de travail**, où l'on reprend une setlist :
+    rien ne relie autrement une date à une setlist
+  - **Session ou simple date d'agenda, la carte est la même** : c'est une activité. Seules les
+    adresses changent — sa session (`#programme`, `#preparer` ouvre l'édition), ou son jour dans
+    l'agenda (`&modifier=<id>` ouvre la saisie). Préparer ne crée pas de session
+  - Elle reste jusqu'à son **heure de fin**, lue à l'heure de Paris, ou jusqu'au soir si elle
+    n'en a pas ; la suivante prend alors sa place
+- **« À réécouter »** : la dernière session passée ou du jour qui a au moins une
   piste audio. Son feuillet (`SessionCover`), son type et son ancienneté (« Hier »,
   « Il y a 5 jours »), son titre, morceaux, prises et durée, et le **▶ rond qui enchaîne
   toute la session** dans le mini-lecteur (`PlayAllButton`), dans l'ordre de sa page. Puis
   ses morceaux — 6 au plus, « et N autres » au-delà — avec le nombre de prises et de
   commentaires ; chacun mène à sa section dans la session (`#song-<id>`). Une session sans
   prise ou vidéo seule n'a rien à jouer : c'est la précédente qui s'affiche
-- **« À venir »** : la **prochaine date** en carte, teintée comme son type — le temps qui
-  reste (« Dans 3 jours »), le titre, la date, l'heure, le lieu, les présences (voir
-  « Présences »), **les absents ce jour-là** — une indisponibilité, comme une réponse
-  « Absent », compte sur la carte de la répétition qu'elle touche, pas sur une ligne à
-  part — et le programme de travail s'il y en a un. Un événement d'agenda sans session est en pointillé, avec « Créer la
-  session → ». Les deux dates suivantes en lignes, avec le nombre d'absents. Les autres
-  indisponibilités à venir restent en une ligne. La session affichée dans « À réécouter »
-  n'y figure pas, même datée du jour. Toujours affichée, même vide (« Rien de prévu », avec
-  « Ajouter une date », qui ouvre l'agenda sur le jour même, formulaire déplié (`&ajouter`) — « Agenda → »
-  mène déjà au calendrier). Une date mène à sa session, ou à `/agenda?date=…`
+  - **« Ajouter les enregistrements »**, au-dessus, quand la dernière activité est finie depuis
+    moins d'une semaine et que rien n'y a été déposé (`activityMissingTakes`) : après un
+    concert surtout, les fichiers dorment sur un téléphone. Disparaît dès la première prise,
+    ou si l'on a joué depuis
+- **« Ensuite »** : les deux dates suivantes en lignes, avec le nombre d'absents, puis les autres
+  indisponibilités à venir en une ligne. Sans rien de prévu du tout, la grande carte n'existe pas
+  et la section s'appelle « À venir » : « Rien de prévu », avec « Ajouter une date », qui ouvre
+  l'agenda sur le jour même, formulaire déplié (`&ajouter`) — « Agenda » mène déjà au calendrier
 - **« À toi »**, seulement s'il y a quelque chose : les dates qui attendent sa réponse
-  (« Répétition — tu viens ? », boutons sur place — voir « Présences »), un enregistrement resté dans la copie
+  (« Répétition — tu viens ? », boutons sur place — voir « Présences »), sauf la prochaine
+  activité, dont la carte pose déjà la question, un enregistrement resté dans la copie
   de secours de ce navigateur (→ `/record`), des découpes en attente (→ `/upload`, ou
   `/perso` sans groupe actif), des morceaux « À nommer » (→ `/songs?filtre=a_nommer`). Pas
   les mentions : la cloche les signale déjà, et les marque lues à l'ouverture
@@ -2594,7 +2622,7 @@ la prochaine date, puis seulement l'activité.
   dit à quel groupe il appartient
 - **« En préparation »** : les 3 dernières setlists créées et les 3 dernières playlists
   modifiées, avec leur nombre de morceaux ou de prises
-- Sur ordinateur, « À réécouter » et « À venir » à gauche ; « À toi », l'activité et
+- Sur ordinateur, sous la grande carte, « À réécouter » et « Ensuite » à gauche ; « À toi », l'activité et
   « En préparation » dans la colonne de droite. Sur une colonne (≤ 700 px), dans cet ordre
 - Actualisation toutes les 60 secondes tant que l'onglet est visible, et dès qu'on y revient
 

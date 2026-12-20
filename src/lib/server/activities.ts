@@ -4,6 +4,58 @@ import { SESSION_TYPES } from '$lib/types'
 import { parseCoords } from '$lib/places'
 import { parseProgramSongIds, programSongsError } from './event-program'
 import type { AudioActivity } from '$lib/activity'
+import type { SessionType } from '$lib/types'
+
+export type DashboardActivity = {
+	event_id: number
+	session_id: number | null
+	date: string
+	type: SessionType
+	title: string | null
+	location: string | null
+	start_time: string | null
+	duration_min: number | null
+	today: boolean
+	audio_count: number
+}
+
+// Finie : son jour est passé, ou son heure de fin. L'heure est locale au groupe, la base en
+// UTC. Sans heure de fin, une activité du jour reste en cours jusqu'au soir.
+const IS_OVER = sql`(
+	e.date < CURRENT_DATE OR COALESCE(
+		(e.date + e.start_time + make_interval(mins => e.duration_min)) AT TIME ZONE 'Europe/Paris' <= now(), false)
+)`
+
+const DASHBOARD_COLUMNS = sql`
+	e.id AS event_id, d.id AS session_id, e.date::text AS date, e.type, e.title, e.location,
+	to_char(e.start_time, 'HH24:MI') AS start_time, e.duration_min, (e.date = CURRENT_DATE) AS today,
+	(SELECT COUNT(*)::int FROM recordings r WHERE r.session_id = d.id AND r.file_path IS NOT NULL) AS audio_count
+`
+
+/** Les prochaines activités du groupe, en cours comprise, qu'elles aient ou non une session. */
+export function upcomingActivities(groupId: number, limit: number) {
+	return sql<DashboardActivity[]>`
+		SELECT ${DASHBOARD_COLUMNS}
+		FROM calendar_events e LEFT JOIN session_details d ON d.event_id = e.id
+		WHERE e.group_id = ${groupId} AND e.type <> 'indisponibilite'
+		  AND e.date >= CURRENT_DATE AND NOT ${IS_OVER}
+		ORDER BY e.date, e.start_time NULLS LAST, e.id
+		LIMIT ${limit}
+	`
+}
+
+/** La dernière activité finie depuis moins d'une semaine, si personne n'y a rien déposé. */
+export async function activityMissingTakes(groupId: number): Promise<DashboardActivity | null> {
+	const [last] = await sql<(DashboardActivity & { empty: boolean })[]>`
+		SELECT ${DASHBOARD_COLUMNS}, NOT EXISTS (SELECT FROM recordings r WHERE r.session_id = d.id) AS empty
+		FROM calendar_events e LEFT JOIN session_details d ON d.event_id = e.id
+		WHERE e.group_id = ${groupId} AND e.type <> 'indisponibilite'
+		  AND e.date BETWEEN CURRENT_DATE - 7 AND CURRENT_DATE AND ${IS_OVER}
+		ORDER BY e.date DESC, e.start_time DESC NULLS LAST, e.id DESC
+		LIMIT 1
+	`
+	return last?.empty ? last : null
+}
 
 /** L'agenda et les sélecteurs audio désignent la même activité, même avant sa première prise. */
 export function audioActivities(groupId: number) {

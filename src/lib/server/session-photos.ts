@@ -38,6 +38,28 @@ export async function getSessionPhotoInfo(sessionId: number): Promise<SessionPho
 	return row ?? null
 }
 
+/**
+ * La photo qui habille une activité : la sienne, sinon la dernière prise au même lieu, sinon
+ * la dernière du groupe. Avant une répétition, personne n'a encore de photo à y mettre.
+ */
+export async function activityPhoto(
+	groupId: number,
+	eventId: number,
+	location: string | null
+): Promise<(SessionPhoto & { session_id: number }) | null> {
+	const [row] = await sql<(SessionPhoto & { session_id: number })[]>`
+		SELECT sp.session_id, floor(EXTRACT(EPOCH FROM sp.updated_at) * 1000)::float8 AS version, sp.veil
+		FROM session_photos sp
+		JOIN sessions s ON s.id = sp.session_id
+		WHERE s.group_id = ${groupId}
+		ORDER BY (s.event_id = ${eventId}) DESC,
+			COALESCE(lower(btrim(s.location)) = lower(btrim(${location}::text)), false) DESC,
+			s.date DESC, s.id DESC
+		LIMIT 1
+	`
+	return row ?? null
+}
+
 async function sessionInGroup(sessionId: number, groupId: number): Promise<boolean> {
 	const [session] = await sql`SELECT id FROM sessions WHERE id = ${sessionId} AND group_id = ${groupId}`
 	return !!session

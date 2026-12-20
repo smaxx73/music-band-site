@@ -145,7 +145,8 @@
 		veil: number
 	}
 
-	function startEditSession() {
+	/** Aussi appelé par la page, quand un lien y mène pour préparer la session. */
+	export function startEditSession() {
 		editStart = session.start_time ?? ''
 		editEnd = eventEndTime(session.start_time, session.duration_min) ?? ''
 		editProgram = [...program]

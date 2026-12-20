@@ -26,9 +26,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	// `&ajouter` : le panneau du jour s'ouvre sur le formulaire d'ajout, replié sinon.
 	const openForm = openDate !== null && url.searchParams.has('ajouter')
 
+	// `&modifier=<id>` (« Préparer la session » du tableau de bord) : cet événement, en saisie.
+	const editEventId = openDate ? Number(url.searchParams.get('modifier')) || null : null
+
 	const groupId = locals.user.current_group_id
 	if (!groupId) {
-		return { events: [], places: [], attendance: {}, programs: {}, songs: [], setlists: [], month, openDay, openForm, userName: locals.user.display_name }
+		return { events: [], places: [], attendance: {}, programs: {}, songs: [], setlists: [], month, openDay, openForm, editEventId, userName: locals.user.display_name }
 	}
 
 	const [y, m] = month.split('-').map(Number)
@@ -73,5 +76,5 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const attendance: Record<number, EventAttendance> = Object.fromEntries(attendanceByEvent)
 	const programs: Record<number, EventProgramSong[]> = Object.fromEntries(programByEvent)
 
-	return { events, places, attendance, programs, songs, setlists, month, openDay, openForm, userName: locals.user.display_name, userId: locals.user.id }
+	return { events, places, attendance, programs, songs, setlists, month, openDay, openForm, editEventId, userName: locals.user.display_name, userId: locals.user.id }
 }

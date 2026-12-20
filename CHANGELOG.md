@@ -16,6 +16,16 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.3.0] — 2026-12-20
+
+Aucune migration.
+
+- **La prochaine activité en grand sur l’accueil.** Une photo de vos sessions en fond, qui
+  vient, ce qui est au programme, et ta réponse en un geste.
+- **Le bon bouton au bon moment.** Préparer avant une répétition, consulter la setlist avant
+  un concert, enregistrer le jour même, réécouter ensuite. Si rien n’a été déposé après une
+  date, l’accueil propose d’ajouter les enregistrements.
+
 ## [3.2.0] — 2026-12-20
 
 Appliquer la migration `059_announcement_dismissals.sql` avant de démarrer la nouvelle version.

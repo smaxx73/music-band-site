@@ -8,8 +8,10 @@
 	import Icon from '$lib/components/Icon.svelte'
 	import SessionCover from '$lib/components/SessionCover.svelte'
 	import PlayAllButton from '$lib/components/PlayAllButton.svelte'
+	import NextActivity from '$lib/components/NextActivity.svelte'
 	import AttendanceButtons from '$lib/components/AttendanceButtons.svelte'
 	import { formatEventTime } from '$lib/event-time'
+	import { activityHref } from '$lib/next-activity'
 	import type { IconName } from '$lib/icons'
 	import type { PlayerTrack } from '$lib/player.svelte'
 	import { findPendingTakes } from '$lib/recording-store'
@@ -28,13 +30,9 @@
 	type LastTrack = {
 		id: number; take: number; duration_s: number | null; song_id: number; song_title: string; comment_count: number
 	}
-	type UpcomingItem = {
-		kind: 'session' | 'event'; id: number; date: string; type: string
-		title: string | null; location: string | null; absents: string[]
-		start_time: string | null; duration_min: number | null
-		// Présences demandées : les absents (réponse ou indisponibilité) sont dans `absents`.
-		attendance: { present: number; maybe: string[]; pending: number } | null
-		program: string[]
+	type LaterItem = {
+		event_id: number; session_id: number | null; date: string; type: string
+		title: string | null; location: string | null; absents: string[]; start_time: string | null
 	}
 	type PendingAttendance = {
 		event_id: number; session_id: number | null; date: string; type: string
@@ -58,7 +56,10 @@
 
 	const lastSession = $derived((data.lastSession ?? null) as LastSession | null)
 	const lastTracks = $derived((data.lastTracks ?? []) as unknown as LastTrack[])
-	const upcomingItems = $derived((data.upcomingItems ?? []) as unknown as UpcomingItem[])
+	const nextActivity = $derived(data.nextActivity ?? null)
+	const laterItems = $derived((data.laterItems ?? []) as LaterItem[])
+	// Une activité finie dont rien n'a été déposé : ses fichiers dorment sur un téléphone.
+	const missingTakes = $derived(data.missingTakes ?? null)
 	const otherUnavailabilities = $derived((data.otherUnavailabilities ?? []) as unknown as Unavailability[])
 	const playlists = $derived((data.playlists ?? []) as unknown as PlaylistRow[])
 	const setlists = $derived((data.setlists ?? []) as unknown as SetlistRow[])
@@ -72,7 +73,8 @@
 	let answeredEvents = $state<number[]>([])
 	const pendingAttendance = $derived(
 		((data.pendingAttendance ?? []) as unknown as PendingAttendance[]).filter(
-			(p) => !answeredEvents.includes(p.event_id)
+			// La carte de la prochaine activité pose déjà la question pour la sienne.
+			(p) => !answeredEvents.includes(p.event_id) && p.event_id !== nextActivity?.event_id
 		)
 	)
 
@@ -81,6 +83,7 @@
 		await invalidateAll()
 	}
 	const hasGroup = $derived(!!data.user?.current_group_id)
+	const groupName = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id)?.name ?? null)
 
 	// Un enregistrement resté dans la copie de secours n'existe que dans ce navigateur :
 	// c'est le seul « à toi » que le serveur ne peut pas connaître.
@@ -136,9 +139,6 @@
 		return nearDayLabel(day) ?? formatShortDate(day)
 	}
 
-	// Une carte, pas la feuille de route : le reste se lit dans l'agenda ou la session.
-	const PROGRAM_PREVIEW = 5
-
 	function plural(n: number, one: string, many = `${one}s`) {
 		return `${n} ${n > 1 ? many : one}`
 	}
@@ -188,13 +188,6 @@
 	function agendaDayUrl(d: string | Date) {
 		return `/agenda?date=${toDateOnly(d)}`
 	}
-
-	function upcomingHref(item: UpcomingItem) {
-		return item.kind === 'session' ? `/sessions/${item.id}` : agendaDayUrl(item.date)
-	}
-
-	const nextItem = $derived(upcomingItems[0] ?? null)
-	const laterItems = $derived(upcomingItems.slice(1))
 
 	// ─── À toi : ce qui attend l'utilisateur lui-même ───
 
@@ -366,16 +359,30 @@
 	<!-- Pas de boutons ici : créer passe par « + Ajouter » de la navigation. -->
 	<h1 class="dash-title">Bonjour {firstName} 👋</h1>
 
+	{#if nextActivity && data.user}
+		{#key nextActivity.event_id}
+			<NextActivity activity={nextActivity} userId={data.user.id} {groupName} onanswer={() => invalidateAll()} />
+		{/key}
+	{/if}
+
 	<div class="dash-layout">
 		<div class="dash-main">
 			{#if hasGroup}
-				<!-- En premier : on ouvre l'application d'abord pour réécouter la dernière
-				     répétition, et le ▶ y suffit sans passer par la page de la session. -->
+				<!-- Le ▶ suffit à réécouter la dernière répétition, sans passer par sa page. -->
 				<section aria-labelledby="dash-replay">
 					<div class="section-header">
 						<h2 id="dash-replay">À réécouter</h2>
 						<a href="/sessions" class="link-more">Toutes les sessions <Icon name="chevron-right" size="0.9em" /></a>
 					</div>
+					{#if missingTakes}
+						<a href="/upload?event_id={missingTakes.event_id}" class="missing">
+							<span class="missing-text">
+								<strong>{missingTakes.title ?? sessionTypeLabel(missingTakes.type)}</strong>
+								<small>{relativeDayLabel(missingTakes.date)} · rien de déposé pour l’instant</small>
+							</span>
+							<span class="btn btn-primary"><Icon name="upload" /> Ajouter les enregistrements</span>
+						</a>
+					{/if}
 					{#if lastSession}
 						<div class="replay">
 							<div class="replay-head">
@@ -390,7 +397,7 @@
 										{lastSession.title ?? `${sessionTypeLabel(lastSession.type)} du ${formatDate(lastSession.date)}`}
 									</a>
 									<span class="replay-stats">
-										{lastStats}{#if lastSession.location} · {lastSession.location}{/if}
+										{lastStats}{#if lastSession.location}{' · '}{lastSession.location}{/if}
 									</span>
 								</div>
 								<div class="replay-play">
@@ -420,7 +427,7 @@
 								</a>
 							{/if}
 						</div>
-					{:else}
+					{:else if !missingTakes}
 						<EmptyState layout="compact" icon="waveform" title="Aucune prise à réécouter pour l'instant.">
 							<a href="/record" class="link-more">Enregistrer <Icon name="chevron-right" size="0.9em" /></a>
 						</EmptyState>
@@ -431,68 +438,19 @@
 				     prévu » est aussi une information. -->
 				<section aria-labelledby="dash-upcoming">
 					<div class="section-header">
-						<h2 id="dash-upcoming">À venir</h2>
+						<h2 id="dash-upcoming">{nextActivity ? 'Ensuite' : 'À venir'}</h2>
 						<a href="/agenda" class="link-more">Agenda <Icon name="chevron-right" size="0.9em" /></a>
 					</div>
-					{#if nextItem}
-						<!-- La prochaine date en entier ; les absents sur sa carte, c'est là qu'ils
-						     comptent. Un événement d'agenda sans session se distingue en pointillé. -->
-						<div class="next session-type-{nextItem.type}" class:next-event={nextItem.kind === 'event'}>
-							<a href={upcomingHref(nextItem)} class="next-link">
-								<span class="next-when">{relativeDayLabel(nextItem.date)}</span>
-								<span class="next-title">
-									{nextItem.title ?? sessionTypeLabel(nextItem.type)}
-								</span>
-								<span class="next-detail">
-									<span class="next-date">{formatDate(nextItem.date)}</span>
-									{#if nextItem.start_time}· {formatEventTime(nextItem.start_time, nextItem.duration_min)}{/if}
-									{#if nextItem.title}· {sessionTypeLabel(nextItem.type)}{/if}
-									{#if nextItem.location}· {nextItem.location}{/if}
-								</span>
-								{#if nextItem.attendance}
-									{@const a = nextItem.attendance}
-									<span class="presence">
-										{#if a.present > 0}
-											<span class="presence-label">{a.present} présent{a.present > 1 ? 's' : ''}</span>
-										{/if}
-										{#if a.maybe.length > 0}
-											{#if a.present > 0}·{/if} peut-être : {a.maybe.join(', ')}
-										{/if}
-										{#if a.pending > 0}
-											{#if a.present > 0 || a.maybe.length > 0}·{/if}
-											{a.present === 0 && a.maybe.length === 0 && nextItem.absents.length === 0
-												? `Pas encore de réponse (${a.pending})`
-												: `${a.pending} sans réponse`}
-										{/if}
-									</span>
-								{/if}
-								{#if nextItem.absents.length > 0}
-									<span class="absents">
-										<span class="absents-label">Absent{nextItem.absents.length > 1 ? 's' : ''}</span>
-										{nextItem.absents.join(', ')}
-									</span>
-								{/if}
-								{#if nextItem.program.length > 0}
-									<span class="next-program">
-										<span class="next-program-label">Au programme</span>
-										{nextItem.program.slice(0, PROGRAM_PREVIEW).join(', ')}{#if nextItem.program.length > PROGRAM_PREVIEW}
-											{' '}et {plural(nextItem.program.length - PROGRAM_PREVIEW, 'autre')}{/if}
-									</span>
-								{/if}
-							</a>
-							{#if nextItem.kind === 'event'}
-								<a href="/upload?event_id={nextItem.id}" class="link-more event-create-btn">Ajouter une prise <Icon name="chevron-right" size="0.9em" /></a>
-							{/if}
-						</div>
+					{#if nextActivity}
 						{#if laterItems.length > 0}
 							<ul class="later">
-								{#each laterItems as item (`${item.kind}-${item.id}`)}
+								{#each laterItems as item (item.event_id)}
 									<li>
-										<a href={upcomingHref(item)} class="later-row">
+										<a href={activityHref(item)} class="later-row">
 											<span class="later-date">{dayLabel(item.date, formatDate)}</span>
 											<span class="later-title">
 												{#if item.start_time}<span class="later-time">{item.start_time}</span>{/if}
-												{item.title ?? sessionTypeLabel(item.type)}{#if item.location}<span class="later-loc"> · {item.location}</span>{/if}
+												{item.title ?? sessionTypeLabel(item.type)}{#if item.location}<span class="later-loc">{' · '}{item.location}</span>{/if}
 											</span>
 											{#if item.absents.length > 0}
 												<span class="later-absents" title="Absents : {item.absents.join(', ')}">
@@ -503,6 +461,8 @@
 									</li>
 								{/each}
 							</ul>
+						{:else}
+							<p class="empty">Rien d’autre de prévu.</p>
 						{/if}
 					{:else}
 						<!-- « Agenda → » mène déjà au calendrier : ce lien-ci ouvre le jour même,
@@ -699,6 +659,23 @@
 
 	/* Le constat à gauche, l'action à droite ; l'une passe sous l'autre faute de place. */
 	/* ─── À réécouter ──────────────────── */
+	.missing {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 0.6rem 1rem;
+		margin-bottom: 0.75rem;
+		padding: 0.8rem 0.9rem;
+		border-radius: var(--radius-xl);
+		background: var(--color-accent-light);
+		color: var(--color-text);
+		text-decoration: none;
+	}
+
+	.missing-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+	.missing-text small { font-size: var(--text-xs); color: var(--color-text-secondary); }
+
 	.replay {
 		border: 1px solid var(--color-border-light);
 		border-radius: var(--radius-xl);
@@ -813,96 +790,17 @@
 	}
 
 	/* ─── À venir ──────────────────────── */
-	/* Teintée comme le type (`.session-type-*`, src/app.css), comme dans l'agenda. */
-	.next {
-		border: 1px solid transparent;
-		border-left: 4px solid var(--type-text, var(--color-accent));
-		border-radius: var(--radius-lg);
-		background: var(--type-bg, var(--color-accent-light));
-		padding: 0.75rem 0.9rem;
-	}
-
-	/* Événement d'agenda pas encore transformé en session : pointillé neutre, pour le
-	   distinguer d'une session réelle. */
-	.next-event {
-		background: var(--color-bg);
-		border: 1px dashed var(--color-border);
-		border-left: 4px solid var(--type-text, var(--color-border));
-	}
-
-	.next-link {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		color: inherit;
-		text-decoration: none;
-	}
-
-	.next-link:hover .next-title { color: var(--color-accent-dark); }
-
-	.next-when {
-		font-size: var(--text-2xs);
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
-		color: var(--type-text, var(--color-accent-dark));
-	}
-
-	.next-title {
-		font-size: var(--text-base);
-		font-weight: 700;
-		color: var(--color-text);
-	}
-
-	.next-detail {
-		font-size: var(--text-xs);
-		color: var(--color-text-secondary);
-	}
-
 	.next-date { text-transform: capitalize; }
 
-	.absents {
-		margin-top: 0.35rem;
-		font-size: var(--text-xs);
-		color: var(--color-text);
-	}
-
-	.next-program {
-		margin-top: 0.35rem;
-		font-size: var(--text-xs);
-		color: var(--color-text);
-	}
-
-	.next-program-label {
-		font-weight: 700;
-		margin-right: 0.3rem;
-	}
-
-	.presence {
-		margin-top: 0.35rem;
-		font-size: var(--text-xs);
-		color: var(--color-text-secondary);
-	}
-
-	.presence-label {
-		font-weight: 700;
-		color: var(--color-success-text);
-	}
-
-	.presence + .absents { margin-top: 0.1rem; }
-
-	.absents-label,
 	.unavail-label {
 		font-weight: 700;
 		color: var(--color-red-dark);
 		margin-right: 0.3rem;
 	}
 
-	.event-create-btn { margin-top: 0.5rem; }
-
 	.later {
 		list-style: none;
-		margin: 0.4rem 0 0;
+		margin: 0;
 		padding: 0;
 	}
 

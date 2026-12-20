@@ -57,3 +57,13 @@ export function summarizeAttendance(members: AttendanceMember[]): string {
 	if (counts.pending) parts.push(`${counts.pending} sans réponse`)
 	return parts.join(' · ')
 }
+
+/**
+ * Qui vient, vu d'une carte : chacun une seule fois. Sans réponse, une indisponibilité vaut
+ * absence ; une réponse l'emporte, elle a été donnée pour cet événement-là.
+ */
+export function groupAttendance<T extends Pick<AttendanceMember, 'response' | 'unavailable'>>(members: T[]) {
+	const groups: Record<AttendanceResponse | 'pending', T[]> = { present: [], maybe: [], absent: [], pending: [] }
+	for (const m of members) groups[m.response ?? (m.unavailable ? 'absent' : 'pending')].push(m)
+	return groups
+}

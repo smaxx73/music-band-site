@@ -6,6 +6,10 @@ import { listRecentImports } from '$lib/server/imports'
 import { PLACEHOLDER_SONG_PREFIX } from '$lib/songs'
 import { listAttendance, pendingAttendance } from '$lib/server/attendance'
 import { listEventPrograms } from '$lib/server/event-program'
+import { activityMissingTakes, upcomingActivities } from '$lib/server/activities'
+import { activityPhoto } from '$lib/server/session-photos'
+import { avatarVersions } from '$lib/server/avatars'
+import { groupAttendance } from '$lib/attendance'
 
 // L'accueil n'est qu'un aperçu de l'activité : trois lignes, le fil montre le reste.
 // Trois par source suffisent pour les trois dernières toutes sources confondues.
@@ -32,7 +36,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	if (!groupId) {
 		return {
-			lastSession: null, lastTracks: [], upcomingItems: [], otherUnavailabilities: [],
+			lastSession: null, lastTracks: [], nextActivity: null, laterItems: [], missingTakes: null, otherUnavailabilities: [],
 			playlists: [], setlists: [], posts: [], recentComments: [], recentSessions: [],
 			recentRecordings: [], placeholderSongCount: 0, pendingImportCount: await pendingImportsQuery,
 			pendingAttendance: [],
@@ -40,7 +44,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	}
 
 	const [
-		[lastSession], upcomingSessions, upcomingGroupEvents, playlists, setlists, posts,
+		[lastSession], upcoming, missingTakes, playlists, setlists, posts,
 		recentComments, recentSessions, recentRecordings, [placeholders], pendingImportCount,
 		myPendingAttendance
 	] = await Promise.all([
@@ -55,32 +59,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			ORDER BY s.date DESC, s.id DESC
 			LIMIT 1
 		`,
-		// L'heure et les présences sont portées par l'événement d'agenda de la session.
-		sql`
-			SELECT
-				s.id, s.date::text AS date, s.type, s.title, s.location,
-				s.event_id, s.start_time, s.duration_min
-			FROM sessions s
-			WHERE s.group_id = ${groupId}
-			  AND s.date >= CURRENT_DATE
-			ORDER BY s.date ASC, s.start_time ASC NULLS LAST, s.id ASC
-			LIMIT ${UPCOMING_LIMIT + 1}
-		`,
-		// Événements d'agenda de type session (répétition/concert/studio/autre) pas encore
-		// transformés en vraie session — ceux qui le sont déjà sont couverts par la requête
-		// ci-dessus et ne doivent pas apparaître deux fois.
-		sql`
-			SELECT
-				id, date::text AS date, type, title, location,
-				to_char(start_time, 'HH24:MI') AS start_time, duration_min
-			FROM calendar_events
-			WHERE group_id = ${groupId}
-			  AND date >= CURRENT_DATE
-			  AND NOT EXISTS (SELECT FROM session_details d WHERE d.event_id = calendar_events.id)
-			  AND type IN ('repetition', 'concert', 'studio', 'autre')
-			ORDER BY date ASC, start_time ASC NULLS LAST
-			LIMIT ${UPCOMING_LIMIT}
-		`,
+		upcomingActivities(groupId, UPCOMING_LIMIT),
+		activityMissingTakes(groupId),
 		sql`
 			SELECT p.id, p.name, p.created_at, p.updated_at, COUNT(pi.id)::int AS item_count
 			FROM playlists p
@@ -157,44 +137,11 @@ export const load: PageServerLoad = async ({ locals }) => {
 		`
 		: []
 
-	// La session qu'on vient de réécouter n'est plus « à venir », même datée du jour.
-	const upcomingItems = [
-		...upcomingSessions
-			.filter((s) => s.id !== lastSession?.id)
-			.map((s) => ({
-				kind: 'session' as const,
-				id: s.id as number,
-				date: s.date as string,
-				type: s.type as string,
-				title: s.title as string | null,
-				location: s.location as string | null,
-				event_id: s.event_id as number | null,
-				start_time: s.start_time as string | null,
-				duration_min: s.duration_min as number | null,
-			})),
-		...upcomingGroupEvents.map((e) => ({
-			kind: 'event' as const,
-			id: e.id as number,
-			date: e.date as string,
-			type: e.type as string,
-			title: e.title as string | null,
-			location: e.location as string | null,
-			event_id: e.id as number,
-			start_time: e.start_time as string | null,
-			duration_min: e.duration_min as number | null,
-		})),
-	]
-		.sort((a, b) =>
-			a.date !== b.date
-				? (a.date < b.date ? -1 : 1)
-				: (a.start_time ?? '99:99').localeCompare(b.start_time ?? '99:99'))
-		.slice(0, UPCOMING_LIMIT)
-
 	// Indisponibilités des membres : elles n'ont pas de group_id (elles suivent la
 	// personne, pas un groupe), d'où le filtre par appartenance comme sur /agenda.
 	// Celles d'un jour « à venir » s'affichent sur sa carte — c'est là qu'elles comptent ;
 	// les autres restent en une ligne, les plus proches d'abord.
-	const upcomingDates = upcomingItems.map((i) => i.date)
+	const upcomingDates = upcoming.map((i) => i.date)
 	const unavailabilities = await sql<{ id: number; date: string; author: string }[]>`
 		SELECT e.id, e.date::text AS date, COALESCE(u.display_name, e.author) AS author
 		FROM calendar_events e
@@ -205,50 +152,37 @@ export const load: PageServerLoad = async ({ locals }) => {
 		ORDER BY e.date ASC, author ASC
 		LIMIT 30
 	`
-	const absentsByDate = new Map<string, string[]>()
-	for (const u of unavailabilities) {
-		if (!upcomingDates.includes(u.date)) continue
-		const names = absentsByDate.get(u.date) ?? []
-		if (!names.includes(u.author)) names.push(u.author)
-		absentsByDate.set(u.date, names)
-	}
 	const otherUnavailabilities = unavailabilities.filter((u) => !upcomingDates.includes(u.date)).slice(0, 4)
 
-	// Présences des dates à venir. Un « absent » répondu rejoint les indisponibles du jour :
-	// la carte ne dit qu'une fois qui manque, quelle que soit la façon dont il l'a dit.
-	const upcomingEventIds = upcomingItems.flatMap((i) => (i.event_id ? [i.event_id] : []))
-	const [attendanceByEvent, programByEvent] = await Promise.all([
-		listAttendance(groupId, upcomingEventIds),
-		listEventPrograms(groupId, upcomingEventIds)
+	const [next, ...later] = upcoming
+	const [attendanceByEvent, programByEvent, photo] = await Promise.all([
+		listAttendance(groupId, upcoming.map((a) => a.event_id)),
+		listEventPrograms(groupId, next ? [next.event_id] : []),
+		next ? activityPhoto(groupId, next.event_id, next.location) : null
 	])
-	function upcomingAttendance(item: (typeof upcomingItems)[number]) {
-		const unavailable = absentsByDate.get(item.date) ?? []
-		const attendance = item.event_id ? attendanceByEvent.get(item.event_id) : undefined
-		const members = attendance?.members ?? []
-		const names = (response: string) => members.filter((m) => m.response === response).map((m) => m.name)
-		const absents = [...new Set([...unavailable, ...names('absent')])]
-		if (!attendance || !(attendance.requested || members.some((m) => m.response))) {
-			return { absents, attendance: null }
-		}
-		return {
-			absents,
-			attendance: {
-				present: names('present').length,
-				maybe: names('maybe'),
-				// Sans réponse, hors ceux qu'une indisponibilité annonce déjà absents.
-				pending: members.filter((m) => !m.response && !unavailable.includes(m.name)).length,
-			},
-		}
-	}
+	const nextAttendance = next && attendanceByEvent.get(next.event_id)
+	const members = nextAttendance?.members ?? []
+	const avatars = await avatarVersions(members.map((m) => m.user_id))
 
 	return {
 		lastSession: lastSession ?? null,
 		lastTracks,
-		upcomingItems: upcomingItems.map((i) => ({
-			...i,
-			...upcomingAttendance(i),
-			program: (i.event_id ? programByEvent.get(i.event_id) ?? [] : []).map((s) => s.song_title),
+		nextActivity: next
+			? {
+				...next,
+				members: members.map((m) => ({ ...m, avatar_version: avatars.get(m.user_id) ?? null })),
+				asked: !!nextAttendance && (nextAttendance.requested || members.some((m) => m.response)),
+				open: nextAttendance?.open ?? false,
+				program: (programByEvent.get(next.event_id) ?? []).map((s) => s.song_title),
+				photo,
+			}
+			: null,
+		laterItems: later.map((a) => ({
+			...a,
+			absents: groupAttendance(attendanceByEvent.get(a.event_id)?.members ?? []).absent.map((m) => m.name),
 		})),
+		// Sauf si l'on a joué depuis : c'est alors la session à réécouter qui compte.
+		missingTakes: missingTakes && missingTakes.date >= (lastSession?.date ?? '') ? missingTakes : null,
 		otherUnavailabilities,
 		playlists,
 		setlists,

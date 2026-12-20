@@ -500,6 +500,13 @@ textarea:focus-visible {
   --type-text: var(--type-indisponibilite-text);
 }
 
+/* Bandeau « Pochette » : fiche d'une session, prochaine activité du tableau de bord. Son
+   fond (photo ou vinyle) vient de SleeveBackdrop.svelte. */
+.sleeve-banner {
+  position: relative; isolation: isolate; overflow: hidden; background: #351e38; color: #fff6ea;
+  border-radius: 1rem; padding: clamp(1.15rem, 3vw, 2rem); overflow-wrap: anywhere;
+}
+
 /* Qualités prise */
 .badge-quality-a-revoir {
   background: var(--color-warning-bg);

@@ -66,6 +66,11 @@ src/
 │       ├── MiniPlayer.svelte      # mini-lecteur persistant (barre du bas), pilote `player.svelte.ts`
 │       ├── InlineRecordingPlayer.svelte # écoute dépliable d'une prise sur sa ligne (waveform)
 │       ├── RecordingPlaybackActions.svelte # ▶ / ⏸ d'une prise vers le mini-lecteur (ou « Voir » pour une vidéo seule)
+│       ├── NextActivity.svelte    # prochaine activité du groupe, en grand (tableau de bord) ;
+│       │                          #   ses actions selon le moment : src/lib/next-activity.ts
+│       ├── SessionSleeve.svelte   # bandeau « Pochette » d'une fiche session
+│       ├── SleeveBackdrop.svelte  # fond des bandeaux « Pochette » : photo voilée, ou vinyle
+│       │                          #   (avec `.sleeve-banner`, src/app.css)
 │       ├── SessionHeader.svelte   # en-tête d'une session (MediaHeader + feuillet, lieu, présents)
 │       ├── PublicLanding.svelte   # accueil public (`/`, `/accueil`) et connexion
 │       ├── YouTubePlayer.svelte   # lecteur de la vidéo YouTube d'une prise (API IFrame, chargée à la demande)

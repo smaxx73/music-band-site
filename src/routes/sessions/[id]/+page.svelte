@@ -106,11 +106,15 @@
 
 	// SvelteKit réutilise la page en naviguant vers une autre session.
 	let displayedId: number | undefined
+	let editor = $state<ReturnType<typeof SessionEditor>>()
 	afterNavigate(({ to }) => {
 		if (displayedId !== session.id) {
 			displayedId = session.id
 			resetView()
 		}
+		// Liens du tableau de bord : lire le programme, ou l'écrire.
+		if (to?.url.hash === '#programme') tab = 'Programme'
+		if (to?.url.hash === '#preparer') editor?.startEditSession()
 		const match = to?.url.hash.match(/^#song-(\d+)$/)
 		if (!match) return
 		const id = Number(match[1])
@@ -321,6 +325,7 @@
 
 	{#key session.id}
 		<SessionEditor
+			bind:this={editor}
 			{groupName}
 			participantDraft={draft !== null}
 			program={data.program}
