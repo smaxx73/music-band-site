@@ -345,6 +345,6 @@ Un tableau confortable à 640 px de bascule ne l'est pas forcément à 1024 px d
 - Un commentaire porte sur une prise, une setlist **ou** une publication (contrainte `comments_target`) :
   c'est sa cible qui dit à quel groupe il appartient, et donc qui a le droit de le lire
 - Le `take` est toujours calculé automatiquement — jamais saisi manuellement
-- Les entités métier visibles sont filtrées par `current_group_id`, sauf les indisponibilités personnelles qui sont filtrées par appartenance utilisateur au groupe actif
+- Les entités métier visibles sont filtrées par `current_group_id`, sauf les indisponibilités personnelles qui sont filtrées par appartenance utilisateur au groupe actif, comme les jours où un autre groupe prend un membre (`listBusyDays`)
 - L'espace perso (`personal_recordings`) est filtré par propriétaire, jamais par groupe. Il
   n'entre dans un groupe que par une publication (`posts`), qui le **désigne** sans le copier

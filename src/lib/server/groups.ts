@@ -3,11 +3,12 @@ import { basename } from 'path'
 import sql from './db'
 import { audioPath, originalAudioPath, removeRecordingFiles, totalFileSize } from './storage'
 import { cutPartPaths } from './mp3-cut'
-import { imageThumbnail } from './ffmpeg'
+import { imageFrame, imageThumbnail } from './ffmpeg'
 import {
 	canAssignGroupAdmin,
 	canDeleteGroup,
 	canManageGroup,
+	canViewGroup,
 	GROUP_LINK_LABELS,
 	type GroupLinkField,
 	type GroupRole,
@@ -388,6 +389,73 @@ export async function getGroupLogoThumbnail(
 	return { ok: true, value: { data: thumbnail, version: logo.version } }
 }
 
+// ─── Photo du groupe ──────────────────────────────────────────────────────
+
+export const GROUP_PHOTO_MAX_BYTES = 8 * 1024 * 1024
+
+// La carte qu'elle habille est large sur ordinateur (≈ 2,5:1) et en hauteur au téléphone
+// (≈ 0,85:1) : un cadre 3:2 laisse à l'écran de quoi recadrer au centre dans les deux sens.
+const GROUP_PHOTO_WIDTH = 1500
+const GROUP_PHOTO_HEIGHT = 1000
+
+export function groupPhotoRequestTooLarge(request: Request): boolean {
+	return imageRequestTooLarge(request, GROUP_PHOTO_MAX_BYTES)
+}
+
+export async function setGroupPhoto(
+	actor: RoleBearer,
+	groupId: number,
+	file: FormDataEntryValue | null
+): Promise<GroupOpResult<{ group_id: number }>> {
+	if (!canManageGroup(actor, groupId)) return fail(403, FORBIDDEN)
+
+	if (!(file instanceof File) || file.size === 0) return fail(400, 'Aucune image reçue.')
+	if (file.size > GROUP_PHOTO_MAX_BYTES) return fail(413, 'La photo ne peut pas dépasser 8 Mo.')
+
+	const data = Buffer.from(await file.arrayBuffer())
+	if (!detectImageMime(data)) return fail(415, 'Format non pris en charge : PNG, JPEG, WebP ou GIF uniquement.')
+
+	// Réencodée : ni l'original ni ses métadonnées (EXIF, position GPS) ne sont gardés.
+	let image: Buffer
+	try {
+		image = await imageFrame(data, GROUP_PHOTO_WIDTH, GROUP_PHOTO_HEIGHT, 'cover')
+	} catch (err) {
+		console.error(`[groups] photo du groupe ${groupId} illisible`, err)
+		return fail(415, "Cette image n'a pas pu être lue.")
+	}
+
+	const [group] = await sql`SELECT id FROM groups WHERE id = ${groupId}`
+	if (!group) return fail(404, 'Groupe introuvable.')
+
+	await sql`
+		INSERT INTO group_photos (group_id, image) VALUES (${groupId}, ${image})
+		ON CONFLICT (group_id) DO UPDATE SET image = EXCLUDED.image, updated_at = now()
+	`
+	return { ok: true, value: { group_id: groupId } }
+}
+
+export async function removeGroupPhoto(
+	actor: RoleBearer,
+	groupId: number
+): Promise<GroupOpResult<{ group_id: number }>> {
+	if (!canManageGroup(actor, groupId)) return fail(403, FORBIDDEN)
+
+	const [deleted] = await sql<{ group_id: number }[]>`
+		DELETE FROM group_photos WHERE group_id = ${groupId} RETURNING group_id
+	`
+	if (!deleted) return fail(404, "Ce groupe n'a pas de photo.")
+	return { ok: true, value: deleted }
+}
+
+/** Aux membres du groupe. Hors de portée ou absente : même 404. */
+export async function getGroupPhoto(viewer: RoleBearer, groupId: number): Promise<GroupOpResult<Buffer>> {
+	const [photo] = canViewGroup(viewer, groupId)
+		? await sql<{ image: Buffer }[]>`SELECT image FROM group_photos WHERE group_id = ${groupId}`
+		: []
+	if (!photo) return fail(404, 'Photo introuvable.')
+	return { ok: true, value: photo.image }
+}
+
 // ─── Suppression d'un groupe ──────────────────────────────────────────────
 // Opération irréversible et transverse : elle emporte tout le contenu du groupe
 // et les fichiers audio correspondants. Réservée au superadmin.
@@ -514,6 +582,7 @@ export async function deleteGroup(
 		// explicitement comme le reste : rien ne part par une cascade implicite ici.
 		await tx`DELETE FROM notifications WHERE group_id = ${groupId}`
 		await tx`DELETE FROM group_logos WHERE group_id = ${groupId}`
+		await tx`DELETE FROM group_photos WHERE group_id = ${groupId}`
 		await tx`DELETE FROM user_groups WHERE group_id = ${groupId}`
 		await tx`DELETE FROM groups WHERE id = ${groupId}`
 	})
@@ -549,8 +618,9 @@ export type GroupArchive = {
 	posts: Record<string, unknown>[]
 	calendar_events: Record<string, unknown>[]
 	event_program_songs: Record<string, unknown>[]
-	// Contrairement aux mp3, le logo est assez petit (2 Mo max) pour voyager dans l'archive.
+	// Contrairement aux mp3, le logo et la photo sont assez petits pour voyager dans l'archive.
 	logo: { mime_type: string; updated_at: Date; base64: string } | null
+	photo: { mime_type: string; updated_at: Date; base64: string } | null
 	// Les mp3 eux-mêmes ne sont pas embarqués (plusieurs Go) : le manifeste permet
 	// de les archiver à part depuis AUDIO_DIR avant de lancer la suppression. Une prise au
 	// son amélioré a deux fichiers : `audio` (celui qu'on écoute) et `original`, gardé à
@@ -579,7 +649,7 @@ export async function exportGroup(
 
 	const [
 		members, songs, sessions, recordings, comments,
-		playlists, playlistItems, setlists, setlistItems, posts, calendarEvents, eventProgramSongs, logos
+		playlists, playlistItems, setlists, setlistItems, posts, calendarEvents, eventProgramSongs, logos, photos
 	] =
 		await Promise.all([
 			// Jamais password_hash : l'archive peut circuler hors de l'application.
@@ -628,9 +698,13 @@ export async function exportGroup(
 			`,
 			sql<{ mime_type: string; updated_at: Date; data: Buffer }[]>`
 				SELECT mime_type, updated_at, data FROM group_logos WHERE group_id = ${groupId}
+			`,
+			sql<{ updated_at: Date; image: Buffer }[]>`
+				SELECT updated_at, image FROM group_photos WHERE group_id = ${groupId}
 			`
 		])
 	const [logo] = logos
+	const [photo] = photos
 
 	type AudioRow = { id: number; file_path: string | null; file_hash: string | null; enhanced_at: Date | null; trim_start_s: number | null }
 	const fileSize = (path: string) => stat(path).then((st) => st.size).catch(() => 0)
@@ -678,6 +752,9 @@ export async function exportGroup(
 				event_program_songs: eventProgramSongs as unknown as Record<string, unknown>[],
 				logo: logo
 					? { mime_type: logo.mime_type, updated_at: logo.updated_at, base64: logo.data.toString('base64') }
+					: null,
+				photo: photo
+					? { mime_type: 'image/jpeg', updated_at: photo.updated_at, base64: photo.image.toString('base64') }
 					: null,
 				audio_files
 			}

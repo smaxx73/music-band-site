@@ -7,6 +7,7 @@
 		GROUP_LINK_LABELS,
 		groupLogoUrl,
 		groupLogoThumbnailUrl,
+		groupPhotoUrl,
 		isAdmin,
 		type GroupLinkField
 	} from '$lib/types'
@@ -38,6 +39,8 @@
 	let busyMemberId = $state<number | null>(null)
 	let logoError = $state<string | null>(null)
 	let uploadingLogo = $state(false)
+	let photoError = $state<string | null>(null)
+	let uploadingPhoto = $state(false)
 
 	const LINK_FIELDS = Object.keys(GROUP_LINK_LABELS) as GroupLinkField[]
 	const LINK_PLACEHOLDERS: Record<GroupLinkField, string> = {
@@ -46,6 +49,7 @@
 		instagram_url: 'instagram.com/mongroupe'
 	}
 	const LOGO_MAX_BYTES = 2 * 1024 * 1024
+	const PHOTO_MAX_BYTES = 8 * 1024 * 1024
 
 	const groupLinks = $derived(
 		data.group ? LINK_FIELDS.filter((f) => data.group[f]).map((f) => ({ field: f, url: data.group[f] as string })) : []
@@ -53,15 +57,12 @@
 
 	// Refus immédiat d'un fichier trop lourd, plutôt qu'après l'avoir envoyé :
 	// le serveur applique de toute façon la même limite.
-	function checkLogoSize(e: Event) {
+	function refuseTooLarge(e: Event, maxBytes: number, message: string): string | null {
 		const input = e.currentTarget as HTMLInputElement
 		const file = input.files?.[0]
-		if (file && file.size > LOGO_MAX_BYTES) {
-			logoError = 'Le logo ne peut pas dépasser 2 Mo.'
-			input.value = ''
-		} else {
-			logoError = null
-		}
+		if (!file || file.size <= maxBytes) return null
+		input.value = ''
+		return message
 	}
 
 	function linkValue(field: GroupLinkField): string {
@@ -349,7 +350,7 @@
 								accept="image/png,image/jpeg,image/webp,image/gif"
 								aria-label="Image du logo"
 								class="input-file"
-								onchange={checkLogoSize}
+								onchange={(e) => (logoError = refuseTooLarge(e, LOGO_MAX_BYTES, 'Le logo ne peut pas dépasser 2 Mo.'))}
 								required
 							/>
 							<button type="submit" class="btn btn-primary" disabled={uploadingLogo}>
@@ -379,6 +380,63 @@
 				{#if logoError}
 					<p class="message-error">{logoError}</p>
 				{:else if (form?.action === 'uploadLogo' || form?.action === 'removeLogo') && form?.error}
+					<p class="message-error">{form.error}</p>
+				{/if}
+			</section>
+
+			<section class="section">
+				<h2 class="section-title">Photo du groupe</h2>
+				<div class="logo-editor">
+					{#if data.group.photo_version}
+						<img
+							src={groupPhotoUrl(data.group.id, data.group.photo_version)}
+							alt={data.group.name}
+							class="photo-preview"
+						/>
+					{:else}
+						<div class="photo-preview logo-empty">Aucune photo</div>
+					{/if}
+
+					<div class="logo-actions">
+						<form
+							method="POST"
+							action="?/uploadPhoto"
+							enctype="multipart/form-data"
+							class="add-form"
+							use:enhance={() => {
+								uploadingPhoto = true
+								return ({ update }) => { uploadingPhoto = false; return update() }
+							}}
+						>
+							<input
+								name="photo"
+								type="file"
+								accept="image/png,image/jpeg,image/webp,image/gif"
+								aria-label="Photo du groupe"
+								class="input-file"
+								onchange={(e) => (photoError = refuseTooLarge(e, PHOTO_MAX_BYTES, 'La photo ne peut pas dépasser 8 Mo.'))}
+								required
+							/>
+							<button type="submit" class="btn btn-primary" disabled={uploadingPhoto}>
+								{uploadingPhoto ? 'Envoi…' : data.group.photo_version ? 'Remplacer' : 'Envoyer'}
+							</button>
+						</form>
+						<p class="form-hint">
+							En fond de la prochaine activité sur l'accueil, quand sa session n'a pas sa propre photo.
+							Vue par les membres du groupe seulement. PNG, JPEG, WebP ou GIF, 8 Mo maximum.
+						</p>
+
+						{#if data.group.photo_version}
+							<!-- Pas de confirmation : le vinyle revient, et la photo se redépose. -->
+							<form method="POST" action="?/removePhoto" use:enhance>
+								<button type="submit" class="btn btn-danger btn-sm">Retirer la photo</button>
+							</form>
+						{/if}
+					</div>
+				</div>
+				{#if photoError}
+					<p class="message-error">{photoError}</p>
+				{:else if (form?.action === 'uploadPhoto' || form?.action === 'removePhoto') && form?.error}
 					<p class="message-error">{form.error}</p>
 				{/if}
 			</section>
@@ -463,6 +521,15 @@
 
 	.group-logo { width: 56px; height: 56px; }
 	.logo-preview { width: 96px; height: 96px; }
+
+	.photo-preview {
+		width: 12rem;
+		aspect-ratio: 3 / 2;
+		object-fit: cover;
+		border: 1px solid var(--color-border-light);
+		border-radius: var(--radius-xl);
+		flex-shrink: 0;
+	}
 
 	.links { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 

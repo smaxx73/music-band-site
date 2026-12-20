@@ -1,10 +1,11 @@
 import sql from './db'
 import { AVATAR_VERSION_SQL } from './avatars'
+import { listBusyDays } from './attendance'
 import type { GroupRole } from '$lib/types'
 
 // Page d'un membre (`/members/[id]`) : ce qu'il est et ce qu'il a fait dans le groupe
 // actif, et rien d'autre. Son espace perso n'y paraît pas — seulement ce qu'il a publié —,
-// ni ce qu'il fait dans ses autres groupes. Un compte qui n'est pas membre du groupe
+// ni ce qu'il fait dans ses autres groupes, sinon qu'il est pris tel jour. Un compte qui n'est pas membre du groupe
 // actif n'a pas de page ici : `getGroupMember` rend `null`, l'appelant répond 404.
 
 export type GroupMember = {
@@ -70,7 +71,8 @@ export type MemberPost = {
 	created_at: Date
 }
 
-export type MemberUnavailability = { id: number; date: string; title: string | null }
+/** `busy` : pris ce jour-là par un autre de ses groupes, sans indisponibilité posée. */
+export type MemberUnavailability = { date: string; title: string | null; busy: boolean }
 
 export type MemberActivity = {
 	participations: { session_id: number; session_date: string; session_title: string | null; session_type: string }[]
@@ -82,7 +84,7 @@ export type MemberActivity = {
 }
 
 export async function memberActivity(groupId: number, userId: number): Promise<MemberActivity> {
-	const [[counts], recordings, commentRows, posts, unavailabilities, participations] = await Promise.all([
+	const [[counts], recordings, commentRows, posts, declared, participations, busyDays] = await Promise.all([
 		sql<MemberActivity['counts'][]>`
 			SELECT
 				(SELECT COUNT(*)::int FROM recordings r JOIN sessions s ON s.id = r.session_id
@@ -153,7 +155,7 @@ export async function memberActivity(groupId: number, userId: number): Promise<M
 		// Les indisponibilités ne sont pas groupe-scopées (group_id NULL) : les membres du
 		// groupe actif les voient déjà dans l'agenda, la page n'en montre pas plus.
 		sql<MemberUnavailability[]>`
-			SELECT id, date::text AS date, title
+			SELECT date::text AS date, title, false AS busy
 			FROM calendar_events
 			WHERE type = 'indisponibilite' AND user_id = ${userId} AND date >= CURRENT_DATE
 			ORDER BY date
@@ -166,8 +168,12 @@ export async function memberActivity(groupId: number, userId: number): Promise<M
 			JOIN calendar_events e ON e.id = p.event_id
 			WHERE d.group_id = ${groupId} AND p.user_id = ${userId} AND p.attended AND e.date <= CURRENT_DATE
 			ORDER BY e.date DESC, e.start_time DESC NULLS LAST, d.id DESC
-		`
+		`,
+		listBusyDays(groupId, { memberId: userId })
 	])
+	const unavailabilities = [...declared, ...busyDays.map((b) => ({ date: b.date, title: null, busy: true }))]
+		.sort((a, b) => a.date.localeCompare(b.date))
+		.slice(0, UNAVAILABILITIES_SHOWN)
 
 	const comments = commentRows.map((c): MemberComment => {
 		const t = c.timestamp_s !== null ? `?t=${Math.floor(c.timestamp_s)}` : ''

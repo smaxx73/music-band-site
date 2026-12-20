@@ -9,7 +9,7 @@
 	import LocationInput from '$lib/components/LocationInput.svelte'
 	import { findPlace, locationDetails, type Coords, type GroupPlace } from '$lib/places'
 	import EventAttendance from '$lib/components/EventAttendance.svelte'
-	import type { EventAttendance as EventAttendanceData } from '$lib/attendance'
+	import type { BusyDay, EventAttendance as EventAttendanceData } from '$lib/attendance'
 	import { eventEndTime, formatEventTime } from '$lib/event-time'
 	import EventProgram from '$lib/components/EventProgram.svelte'
 	import EventProgramField from '$lib/components/EventProgramField.svelte'
@@ -117,6 +117,37 @@
 	function unavailsForDay(day: number) {
 		const d = dateStr(day)
 		return events.filter((e) => e.date === d && e.type === 'indisponibilite')
+	}
+
+	// Membres pris ce jour-là par un autre groupe. Un jour qu'on a levé ne revient qu'à soi,
+	// pour pouvoir le rétablir : il ne compte pas comme une indisponibilité dans la grille.
+	function busyForDay(day: number) {
+		const d = dateStr(day)
+		return (data.busyDays as BusyDay[]).filter((b) => b.date === d)
+	}
+
+	let busySaving = $state(false)
+	let busyError = $state<{ date: string; message: string } | null>(null)
+
+	async function setBusy(date: string, busy: boolean) {
+		busySaving = true
+		busyError = null
+		try {
+			const res = await fetch('/api/agenda/busy-days', {
+				method: 'PATCH',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ date, busy })
+			})
+			if (!res.ok) {
+				busyError = { date, message: (await res.json().catch(() => ({}))).error ?? 'Modification non enregistrée.' }
+			}
+			// Même refusé : la réponse qui causait le signal a pu changer entre-temps.
+			await invalidateAll()
+		} catch {
+			busyError = { date, message: 'Erreur réseau.' }
+		} finally {
+			busySaving = false
+		}
 	}
 
 	// Jour de l'appareil : `toISOString` donnerait celui de Greenwich, et la case du jour
@@ -228,7 +259,7 @@
 	}
 
 	/** Un jour sans événement s'ouvre sur le formulaire : on l'a touché pour y ajouter. */
-	function openDayPanel(day: number, form = eventsForDay(day).length === 0) {
+	function openDayPanel(day: number, form = eventsForDay(day).length === 0 && busyForDay(day).length === 0) {
 		selectedDay = day
 		formOpen = form
 		formType = 'indisponibilite'
@@ -535,6 +566,11 @@
 								<Icon name="close" class="unavail-cross" size="0.7rem" />{event.author}
 							</div>
 						{/each}
+						{#each busyForDay(day).filter((b) => !b.lifted) as busy (busy.user_id)}
+							<div class="event-badge session-type-indisponibilite" title="{busy.name} : pris ce jour-là">
+								<Icon name="close" class="unavail-cross" size="0.7rem" />{busy.name}
+							</div>
+						{/each}
 					</div>
 				{/if}
 			</div>
@@ -557,6 +593,7 @@
 	{#if selectedDay !== null}
 		{@const dayGroupEvents = groupEventsForDay(selectedDay)}
 		{@const dayUnavails = unavailsForDay(selectedDay)}
+		{@const dayBusy = busyForDay(selectedDay)}
 
 		<div class="day-panel" class:adding={formOpen} class:editing={editingEvent !== null} bind:this={dayPanel}>
 			<div class="panel-header">
@@ -649,7 +686,7 @@
 				{/if}
 
 				<!-- Indisponibilités -->
-				{#if dayUnavails.length > 0}
+				{#if dayUnavails.length > 0 || dayBusy.length > 0}
 					<div class="panel-section">
 						<span class="panel-section-label">Indisponibilités</span>
 						{#each dayUnavails as event}
@@ -681,10 +718,40 @@
 								</div>
 							</div>
 						{/each}
+						{#each dayBusy as busy (busy.user_id)}
+							{@const mine = busy.user_id === userId}
+							<div class="panel-event">
+								{#if !busy.lifted}
+									<span class="event-badge session-type-indisponibilite panel-event-type">Pris</span>
+								{/if}
+								<div class="panel-event-body">
+									<span class="panel-event-name">{busy.name}</span>
+									{#if mine}
+										<span class="panel-event-meta">
+											{busy.lifted
+												? 'Tu restes disponible, malgré ta présence dans un autre groupe.'
+												: 'Tu as répondu « Présent » dans un autre groupe. Ce groupe n’en voit pas le détail.'}
+										</span>
+									{/if}
+								</div>
+								{#if mine && busy.date >= today}
+									<div class="event-actions">
+										<button
+											class="btn btn-ghost btn-sm"
+											disabled={busySaving}
+											onclick={() => setBusy(busy.date, busy.lifted)}
+										>{busy.lifted ? 'Me signaler pris' : 'Je suis disponible'}</button>
+									</div>
+								{/if}
+							</div>
+						{/each}
 					</div>
 				{/if}
+				{#if busyError && busyError.date === dateStr(selectedDay)}
+					<p class="message-error" role="alert">{busyError.message}</p>
+				{/if}
 
-				{#if dayGroupEvents.length === 0 && dayUnavails.length === 0}
+				{#if dayGroupEvents.length === 0 && dayUnavails.length === 0 && dayBusy.length === 0}
 					<p class="empty">Aucun événement ce jour.</p>
 				{/if}
 			</div>

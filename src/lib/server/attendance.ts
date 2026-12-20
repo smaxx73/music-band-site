@@ -4,7 +4,7 @@ import { notifyGroup } from './notifications'
 import { formatDateOnly } from '$lib/date'
 import { sessionTypeLabel } from '$lib/types'
 import { formatEventTime } from '$lib/event-time'
-import type { AttendanceMember, AttendanceResponse, EventAttendance } from '$lib/attendance'
+import type { AttendanceMember, AttendanceResponse, BusyDay, EventAttendance } from '$lib/attendance'
 
 // Présences à un événement de groupe. La question est portée par l'événement d'agenda,
 // jamais par la session : toute session a le sien, et un événement transformé en session
@@ -18,6 +18,11 @@ import type { AttendanceMember, AttendanceResponse, EventAttendance } from '$lib
 //
 // Une indisponibilité ne répond pas à la place du membre : elle vaut pour la journée et
 // tous ses groupes. Elle se signale seulement à côté de lui.
+//
+// Une réponse « Présent » fait de même dans les AUTRES groupes du membre : « pris ce
+// jour-là », déduit à la lecture, jamais copié en indisponibilité — il suit donc tout seul
+// une date déplacée ou une réponse changée. Ni le groupe ni l'événement n'en sortent :
+// rien ici ne les rend à l'appelant.
 
 // Type des éléments passé à sql.array, comme dans notifications.ts.
 const INT4_OID = 23
@@ -106,6 +111,7 @@ export async function askAttendance(eventId: number, groupId: number, actor: Act
 export async function resetAttendance<T extends Record<string, unknown>>(tx: TransactionSql<T>, eventId: number) {
 	await tx`DELETE FROM activity_participants WHERE event_id = ${eventId} AND position IS NULL`
 	await tx`UPDATE activity_participants p SET response = NULL, note = NULL, answered_at = NULL,
+			blocks_day = true,
 			attended = CASE WHEN e.date > CURRENT_DATE THEN NULL ELSE p.attended END
 		FROM calendar_events e WHERE e.id = ${eventId} AND p.event_id = e.id`
 	await tx`DELETE FROM notifications WHERE event_id = ${eventId} AND type = 'attendance'`
@@ -129,7 +135,14 @@ export async function listAttendance(groupId: number, eventIds: number[]): Promi
 			EXISTS (
 				SELECT 1 FROM calendar_events i
 				WHERE i.type = 'indisponibilite' AND i.user_id = u.id AND i.date = e.date
-			) AS unavailable
+			) AS unavailable,
+			EXISTS (
+				SELECT 1 FROM activity_participants o
+				JOIN calendar_events oe ON oe.id = o.event_id
+				JOIN user_groups oug ON oug.group_id = oe.group_id AND oug.user_id = o.user_id
+				WHERE o.user_id = u.id AND o.response = 'present' AND o.blocks_day
+				  AND oe.date = e.date AND oe.group_id <> e.group_id
+			) AS busy
 		FROM calendar_events e
 		JOIN user_groups ug ON ug.group_id = e.group_id
 		JOIN users u ON u.id = ug.user_id AND u.active
@@ -148,10 +161,73 @@ export async function listAttendance(groupId: number, eventIds: number[]): Promi
 			name: row.name,
 			response: row.response,
 			note: row.note,
-			unavailable: row.unavailable
+			unavailable: row.unavailable,
+			busy: row.busy
 		})
 	}
 	return result
+}
+
+/**
+ * Les jours où un membre du groupe est pris par un autre de ses groupes, un par membre et
+ * par jour. Un jour levé n'est rendu qu'à celui qu'il concerne (`viewerId`), qui peut le
+ * rétablir ; les autres n'ont pas à savoir qu'il l'a levé. Une indisponibilité posée le
+ * même jour en dit déjà autant : elle passe devant.
+ */
+export async function listBusyDays(
+	groupId: number,
+	{ from = null, to = null, viewerId = null, memberId = null }: {
+		/** Premier jour, aujourd'hui par défaut. */
+		from?: string | null
+		/** Jour exclu. */
+		to?: string | null
+		viewerId?: number | null
+		memberId?: number | null
+	} = {}
+): Promise<BusyDay[]> {
+	return sql<BusyDay[]>`
+		SELECT u.id AS user_id, u.display_name AS name, e.date::text AS date, NOT bool_or(p.blocks_day) AS lifted
+		FROM user_groups ug
+		JOIN users u ON u.id = ug.user_id AND u.active
+		JOIN activity_participants p ON p.user_id = u.id AND p.response = 'present'
+		JOIN calendar_events e ON e.id = p.event_id AND e.group_id <> ug.group_id
+		JOIN user_groups other ON other.group_id = e.group_id AND other.user_id = u.id
+		WHERE ug.group_id = ${groupId}
+		  AND e.date >= COALESCE(${from}::date, CURRENT_DATE)
+		  AND (${to}::date IS NULL OR e.date < ${to}::date)
+		  AND (${memberId}::int IS NULL OR u.id = ${memberId}::int)
+		  AND NOT EXISTS (
+			SELECT 1 FROM calendar_events i
+			WHERE i.type = 'indisponibilite' AND i.user_id = u.id AND i.date = e.date
+		  )
+		GROUP BY u.id, e.date
+		HAVING bool_or(p.blocks_day) OR u.id = ${viewerId}::int
+		ORDER BY e.date, lower(u.display_name)
+	`
+}
+
+/**
+ * Lève (ou rétablit) le signal « pris ce jour-là » du membre. Comme une indisponibilité, il
+ * vaut pour la journée et tous ses groupes ; ses réponses, elles, ne changent pas.
+ */
+export async function setBusyDay(
+	userId: number,
+	groupId: number,
+	date: string,
+	busy: boolean
+): Promise<AttendanceResult<{ date: string; busy: boolean }>> {
+	const [{ past }] = await sql`SELECT ${date}::date < CURRENT_DATE AS past`
+	if (past) return { ok: false, status: 409, error: 'Cette date est passée.' }
+	const saved = await sql`
+		UPDATE activity_participants p SET blocks_day = ${busy}
+		FROM calendar_events e
+		JOIN user_groups ug ON ug.group_id = e.group_id AND ug.user_id = ${userId}
+		WHERE e.id = p.event_id AND p.user_id = ${userId} AND p.response = 'present'
+		  AND e.date = ${date}::date AND e.group_id <> ${groupId}
+		RETURNING p.id
+	`
+	if (!saved.length) return { ok: false, status: 404, error: 'Rien ne te signale pris ce jour-là.' }
+	return { ok: true, value: { date, busy } }
 }
 
 async function attendanceOf(eventId: number, groupId: number): Promise<EventAttendance> {
@@ -193,6 +269,7 @@ export async function setAttendance(
 		ON CONFLICT (event_id, user_id) DO UPDATE SET
 			response = EXCLUDED.response,
 			note = CASE WHEN ${keepNote} THEN activity_participants.note ELSE EXCLUDED.note END,
+			blocks_day = EXCLUDED.response <> 'present' OR activity_participants.blocks_day,
 			answered_at = now()
 		RETURNING id
 	`

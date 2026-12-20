@@ -4,7 +4,7 @@ import { listRecentPosts } from '$lib/server/posts'
 import { listRecentGroupComments } from '$lib/server/comments'
 import { listRecentImports } from '$lib/server/imports'
 import { PLACEHOLDER_SONG_PREFIX } from '$lib/songs'
-import { listAttendance, pendingAttendance } from '$lib/server/attendance'
+import { listAttendance, listBusyDays, pendingAttendance } from '$lib/server/attendance'
 import { listEventPrograms } from '$lib/server/event-program'
 import { activityMissingTakes, upcomingActivities } from '$lib/server/activities'
 import { activityPhoto } from '$lib/server/session-photos'
@@ -142,23 +142,30 @@ export const load: PageServerLoad = async ({ locals }) => {
 	// Celles d'un jour « à venir » s'affichent sur sa carte — c'est là qu'elles comptent ;
 	// les autres restent en une ligne, les plus proches d'abord.
 	const upcomingDates = upcoming.map((i) => i.date)
-	const unavailabilities = await sql<{ id: number; date: string; author: string }[]>`
-		SELECT e.id, e.date::text AS date, COALESCE(u.display_name, e.author) AS author
-		FROM calendar_events e
-		LEFT JOIN users u ON u.id = e.user_id
-		WHERE e.type = 'indisponibilite'
-		  AND e.date >= CURRENT_DATE
-		  AND e.user_id IN (SELECT user_id FROM user_groups WHERE group_id = ${groupId})
-		ORDER BY e.date ASC, author ASC
-		LIMIT 30
-	`
-	const otherUnavailabilities = unavailabilities.filter((u) => !upcomingDates.includes(u.date)).slice(0, 4)
+	// Un membre pris ce jour-là par un autre groupe n'est pas plus disponible : même ligne.
+	const [unavailabilities, busyDays] = await Promise.all([
+		sql<{ date: string; author: string }[]>`
+			SELECT e.date::text AS date, COALESCE(u.display_name, e.author) AS author
+			FROM calendar_events e
+			LEFT JOIN users u ON u.id = e.user_id
+			WHERE e.type = 'indisponibilite'
+			  AND e.date >= CURRENT_DATE
+			  AND e.user_id IN (SELECT user_id FROM user_groups WHERE group_id = ${groupId})
+			ORDER BY e.date ASC, author ASC
+			LIMIT 30
+		`,
+		listBusyDays(groupId)
+	])
+	const otherUnavailabilities = [...unavailabilities, ...busyDays.map((b) => ({ date: b.date, author: b.name }))]
+		.filter((u) => !upcomingDates.includes(u.date))
+		.sort((a, b) => a.date.localeCompare(b.date) || a.author.localeCompare(b.author, 'fr'))
+		.slice(0, 4)
 
 	const [next, ...later] = upcoming
 	const [attendanceByEvent, programByEvent, photo] = await Promise.all([
 		listAttendance(groupId, upcoming.map((a) => a.event_id)),
 		listEventPrograms(groupId, next ? [next.event_id] : []),
-		next ? activityPhoto(groupId, next.event_id, next.location) : null
+		next ? activityPhoto(groupId, next.session_id) : null
 	])
 	const nextAttendance = next && attendanceByEvent.get(next.event_id)
 	const members = nextAttendance?.members ?? []

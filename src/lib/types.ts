@@ -176,6 +176,11 @@ export function groupLogoThumbnailUrl(groupId: number, version: number): string 
 	return `/api/groups/${groupId}/logo?v=${version}&size=thumb`
 }
 
+/** Photo du groupe, fond de la prochaine activité. Réservée aux membres. Même principe de version. */
+export function groupPhotoUrl(groupId: number, version: number): string {
+	return `/api/groups/${groupId}/photo?v=${version}`
+}
+
 /** Photo de profil d'un membre : 256 px en `full`, 96 px en vignette. Même principe de version. */
 export function avatarUrl(userId: number, version: number, size: 'full' | 'thumb' = 'thumb'): string {
 	return `/api/users/${userId}/avatar?v=${version}${size === 'thumb' ? '&size=thumb' : ''}`

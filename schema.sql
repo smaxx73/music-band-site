@@ -57,6 +57,16 @@ CREATE TABLE group_logos (
                                              -- remis à NULL quand le logo change
 );
 
+-- Photo du groupe (migration 062), fond de la prochaine activité du tableau de bord quand sa
+-- session n'a pas la sienne. Réservée aux membres, contrairement au logo. L'original n'est
+-- pas gardé, seulement un JPEG recadré.
+CREATE TABLE group_photos (
+    group_id    INTEGER PRIMARY KEY REFERENCES groups(id) ON DELETE CASCADE,
+    image       BYTEA NOT NULL,              -- JPEG 1500 × 1000
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+                                             -- sert aussi de version dans l'URL, pour le cache
+);
+
 CREATE TABLE user_groups (
     user_id     INTEGER REFERENCES users(id) ON DELETE CASCADE,
     group_id    INTEGER REFERENCES groups(id) ON DELETE CASCADE,
@@ -426,6 +436,9 @@ CREATE TABLE activity_participants (
     attended    BOOLEAN, -- NULL : non renseigné, y compris les anciennes listes futures
     name_snapshot TEXT,  -- nom de l'invité ou nom du membre lors de la saisie
     position    INTEGER,
+    blocks_day  BOOLEAN NOT NULL DEFAULT true,
+                         -- une réponse « present » signale le membre « pris ce jour-là » dans ses
+                         -- AUTRES groupes ; false : il a levé ce signal (migration 063)
     UNIQUE (event_id, user_id),
     CHECK (user_id IS NOT NULL OR (position IS NOT NULL AND response IS NULL)),
     CHECK ((response IS NULL) = (answered_at IS NULL)),

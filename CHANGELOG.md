@@ -16,6 +16,17 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.4.0] — 2026-12-20
+
+Appliquer les migrations `062_group_photos.sql` et `063_busy_days.sql` avant de démarrer la nouvelle version.
+
+- **Une photo pour votre groupe.** L’admin du groupe la dépose dans « Infos du groupe », et elle
+  habille la prochaine activité sur l’accueil. Une session qui a sa propre photo garde la sienne,
+  et l’annonce ne reprend plus l’image d’une répétition passée.
+- **Pris avec un autre groupe ? Ça se voit.** Quand tu réponds « Présent » dans un groupe, tes
+  autres groupes te voient « pris ce jour-là », sans savoir où ni pour quoi. Si tu restes
+  disponible, touche ce jour dans l’agenda puis « Je suis disponible ».
+
 ## [3.3.0] — 2026-12-20
 
 Aucune migration.

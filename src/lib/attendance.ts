@@ -28,7 +28,15 @@ export type AttendanceMember = {
 	response: AttendanceResponse | null
 	note: string | null
 	unavailable: boolean
+	/**
+	 * Il a répondu « Présent » à une date d'un autre de ses groupes ce jour-là. Même portée
+	 * qu'une indisponibilité, sans dire où ni quoi ; il peut le lever (`setBusyDay`).
+	 */
+	busy: boolean
 }
+
+/** Un membre du groupe pris ce jour-là ailleurs. `lifted` : il s'est dit disponible quand même. */
+export type BusyDay = { user_id: number; name: string; date: string; lifted: boolean }
 
 export type EventAttendance = {
 	event_id: number
@@ -59,11 +67,11 @@ export function summarizeAttendance(members: AttendanceMember[]): string {
 }
 
 /**
- * Qui vient, vu d'une carte : chacun une seule fois. Sans réponse, une indisponibilité vaut
- * absence ; une réponse l'emporte, elle a été donnée pour cet événement-là.
+ * Qui vient, vu d'une carte : chacun une seule fois. Sans réponse, une indisponibilité ou un
+ * autre groupe ce jour-là vaut absence ; une réponse l'emporte, donnée pour cet événement-là.
  */
-export function groupAttendance<T extends Pick<AttendanceMember, 'response' | 'unavailable'>>(members: T[]) {
+export function groupAttendance<T extends Pick<AttendanceMember, 'response' | 'unavailable' | 'busy'>>(members: T[]) {
 	const groups: Record<AttendanceResponse | 'pending', T[]> = { present: [], maybe: [], absent: [], pending: [] }
-	for (const m of members) groups[m.response ?? (m.unavailable ? 'absent' : 'pending')].push(m)
+	for (const m of members) groups[m.response ?? (m.unavailable || m.busy ? 'absent' : 'pending')].push(m)
 	return groups
 }

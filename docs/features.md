@@ -2179,7 +2179,8 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
 - Les sélecteurs de prise proposent les activités planifiées. Si plusieurs activités tombent
   le même jour, le membre choisit. Une date commune ne suffit jamais à fusionner deux activités.
 - Chaque événement peut avoir `title`, `notes` et `location`
-- Les indisponibilités affichées sont celles des utilisateurs membres du groupe actif
+- Les indisponibilités affichées sont celles des utilisateurs membres du groupe actif, avec les
+  jours où un autre groupe les prend (voir « Présences »)
 - Clic sur un jour → panneau détail : liste des événements du jour + formulaire d'ajout
 - Dans ce panneau, un événement est une **fiche** : type et titre, avec la corbeille, puis
   heure, lieu, notes et session, et enfin ses sections Programme de travail et Présences.
@@ -2293,10 +2294,25 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
 - **Une indisponibilité ne répond pas à la place du membre** : elle vaut pour la journée et
   tous ses groupes, la réponse pour cet événement seul. Elle se signale à côté de lui
   (« indisponible ce jour-là »), et répondre « Absent » ne crée pas d'indisponibilité
+- **Pris dans un autre groupe** : répondre « Présent » dans un groupe signale le membre « pris ce
+  jour-là » dans ses autres groupes, toute la journée. Le signal se lit partout où se lit une
+  indisponibilité — case et panneau du jour, présences, tableau de bord, page du membre — et,
+  comme elle, vaut absence tant qu'il n'a pas répondu, sans répondre à sa place
+  - **Ni le groupe ni l'événement ne sont dits**, et le serveur ne les envoie pas. « Peut-être »
+    et « Absent » ne signalent rien
+  - **Déduit à la lecture** (`listBusyDays`), jamais copié en indisponibilité : une date déplacée,
+    une réponse changée, un événement supprimé ou un groupe quitté l'effacent d'eux-mêmes. Une
+    indisponibilité posée le même jour passe devant
+  - **Le membre peut le lever** : « Je suis disponible », sur sa ligne du panneau du jour, dans
+    l'un des groupes où il est signalé. Vaut pour la journée et tous ses groupes, sans changer ses
+    réponses ; « Me signaler pris » le rétablit, et lui seul voit qu'il l'a levé. Retenu sur la
+    réponse (`activity_participants.blocks_day`, migration 063) : changer de réponse ou déplacer
+    la date le remet à zéro, et une nouvelle réponse « Présent » ce jour-là signale de nouveau
+  - Pas de notification
 - **Qui voit** : tout membre du groupe, dans le panneau du jour — décompte, sa propre
   réponse, puis chaque membre actif avec la sienne ou « Sans réponse ». Sur la carte de la
   prochaine date, le nombre de présents, les « peut-être » nommés et les sans réponse ; les
-  absents — réponse ou indisponibilité — ne sont nommés qu'une fois
+  absents — réponse, indisponibilité ou autre groupe — ne sont nommés qu'une fois
 - **Relancer** : « Relancer les N membres sans réponse », **tout membre**, tant que la date
   n'est pas passée. Une seule demande par membre dans la cloche : la relance remplace la
   précédente. Sur un événement qui ne l'a pas posée (session du jour), le même bouton dit
@@ -2322,7 +2338,7 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
 - Le rôle **global** d'un membre (`users.role`) n'est affiché qu'aux admins globaux, et n'est
   pas sélectionné en base sinon — le masquer côté client le laisserait dans le payload
 - Un **admin de groupe** (`user_groups.role = 'admin'`) y gère son groupe sans passer par `/admin` :
-  renommer le groupe, ajouter un membre, retirer un membre, changer le logo et les liens réseaux,
+  renommer le groupe, ajouter un membre, retirer un membre, changer le logo, la photo et les liens réseaux,
   gérer les lieux
 - Ajout **par pseudo exact**, pas par liste déroulante : un admin de groupe n'a pas à voir
   l'annuaire des comptes des autres groupes de la plateforme
@@ -2373,7 +2389,8 @@ Qui est qui, et qui a fait quoi, dans le groupe actif.
   commentaires, sessions créées, publications. « Modifier mon profil » sur la sienne
 - **Ce qu'il a fait dans le groupe actif**, le plus récent d'abord : ses 8 dernières
   prises déposées (écoutables dans la barre du bas), ses 8 derniers commentaires (chacun
-  mène à lui-même, au repère de la prise), ses publications, ses indisponibilités à venir
+  mène à lui-même, au repère de la prise), ses publications, ses indisponibilités à venir,
+  jours pris par un autre groupe compris
   (déjà visibles dans l'agenda). Rien de ses autres groupes, rien de son espace perso hors
   de ce qu'il a publié (`src/lib/server/members.ts`)
 - **Participations** : compteur et historique des sessions du groupe où le compte a été
@@ -2388,7 +2405,7 @@ Qui est qui, et qui a fait quoi, dans le groupe actif.
   pas de lien — le serveur dit pour chaque commentaire si son auteur est encore membre du
   groupe de la discussion (`author_is_member`, `commentsWithReactions`)
 
-## Logo et réseaux du groupe (`/group`)
+## Logo, photo et réseaux du groupe (`/group`)
 
 - **Logo** : PNG, JPEG, WebP ou GIF, 2 Mo maximum, stocké en base (`group_logos`) pour suivre
   le groupe dans `pg_dump` et partir avec lui. Le format est lu dans les octets du fichier,
@@ -2403,13 +2420,22 @@ Qui est qui, et qui a fait quoi, dans le groupe actif.
   remis à zéro quand le logo change. Un logo peut peser 2 Mo, et WhatsApp ignore les images
   d'aperçu trop lourdes. Un logo que ffmpeg ne sait pas réduire renvoie vers l'image par défaut
 - Affiché à côté du nom sur `/group` et en pastille ronde dans la barre du haut (groupe actif)
+- **Photo du groupe** (`group_photos`, migration 062) : le fond de la prochaine activité sur le
+  tableau de bord quand sa session n'a pas la sienne. PNG, JPEG, WebP ou GIF, **8 Mo** au plus,
+  recadrée au centre en 1500 × 1000 et réencodée en JPEG ; l'original n'est pas gardé, ni ses
+  métadonnées. Cadre 3:2, parce que la carte est large sur ordinateur et haute au téléphone
+  - **Pas publique**, contrairement au logo : on y voit des gens. `GET /api/groups/[id]/photo`
+    ne la sert qu'aux membres du groupe et aux admins globaux (`404` sinon)
+  - Retirée sans confirmation : le vinyle revient, et la photo se redépose
 - **Liens** : YouTube, Facebook, Instagram (`groups.youtube_url`, `facebook_url`, `instagram_url`).
   Saisie tolérante (« youtube.com/@groupe » est complété en https), mais le domaine doit être
   celui du réseau (sous-domaines compris, `youtu.be` et `fb.com` acceptés) et le lien doit
   mener à une page, pas à l'accueil du site. Toujours stockés en https. Champ vide = lien retiré
 - Modification réservée à `canManageGroup` (admin du groupe ou admin global), via
-  `src/lib/server/groups.ts` (`updateGroupLinks`, `setGroupLogo`, `removeGroupLogo`)
-- L'archive JSON d'un groupe embarque le logo en base64 ; la suppression du groupe l'emporte
+  `src/lib/server/groups.ts` (`updateGroupLinks`, `setGroupLogo`, `removeGroupLogo`,
+  `setGroupPhoto`, `removeGroupPhoto`)
+- L'archive JSON d'un groupe embarque le logo et la photo en base64 ; la suppression du groupe
+  les emporte
 
 ## Rôles dans un groupe
 
@@ -2448,7 +2474,7 @@ Qui est qui, et qui a fait quoi, dans le groupe actif.
 - Suppression en cascade dans une transaction, dans cet ordre imposé par les FK :
   `playlists` → `setlists` → `posts` → `calendar_events` → `sessions` (les prises, commentaires, réactions,
   entrées de playlist et photos de bandeau tombent en cascade), et les adresses des lieux
-  (`group_places`) avec le groupe → `songs` → `notifications` → `group_logos`
+  (`group_places`) avec le groupe → `songs` → `notifications` → `group_logos` → `group_photos`
   → `user_groups` → `groups`
 - Les fichiers `.mp3` sont supprimés **après** le commit : un fichier orphelin se rattrape,
   une ligne pointant vers un fichier disparu non
@@ -2557,13 +2583,13 @@ répétition à réécouter, puis seulement l'activité.
 - **La prochaine activité, en grand** (`NextActivity.svelte`), sur toute la largeur : type,
   temps qui reste (« Dans 2 jours »), titre ou date, heure, lieu, membres en pastilles,
   programme (5 titres au plus). Toute la carte mène à l'activité
-  - **En fond, une photo** (`activityPhoto`, `src/lib/server/session-photos.ts`) : celle de la
-    session, sinon la dernière prise **au même lieu**, sinon la dernière du groupe. Sans
-    aucune, le vinyle de la fiche session. Rien à déposer exprès. Le voile y est d'au moins
-    85 %, quel que soit celui réglé pour la session d'où vient la photo
+  - **En fond, une photo** (`activityPhoto`, `src/lib/server/session-photos.ts`) : celle de sa
+    session, sinon la **photo du groupe** (voir « Logo, photo et réseaux du groupe »), sinon le
+    vinyle de la fiche session. Jamais celle d'une autre session : l'annonce se confondait avec
+    la dernière répétition. Le voile y est d'au moins 85 %, même réglé plus clair pour la session
   - **Qui vient** : contour plein pour présent, en tirets pour peut-être et sans réponse, éteint
     pour absent ; le texte à côté compte les présents, nomme les « peut-être » et les absents.
-    Une indisponibilité sans réponse vaut absence ; une réponse l'emporte (`groupAttendance`,
+    Une indisponibilité ou un autre groupe ce jour-là, sans réponse, vaut absence ; une réponse l'emporte (`groupAttendance`,
     `src/lib/attendance.ts`)
   - **« Tu viens ? »** s'y répond sur place. Répondu, les trois boutons se replient sur
     « Je viens ✓ », qui les rouvre

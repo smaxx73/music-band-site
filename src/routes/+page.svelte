@@ -38,7 +38,7 @@
 		event_id: number; session_id: number | null; date: string; type: string
 		title: string | null; location: string | null; start_time: string | null; duration_min: number | null
 	}
-	type Unavailability = { id: number; date: string; author: string }
+	type Unavailability = { date: string; author: string }
 	type PlaylistRow = { id: number; name: string; item_count: number; updated_at: string | null; created_at: string }
 	type SetlistRow = { id: number; name: string; created_at: string; created_by: string; item_count: number }
 	type RecentSession = { id: number; date: string; title: string | null; location: string | null; created_at: string }

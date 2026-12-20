@@ -11,7 +11,7 @@
 Application web privée pour partager les enregistrements de répétitions d'un groupe de musique.
 Accès restreint par comptes individuels. Les contenus sont isolés par groupe actif ; le référentiel de
 morceaux est géré par tout membre du groupe actif. Chaque groupe a ses propres administrateurs
-(`user_groups.role`), qui gèrent ses membres, son nom, son logo et ses liens (YouTube, Facebook,
+(`user_groups.role`), qui gèrent ses membres, son nom, son logo, sa photo et ses liens (YouTube, Facebook,
 Instagram) et la suppression du contenu d'autrui — le logo est public, image d'aperçu des liens
 d'écoute ; les admins
 globaux (`users.role`) gèrent en plus les comptes et les groupes eux-mêmes. Voir « Rôles et droits ».
@@ -135,7 +135,9 @@ NODE_ENV=production
 - `/members/[id]` n'a pas de groupe propriétaire unique : sa bascule de groupe passe par
   `retargetActiveGroupToMember`, pas par `retargetActiveGroup`
 - Les présences (« tu viens ? ») sont portées par l'événement d'agenda (`calendar_events`),
-  jamais par la session, et passent par `src/lib/server/attendance.ts`. Une indisponibilité
+  jamais par la session, et passent par `src/lib/server/attendance.ts`. « Présent » dans
+  un groupe signale « pris ce jour-là » dans les autres, déduit à la lecture (`listBusyDays`), sans
+  jamais rendre le groupe ni l'événement. Une indisponibilité
   ne répond pas à la place du membre. La notification `attendance` n'est pas désactivable,
   comme une mention. Voir « Présences » dans docs/features.md
 - Le programme de travail d'une date (`event_program_songs`) est porté par l'événement d'agenda,
@@ -167,7 +169,7 @@ Deux axes indépendants, à ne pas confondre :
   des prises du groupe (`canSharePublicly`) ; ceux de son espace perso, lui seul. Ne supprime que les sessions, les prises,
   les playlists, les setlists et les publications dont il est l'auteur. Seul à voir son espace perso.
 - **admin de groupe** — en plus, sur SON groupe : ajouter/retirer des membres, renommer le
-  groupe, changer son logo et ses liens réseaux, voir qui a écouté les prises, supprimer les
+  groupe, changer son logo, sa photo et ses liens réseaux, voir qui a écouté les prises, supprimer les
   sessions, prises, playlists, setlists et publications créées par d'autres.
 - **admin global** — tout ce qui précède sur tous les groupes, plus la création de groupes
   et la gestion des comptes `user`.
@@ -209,7 +211,7 @@ affiché, saisie du nom exigée, puis cascade complète (contenu + fichiers audi
 /members/[id]       un membre du groupe actif : photo, instruments, ses prises, commentaires,
                     publications et indisponibilités à venir dans ce groupe
 /group              infos + membres du groupe actif (consultation pour tout membre,
-                    gestion des membres, du nom, du logo et des liens pour l'admin du groupe)
+                    gestion des membres, du nom, du logo, de la photo et des liens pour l'admin du groupe)
 /group/listens      qui a écouté les prises du groupe actif (admin du groupe)
 /admin/users        gestion des comptes
 /admin/groups       gestion des groupes et membres

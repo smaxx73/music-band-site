@@ -185,14 +185,15 @@
 		<section class="section">
 			<h2 class="section-title">Indisponibilités à venir</h2>
 			<ul class="plain-list">
-				{#each activity.unavailabilities as u (u.id)}
+				{#each activity.unavailabilities as u}
 					<li>
 						<a class="entry" href="/agenda?date={u.date}">
 							<span class="entry-head">
 								<span class="entry-title">
 									{nearDayLabel(u.date) ?? formatDateOnly(u.date, { weekday: 'long', day: 'numeric', month: 'long' })}
 								</span>
-								{#if u.title}<span class="muted small">{u.title}</span>{/if}
+								{#if u.busy}<span class="muted small">Pris ce jour-là</span>
+								{:else if u.title}<span class="muted small">{u.title}</span>{/if}
 							</span>
 						</a>
 					</li>

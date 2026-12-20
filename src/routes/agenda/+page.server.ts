@@ -3,7 +3,7 @@ import { redirect } from '@sveltejs/kit'
 import sql from '$lib/server/db'
 import { loginRedirect } from '$lib/redirect'
 import { listGroupPlaces } from '$lib/server/places'
-import { listAttendance } from '$lib/server/attendance'
+import { listAttendance, listBusyDays } from '$lib/server/attendance'
 import type { EventAttendance } from '$lib/attendance'
 import { listEventPrograms, programmableSongs, programSetlists } from '$lib/server/event-program'
 import type { EventProgramSong } from '$lib/types'
@@ -31,7 +31,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	const groupId = locals.user.current_group_id
 	if (!groupId) {
-		return { events: [], places: [], attendance: {}, programs: {}, songs: [], setlists: [], month, openDay, openForm, editEventId, userName: locals.user.display_name }
+		return { events: [], busyDays: [], places: [], attendance: {}, programs: {}, songs: [], setlists: [], month, openDay, openForm, editEventId, userName: locals.user.display_name }
 	}
 
 	const [y, m] = month.split('-').map(Number)
@@ -40,7 +40,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const nextM = m === 12 ? 1 : m + 1
 	const end = `${nextY}-${String(nextM).padStart(2, '0')}-01`
 
-	const [events, places, songs, setlists] = await Promise.all([
+	const [events, busyDays, places, songs, setlists] = await Promise.all([
 		sql`
 			SELECT
 				e.id, e.group_id, e.user_id, e.type, COALESCE(u.display_name, e.author) AS author, e.title, e.notes, e.location, s.id AS session_id, e.created_at,
@@ -61,6 +61,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				)
 			ORDER BY e.date, e.start_time NULLS LAST, e.type, e.created_at
 		`,
+		// Pris ce jour-là par un autre groupe : se lit comme une indisponibilité.
+		listBusyDays(groupId, { from: start, to: end, viewerId: locals.user.id }),
 		// Pour relire l'adresse d'un lieu d'événement, désigné par son étiquette.
 		listGroupPlaces(groupId),
 		programmableSongs(groupId),
@@ -76,5 +78,5 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const attendance: Record<number, EventAttendance> = Object.fromEntries(attendanceByEvent)
 	const programs: Record<number, EventProgramSong[]> = Object.fromEntries(programByEvent)
 
-	return { events, places, attendance, programs, songs, setlists, month, openDay, openForm, editEventId, userName: locals.user.display_name, userId: locals.user.id }
+	return { events, busyDays, places, attendance, programs, songs, setlists, month, openDay, openForm, editEventId, userName: locals.user.display_name, userId: locals.user.id }
 }

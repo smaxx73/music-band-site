@@ -6,7 +6,7 @@
 	import { formatDateOnly, relativeDayLabel } from '$lib/date'
 	import { formatEventTime } from '$lib/event-time'
 	import { activityActions, activityHref, type ActivityMoment } from '$lib/next-activity'
-	import { SESSION_PHOTO_VEIL, sessionPhotoUrl, type SessionPhoto } from '$lib/session-photo'
+	import { SESSION_PHOTO_VEIL } from '$lib/session-photo'
 	import { sessionTypeLabel } from '$lib/types'
 	import AttendanceButtons from './AttendanceButtons.svelte'
 	import Avatar from './Avatar.svelte'
@@ -25,7 +25,8 @@
 			/** On peut y répondre. */
 			open: boolean
 			program: string[]
-			photo: (SessionPhoto & { session_id: number }) | null
+			/** Celle de la session, sinon celle du groupe ; sans aucune, le vinyle. */
+			photo: { url: string; veil: number } | null
 		}
 		userId: number
 		groupName: string | null
@@ -34,8 +35,8 @@
 
 	const PROGRAM_PREVIEW = 5
 	const AVATARS_SHOWN = 8
-	// Plus de texte que sur le bandeau d'une session, et souvent la photo d'une autre : le
-	// voile ne descend pas sous ce qui garde tout lisible.
+	// Plus de texte que sur le bandeau d'une session : le voile ne descend pas sous ce qui
+	// garde tout lisible, même réglé plus clair pour elle.
 	const MIN_VEIL = 85
 
 	const day = $derived(formatDateOnly(activity.date, { weekday: 'long', day: 'numeric', month: 'long' }))
@@ -68,7 +69,7 @@
 
 <section class="sleeve-banner next" class:photo={activity.photo} aria-labelledby="next-title">
 	<SleeveBackdrop
-		photoUrl={activity.photo ? sessionPhotoUrl(activity.photo.session_id, activity.photo.version) : null}
+		photoUrl={activity.photo?.url ?? null}
 		veil={Math.max(activity.photo?.veil ?? SESSION_PHOTO_VEIL.default, MIN_VEIL)}
 		{groupName}
 	/>

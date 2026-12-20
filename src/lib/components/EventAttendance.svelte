@@ -93,6 +93,8 @@
 				/>
 				{#if me.unavailable && !me.response}
 					<span class="attendance-hint">Tu as noté une indisponibilité ce jour-là.</span>
+				{:else if me.busy && !me.response}
+					<span class="attendance-hint">Tu as répondu « Présent » dans un autre groupe ce jour-là.</span>
 				{/if}
 			</div>
 			{#if me.response}
@@ -121,6 +123,8 @@
 					{/if}
 					{#if member.unavailable}
 						<span class="attendance-unavailable">indisponible ce jour-là</span>
+					{:else if member.busy}
+						<span class="attendance-unavailable">{member.user_id === userId ? 'pris ailleurs ce jour-là' : 'pris ce jour-là'}</span>
 					{/if}
 					{#if member.note}<span class="attendance-member-note">{member.note}</span>{/if}
 				</li>

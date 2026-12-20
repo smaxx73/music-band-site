@@ -1,7 +1,8 @@
 import sql from './db'
 import { imageFrame } from './ffmpeg'
 import { detectImageMime, imageRequestTooLarge } from './images'
-import { SESSION_PHOTO_MAX_BYTES, SESSION_PHOTO_VEIL, type SessionPhoto } from '$lib/session-photo'
+import { SESSION_PHOTO_MAX_BYTES, SESSION_PHOTO_VEIL, sessionPhotoUrl, type SessionPhoto } from '$lib/session-photo'
+import { groupPhotoUrl } from '$lib/types'
 
 // Photo de bandeau d'une session : déposée par tout membre du groupe, comme les
 // métadonnées de la session. Groupe-scopée — la session doit appartenir au groupe actif,
@@ -39,25 +40,21 @@ export async function getSessionPhotoInfo(sessionId: number): Promise<SessionPho
 }
 
 /**
- * La photo qui habille une activité : la sienne, sinon la dernière prise au même lieu, sinon
- * la dernière du groupe. Avant une répétition, personne n'a encore de photo à y mettre.
+ * La photo qui habille la prochaine activité : celle de sa session, sinon celle du groupe.
+ * Jamais celle d'une autre session, qui ferait prendre l'annonce pour la date passée.
  */
 export async function activityPhoto(
 	groupId: number,
-	eventId: number,
-	location: string | null
-): Promise<(SessionPhoto & { session_id: number }) | null> {
-	const [row] = await sql<(SessionPhoto & { session_id: number })[]>`
-		SELECT sp.session_id, floor(EXTRACT(EPOCH FROM sp.updated_at) * 1000)::float8 AS version, sp.veil
-		FROM session_photos sp
-		JOIN sessions s ON s.id = sp.session_id
-		WHERE s.group_id = ${groupId}
-		ORDER BY (s.event_id = ${eventId}) DESC,
-			COALESCE(lower(btrim(s.location)) = lower(btrim(${location}::text)), false) DESC,
-			s.date DESC, s.id DESC
-		LIMIT 1
+	sessionId: number | null
+): Promise<{ url: string; veil: number } | null> {
+	const own = sessionId ? await getSessionPhotoInfo(sessionId) : null
+	if (sessionId && own) return { url: sessionPhotoUrl(sessionId, own.version), veil: own.veil }
+
+	const [photo] = await sql<{ version: number }[]>`
+		SELECT floor(EXTRACT(EPOCH FROM updated_at) * 1000)::float8 AS version
+		FROM group_photos WHERE group_id = ${groupId}
 	`
-	return row ?? null
+	return photo ? { url: groupPhotoUrl(groupId, photo.version), veil: SESSION_PHOTO_VEIL.default } : null
 }
 
 async function sessionInGroup(sessionId: number, groupId: number): Promise<boolean> {

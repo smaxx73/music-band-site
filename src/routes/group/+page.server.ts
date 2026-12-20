@@ -5,13 +5,16 @@ import {
 	addGroupMember,
 	findActiveUserByNickname,
 	GROUP_LINK_FIELDS,
+	groupPhotoRequestTooLarge,
 	logoRequestTooLarge,
 	removeGroupLogo,
 	removeGroupMember,
+	removeGroupPhoto,
 	groupAudioBytes,
 	renameGroup,
 	setGroupLogo,
 	setGroupMemberRole,
+	setGroupPhoto,
 	updateGroupLinks,
 	type GroupOpResult
 } from '$lib/server/groups'
@@ -45,7 +48,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			  WHERE rs.group_id = g.id) AS recording_count,
 			(SELECT COUNT(*)::int FROM recordings r JOIN sessions rs ON rs.id = r.session_id
 			  WHERE rs.group_id = g.id AND r.file_path IS NULL) AS video_only_count,
-			floor(EXTRACT(EPOCH FROM gl.updated_at))::float8 AS logo_version
+			floor(EXTRACT(EPOCH FROM gl.updated_at))::float8 AS logo_version,
+			(SELECT floor(EXTRACT(EPOCH FROM gp.updated_at) * 1000)::float8
+			   FROM group_photos gp WHERE gp.group_id = g.id) AS photo_version
 		FROM groups g
 		LEFT JOIN group_logos gl  ON gl.group_id  = g.id
 		LEFT JOIN user_groups ug  ON ug.group_id  = g.id
@@ -176,6 +181,26 @@ export const actions: Actions = {
 		const data = await request.formData()
 		const result = await setGroupLogo(locals.user, groupId, data.get('logo'))
 		if (!result.ok) return toFail('uploadLogo', result)
+	},
+
+	uploadPhoto: async ({ locals, request }) => {
+		const groupId = activeGroup(locals)
+		if (!locals.user || !groupId) return fail(403, { action: 'uploadPhoto', error: 'Aucun groupe actif.' })
+		if (groupPhotoRequestTooLarge(request)) {
+			return fail(413, { action: 'uploadPhoto', error: 'La photo ne peut pas dépasser 8 Mo.' })
+		}
+
+		const data = await request.formData()
+		const result = await setGroupPhoto(locals.user, groupId, data.get('photo'))
+		if (!result.ok) return toFail('uploadPhoto', result)
+	},
+
+	removePhoto: async ({ locals }) => {
+		const groupId = activeGroup(locals)
+		if (!locals.user || !groupId) return fail(403, { action: 'removePhoto', error: 'Aucun groupe actif.' })
+
+		const result = await removeGroupPhoto(locals.user, groupId)
+		if (!result.ok) return toFail('removePhoto', result)
 	},
 
 	// Lieux du groupe : admin du groupe (vérifié par places.ts, comme groups.ts le fait

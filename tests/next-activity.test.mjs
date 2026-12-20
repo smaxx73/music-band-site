@@ -35,3 +35,10 @@ test('une indisponibilité vaut absence, sauf réponse donnée', () => {
 	const ids = Object.fromEntries(Object.entries(g).map(([k, v]) => [k, v.map((x) => x.user_id)]))
 	assert.deepEqual(ids, { present: [1], maybe: [5], absent: [2, 4], pending: [3] })
 })
+
+test('pris par un autre groupe ce jour-là vaut absence, sauf réponse donnée', () => {
+	const m = (user_id, response, busy) => ({ user_id, response, unavailable: false, busy })
+	const g = groupAttendance([m(1, 'present', true), m(2, null, true), m(3, null, false)])
+	const ids = Object.fromEntries(Object.entries(g).map(([k, v]) => [k, v.map((x) => x.user_id)]))
+	assert.deepEqual(ids, { present: [1], maybe: [], absent: [2], pending: [3] })
+})

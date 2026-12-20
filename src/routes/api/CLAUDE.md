@@ -76,6 +76,7 @@ api/share-links/+server.ts
 api/share-links/[id]/+server.ts
 api/announcements/[id]/dismissal/+server.ts
 api/agenda/+server.ts
+api/agenda/busy-days/+server.ts
 api/agenda/[id]/+server.ts
 api/agenda/[id]/attendance/+server.ts
 api/agenda/[id]/attendance/remind/+server.ts
@@ -83,6 +84,7 @@ api/groups/+server.ts
 api/groups/[id]/+server.ts
 api/groups/[id]/export/+server.ts
 api/groups/[id]/logo/+server.ts
+api/groups/[id]/photo/+server.ts
 api/groups/[id]/members/+server.ts
 api/groups/[id]/members/[userId]/+server.ts
 api/groups/switch/+server.ts
@@ -107,6 +109,9 @@ Deux niveaux de droits au-delà de l'authentification :
   crée ou remplace le logo, `DELETE` le retire ; `GET` le sert **publiquement**, sans
   cookie — seule route de `api/` ouverte sans compte : c'est l'image d'aperçu des liens
   d'écoute. `?size=thumb` sert la miniature JPEG 512 px (`getGroupLogoThumbnail`).
+  `GET /api/groups/[id]/photo` sert la photo du groupe à ses **seuls membres** (`canViewGroup`,
+  `404` sinon) ; son dépôt et son retrait sont des actions de `/group` (`uploadPhoto`,
+  `removePhoto`), par `setGroupPhoto` et `removeGroupPhoto`.
 - **superadmin** (`canDeleteGroup`) → suppression et export d'un groupe.
   `DELETE /api/groups/[id]` exige en plus `?confirm=<nom exact du groupe>` et supprime tout
   le contenu en cascade ; `GET /api/groups/[id]/export` en fournit l'archive JSON préalable.
@@ -331,6 +336,9 @@ le membre connecté, `409` si la question n'est pas posée ou la date passée ; 
 la question si elle ne l'était pas : `{ reminded, attendance }`, `409` sur une date passée.
 Changer la date d'une session efface les réponses et repose la question
 (`resetAttendance` dans la transaction, puis `askAttendance`). Voir `src/lib/server/attendance.ts`.
+`PATCH /api/agenda/busy-days` (`{ date, busy }`) lève (`false`) ou rétablit le signal « pris ce
+jour-là » que les réponses « Présent » du membre connecté donnent dans ses autres groupes :
+`404` si aucun autre groupe ne le prend ce jour-là, `409` sur une date passée.
 
 Les sessions acceptent `participants: [{user_id, name, attended}]` dès le jour de l’activité.
 Le serveur relit le nom de chaque compte du groupe. Un invité a un `user_id` nul.
