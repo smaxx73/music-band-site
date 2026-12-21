@@ -16,6 +16,18 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.14.0] — 2026-12-21
+
+Aucune migration.
+
+- **Publications** — une publication s'ouvre sur un bandeau à son image : la cassette
+  d'un enregistrement, la vignette d'une vidéo, ou la pochette du morceau suggéré.
+  « Supprimer la publication » est passé en bas de page.
+- **Feuille de répétition** — elle prend le bandeau de son morceau, pochette comprise.
+  « Pupitre », « Imprimer » et « Modifier » y sont réunis. L'affichage et la
+  transposition se règlent juste dessous.
+- **Lien d'écoute public** — la page reçoit un bandeau au logo du groupe.
+
 ## [3.13.0] — 2026-12-21
 
 Aucune migration.

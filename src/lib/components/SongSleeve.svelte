@@ -5,8 +5,8 @@
 	// Bandeau d'un morceau. Une session a son vinyle ; un morceau a un paysage au
 	// crépuscule. Une pochette déposée prend sa place : floutée en fond, nette à droite,
 	// comme un album.
-	let { kicker, title, meta: facts, coverUrl, actions }: {
-		kicker: string; title: string; meta: string[]; coverUrl: string | null; actions?: Snippet
+	let { kicker, title, meta: facts, coverUrl, compact = false, actions }: {
+		kicker: string; title: string; meta: string[]; coverUrl: string | null; compact?: boolean; actions?: Snippet
 	} = $props()
 	let failed = $state(false)
 	const cover = $derived(coverUrl && !failed ? coverUrl : null)
@@ -15,7 +15,7 @@
 {#snippet art()}<img class="cover" src={cover} alt="" />{/snippet}
 {#snippet meta()}{facts.join(' · ')}{/snippet}
 
-<SleeveBanner {kicker} {title} {actions} art={cover ? art : undefined} meta={facts.length ? meta : undefined}>
+<SleeveBanner {kicker} {title} {compact} {actions} art={cover ? art : undefined} meta={facts.length ? meta : undefined}>
 	{#snippet backdrop()}
 	{#if cover}
 		<img class="blurred" src={cover} alt="" onerror={() => (failed = true)} />

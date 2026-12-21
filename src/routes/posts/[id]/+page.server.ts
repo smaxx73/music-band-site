@@ -48,8 +48,18 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			: Promise.resolve(null)
 	])
 
+	// La pochette du morceau qu'une suggestion désigne, s'il est au référentiel : le bandeau
+	// la montre, comme celui de sa page.
+	const songId = post.song_id ?? songInReferential
+	const songCoverVersion = songId === null ? null : await sql<{ v: number }[]>`
+		SELECT floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS v
+		FROM song_covers sc JOIN songs s ON s.id = sc.song_id
+		WHERE sc.song_id = ${songId} AND s.group_id = ${locals.user.current_group_id}
+	`.then((rows) => rows[0]?.v ?? null)
+
 	return {
 		post,
+		songCoverVersion,
 		comments,
 		reactions,
 		peaks: peaks.peaks,

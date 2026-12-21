@@ -13,6 +13,7 @@
 		songMusicNotes={data.song.music_notes}
 		songDuration={data.song.reference_duration_s}
 		songTempo={data.song.tempo_bpm}
+		songCoverVersion={data.song.cover_version}
 		initialSheet={data.sheet}
 	>
 		{#snippet breadcrumb()}

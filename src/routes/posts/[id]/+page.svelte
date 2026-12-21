@@ -10,8 +10,11 @@
 	import YouTubeEmbed from '$lib/components/YouTubeEmbed.svelte'
 	import PostReactions from '$lib/components/PostReactions.svelte'
 	import Icon from '$lib/components/Icon.svelte'
+	import PersonalSleeve from '$lib/components/PersonalSleeve.svelte'
+	import SleeveBanner from '$lib/components/SleeveBanner.svelte'
+	import SongSleeve from '$lib/components/SongSleeve.svelte'
 	import type { MentionMember } from '$lib/components/MentionTextarea.svelte'
-	import { parseTimecode } from '$lib/youtube'
+	import { parseTimecode, youtubeThumbnailUrl } from '$lib/youtube'
 	import {
 		canDeleteGroupContent,
 		canEditPost,
@@ -172,25 +175,50 @@
 		<a href="/fil">Fil d'actualité</a> / <span>{kindLabel}</span>
 	</nav>
 
-	<div class="header">
-		<div class="header-text">
-			<span class="type-badge">{kindLabel}</span>
-			<h1>{title}</h1>
-			{#if isSuggestion && post.song_artist}<p class="artist">{post.song_artist}</p>{/if}
-			<p class="meta">
-				publié par {post.author} le {formatDateTimeFull(post.created_at)}
-				{#if post.edited_at}<span title={`Modifié le ${formatDateTimeFull(post.edited_at)}`}>(modifié)</span>{/if}
-			</p>
-		</div>
-		<div class="header-actions">
-			{#if canEdit && !editing}
-				<button class="btn btn-secondary btn-sm" onclick={startEdit}>Modifier le message</button>
+	<!-- Le bandeau dit ce qui est publié, avec le visuel de son objet : la cassette d'un
+	     enregistrement perso, l'image d'une vidéo, le morceau d'une suggestion. -->
+	{#snippet byline()}
+		<span class="byline">
+			Publié par {post.author} le {formatDateTimeFull(post.created_at)}
+			{#if post.edited_at}<span title={`Modifié le ${formatDateTimeFull(post.edited_at)}`}>(modifié)</span>{/if}
+		</span>
+	{/snippet}
+	{#snippet headerActions()}
+		{#if isSuggestion}
+			{#if post.song_id !== null || data.existingSongId}
+				<a class="sleeve-btn" href="/songs/{post.song_id ?? data.existingSongId}"><Icon name="music" size="0.9rem" /> Voir le morceau</a>
+			{:else}
+				<button type="button" class="sleeve-btn" onclick={addToSongs} disabled={addingSong}>
+					<Icon name="plus" size="0.9rem" /> {addingSong ? 'Ajout…' : 'Ajouter au référentiel'}
+				</button>
 			{/if}
-			{#if canDelete}
-				<button class="btn btn-danger btn-sm" disabled={deleting} onclick={() => (confirmDeleteOpen = true)}>Supprimer</button>
-			{/if}
-		</div>
-	</div>
+		{/if}
+		{#if canEdit && !editing}
+			<button type="button" class="sleeve-btn" onclick={startEdit}><Icon name="pencil" size="0.9rem" /> Modifier le message</button>
+		{/if}
+	{/snippet}
+
+	{#if post.type === 'recording' && post.personal_recording_id !== null}
+		<PersonalSleeve kicker="Enregistrement perso · {post.author}" {title} seed={post.personal_recording_id} label={title} meta={byline} actions={headerActions} />
+	{:else if isSuggestion}
+		<SongSleeve
+			kicker={['Suggestion de morceau', post.song_artist].filter(Boolean).join(' · ')}
+			{title}
+			meta={[`Proposé par ${post.author} le ${formatDateTimeFull(post.created_at)}${post.edited_at ? ' (modifié)' : ''}`]}
+			coverUrl={data.songCoverVersion ? `/api/songs/${post.song_id ?? data.existingSongId}/cover?v=${data.songCoverVersion}` : null}
+			actions={headerActions}
+		/>
+	{:else}
+		<SleeveBanner kicker="Vidéo · {post.author}" {title} meta={byline} actions={headerActions}>
+			{#snippet backdrop()}
+				{#if post.youtube_video_id}<img class="video-blur" src={youtubeThumbnailUrl(post.youtube_video_id)} alt="" referrerpolicy="no-referrer" />{/if}
+				<div class="video-shade"></div>
+			{/snippet}
+			{#snippet art()}
+				{#if post.youtube_video_id}<img class="video-art" src={youtubeThumbnailUrl(post.youtube_video_id)} alt="" referrerpolicy="no-referrer" />{/if}
+			{/snippet}
+		</SleeveBanner>
+	{/if}
 
 	{#if editing}
 		<div class="message-editor">
@@ -214,6 +242,8 @@
 		</div>
 	{:else if post.message}
 		<p class="message">{post.message}</p>
+	{:else if canEdit}
+		<p class="message-empty"><button type="button" class="btn-link btn-link-muted" onclick={startEdit}>Ajouter un message</button></p>
 	{/if}
 
 	{#if actionError}<p class="message-error">{actionError}</p>{/if}
@@ -223,20 +253,11 @@
 			{#if post.youtube_video_id}
 				<YouTubeEmbed videoId={post.youtube_video_id} />
 			{/if}
-			<div class="suggestion-actions">
-				{#if post.song_id !== null}
-					<a class="btn btn-secondary btn-sm" href="/songs/{post.song_id}"><Icon name="music" size="0.85rem" /> Voir le morceau</a>
-					<span class="hint">Au référentiel, en proposition de travail.</span>
-				{:else if data.existingSongId}
-					<a class="btn btn-secondary btn-sm" href="/songs/{data.existingSongId}"><Icon name="music" size="0.85rem" /> Voir le morceau</a>
-					<span class="hint">Un morceau de ce titre est déjà au référentiel.</span>
-				{:else}
-					<button class="btn btn-primary btn-sm" onclick={addToSongs} disabled={addingSong}>
-						<Icon name="plus" size="0.85rem" /> {addingSong ? 'Ajout…' : 'Ajouter au référentiel'}
-					</button>
-					<span class="hint">Il y entrera en « proposition de travail ».</span>
-				{/if}
-			</div>
+			<p class="hint">
+				{#if post.song_id !== null}Au référentiel, en proposition de travail.
+				{:else if data.existingSongId}Un morceau de ce titre est déjà au référentiel.
+				{:else}Ajouté au référentiel, il y entrera en « proposition de travail ».{/if}
+			</p>
 		</div>
 	{:else if playable}
 		<div class="player-card">
@@ -289,6 +310,15 @@
 		/>
 	</div>
 
+	{#if canDelete}
+		<!-- En bas de page, comme pour une prise : un geste de lecture ne doit pas tomber dessus. -->
+		<section class="delete-zone">
+			<button type="button" class="btn-link btn-link-muted" disabled={deleting} onclick={() => (confirmDeleteOpen = true)}>
+				<Icon name="trash" size="0.85rem" /> {deleting ? 'Suppression…' : 'Supprimer la publication'}
+			</button>
+		</section>
+	{/if}
+
 	<ConfirmDialog
 		open={confirmDeleteOpen}
 		level="danger"
@@ -302,29 +332,31 @@
 </main>
 
 <style>
-	.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-	.header-text { min-width: 0; }
-	.type-badge {
-		display: inline-block; font-size: var(--text-xs); font-weight: 600; text-transform: uppercase;
-		letter-spacing: 0.03em; color: var(--color-text-secondary); margin-bottom: 0.2rem;
+	.byline { font-size: var(--text-sm); }
+	.video-blur, .video-shade { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+	.video-blur { object-fit: cover; filter: blur(28px) saturate(1.2); transform: scale(1.25); }
+	.video-shade {
+		z-index: -1;
+		background: linear-gradient(90deg, color-mix(in srgb, var(--sleeve-bg-deep) 95%, transparent) 30%,
+			color-mix(in srgb, var(--sleeve-bg-deep) 70%, transparent) 60%, color-mix(in srgb, var(--sleeve-bg-deep) 40%, transparent));
 	}
-	h1 { font-size: var(--text-xl); margin: 0 0 0.2rem; overflow-wrap: anywhere; }
-	.artist { margin: 0 0 0.2rem; color: var(--color-text-secondary); }
-	.meta { font-size: var(--text-xs); color: var(--color-text-muted); margin: 0; }
-	.header-actions { display: flex; gap: 0.4rem; flex-shrink: 0; flex-wrap: wrap; }
+	/* L'image d'une vidéo est en 4:3, bandes noires comprises : le carré la recadre au centre. */
+	.video-art { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.35); }
+	.message-empty { margin: 0.75rem 0 0; font-size: var(--text-sm); }
+	.delete-zone { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--color-border-light); }
 
 	.message {
-		margin: 0 0 1.25rem; padding: 0.75rem 1rem; white-space: pre-line;
+		margin: 1rem 0 0; padding: 0.75rem 1rem; white-space: pre-line;
 		background: var(--color-bg-subtle); border-left: 3px solid var(--color-accent); border-radius: var(--radius-md, 6px);
 	}
 	.message-editor { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.25rem; }
 	.message-editor textarea { resize: vertical; }
 	.editor-actions { display: flex; gap: 0.5rem; }
 
+	.player-card, .suggestion, .message-editor { margin-top: 1rem; }
 	.player-card { border: 1px solid var(--color-border-light); border-radius: var(--radius-card); padding: 0.9rem; }
 
 	.suggestion { display: flex; flex-direction: column; gap: 0.75rem; }
-	.suggestion-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
 	.hint { font-size: var(--text-xs); color: var(--color-text-muted); }
 
 	.origin { margin: 0.5rem 0 0; }
@@ -332,8 +364,4 @@
 	.reactions { margin-top: var(--space-4); }
 
 	.comments { margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--color-border-light); }
-
-	@media (max-width: 640px) {
-		.header { flex-direction: column; align-items: stretch; }
-	}
 </style>

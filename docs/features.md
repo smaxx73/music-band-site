@@ -1194,6 +1194,11 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
   aperçu) ; « Enregistrer » y revient, « Annuler » abandonne tout après confirmation
   `warning` — rien n'est appliqué avant. On vient la suivre en répétition bien plus souvent
   que la corriger, comme une playlist ou le référentiel
+- **Bandeau « Pochette »** en lecture (`SongSleeve`, compact) : « Feuille de répétition » en
+  surtitre, le titre, la dernière modification, et la pochette du morceau s'il en a une. Ses
+  commandes : « Pupitre », puis en icônes « Imprimer / PDF » et « Modifier ». Les réglages de
+  lecture (Afficher, Colonnes, Transposer, clic) sont dans une barre soudée sous le bandeau. Ni
+  bandeau ni barre à l'impression : la feuille imprimée garde son titre simple
 - **Transposer** en lecture décale les accords **et** les mini-partitions (`visualTranspose`
   d'abcjs), pour l'écran comme pour l'impression, sans toucher la feuille enregistrée. Pour
   réécrire les accords d'un bloc, c'est « Appliquer au bloc » en édition
@@ -1590,6 +1595,10 @@ membre. C'est la **seule** porte de l'application qui s'ouvre sans connexion.
   ni participants, ni lien vers le reste de l'application. Un rappel de droits y figure toujours :
   écoute en ligne uniquement, contenu protégé par le droit d'auteur et les droits voisins,
   écoute personnelle depuis le site, tout autre usage interdit sans autorisation écrite
+- **Bandeau « Pochette »** compact, soudé au lecteur : « Brume · écoute privée » en surtitre,
+  le titre, le contexte, sur le vinyle du groupe. Son visuel est le **logo du groupe**, déjà
+  public, ou une cassette pour un enregistrement perso. Jamais la pochette d'un morceau,
+  réservée aux membres
 - **Écoute seule par défaut, téléchargement en option** : la case « Autoriser aussi le
   téléchargement du fichier » se coche **à la création** du lien (`share_links.allow_download`,
   migration 051) et ne change plus ensuite — pour l'ouvrir ou le fermer, on recrée un lien.
@@ -2130,6 +2139,12 @@ Chacune porte un **message** facultatif (« écoutez le pont, j'ai changé les a
   bascule de groupe actif sur un lien visant un autre de ses groupes
 - Lecteur sur la page : waveform pour un enregistrement audio, lecteur YouTube pour une
   vidéo (onglets si l'enregistrement a les deux), rien pour une suggestion sans lien
+- **Bandeau « Pochette »** selon le type, avec l'auteur, la date et les commandes (« Modifier
+  le message », et pour une suggestion « Ajouter au référentiel » ou « Voir le morceau ») :
+  la cassette pour un enregistrement, la vignette de la vidéo nette à droite et floutée en
+  fond pour une vidéo, le paysage d'un morceau pour une suggestion — ou sa pochette, une fois
+  au référentiel. Le message suit le bandeau ; « Supprimer la publication » est en bas de
+  page, à l'écart
 - **Commentaires** : même espace que ceux d'une prise ou d'une setlist (`CommentsPanel`,
   réactions, mentions, édition). La table `comments` gagne une troisième cible, `post_id`
   (`comments_target` : exactement une des trois). Un commentaire s'**ancre** sur une

@@ -10,8 +10,10 @@ export const load: PageServerLoad = async ({ locals, params, url, cookies, isDat
 	const id = validId(params.id)
 	if (!id) error(400, 'Morceau invalide')
 	const [song] = await sql`
-		SELECT id, title, lyrics, music_notes, reference_duration_s, tempo_bpm FROM songs
-		WHERE id = ${id} AND group_id = ${locals.user.current_group_id}
+		SELECT s.id, s.title, s.lyrics, s.music_notes, s.reference_duration_s, s.tempo_bpm,
+		       floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version
+		FROM songs s LEFT JOIN song_covers sc ON sc.song_id = s.id
+		WHERE s.id = ${id} AND s.group_id = ${locals.user.current_group_id}
 	`
 	if (!song) {
 		await retargetActiveGroup(locals.user, { cookies, url, isDataRequest }, 'song', id)
@@ -57,7 +59,8 @@ export const load: PageServerLoad = async ({ locals, params, url, cookies, isDat
 			lyrics: song.lyrics as string | null,
 			music_notes: song.music_notes as string | null,
 			reference_duration_s: song.reference_duration_s as number | null,
-			tempo_bpm: song.tempo_bpm as number | null
+			tempo_bpm: song.tempo_bpm as number | null,
+			cover_version: song.cover_version as number | null
 		},
 		sheet
 	}

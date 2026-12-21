@@ -8,10 +8,17 @@
 	import MediaPlayer from '$lib/components/MediaPlayer.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import LegalLinks from '$lib/components/LegalLinks.svelte'
+	import Cassette from '$lib/components/Cassette.svelte'
+	import SleeveBackdrop from '$lib/components/SleeveBackdrop.svelte'
+	import SleeveBanner from '$lib/components/SleeveBanner.svelte'
 
 	let { data }: { data: PageData } = $props()
 
 	const audioSrc = $derived(`/ecoute/${page.params.token}/audio`)
+
+	// La couleur d'une cassette vient d'ordinaire de l'id de l'enregistrement, que cette page ne
+	// reçoit pas : elle se tire du titre.
+	const seed = $derived([...data.title].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7))
 
 	const longDate = { day: 'numeric', month: 'long', year: 'numeric' } as const
 	const context = $derived(
@@ -52,10 +59,24 @@
 		BandStash
 	</a>
 
-	<section class="card">
-		<h1>{data.title}</h1>
-		{#if context}<p class="context">{context}</p>{/if}
+	<!-- Le bandeau des pages du groupe : le vinyle à son nom, son logo ; la cassette pour un
+	     enregistrement perso. Rien de plus que le titre et le contexte déjà montrés. -->
+	<SleeveBanner
+		compact
+		kicker={data.personal ? 'Enregistrement · écoute privée' : data.group_name ? `${data.group_name} · écoute privée` : 'Écoute privée'}
+		title={data.title}
+		artShape={data.personal ? 'free' : 'round'}
+		art={data.personal || data.logo_url ? art : undefined}
+	>
+		{#snippet backdrop()}<SleeveBackdrop photoUrl={null} veil={75} groupName={data.personal ? null : data.group_name} />{/snippet}
+		{#snippet meta()}{context}{/snippet}
+	</SleeveBanner>
+	{#snippet art()}
+		{#if data.personal}<div class="tape"><Cassette {seed} title={data.title} /></div>
+		{:else if data.logo_url}<img class="logo" src={data.logo_url} alt="Logo de {data.group_name}" />{/if}
+	{/snippet}
 
+	<section class="card">
 		<div class="player">
 			<MediaPlayer
 				trackId="ecoute"
@@ -91,7 +112,7 @@
 
 <style>
 	.listen {
-		max-width: 40rem;
+		max-width: 46rem;
 		margin: 0 auto;
 		padding: 2rem 1rem 3rem;
 	}
@@ -106,28 +127,22 @@
 		text-decoration: none;
 	}
 
+	/* Soudée au bandeau, comme le lecteur d'une prise sous le sien. */
+	.listen :global(.sleeve-banner) { border-radius: 1rem 1rem 0 0; }
 	.card {
 		background: var(--color-bg-subtle);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-xl);
+		border: 1px solid var(--color-border-light);
+		border-top: 0;
+		border-radius: 0 0 var(--radius-card) var(--radius-card);
 		padding: 1.25rem;
 	}
 
-	h1 {
-		font-size: var(--text-xl);
-		margin: 0 0 0.25rem;
-		overflow-wrap: anywhere;
-	}
-
-	.context {
-		margin: 0 0 1rem;
-		font-size: var(--text-sm);
-		color: var(--color-text-secondary);
-	}
+	.logo { display: block; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+	.tape { display: grid; align-items: center; height: 100%; transform: rotate(-5deg); filter: drop-shadow(0 12px 18px rgb(0 0 0 / .45)); }
 
 	.player { margin-bottom: 1rem; }
 
-	.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+	.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
 
 	.rights {
 		margin: 0;

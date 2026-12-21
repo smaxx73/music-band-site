@@ -4,6 +4,7 @@
 	import { moveAbcPitch } from '$lib/abc-editor'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import MetronomeControl from '$lib/components/Metronome.svelte'
+	import SongSleeve from '$lib/components/SongSleeve.svelte'
 	import { Metronome } from '$lib/metronome.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import type { ConfirmRequest } from '$lib/confirm-submit.svelte'
@@ -38,6 +39,7 @@
 		songDuration = null,
 		songTempo = null,
 		initialSheet = null,
+		songCoverVersion = null,
 		breadcrumb
 	}: {
 		songId?: number | null
@@ -49,6 +51,8 @@
 		songDuration?: number | null
 		/** Tempo de référence du morceau (BPM) : la feuille propose un clic à ce tempo. */
 		songTempo?: number | null
+		/** Version de la pochette du morceau : le bandeau de lecture la montre. */
+		songCoverVersion?: number | null
 		/** Feuille du morceau déjà enregistrée, chargée avec la page. */
 		initialSheet?: Sheet | null
 		breadcrumb?: Snippet
@@ -1153,6 +1157,44 @@ K:D
 {:else if mode === 'read'}
 	<main class="page page-wide sheet">
 		{@render breadcrumb?.()}
+		{#if songId}
+			<!-- La feuille d'un morceau porte son bandeau, comme sa page : on sait d'où l'on
+			     vient. Les réglages de lecture se rangent dessous, sur une barre claire. -->
+			<div class="sheet-band">
+				<SongSleeve
+					compact
+					kicker="Feuille de répétition"
+					title={documentTitle}
+					meta={updatedLabel && documentId ? [`Modifiée ${updatedLabel}`] : []}
+					coverUrl={songCoverVersion ? `/api/songs/${songId}/cover?v=${songCoverVersion}` : null}
+				>
+					{#snippet actions()}
+						{#if documentId}
+							<button type="button" class="sleeve-btn" onclick={openStage}><Icon name="fullscreen" size="0.95rem" /> Pupitre</button>
+							<button type="button" class="btn btn-ghost mh-secondary" onclick={printDocument} title="Imprimer / PDF"><Icon name="printer" /> <span class="mh-label">Imprimer / PDF</span></button>
+							<button type="button" class="btn btn-ghost mh-secondary" onclick={startEditing} title="Modifier"><Icon name="pencil" /> <span class="mh-label">Modifier</span></button>
+						{/if}
+					{/snippet}
+				</SongSleeve>
+				{#if documentId}
+					<div class="sheet-tools">
+						{#if hasChords}{@render viewSelect()}{/if}{@render columnsSelect()}
+						{#if canTranspose}
+							<label class="read-transpose" title="Pour la lecture et l’impression : la feuille enregistrée ne change pas">
+								Transposer <select bind:value={readTranspose}>{@render transposeOptions()}</select>
+							</label>
+						{/if}
+						{#if metronome}<MetronomeControl {metronome} />{/if}
+					</div>
+				{/if}
+			</div>
+			<!-- Le papier n'a que faire du bandeau : un titre, sa date, ses réglages. -->
+			<header class="print-head">
+				<h1>{documentTitle}</h1>
+				{#if updatedLabel && documentUpdatedAt}<p class="sheet-updated">Modifiée {updatedLabel}</p>{/if}
+				{#if printSettings}<p class="print-settings">{printSettings}</p>{/if}
+			</header>
+		{:else}
 		<header class="page-header sheet-header">
 			<div>
 				<p class="eyebrow">Feuille de répétition</p>
@@ -1169,13 +1211,14 @@ K:D
 						</label>
 					{/if}
 					{#if metronome}<MetronomeControl {metronome} />{/if}
-					<button class="btn btn-secondary" onclick={printDocument}><Icon name="download" /> Imprimer / PDF</button>
+					<button class="btn btn-secondary" onclick={printDocument}><Icon name="printer" /> Imprimer / PDF</button>
 					<button class="btn btn-secondary" onclick={startEditing}><Icon name="pencil" /> Modifier</button>
 					<button class="btn btn-primary" onclick={openStage}><Icon name="fullscreen" /> Pupitre</button>
 				{/if}
 				{#if !songId}<button class="btn btn-secondary" onclick={newDocument}><Icon name="plus" /> Nouvelle feuille</button>{/if}
 			</div>
 		</header>
+		{/if}
 		{#if !songId && documents.length > 1}
 			<div class="document-tools"><label>Document <select value={documentId ?? ''} onchange={(event) => { const id = Number(event.currentTarget.value); if (id) void openDocument(id) }}>{#each documents as document}<option value={document.id}>{document.title}</option>{/each}</select></label></div>
 		{/if}
@@ -1307,6 +1350,16 @@ K:D
 	input, select { border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: .4rem .5rem; color: var(--color-text); background: var(--color-bg); font: inherit; text-transform: none; letter-spacing: normal; }
 
 	/* Lecture : la feuille seule, dans une colonne de lecture. */
+	.sheet-band { margin-bottom: 1.25rem; }
+	.sheet-band :global(.sleeve-banner) { margin-bottom: 0; }
+	.sheet-band:has(.sheet-tools) :global(.sleeve-banner) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+	/* Soudée au bandeau, comme la carte du lecteur sous celui d'une prise. */
+	.sheet-tools {
+		display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; padding: .7rem 1.1rem;
+		border: 1px solid var(--color-border-light); border-top: 0; border-radius: 0 0 var(--radius-card) var(--radius-card);
+		background: var(--color-bg-subtle);
+	}
+	.print-head { display: none; }
 	.sheet-header h1 { margin-top: .15rem; } .sheet-updated { margin-top: .2rem; color: var(--color-text-muted); font-size: var(--text-xs); } .print-settings { display: none; } .read-transpose { display: flex; align-items: center; gap: .4rem; color: var(--color-text-secondary); font-size: var(--text-sm); } .read-transpose select { padding: .3rem .4rem; }
 	.sheet .message-error, .sheet > .abc-error { margin-bottom: 1rem; }
 	.sheet-body { border: 1px solid var(--color-border-light); border-radius: var(--radius-lg); background: var(--color-bg); overflow: hidden; } .sheet-body .rendered { padding: 1rem 1.25rem; } .sheet-body .rendered:last-child { border-bottom: 0; } .sheet-body .chart-line { font-size: var(--text-base); }
@@ -1398,7 +1451,8 @@ K:D
 		:global(.app-body), :global(.app-content) { display: block !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
 		.composer, .sheet { box-sizing: border-box; max-width: none; margin: 0; padding: 12mm 14mm; color: #000; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 		.composer-header, .document-tools, .block-list, .editor-panel, .preview-tabs, .load-error, .score-scroll-hint, .sheet-header .page-actions, .sheet-header .eyebrow { display: none !important; }
-		.sheet-header { margin-bottom: 0; padding: 0 0 5mm; border-bottom: 1px solid #222; } .sheet-header h1 { font-size: 16pt; }
+		.sheet-header, .print-head { margin-bottom: 0; padding: 0 0 5mm; border-bottom: 1px solid #222; } .sheet-header h1, .print-head h1 { font-size: 16pt; margin: 0; }
+		.sheet-band { display: none !important; } .print-head { display: block; }
 		.multi { column-width: auto; column-gap: 8mm; }
 		.sheet-body { border: 0; border-radius: 0; overflow: visible; background: #fff; } .sheet-body .rendered { padding: 5mm 0; }
 		.workspace { display: block; border: 0; border-radius: 0; overflow: visible; background: #fff; }
