@@ -813,23 +813,34 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
 
 - Prises groupées par morceau, triées par `take` ASC
 - Chaque morceau : toutes ses prises + qualité + nombre de commentaires
-- Chaque morceau s'ouvre comme un **album** : pochette générée (`SongCover.svelte`),
-  l'interprète en surtitre — le **groupe**, suivi de « reprise de … » pour une reprise
-  (`songAlbumArtist`, `src/lib/songs.ts`) ; les auteurs d'une composition restent sur la
-  page du morceau —, titre, nombre de prises et durée cumulée, et un bouton rond **« tout
-  écouter »** (`PlayAllButton.svelte`). Sans image déposée, la pochette est un disque
+- **Un morceau tient sur une ligne**, repliée à l'ouverture : pochette (`SongCover.svelte`),
+  titre, forme d'onde, nombre de prises (la durée cumulée au survol), et un ▶ cerclé qui
+  enchaîne ses prises (`PlayAllButton.svelte`, `quiet`). Toucher la ligne déplie les prises
+  dessous, précédées de « Voir le morceau » et de l'interprète — le **groupe**, suivi de
+  « reprise de … » pour une reprise (`songAlbumArtist`, `src/lib/songs.ts`). Une session
+  de vingt prises se lit ainsi d'un écran, et l'on déplie le morceau qu'on veut comparer.
+  Sans image déposée, la pochette est un disque
   dont l'étiquette prend une teinte tirée de l'id du morceau — la même d'une page à
   l'autre, et inchangée quand on renomme un morceau « À nommer » (qui porte « ? » en
   initiale). Voir « Pochette d'un morceau »
 - « Tout écouter » enchaîne les prises avec piste audio dans le mini-lecteur, dans
-  l'ordre affiché ; ⏭ passe à la suivante. Le bouton met en pause la série qu'il a lancée
-  et la reprend. Une prise lancée seule remplace la file au lieu de s'y ajouter, et
+  l'ordre affiché ; ⏭ passe à la suivante. Un bouton passe à « Pause » dès qu'une de ses
+  prises joue, d'où qu'on l'ait lancée : le bandeau de la session et la ligne du morceau en
+  cours le disent ensemble, et le bandeau nomme le morceau qu'on entend. Une prise lancée seule remplace la file au lieu de s'y ajouter, et
   l'enchaînement s'arrête sur la page d'une prise, dont la waveform montrerait sinon une
   autre prise que celle qu'on entend (`src/lib/player.svelte.ts`)
-- **Tous les morceaux sont dépliés** à l'ouverture : on vient voir les prises. Replier un
-  morceau, ou « Tout replier », ne vaut que jusqu'à ce qu'on quitte la session
-- **La forme d'onde ne paraît que sous la prise chargée dans le lecteur**, en pause comprise
-  (`TakeWave.svelte`), pour s'y déplacer. Une par prise doublait la hauteur de la liste
+- **Tous les morceaux sont repliés** à l'ouverture. Déplier un morceau, ou « Tout
+  déplier », ne vaut que jusqu'à ce qu'on quitte la session. Un lien vers un morceau de la
+  session (`#song-<id>`, depuis le tableau de bord) le déplie
+- **La forme d'onde d'une ligne de morceau** (`SongWave.svelte`) est celle de la prise qui
+  joue, sinon de la prise de référence, sinon de la dernière : celle qu'on réécouterait
+  d'abord. Un aperçu sans déplacement, orangé quand le morceau joue, avec l'avancement. Elle
+  ne se charge qu'à l'écran, et pas sur une ligne étroite (téléphone), où le titre passe
+  avant. Les ondes se rapportent chacune à leur propre crête : une prise captée de loin ne
+  tient pas en pointillés
+- **Sous une prise dépliée, la forme d'onde ne paraît que pour la prise chargée dans le
+  lecteur**, en pause comprise (`TakeWave.svelte`), pour s'y déplacer. Une par prise
+  doublait la hauteur de la liste
 - Modification possible : date, type, titre, lieu, notes, membres de la session
   (mêmes vignettes qu'à la création — `src/lib/components/MembersInput.svelte`)
 - Modification possible par prise : la **qualité libre**, et elle seule. Elle se règle
@@ -856,17 +867,29 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
   compositeur…) prennent toute la largeur dessous, et les commandes leur propre rangée,
   calées à droite. Laisser les commandes à côté du texte réduisait celui-ci à une colonne
   où le titre se coupait au milieu des mots
-- Chiffres de l'en-tête : nombre de morceaux, de prises et durée totale enregistrée. Son ▶
-  enchaîne toute la session, morceau après morceau, dans le mini-lecteur
+- Le bandeau d'une session ne porte plus de chiffres : le nombre de prises est dans
+  l'onglet « Prises · 18 », celui des participants dans « Participants · 6 ». Son ▶
+  (« Tout écouter », « Pause ») enchaîne toute la session, morceau après morceau, dans le
+  mini-lecteur. Modifier et Photo y sont des icônes, à droite
+- La carte des présents dit « 4 sur 6 présents » (sur la liste de la session ; avant la
+  date, « prévus » sur les membres du groupe), et « 1 à vérifier » s'il reste des cases
+  inconnues
 - **Pas de paroles ni de notes musicales** sous les morceaux : on vient ici réécouter et
   comparer des prises, et des paroles dépliées sous chaque morceau poussaient les prises
   hors de l'écran. Elles se lisent sur la page du morceau, sur la prise et en playlist
 - **Photo de bandeau** : voir « Photo de bandeau d'une session » plus bas
 - Ajout d'une prise oubliée à une session passée : autorisé. « + Ajouter une prise » ouvre
   `/upload?session_id=` avec la session déjà sélectionnée (ignoré si hors du groupe actif).
-  Le bouton est au-dessus de la liste des prises (sous le sommaire des morceaux), pas en
-  pied de page : sous une session de vingt prises, il fallait tout faire défiler pour le
-  voir. Même place et même poids (`btn-primary`) que sur la page d'un morceau
+  C'est la **dernière ligne de la liste**, une piste vide en pointillés alignée sur les
+  pochettes : la prochaine piste de la session. Il était au-dessus de la liste tant que les
+  prises étaient dépliées, une session de vingt prises le repoussant loin ; repliée, la
+  liste est courte. « + Ajouter » de la navigation vise aussi la session ouverte (voir
+  « Navigation »)
+- **Affichage de la liste** : une ligne fine en tête, le récapitulatif à gauche
+  (« 5 morceaux · 48 min », ou le nombre de prises en ordre de dépôt), et à droite un menu
+  « Par morceau ▾ » : Par morceau, Ordre de dépôt, et Tout déplier / Tout replier. Il se
+  règle rarement : trois commandes de même poids entre les onglets et les morceaux prenaient
+  deux rangées au téléphone
 - Une prise est une **piste de tracklist**, pas une ligne de tableau (`RecordingRow.svelte`,
   partagé avec la vue morceau) : sans cadre, un fond au survol. Colonne de tête pour le
   numéro, puis « Prise n » — lien vers le lecteur complet — avec la provenance en gris
@@ -1394,7 +1417,9 @@ Trois mises en page, toutes dans `src/routes/+layout.svelte` :
   un fichier (`/upload`), Nouvelle session (`/sessions?nouvelle`, modale ouverte), Publier
   dans le groupe (`/fil?publier`). Bouton plein sous le groupe sur ordinateur, « + » dans le
   rail, rond central de la barre d'onglets au téléphone, où le panneau monte du bas. Sans
-  groupe actif, ne restent qu'Enregistrer et le dépôt dans l'espace perso
+  groupe actif, ne restent qu'Enregistrer et le dépôt dans l'espace perso. **Sur la page
+  d'une session**, Envoyer un fichier la présélectionne (`/upload?session_id=`), et
+  Enregistrer aussi le jour même — pas une session passée, comme sur la page
 - **Plus** (`/plus`) : ce que la barre d'onglets et le rail ne portent pas. D'abord une
   section au nom du groupe actif — Fil (en tête : il n'a pas d'onglet), Playlists,
   Setlists, puis « Membres, lieux et réseaux » (`/group`) —, ensuite « Changer de groupe »

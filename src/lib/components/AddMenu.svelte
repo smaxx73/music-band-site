@@ -3,7 +3,9 @@
      dans le rail de la tablette), au centre de la barre d'onglets au téléphone, où le
      panneau monte du bas. Les entrées ne font que mener aux pages existantes. -->
 <script lang="ts">
+	import { page } from '$app/state'
 	import Menu from '$lib/components/Menu.svelte'
+	import { localDateOnly } from '$lib/date'
 	import Icon from '$lib/components/Icon.svelte'
 	import type { IconName } from '$lib/icons'
 
@@ -21,12 +23,24 @@
 
 	type Item = { href: string; icon: IconName; title: string; hint: string; primary?: boolean }
 
+	// Sur la page d'une session, envoyer y classe d'office ; enregistrer aussi, mais le jour
+	// même seulement, comme le propose la page : on n'enregistre pas une session passée.
+	const session = $derived.by(() => {
+		if (!hasGroup || page.route.id !== '/sessions/[id]') return null
+		const date = (page.data as { session?: { date?: string } }).session?.date
+		return { id: page.params.id, today: !!date && String(date).slice(0, 10) === localDateOnly() }
+	})
+
 	// Enregistrer d'abord : c'est le geste de la répétition, téléphone en main.
 	const items = $derived<Item[]>([
-		{ href: '/record', icon: 'mic', title: 'Enregistrer', hint: 'Micro ou interface audio, classé après coup', primary: true },
+		session?.today
+			? { href: `/record?session_id=${session.id}`, icon: 'mic', title: 'Enregistrer', hint: 'Dans cette session, micro ou interface audio', primary: true }
+			: { href: '/record', icon: 'mic', title: 'Enregistrer', hint: 'Micro ou interface audio, classé après coup', primary: true },
 		...(hasGroup
 			? ([
-				{ href: '/upload', icon: 'upload', title: 'Envoyer un fichier', hint: 'Audio, ou vidéo YouTube' },
+				session
+					? { href: `/upload?session_id=${session.id}`, icon: 'upload', title: 'Envoyer un fichier', hint: 'Dans cette session : audio, ou vidéo YouTube' }
+					: { href: '/upload', icon: 'upload', title: 'Envoyer un fichier', hint: 'Audio, ou vidéo YouTube' },
 				{ href: '/sessions?nouvelle', icon: 'calendar', title: 'Nouvelle session', hint: 'Répétition, concert, studio…' },
 				{ href: '/fil?publier', icon: 'send', title: 'Publier dans le groupe', hint: 'Enregistrement, vidéo ou suggestion' }
 			] satisfies Item[])

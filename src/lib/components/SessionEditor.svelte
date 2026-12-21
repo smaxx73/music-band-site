@@ -55,7 +55,6 @@
 		saving = false,
 		error = null,
 		onSave = async () => false,
-		stats = null,
 		photo = null,
 		place = null,
 		editing = $bindable(false),
@@ -77,7 +76,6 @@
 		error?: string | null
 		onSave?: (patch: SessionPatch) => Promise<boolean>
 		/** Ce qu'a produit la session, affiché dans l'en-tête. */
-		stats?: string | null
 		/** Photo de bandeau (`session_photos`) : version et voile, `null` sans photo. */
 		photo?: SessionPhoto | null
 		/** Adresse rattachée au lieu de la session (`group_places`), s'il y en a une. */
@@ -251,7 +249,7 @@
 <!-- Le même bandeau sert à la lecture et, en édition, d'aperçu fidèle : titre, type et
      voile s'y voient changer avant d'être enregistrés. -->
 {#snippet banner(b: Banner, actions?: Snippet)}
-	<SessionSleeve {groupName} time={editing ? [editStart, editEnd].filter(Boolean).join(' – ') : formatEventTime(session.start_time, session.duration_min)} {...b} {stats} {actions} />
+	<SessionSleeve {groupName} time={editing ? [editStart, editEnd].filter(Boolean).join(' – ') : formatEventTime(session.start_time, session.duration_min)} {...b} {actions} />
 {/snippet}
 
 {#snippet viewActions()}

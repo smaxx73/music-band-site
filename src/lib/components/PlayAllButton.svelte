@@ -3,12 +3,17 @@
 	import Icon from './Icon.svelte'
 	import RoundPlayButton from '$lib/components/RoundPlayButton.svelte'
 
-	let { tracks, label, full = false, series = false }: { tracks: PlayerTrack[]; label: string; full?: boolean; series?: boolean } = $props()
+	let { tracks, label, full = false, series = false, quiet = false }: {
+		tracks: PlayerTrack[]; label: string; full?: boolean; series?: boolean
+		// Rond cerclé, sans aplat : pour une liste où chaque ligne a le sien (vue session).
+		quiet?: boolean
+	} = $props()
 
-	// Le bouton suit la série qu'il a lancée : pause tant qu'une de ses prises joue,
-	// reprise si l'une d'elles est en pause, sinon on repart de la première.
+	// Pause tant qu'une de ses prises joue, d'où qu'on l'ait lancée : le bandeau de la
+	// session et la ligne du morceau en cours disent ensemble ce qu'on entend. Reprise si
+	// l'une d'elles est en pause, sinon on repart de la première.
 	const seriesId = $derived(series ? (full ? 'session:' : 'song:') + tracks.map(t => t.recordingId).join(',') : null)
-	const current = $derived((!series || seriesId === player.seriesId) && tracks.some(t => player.isCurrent(t)))
+	const current = $derived(tracks.some(t => player.isCurrent(t)))
 	const playing = $derived(current && player.isPlaying)
 
 	function onclick() {
@@ -23,6 +28,10 @@
 		<button class="btn" {onclick} title={label}>
 			<Icon name={playing ? 'pause' : 'play'} /> {playing ? 'Pause' : current ? 'Reprendre' : 'Tout écouter'}
 		</button>
+	{:else if quiet}
+		<button class="quiet" class:playing {onclick} title={playing ? 'Mettre en pause' : label} aria-label={playing ? 'Mettre en pause' : label}>
+			<Icon name={playing ? 'pause' : 'play'} size="0.95rem" />
+		</button>
 	{:else}
 		<RoundPlayButton {playing} {label} {onclick} />
 	{/if}
@@ -31,4 +40,14 @@
 <style>
 	button.btn { background: #ff895c; color: #30180f; border-radius: var(--radius-pill); font-weight: 700; }
 	button.btn:hover { background: #ffa47c; }
+	.quiet {
+		width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; padding: 0;
+		border: 0; background: transparent; color: var(--color-text); cursor: pointer; border-radius: 50%;
+	}
+	/* Le cercle est dessiné plus petit que la cible tactile. */
+	.quiet::before { content: ''; position: absolute; width: 30px; height: 30px; border: 1.5px solid currentColor; border-radius: 50%; }
+	.quiet { position: relative; }
+	.quiet:hover { color: var(--color-accent-dark); }
+	.quiet.playing { color: var(--color-accent-dark); }
+	.quiet.playing::before { border-color: transparent; }
 </style>

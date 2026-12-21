@@ -16,6 +16,17 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.5.0] — 2026-12-21
+
+Aucune migration.
+
+- **Une session se lit d’un écran.** Chaque morceau tient sur une ligne, avec sa forme d’onde
+  et son nombre de prises : touchez-la pour en déplier les prises. Le bandeau dit quel
+  morceau vous écoutez, et la carte des présents compte « 4 sur 6 présents ».
+- **Ajouter une prise depuis sa session.** La dernière ligne de la liste ajoute une prise à
+  la session, et sur cette page « + Ajouter » y envoie directement votre fichier. Le choix
+  entre « Par morceau » et « Ordre de dépôt » passe dans un menu, au-dessus de la liste.
+
 ## [3.4.0] — 2026-12-20
 
 Appliquer les migrations `062_group_photos.sql` et `063_busy_days.sql` avant de démarrer la nouvelle version.

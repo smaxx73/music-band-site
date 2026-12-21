@@ -96,6 +96,8 @@ src/
 │       ├── SongAttachments.svelte # partitions PDF d'un morceau : liste, ajout, retrait (page du morceau)
 │       ├── CatalogSearch.svelte   # recherche d'une reprise sur Deezer (fiche et pochette)
 │       ├── PlayAllButton.svelte   # « tout écouter » : enchaîne des prises dans le mini-lecteur
+│       ├── SongWave.svelte        # forme d'onde d'une ligne de morceau (vue session), aperçu seul ;
+│       │                          #   barres chargées et gardées par src/lib/wave-bars.ts
 │       ├── RoundPlayButton.svelte # le ▶ rond orange des en-têtes (affichage seul)
 │       ├── MediaHeader.svelte     # en-tête des pages qui listent des prises (session, morceau, playlist)
 │       ├── SessionCover.svelte    # visuel d'une session : feuillet d'éphéméride teinté par le type

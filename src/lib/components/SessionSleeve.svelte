@@ -6,10 +6,10 @@
 	import Icon from './Icon.svelte'
 	import SleeveBackdrop from './SleeveBackdrop.svelte'
 
-	let { date, time, type, title, groupName, location, place, coords, photoUrl, veil, stats, actions }: {
+	let { date, time, type, title, groupName, location, place, coords, photoUrl, veil, actions }: {
 		date: string; time: string | null; type: SessionType; title: string | null; groupName: string | null
 		location: string | null; place: GroupPlace | null; coords: Coords | null
-		photoUrl: string | null; veil: number; stats: string | null; actions?: Snippet
+		photoUrl: string | null; veil: number; actions?: Snippet
 	} = $props()
 	const day = $derived(date && formatDateOnly(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))
 	const details = $derived(location ? locationDetails(location, place, coords) : null)
@@ -32,7 +32,6 @@
 	</div>
 	<div class="actions">
 		{@render actions?.()}
-		{#if stats}<span>{stats}</span>{/if}
 	</div>
 </header>
 
@@ -45,14 +44,16 @@
 	.meta a { color: inherit; text-decoration: underline dotted; }
 	.actions { margin-top: 1.25rem; gap: .5rem; }
 	.actions:empty { display: none; }
-	.actions :global(.mh-secondary) { color: inherit; background: #21152399; order: 2; border: 1px solid #fff4; }
+	/* Modifier et Photo : des outils, pas l'action de la page. En icônes, poussés à droite
+	   par ce qui précède (lecture et morceau en cours). */
+	.actions :global(.mh-secondary) {
+		color: inherit; background: #21152399; order: 2; border: 1px solid #fff4;
+		width: 44px; height: 44px; padding: 0; justify-content: center;
+	}
 	.actions :global(.mh-secondary:hover) { background: #211523; }
-	.actions span, .meta span { text-shadow: 0 1px 4px #1d0f1b, 0 0 8px #1d0f1b; }
-	.actions span { margin-right: .5rem; }
+	.actions :global(.mh-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+	.meta span { text-shadow: 0 1px 4px #1d0f1b, 0 0 8px #1d0f1b; }
 	@media (max-width: 640px) {
 		h1 { max-width: 77%; }
-		.actions span { flex-basis: 100%; order: -1; }
-		.actions :global(.mh-secondary) { width: 44px; height: 44px; padding: 0; justify-content: center; }
-		.actions :global(.mh-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 	}
 </style>

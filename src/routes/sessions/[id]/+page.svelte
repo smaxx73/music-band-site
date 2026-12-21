@@ -15,6 +15,7 @@
 	import Avatar from '$lib/components/Avatar.svelte'
 	import MembersInput from '$lib/components/MembersInput.svelte'
 	import TakeWave from '$lib/components/TakeWave.svelte'
+	import SongWave from '$lib/components/SongWave.svelte'
 	import { qualityClass } from '$lib/quality'
 	import { sessionTypeLabel } from '$lib/types'
 	import { player, type RecordingTrack } from '$lib/player.svelte'
@@ -22,6 +23,7 @@
 	import type { RecordingListItem, SessionType } from '$lib/types'
 	import { afterNavigate, invalidateAll } from '$app/navigation'
 	import Icon from '$lib/components/Icon.svelte'
+	import Menu from '$lib/components/Menu.svelte'
 
 	let { data }: { data: PageData } = $props()
 
@@ -87,10 +89,13 @@
 	const timeline = $derived(groups.flatMap(group => group.recordings.map(r => ({ group, r })))
 		.sort((a, b) => (a.r.depositedAt ?? Infinity) - (b.r.depositedAt ?? Infinity) || a.r.id - b.r.id))
 	const sessionTracks = $derived(timeline.filter(({ r }) => r.file_path).map(({ group, r }) => trackFor(group, r)))
-	const multiple = $derived(groups.filter(g => g.recordings.length > 1).map(g => g.song.id))
-	// Tout est déplié d'office : on retient ce que le membre a replié.
-	let collapsed = $state<number[]>([])
-	const allOpen = $derived(!multiple.some(id => collapsed.includes(id)))
+	// Une ligne par morceau, repliée d'office : la session se lit d'un écran, et l'on
+	// déplie le morceau dont on veut comparer les prises.
+	let opened = $state<number[]>([])
+	const allOpen = $derived(groups.length > 0 && groups.every(g => opened.includes(g.song.id)))
+	const toggleSong = (id: number) => opened = opened.includes(id) ? opened.filter(n => n !== id) : [...opened, id]
+	// Ce que joue la barre du bas, s'il vient de cette session : le bandeau le nomme.
+	const nowPlaying = $derived(sessionTracks.find(t => player.isCurrent(t))?.songTitle ?? null)
 	let chronological = $state(false)
 	let tab = $state('Prises')
 	let draft = $state<Participant[] | null>(null)
@@ -98,6 +103,8 @@
 	const future = $derived(session.date > localDateOnly())
 	const expected = $derived(attendance?.members.filter(m => m.response === 'present') ?? [])
 	const roster = $derived(future ? expected : present)
+	// « 4 sur 6 » : sur la liste de la session une fois jouée, sur les membres avant.
+	const rosterTotal = $derived(future ? attendance?.members.length ?? 0 : session.participants.length)
 	const pending = $derived(session.participants.filter(p => p.attended === null).length)
 	const tabs = ['Prises', 'Participants', 'Programme', 'Infos']
 	const depositDate = new Intl.DateTimeFormat('fr-FR', {
@@ -120,13 +127,13 @@
 		const id = Number(match[1])
 		tab = 'Prises'
 		chronological = false
-		collapsed = collapsed.filter(n => n !== id)
+		if (!opened.includes(id)) opened = [...opened, id]
 		requestAnimationFrame(() => document.getElementById('song-' + id)?.scrollIntoView())
 	})
 
 	function resetView() {
 		tab = 'Prises'
-		collapsed = []
+		opened = []
 		chronological = false
 		editMode = false
 		draft = null
@@ -138,22 +145,22 @@
 	}
 
 	const takeCount = $derived(groups.reduce((n, g) => n + g.recordings.length, 0))
-	const totalDurationS = $derived(
-		groups.reduce((n, g) => n + g.recordings.reduce((m, r) => m + (r.duration_s ?? 0), 0), 0)
-	)
+	const totalDurationS = $derived(groups.reduce((n, g) => n + groupDurationS(g), 0))
+	// Le récapitulatif quitte le bandeau pour la tête de la liste qu'il résume.
+	const listSummary = $derived([
+		chronological ? `${takeCount} prise${takeCount > 1 ? 's' : ''}` : `${groups.length} morceau${groups.length > 1 ? 'x' : ''}`,
+		totalDurationS > 0 ? formatDurationLong(totalDurationS) : null
+	].filter(Boolean).join(' · '))
+	let viewMenuOpen = $state(false)
 
-	// Récapitulatif porté par l'en-tête : ce qu'a produit la session, d'un coup d'œil.
-	const sessionStats = $derived(
-		groups.length === 0
-			? null
-			: [
-					`${groups.length} morceau${groups.length > 1 ? 'x' : ''}`,
-					`${takeCount} prise${takeCount > 1 ? 's' : ''}`,
-					totalDurationS > 0 ? formatDurationLong(totalDurationS) : null
-				]
-					.filter(Boolean)
-					.join(' · ')
-	)
+	// L'onde d'une ligne de morceau : la prise qui joue, sinon celle de référence, sinon la
+	// dernière. Celle qu'on réécouterait d'abord.
+	function waveTrack(group: Group): RecordingTrack | null {
+		const audio = group.recordings.filter(r => r.file_path)
+		const r = audio.find(r => player.isRecording(r.id)) ?? audio.find(reference)
+			?? audio.reduce<SessionRecording | null>((last, r) => (!last || r.take > last.take ? r : last), null)
+		return r ? trackFor(group, r) : null
+	}
 
 
 	let sessionSaving = $state(false)
@@ -338,12 +345,12 @@
 			saving={sessionSaving}
 			error={sessionError ?? sessionDeleteError}
 			onSave={saveSession}
-			stats={sessionStats}
 			photo={data.photo}
 			place={data.place}
 		>
 			{#snippet actions()}
 				<PlayAllButton full series tracks={sessionTracks} label="Écouter toute la session à la suite" />
+				<span class="now">{nowPlaying ?? ''}</span>
 			{/snippet}
 			{#snippet dangerActions()}
 				{#if canDeleteSession}
@@ -367,8 +374,8 @@
 					{/each}
 				</span>
 				<span class="grow">
-					<strong>{roster.length} {future ? 'prévu' : 'présent'}{roster.length > 1 ? 's' : ''}</strong>
-					<small>{pending && !future ? pending + ' à confirmer' : roster.map(p => p.name).join(', ') || 'Voir les participants'}</small>
+					<strong>{roster.length}{#if rosterTotal}{' sur '}{rosterTotal}{/if} {future ? 'prévu' : 'présent'}{roster.length > 1 ? 's' : ''}</strong>
+					<small>{pending && !future ? pending + ' à vérifier' : roster.map(p => p.name).join(', ') || 'Voir les participants'}</small>
 				</span>
 				<Icon name="chevron-right" />
 			</button>
@@ -376,7 +383,7 @@
 		<nav class="sections" aria-label="Rubriques de la session">
 			{#each tabs as name}
 				<button aria-pressed={tab === name} onclick={() => tab = name}>
-					{name}{#if name === 'Prises'}{' · '}{takeCount}{/if}{#if name === 'Participants' && draft} *{/if}
+					{name}{#if name === 'Prises'}{' · '}{takeCount}{/if}{#if name === 'Participants'}{#if session.participants.length}{' · '}{session.participants.length}{/if}{#if draft} *{/if}{/if}
 				</button>
 			{/each}
 		</nav>
@@ -430,17 +437,31 @@
 				{#if today}<a href="/record?session_id={session.id}" class="btn btn-secondary"><Icon name="mic" /> Enregistrer</a>{/if}
 			</EmptyState>
 		{:else}
-			<div class="tools">
-				<div class="switch">
-					<button aria-pressed={!chronological} onclick={() => chronological = false}>Par morceau</button>
-					<button aria-pressed={chronological} onclick={() => chronological = true}>Ordre de dépôt</button>
-				</div>
-				{#if !chronological && multiple.length}
-					<button class="btn btn-ghost btn-sm" onclick={() => collapsed = allOpen ? [...multiple] : []}>
-						{allOpen ? 'Tout replier' : 'Tout déplier'}
-					</button>
-				{/if}
-				<a href="/upload?session_id={session.id}" class="btn btn-primary btn-sm"><Icon name="plus" /> Ajouter une prise</a>
+			<!-- L'affichage se règle rarement : un menu sur la ligne de la liste, plutôt que
+			     trois commandes de même poids entre les onglets et les morceaux. -->
+			<div class="list-head">
+				<span class="summary">{listSummary}</span>
+				<Menu bind:open={viewMenuOpen} --menu-min-width="13rem">
+					{#snippet trigger(menu)}
+						<button {...menu} type="button" class="view-button" aria-label="Affichage des prises : {chronological ? 'ordre de dépôt' : 'par morceau'}">
+							{chronological ? 'Ordre de dépôt' : 'Par morceau'}<Icon name="chevron-down" size="0.9rem" />
+						</button>
+					{/snippet}
+					{#each [false, true] as value}
+						<button type="button" class="menu-item" role="menuitemradio" aria-checked={chronological === value}
+							onclick={() => { chronological = value; viewMenuOpen = false }}>
+							<span class="check">{#if chronological === value}<Icon name="check" size="1rem" />{/if}</span>
+							{value ? 'Ordre de dépôt' : 'Par morceau'}
+						</button>
+					{/each}
+					{#if !chronological && groups.length > 1}
+						<hr />
+						<button type="button" class="menu-item" role="menuitem"
+							onclick={() => { opened = allOpen ? [] : groups.map(g => g.song.id); viewMenuOpen = false }}>
+							<span class="check"></span>{allOpen ? 'Tout replier' : 'Tout déplier'}
+						</button>
+					{/if}
+				</Menu>
 			</div>
 
 			{#if chronological}
@@ -450,32 +471,28 @@
 			{:else}
 				{#each groups as group (group.song.id)}
 					{@const id = group.song.id}
-					{@const single = group.recordings.length === 1}
-					{@const open = single || !collapsed.includes(id)}
+					{@const open = opened.includes(id)}
+					{@const tracks = groupTracks(group)}
+					{@const wave = waveTrack(group)}
+					{@const count = group.recordings.length}
 					{@const active = group.recordings.some(r => player.isRecording(r.id))}
-					<section class="song-section" id="song-{id}" class:active>
-						<header class="song-head">
-							<SongCover songId={id} title={group.song.title} size={46} coverVersion={group.song.cover_version} />
-							<div class="grow">
-								{#if single}
-									<h2><a href="/songs/{id}">{group.song.title}</a></h2>
-								{:else}
-									<h2><button class="toggle" aria-expanded={open}
-										onclick={() => collapsed = open ? [...collapsed, id] : collapsed.filter(n => n !== id)}>
-										<span class="grow">{group.song.title}
-											{#if group.recordings.some(reference)}<span class="star" title="Prise de référence">★</span>{/if}
-											<small>{group.recordings.length} prises{#if groupDurationS(group)}{' · '}{formatDurationLong(groupDurationS(group))}{/if}</small>
-										</span>
-										<span class:rotated={open}><Icon name="chevron-down" /></span>
-									</button></h2>
-								{/if}
-							</div>
-							{#if !single}
-								<PlayAllButton series tracks={groupTracks(group)} label="Écouter les prises de {group.song.title} à la suite" />
+					<section class="song-section" id="song-{id}" class:active class:open>
+						<div class="song-head">
+							<button class="toggle" aria-expanded={open} onclick={() => toggleSong(id)}>
+								<SongCover songId={id} title={group.song.title} size={46} coverVersion={group.song.cover_version} />
+								<span class="song-title">{group.song.title}{#if group.recordings.some(reference)}<span class="star" title="Prise de référence">{' '}★</span>{/if}</span>
+								<span class="wave-slot">{#if wave}<SongWave track={wave} />{/if}</span>
+								<span class="count" title={groupDurationS(group) ? formatDurationLong(groupDurationS(group)) : undefined}>{count} prise{count > 1 ? 's' : ''}</span>
+								<span class="chevron" class:rotated={open}><Icon name="chevron-down" size="0.9em" /></span>
+							</button>
+							{#if tracks.length}
+								<PlayAllButton quiet series {tracks} label="Écouter les prises de {group.song.title} à la suite" />
+							{:else}
+								<span class="play-slot"></span>
 							{/if}
-						</header>
+						</div>
 						{#if open}
-							{#if !single}<a class="artist" href="/songs/{id}">Voir le morceau · {songAlbumArtist(group.song, groupName)}</a>{/if}
+							<a class="artist" href="/songs/{id}">Voir le morceau · {songAlbumArtist(group.song, groupName)}</a>
 							{#each group.recordings as r (r.id)}
 								{@render take(group, r)}
 							{/each}
@@ -483,6 +500,11 @@
 					</section>
 				{/each}
 			{/if}
+			<!-- En fin de liste, comme la prochaine piste : repliée, la liste est courte.
+			     « + Ajouter » de la navigation vise aussi cette session. -->
+			<a class="add-take" href="/upload?session_id={session.id}">
+				<span class="add-slot"><Icon name="plus" /></span> Ajouter une prise à cette session
+			</a>
 		{/if}
 	{/if}
 
@@ -550,10 +572,10 @@
 		margin-bottom: 1.25rem;
 	}
 
-	.roster, .song-head, .toggle, .tools, .switch, .sections, .pile {
+	.roster, .song-head, .toggle, .tools, .sections, .pile {
 		display: flex; align-items: center; gap: .75rem;
 	}
-	.roster, .toggle, .sections button, .switch button {
+	.roster, .toggle, .sections button {
 		background: transparent; border: 0; cursor: pointer; color: inherit; font: inherit; text-align: left; padding: 0;
 	}
 	.roster { width: 100%; padding: .8rem 1rem; border: 1px solid var(--color-border-light); border-radius: .9rem; background: white; }
@@ -570,17 +592,44 @@
 	.sections button[aria-pressed=true] { border-color: currentColor; color: var(--color-accent-dark); }
 	.tools { flex-wrap: wrap; margin: 1rem 0; font-size: var(--text-sm); }
 	.draft { background: var(--color-bg); padding: .5rem 0; }
-	.tools a { margin-left: auto; }
-	.switch { background: var(--color-bg-muted); border-radius: .7rem; gap: 0; padding: .2rem; }
-	.switch button { padding: .55rem .7rem; border-radius: .5rem; }
-	.switch button[aria-pressed=true] { background: white; font-weight: 600; }
-	.song-section { border-bottom: 1px solid var(--color-border-light); padding: .8rem 0; }
-	.song-head { min-width: 0; }
+	.list-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: -.4rem 0 .2rem; font-size: var(--text-sm); }
+	.summary { color: var(--color-text-secondary); }
+	.view-button {
+		display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; padding: 0 .2rem 0 .5rem;
+		border: 0; background: none; font: inherit; font-weight: 600; color: var(--color-text); cursor: pointer; border-radius: var(--radius-sm);
+	}
+	.view-button:hover { color: var(--color-accent-dark); }
+	.check { display: inline-grid; width: 1rem; color: var(--color-accent-dark); }
+	hr { border: 0; border-top: 1px solid var(--color-border-light); margin: .3rem 0; }
+	.add-take {
+		display: flex; align-items: center; gap: clamp(.6rem, 2cqi, 1.1rem); min-height: 52px; margin-top: .55rem;
+		color: var(--color-text-secondary); font-weight: 600; text-decoration: none; border-radius: .6rem;
+	}
+	.add-take:hover { color: var(--color-accent-dark); }
+	.add-slot {
+		display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0;
+		border: 1.5px dashed currentColor; border-radius: var(--radius-sm);
+	}
 	h2 { font-size: var(--text-lg); line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
-	h2 a { color: inherit; }
-	.toggle { width: 100%; min-height: 46px; }
+	.song-section { border-bottom: 1px solid var(--color-border-light); padding: .55rem 0; container-type: inline-size; }
+	.song-section.open { padding-bottom: .9rem; }
+	.song-head { min-width: 0; gap: .5rem; }
+	.toggle { flex: 1; min-width: 0; min-height: 52px; gap: clamp(.6rem, 2cqi, 1.1rem); border-radius: .6rem; }
+	.song-title { flex: 1; min-width: 0; font-size: var(--text-lg); font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+	/* L'onde n'a de place que sur une ligne large : au téléphone, le titre passe avant. */
+	.wave-slot { flex: 0 1 20rem; min-width: 6rem; }
+	.count { color: var(--color-text-secondary); white-space: nowrap; min-width: 4.6em; text-align: right; }
+	.chevron { display: grid; color: var(--color-text-muted); transition: transform .15s; }
+	.play-slot { width: 44px; flex-shrink: 0; }
 	.rotated { transform: rotate(180deg); }
-	.active h2, .toggle:hover, .star { color: var(--color-accent-dark); }
+	.active .song-title, .star { color: var(--color-accent-dark); }
+	@media (hover: hover) { .toggle:hover .song-title { color: var(--color-accent-dark); } }
+	.open .artist { margin: .1rem 0 .4rem calc(46px + clamp(.6rem, 2cqi, 1.1rem)); }
+	.now { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px #1d0f1b; }
+	@container (max-width: 600px) {
+		.wave-slot { display: none; }
+		.open .artist { margin-left: 0; }
+	}
 	.take { padding: .3rem .8rem; border-top: 1px solid var(--color-border-light); margin-top: .2rem; }
 	.current { background: var(--color-accent-light); border-radius: .7rem; }
 	.take-song { display: block; font-weight: 650; overflow-wrap: anywhere; }
@@ -591,11 +640,7 @@
 		.breadcrumb { margin-bottom: .5rem; }
 		.sections { font-size: clamp(.75rem, 3.45vw, .95rem); justify-content: space-between; gap: .35rem; }
 		.tools { gap: .45rem; }
-		.tools a { margin-left: 0; }
-		.switch { flex: 1 0 100%; }
-		.switch button { flex: 1; text-align: center; }
 		.take { padding-inline: .25rem; }
-		.song-head { gap: .55rem; }
-		h2 { font-size: 1rem; }
+		.song-title { font-size: 1rem; }
 	}
 </style>

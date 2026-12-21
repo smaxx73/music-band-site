@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte'
 	import { player, type RecordingTrack } from '$lib/player.svelte'
 	import { formatTimecode } from '$lib/youtube'
+	import { loadWaveBars } from '$lib/wave-bars'
 
 	let { track }: { track: RecordingTrack } = $props()
 	let container: HTMLDivElement
@@ -12,27 +13,16 @@
 
 	// Ne demander que les crêtes visibles : un premier calcul peut nécessiter ffmpeg.
 	onMount(() => {
-		const controller = new AbortController()
+		let alive = true
 		const observer = new IntersectionObserver(async entries => {
 			if (!entries.some(entry => entry.isIntersecting)) return
 			observer.disconnect()
-			try {
-				const res = await fetch(`/api/recordings/${track.recordingId}/peaks`, { signal: controller.signal })
-				if (!res.ok) return
-				const data: { peaks: number[]; duration: number | null } = await res.json()
-				duration = data.duration ?? track.durationS ?? 0
-				const count = Math.min(140, data.peaks.length)
-				const step = data.peaks.length / count
-				bars = Array.from({ length: count }, (_, i) => {
-					let max = 0
-					for (let j = Math.floor(i * step); j < Math.floor((i + 1) * step); j++)
-						max = Math.max(max, Math.abs(data.peaks[j]))
-					return Math.min(100, Math.max(6, max * 100))
-				})
-			} catch { /* La lecture reste possible sans aperçu. */ }
+			const wave = await loadWaveBars(track.recordingId, 140, track.durationS)
+			// La lecture reste possible sans aperçu.
+			if (alive && wave) { bars = wave.bars; duration = wave.duration }
 		})
 		observer.observe(container)
-		return () => { observer.disconnect(); controller.abort() }
+		return () => { alive = false; observer.disconnect() }
 	})
 
 	function seek(seconds: number) {
