@@ -18,6 +18,7 @@
 	import { player, type RecordingTrack } from '$lib/player.svelte'
 	import type { RecordingListItem } from '$lib/types'
 	import Icon from '$lib/components/Icon.svelte'
+	import PageTabs from '$lib/components/PageTabs.svelte'
 	import SongFields from '$lib/components/SongFields.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import { createSubmitConfirm } from '$lib/confirm-submit.svelte'
@@ -26,6 +27,7 @@
 	import { recordingHref } from '$lib/recording-origin'
 	import { formatTimecode } from '$lib/youtube'
 	import { afterNavigate } from '$app/navigation'
+	import { tabFromHash } from '$lib/page-tabs'
 	import { enhance } from '$app/forms'
 
 	let { data }: { data: PageData } = $props()
@@ -173,8 +175,7 @@
 			editing = false
 		}
 		// Un onglet s'ouvre par son ancre : le programme d'une setlist vise les partitions.
-		const hash = to?.url.hash.slice(1)
-		tab = tabs.find((name) => name.toLowerCase() === hash) ?? tab
+		tab = tabFromHash(tabs, to?.url.hash) ?? tab
 	})
 </script>
 
@@ -314,13 +315,7 @@
 			</div>
 		{/if}
 
-		<nav class="page-tabs" aria-label="Rubriques du morceau">
-			{#each tabs as name}
-				<button aria-pressed={tab === name} onclick={() => (tab = name)}>
-					{name}{#if name === 'Prises' && recordings.length}{' · '}{recordings.length}{/if}{#if name === 'Partitions' && data.attachments.length}{' · '}{data.attachments.length}{/if}
-				</button>
-			{/each}
-		</nav>
+		<PageTabs label="Rubriques du morceau" bind:value={tab} tabs={[{ name: 'Prises', count: recordings.length }, { name: 'Paroles' }, { name: 'Partitions', count: data.attachments.length }, { name: 'Infos' }]} />
 
 		{#if tab === 'Paroles'}
 			<a class="sheet-link" href="/songs/{song.id}/partition">

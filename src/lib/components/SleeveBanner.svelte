@@ -10,13 +10,15 @@
 	//
 	// Les commandes secondaires portent `mh-secondary` (et leur libellé `mh-label`) : des
 	// outils, pas l'action de la page. Réduites à leur icône, elles se rangent à droite.
-	let { kicker, title, compact = false, shadow = false, backdrop, art, meta, actions }: {
+	let { kicker, title, compact = false, shadow = false, round = false, backdrop, art, meta, actions }: {
 		kicker: string
 		title: string
 		/** Titre moins grand : une phrase ou une date, plutôt qu'un nom. Un long titre l'est d'office. */
 		compact?: boolean
 		/** Ombre sous le texte : le fond est une photo, dont le ton n'est pas garanti. */
 		shadow?: boolean
+		/** Visuel rond plutôt que carré : une personne, un logo. */
+		round?: boolean
 		backdrop: Snippet
 		art?: Snippet
 		meta?: Snippet
@@ -27,7 +29,7 @@
 
 <header class="sleeve-banner" class:compact={small} class:shadow class:has-art={art}>
 	{@render backdrop()}
-	{#if art}<div class="art">{@render art()}</div>{/if}
+	{#if art}<div class="art" class:round>{@render art()}</div>{/if}
 	<div class="kicker">{kicker}</div>
 	<h1 style:--word={widestWordEm(title)}>{title}</h1>
 	{#if meta}<div class="meta">{@render meta()}</div>{/if}
@@ -76,6 +78,7 @@
 		height: min(calc(100% - 2.5rem), var(--art)); aspect-ratio: 1; border-radius: var(--radius-md); overflow: hidden;
 		box-shadow: 0 18px 40px rgb(0 0 0 / .53);
 	}
+	.art.round { border-radius: 50%; }
 	.has-art { --art: clamp(8rem, 24vw, 13rem); padding-right: calc(var(--art) + clamp(2.2rem, 5vw, 3.2rem)); }
 	.has-art { --room: 100; }
 	.has-art .meta { max-width: none; }

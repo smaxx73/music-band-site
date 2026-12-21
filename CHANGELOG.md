@@ -16,6 +16,16 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.11.0] — 2026-12-21
+
+Aucune migration.
+
+- **Votre groupe a sa vitrine.** « Infos du groupe » s’ouvre sur sa photo, son répertoire en
+  chiffres, sa prochaine date et la galerie de ses membres. Les réglages passent dans l’onglet
+  « Gestion », pour ses admins.
+- **Chaque membre a sa page**, avec son portrait, ce qu’il joue et ses prises à écouter d’affilée.
+- **Votre profil montre ce que les autres voient de vous**, et range ses réglages en rubriques.
+
 ## [3.10.0] — 2026-12-21
 
 Aucune migration.

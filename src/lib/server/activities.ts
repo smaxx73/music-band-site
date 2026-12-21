@@ -68,7 +68,8 @@ export function audioActivities(groupId: number) {
 	`
 }
 
-export function listSessions(groupId: number) {
+/** `past` : seulement les sessions passées, les `limit` dernières. */
+export function listSessions(groupId: number, past: { limit: number } | null = null) {
 	return sql`
 		SELECT s.*, COALESCE(u.display_name, s.created_by) AS created_by,
 		       floor(EXTRACT(EPOCH FROM sp.updated_at) * 1000)::float8 AS photo_version,
@@ -83,8 +84,9 @@ export function listSessions(groupId: number) {
 			FROM recordings r LEFT JOIN songs so ON so.id = r.song_id
 			WHERE r.session_id = s.id
 		) stats
-		WHERE s.group_id = ${groupId}
+		WHERE s.group_id = ${groupId} ${past ? sql`AND s.date < CURRENT_DATE` : sql``}
 		ORDER BY s.date DESC, s.start_time NULLS LAST, s.id DESC
+		${past ? sql`LIMIT ${past.limit}` : sql``}
 	`
 }
 

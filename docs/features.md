@@ -2429,14 +2429,19 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
 
 ## Groupe actif (`/group`)
 
-- Consultation pour tout membre : informations du groupe, compteurs (dont le nombre exact de
-  prises, vidéos seules signalées, et l'espace disque de leurs pistes audio), logo, liens vers les
-  réseaux du groupe (ouverts dans un nouvel onglet), liste des membres avec leur photo, leurs
-  instruments dans ce groupe et leur rôle (voir « Profil d'un membre »),
-  lieux du groupe (voir « Lieux et adresses »)
+- **Bandeau** (`GroupSleeve.svelte`) : la photo du groupe sous un voile, son logo en pastille, ses
+  chiffres et ses réseaux (nouvel onglet). Sans photo, le vinyle, dont le logo devient l'étiquette
+- **Consulter d'un côté, gérer de l'autre**, en onglets (`#membres`, `#lieux`, `#gestion`) :
+  - **Aperçu** : morceaux au répertoire, prises (vidéos seules au survol), durée enregistrée,
+    playlists ; la prochaine activité avec qui vient (`SessionCard.svelte`), les quatre dernières
+    sessions, l'espace disque des pistes audio
+  - **Membres** : une galerie — portrait, instruments, « Admin » —, chacun menant à sa fiche
+  - **Lieux** : voir « Lieux et adresses »
+  - **Gestion**, pour l'admin du groupe seulement : nom, membres et rôles, logo, photo, réseaux,
+    écoutes des prises
 - Le rôle **global** d'un membre (`users.role`) n'est affiché qu'aux admins globaux, et n'est
   pas sélectionné en base sinon — le masquer côté client le laisserait dans le payload
-- Un **admin de groupe** (`user_groups.role = 'admin'`) y gère son groupe sans passer par `/admin` :
+- Un **admin de groupe** (`user_groups.role = 'admin'`) y gère son groupe sans passer par `/admin`, dans l'onglet « Gestion » :
   renommer le groupe, ajouter un membre, retirer un membre, changer le logo, la photo et les liens réseaux,
   gérer les lieux
 - Ajout **par pseudo exact**, pas par liste déroulante : un admin de groupe n'a pas à voir
@@ -2450,6 +2455,11 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
 ## Profil d'un membre (`/profile`)
 
 Un membre n'était qu'un nom et ses initiales. Il peut se montrer, et dire ce qu'il joue.
+
+- **Son bandeau est celui de sa fiche** (`MemberSleeve.svelte`) : il montre au membre ce que les
+  autres voient de lui dans le groupe actif, avec un lien vers cette fiche. La photo se change là
+- **Rubriques** : Informations, Groupes · n, Mot de passe. `#informations` ouvre la saisie du nom,
+  `#groupes` et `#notifications-<id>` les réglages d'un groupe
 
 - **Photo de profil**, déposée par le membre lui-même : choisir un fichier suffit, il part
   aussitôt. « Retirer » sans confirmation : les initiales reviennent, et la photo se
@@ -2466,7 +2476,7 @@ Un membre n'était qu'un nom et ses initiales. Il peut se montrer, et dire ce qu
   `/group`, cartes du fil, commentaires. Sans photo, ou si l'image ne charge pas, les
   initiales. Les participants d'une session restent du texte : pas de photo
 - **Instruments, par groupe** (`user_groups.instruments`, migration 046) : on tient la basse
-  dans l'un et on chante dans l'autre. Section « Mes groupes » du profil, un groupe à la
+  dans l'un et on chante dans l'autre. Onglet « Groupes » du profil, un groupe à la
   fois, en vignettes (`InstrumentsInput.svelte`) : une liste usuelle proposée sans être
   imposée, saisie libre. **8 au plus**, 40 caractères chacun ; doublons écartés sans casse,
   l'orthographe de la liste reprise (« batterie » → « Batterie ») — `normalizeInstruments`,
@@ -2476,25 +2486,26 @@ Un membre n'était qu'un nom et ses initiales. Il peut se montrer, et dire ce qu
   lisent sous son nom dans les membres de `/group`, où un membre qui n'a rien dit se voit
   proposer de le faire. Ils partent avec l'appartenance, et entrent dans l'archive JSON
 - Pas de notification : un profil n'annonce pas de contenu
-- « Mes groupes » porte aussi, groupe par groupe, les **préférences de notification** —
+- « Groupes » porte aussi, groupe par groupe, les **préférences de notification** —
   voir « Notifications d'activité »
 
 ## Page d'un membre (`/members/[id]`)
 
 Qui est qui, et qui a fait quoi, dans le groupe actif.
 
-- **En-tête** : photo, nom affiché, `@pseudo` (celui des mentions), rôle dans le groupe,
-  ancienneté dans le groupe, instruments, et les chiffres non nuls — prises déposées,
-  commentaires, sessions créées, publications. « Modifier mon profil » sur la sienne
-- **Ce qu'il a fait dans le groupe actif**, le plus récent d'abord : ses 8 dernières
-  prises déposées (écoutables dans la barre du bas), ses 8 derniers commentaires (chacun
-  mène à lui-même, au repère de la prise), ses publications, ses indisponibilités à venir,
-  jours pris par un autre groupe compris
-  (déjà visibles dans l'agenda). Rien de ses autres groupes, rien de son espace perso hors
-  de ce qu'il a publié (`src/lib/server/members.ts`)
-- **Participations** : compteur et historique des sessions du groupe où le compte a été
-  marqué présent, avec accès direct à chaque session. Les cinq dernières apparaissent d’abord.
-  Ni une réponse positive ni la création d’une session ne valent présence réelle.
+- **Bandeau** (`MemberSleeve.svelte`) : son portrait, net à droite et flouté en fond — sans photo,
+  ses initiales sur des arcs dans une teinte à lui —, nom affiché, `@pseudo` (celui des mentions),
+  rôle, ancienneté dans le groupe, instruments. « Modifier mon profil » sur la sienne. Dessous,
+  les chiffres non nuls
+- **Ce qu'il a fait dans le groupe actif**, en onglets ; une rubrique vide n'a pas d'onglet :
+  - **Prises** : ses 8 dernières déposées, avec forme d'onde, à écouter d'affilée
+  - **Sessions** : toutes celles où il a été marqué présent. Ni une réponse positive ni la création
+    d'une session ne valent présence réelle
+  - **Commentaires** : ses 8 derniers, chacun menant à lui-même, au repère de la prise
+  - **Publications**, et **Absences** : ses indisponibilités à venir, jours pris par un autre groupe
+    compris (déjà visibles dans l'agenda)
+- Rien de ses autres groupes, rien de son espace perso hors de ce qu'il a publié
+  (`src/lib/server/members.ts`)
 - **Membres du groupe actif seulement** : un compte qui n'en est pas répond `404`. Un lien
   vers un membre qui partage un **autre** de ses groupes bascule vers le premier groupe
   commun (`retargetActiveGroupToMember`, `src/lib/server/group-scope.ts`), comme tout
@@ -2593,7 +2604,7 @@ Qui est qui, et qui a fait quoi, dans le groupe actif.
 - Une notification est créée pour **chaque membre du groupe qui la veut, sauf l'auteur de
   l'action**, au moment de l'action (`src/lib/server/notifications.ts` → `notifyGroup`)
 - **Préférences, par groupe** (`user_groups.notification_prefs`, migration 047), réglées
-  dans « Mes groupes » du profil ; la roue dentée de la cloche y mène
+  dans l'onglet « Groupes » du profil ; la roue dentée de la cloche y mène
   (`/profile#notifications-<id>`, le réglage s'ouvre d'emblée) :
   - **Commentaires** : « Tous » (par défaut), « Ce qui me concerne » — sur ce qu'on a déposé
     ou créé (prise, setlist, publication) et dans les discussions où l'on a déjà écrit —, ou

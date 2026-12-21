@@ -42,6 +42,7 @@ export type MemberRecording = {
 	id: number
 	song_id: number
 	song_title: string
+	cover_version: number | null
 	take: number
 	duration_s: number | null
 	has_audio: boolean
@@ -107,6 +108,7 @@ export async function memberActivity(groupId: number, userId: number): Promise<M
 		sql<MemberRecording[]>`
 			SELECT
 				r.id, r.song_id, so.title AS song_title, r.take, r.duration_s,
+				floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version,
 				r.file_path IS NOT NULL        AS has_audio,
 				r.youtube_video_id IS NOT NULL AS has_video,
 				(SELECT COUNT(*)::int FROM comments c WHERE c.recording_id = r.id) AS comment_count,
@@ -114,6 +116,7 @@ export async function memberActivity(groupId: number, userId: number): Promise<M
 			FROM recordings r
 			JOIN sessions s ON s.id = r.session_id
 			JOIN songs so   ON so.id = r.song_id
+			LEFT JOIN song_covers sc ON sc.song_id = so.id
 			WHERE s.group_id = ${groupId} AND r.uploaded_by_user_id = ${userId}
 			ORDER BY r.created_at DESC NULLS LAST, r.id DESC
 			LIMIT ${RECORDINGS_SHOWN}

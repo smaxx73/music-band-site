@@ -3,7 +3,8 @@
 	import { enhance } from '$app/forms'
 	import { formatDateOnly } from '$lib/date'
 	import Icon from '$lib/components/Icon.svelte'
-	import Avatar from '$lib/components/Avatar.svelte'
+	import MemberSleeve from '$lib/components/MemberSleeve.svelte'
+	import PageTabs from '$lib/components/PageTabs.svelte'
 	import InstrumentsInput from '$lib/components/InstrumentsInput.svelte'
 	import { tick } from 'svelte'
 	import { afterNavigate } from '$app/navigation'
@@ -23,6 +24,13 @@
 	let avatarBusy = $state(false)
 	let avatarError = $state<string | null>(null)
 
+	const TABS = ['Informations', 'Groupes', 'Mot de passe'] as const
+	let tab = $state<(typeof TABS)[number]>('Informations')
+
+	// Le bandeau est celui de sa fiche : il montre au membre ce que les autres voient de lui,
+	// dans le groupe actif.
+	const activeGroup = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id) ?? null)
+
 	// Un seul réglage de groupe ouvert à la fois ; le brouillon part de ce qui est enregistré.
 	let editing = $state<{ groupId: number; part: 'instruments' | 'notifications' } | null>(null)
 	let instrumentsDraft = $state<string[]>([])
@@ -37,6 +45,7 @@
 	afterNavigate(({ to }) => {
 		// L'annonce « prénom et nom » mène ici : la saisie s'ouvre sur le premier champ manquant.
 		if (to?.url.hash === '#informations') {
+			tab = 'Informations'
 			editingProfile = true
 			const field = data.user?.first_name?.trim() ? 'last_name' : 'first_name'
 			tick().then(() => {
@@ -49,8 +58,10 @@
 			})
 			return
 		}
+		if (to?.url.hash === '#groupes') tab = 'Groupes'
 		const id = Number(to?.url.hash.match(/^#notifications-(\d+)$/)?.[1])
 		if (id && data.user?.groups.some((g) => g.id === id)) {
+			tab = 'Groupes'
 			editing = { groupId: id, part: 'notifications' }
 			tick().then(() => document.getElementById(`groupe-${id}`)?.scrollIntoView({ block: 'start' }))
 		}
@@ -89,71 +100,75 @@
 	<title>Mon profil</title>
 </svelte:head>
 
-<main class="page page-narrow">
+<main class="page page-wide">
 	<nav class="breadcrumb">
 		<a href="/">Tableau de bord</a> /
 		<span>Mon profil</span>
 	</nav>
 
-	<h1>Mon profil</h1>
-
-	<!-- Photo : elle part dès qu'elle est choisie, comme une pochette ; retirer ne demande
-	     pas de confirmation, les initiales reviennent et la photo se redépose. -->
-	<section class="section avatar-section">
-		<Avatar userId={data.user?.id} name={data.user?.display_name ?? ''} version={data.user?.avatar_version} size="88px" full />
-		<div class="avatar-body">
-			<p class="avatar-name">{data.user?.display_name}</p>
-			<div class="avatar-actions">
-				<form
-					method="POST"
-					action="?/uploadAvatar"
-					enctype="multipart/form-data"
-					use:enhance={({ formData, cancel }) => {
-						const file = formData.get('avatar')
-						if (file instanceof File && file.size > AVATAR_MAX_BYTES) {
-							avatarError = "L'image ne peut pas dépasser 8 Mo."
-							cancel()
-							return
-						}
-						avatarBusy = true
-						avatarError = null
-						return async ({ update }) => {
-							avatarBusy = false
-							await update()
-						}
-					}}
-				>
-					<label class="btn btn-secondary btn-sm" class:disabled={avatarBusy}>
-						<Icon name="image" size="0.9rem" />
-						{avatarBusy ? 'Envoi…' : data.user?.avatar_version ? 'Changer la photo' : 'Ajouter une photo'}
-						<input
-							type="file"
-							name="avatar"
-							accept={AVATAR_ACCEPT}
-							class="file-input"
-							disabled={avatarBusy}
-							onchange={(e) => e.currentTarget.files?.length && e.currentTarget.form?.requestSubmit()}
-						/>
-					</label>
+	<MemberSleeve
+		userId={data.user?.id ?? 0}
+		name={data.user?.display_name ?? ''}
+		version={data.user?.avatar_version}
+		kicker={['Mon profil', activeGroup?.name].filter(Boolean).join(' · ')}
+		facts={[`@${data.user?.nickname}`, `inscrit depuis ${formatDateOnly(data.created_at ?? new Date(), { month: 'long', year: 'numeric' })}`].join(' · ')}
+		instruments={activeGroup ? (data.instruments[activeGroup.id] ?? []) : []}
+	>
+		<!-- La photo part dès qu'elle est choisie, comme une pochette ; retirer ne demande pas de
+		     confirmation, les initiales reviennent et la photo se redépose. -->
+		{#snippet actions()}
+			<form
+				method="POST"
+				action="?/uploadAvatar"
+				enctype="multipart/form-data"
+				use:enhance={({ formData, cancel }) => {
+					const file = formData.get('avatar')
+					if (file instanceof File && file.size > AVATAR_MAX_BYTES) {
+						avatarError = "L'image ne peut pas dépasser 8 Mo."
+						cancel()
+						return
+					}
+					avatarBusy = true
+					avatarError = null
+					return async ({ update }) => {
+						avatarBusy = false
+						await update()
+					}
+				}}
+			>
+				<label class="sleeve-btn" class:disabled={avatarBusy}>
+					<Icon name="image" size="0.9rem" />
+					{avatarBusy ? 'Envoi…' : data.user?.avatar_version ? 'Changer la photo' : 'Ajouter une photo'}
+					<input
+						type="file"
+						name="avatar"
+						accept={AVATAR_ACCEPT}
+						class="file-input"
+						disabled={avatarBusy}
+						onchange={(e) => e.currentTarget.files?.length && e.currentTarget.form?.requestSubmit()}
+					/>
+				</label>
+			</form>
+			{#if data.user?.avatar_version}
+				<form method="POST" action="?/removeAvatar" use:enhance>
+					<button type="submit" class="remove-photo" disabled={avatarBusy}>Retirer</button>
 				</form>
-				{#if data.user?.avatar_version}
-					<form method="POST" action="?/removeAvatar" use:enhance>
-						<button type="submit" class="btn-link btn-link-muted" disabled={avatarBusy}>Retirer</button>
-					</form>
-				{/if}
-			</div>
-			<p class="form-hint">
-				Visible des membres de vos groupes. PNG, JPEG, WebP ou GIF, 8 Mo au plus, recadrée en
-				carré au centre.
-			</p>
-			{#if avatarError}
-				<p class="message-error">{avatarError}</p>
-			{:else if form?.action === 'avatar' && form.error}
-				<p class="message-error">{form.error}</p>
 			{/if}
-		</div>
-	</section>
+		{/snippet}
+	</MemberSleeve>
+	<p class="form-hint preview-hint">
+		C'est ce que voient les membres de vos groupes.{#if activeGroup}{' '}<a href="/members/{data.user?.id}">Voir ma fiche dans {activeGroup.name}</a>.{/if}
+		Photo : PNG, JPEG, WebP ou GIF, 8 Mo au plus, recadrée en carré au centre.
+	</p>
+	{#if avatarError}
+		<p class="message-error">{avatarError}</p>
+	{:else if form?.action === 'avatar' && form.error}
+		<p class="message-error">{form.error}</p>
+	{/if}
 
+	<PageTabs label="Rubriques du profil" bind:value={tab} tabs={[{ name: 'Informations' }, { name: 'Groupes', count: data.user?.groups.length }, { name: 'Mot de passe' }]} />
+
+	{#if tab === 'Informations'}
 	<!-- Informations -->
 	<section class="section" id="informations">
 		<div class="section-header">
@@ -253,10 +268,10 @@
 		</dl>
 	</section>
 
+	{:else if tab === 'Groupes'}
 	<!-- Groupe par groupe : ce que le membre y joue (on tient la basse dans l'un et on
 	     chante dans l'autre, les autres le lisent sur /group), et ce qui lui en parvient. -->
 	<section class="section">
-		<h2 class="section-title">Mes groupes</h2>
 		{#if !data.user?.groups.length}
 			<p class="muted">Aucun groupe.</p>
 		{:else}
@@ -380,20 +395,19 @@
 		{/if}
 	</section>
 
-	<!-- Mot de passe -->
+	{:else}
 	<section class="section">
-		<h2 class="section-title">Mot de passe</h2>
-
 		{#if !changingPassword}
+			<!-- La saisie se referme au succès : c'est ici qu'il se dit. -->
+			{#if form?.action === 'changePassword' && form.success}
+				<p class="message-success">Mot de passe mis à jour.</p>
+			{/if}
 			<button class="btn btn-secondary" onclick={() => (changingPassword = true)}>
 				Modifier le mot de passe
 			</button>
 		{:else}
 			{#if form?.action === 'changePassword' && form.error}
 				<p class="message-error">{form.error}</p>
-			{/if}
-			{#if form?.action === 'changePassword' && form.success}
-				<p class="message-success">Mot de passe mis à jour.</p>
 			{/if}
 			<form
 				method="POST"
@@ -451,10 +465,12 @@
 			</form>
 		{/if}
 	</section>
+	{/if}
 </main>
 
 <style>
-	h1 { font-size: var(--text-xl); margin: 0 0 2rem; }
+	.preview-hint { margin: .7rem 0 .2rem; }
+	.section { max-width: 40rem; }
 
 	/* Titre de section et son action sur une même ligne, sous un seul filet. */
 	.section-header {
@@ -477,19 +493,10 @@
 
 	.info-list { margin: 0; }
 
-	.avatar-section {
-		display: flex;
-		align-items: center;
-		gap: 1.25rem;
-	}
-	.avatar-body { min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-	.avatar-name { margin: 0; font-size: var(--text-lg); font-weight: 600; }
-	.avatar-actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-	.avatar-body .form-hint,
-	.avatar-body .message-error { margin: 0; }
-	.avatar-actions label.disabled { opacity: 0.6; pointer-events: none; }
+	.sleeve-btn.disabled { opacity: .6; pointer-events: none; }
 	/* Le champ de fichier, invisible, reçoit le focus clavier : le bouton en porte l'anneau. */
-	.avatar-actions label:has(:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+	.sleeve-btn:has(:focus-visible) { outline: 2px solid var(--sleeve-focus); outline-offset: 2px; }
+	.remove-photo { min-height: 44px; padding: 0 .6rem; border: 0; background: none; color: inherit; font: inherit; font-size: var(--text-sm); text-decoration: underline; cursor: pointer; }
 
 	/* Le sélecteur natif varie d'un navigateur à l'autre : le bouton le déclenche. */
 	.file-input {

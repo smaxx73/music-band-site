@@ -23,6 +23,10 @@ import { createGroupPlace, deleteGroupPlace, listGroupPlaces, updateGroupPlace }
 import { parsePlaceAddress } from '$lib/places'
 import { loginRedirect } from '$lib/redirect'
 import { AVATAR_VERSION_SQL } from '$lib/server/avatars'
+import { listSessions, upcomingActivities } from '$lib/server/activities'
+import { listAttendance } from '$lib/server/attendance'
+import { getSessionPhotoInfo } from '$lib/server/session-photos'
+import { sessionPhotoUrl } from '$lib/session-photo'
 
 // Portée sur le groupe actif. Consultation pour tout membre ; gestion des membres,
 // du nom et modération pour l'admin du groupe — l'administration transverse
@@ -30,7 +34,7 @@ import { AVATAR_VERSION_SQL } from '$lib/server/avatars'
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!locals.user) redirect(302, loginRedirect(url))
 	if (!locals.user.current_group_id) {
-		return { group: null, members: [], places: [], audioBytes: 0, canSeeGlobalRole: false, canManage: false, canAssignAdmin: false }
+		return { group: null, members: [], places: [], next: null, lastSessions: [], audioBytes: 0, canSeeGlobalRole: false, canManage: false, canAssignAdmin: false }
 	}
 
 	const groupId = locals.user.current_group_id
@@ -48,6 +52,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			  WHERE rs.group_id = g.id) AS recording_count,
 			(SELECT COUNT(*)::int FROM recordings r JOIN sessions rs ON rs.id = r.session_id
 			  WHERE rs.group_id = g.id AND r.file_path IS NULL) AS video_only_count,
+			(SELECT COALESCE(SUM(r.duration_s), 0)::int FROM recordings r JOIN sessions rs ON rs.id = r.session_id
+			  WHERE rs.group_id = g.id) AS recorded_s,
+			(SELECT COUNT(*)::int FROM songs rep WHERE rep.group_id = g.id AND rep.status = 'au_repertoire') AS repertoire_count,
 			floor(EXTRACT(EPOCH FROM gl.updated_at))::float8 AS logo_version,
 			(SELECT floor(EXTRACT(EPOCH FROM gp.updated_at) * 1000)::float8
 			   FROM group_photos gp WHERE gp.group_id = g.id) AS photo_version
@@ -68,7 +75,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	const members = await sql`
 		SELECT
-			u.id, u.display_name, ug.role AS group_role, ug.joined_at, ug.instruments,
+			u.id, u.display_name, u.active, ug.role AS group_role, ug.joined_at, ug.instruments,
 			${AVATAR_VERSION_SQL} AS avatar_version
 			${canSeeGlobalRole ? sql`, u.role AS global_role` : sql``}
 		FROM user_groups ug
@@ -78,9 +85,24 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		ORDER BY u.display_name
 	`
 
+	// La vie du groupe en deux coups d'œil : sa prochaine activité et ses dernières sessions.
+	const [[upcoming], lastSessions] = await Promise.all([upcomingActivities(groupId, 1), listSessions(groupId, { limit: 4 })])
+	const attendance = upcoming ? (await listAttendance(groupId, [upcoming.event_id])).get(upcoming.event_id) : null
+	const versions = new Map(members.map((m) => [m.id as number, m.avatar_version as number | null]))
+	const ownPhoto = upcoming?.session_id ? await getSessionPhotoInfo(upcoming.session_id) : null
+	const next = upcoming ? {
+		...upcoming,
+		// La photo du groupe est déjà le bandeau de la page : ici, celle de la session ou rien.
+		photo: upcoming.session_id && ownPhoto ? { url: sessionPhotoUrl(upcoming.session_id, ownPhoto.version), veil: ownPhoto.veil } : null,
+		members: attendance && (attendance.requested || attendance.members.some((m) => m.response))
+			? attendance.members.map((m) => ({ ...m, avatar_version: versions.get(m.user_id) ?? null })) : []
+	} : null
+
 	return {
 		group,
 		members,
+		next,
+		lastSessions,
 		places: await listGroupPlaces(groupId),
 		audioBytes: await groupAudioBytes(groupId),
 		canSeeGlobalRole,

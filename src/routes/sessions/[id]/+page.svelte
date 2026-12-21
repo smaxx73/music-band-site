@@ -23,6 +23,7 @@
 	import type { RecordingListItem, SessionType } from '$lib/types'
 	import { afterNavigate, invalidateAll } from '$app/navigation'
 	import Icon from '$lib/components/Icon.svelte'
+	import PageTabs from '$lib/components/PageTabs.svelte'
 	import Menu from '$lib/components/Menu.svelte'
 
 	let { data }: { data: PageData } = $props()
@@ -97,7 +98,7 @@
 	// Ce que joue la barre du bas, s'il vient de cette session : le bandeau le nomme.
 	const nowPlaying = $derived(sessionTracks.find(t => player.isCurrent(t))?.songTitle ?? null)
 	let chronological = $state(false)
-	let tab = $state('Prises')
+	let tab = $state<'Prises' | 'Participants' | 'Programme' | 'Infos'>('Prises')
 	let draft = $state<Participant[] | null>(null)
 	const present = $derived(session.participants.filter(p => p.attended))
 	const future = $derived(session.date > localDateOnly())
@@ -106,7 +107,6 @@
 	// « 4 sur 6 » : sur la liste de la session une fois jouée, sur les membres avant.
 	const rosterTotal = $derived(future ? attendance?.members.length ?? 0 : session.participants.length)
 	const pending = $derived(session.participants.filter(p => p.attended === null).length)
-	const tabs = ['Prises', 'Participants', 'Programme', 'Infos']
 	const depositDate = new Intl.DateTimeFormat('fr-FR', {
 		day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'
 	})
@@ -377,13 +377,12 @@
 				<Icon name="chevron-right" />
 			</button>
 		{/if}
-		<nav class="page-tabs" aria-label="Rubriques de la session">
-			{#each tabs as name}
-				<button aria-pressed={tab === name} onclick={() => tab = name}>
-					{name}{#if name === 'Prises'}{' · '}{takeCount}{/if}{#if name === 'Participants'}{#if session.participants.length}{' · '}{session.participants.length}{/if}{#if draft} *{/if}{/if}
-				</button>
-			{/each}
-		</nav>
+		<PageTabs label="Rubriques de la session" bind:value={tab} tabs={[
+			{ name: 'Prises', count: takeCount },
+			{ name: 'Participants', count: session.participants.length, dot: draft ? 'Présences non enregistrées' : null },
+			{ name: 'Programme', count: data.program.length },
+			{ name: 'Infos' }
+		]} />
 	{/if}
 
 	{#if !editMode && tab === 'Participants'}

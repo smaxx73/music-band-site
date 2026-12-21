@@ -9,8 +9,8 @@
 
 	// Une session à venir dans la liste : le bandeau de sa fiche, en réduction. On reconnaît
 	// ce qu'on va ouvrir. Toute la carte mène à la session. La prochaine se voit en grand.
-	let { id, date, type, title, time, location, until, stats, groupName, photo, members, featured = false }: {
-		id: number; date: string; type: SessionType; title: string | null
+	let { href, date, type, title, time, location, until, stats, groupName, photo, members, featured = false }: {
+		href: string; date: string; type: SessionType; title: string | null
 		time: string | null; location: string | null
 		/** « Demain », « Dans 5 jours ». */
 		until: string
@@ -37,7 +37,7 @@
 		<span class="type session-type-{type}">{sessionTypeLabel(type)}</span>
 		<span class="until">{until}</span>
 	</div>
-	<h3><a href="/sessions/{id}" class:day={!title}>{title ?? day}</a></h3>
+	<h3><a {href} class:day={!title}>{title ?? day}</a></h3>
 	<p class="meta">
 		{#if title}<span class="day"><Icon name="calendar" /> {day}</span>{/if}
 		{#if time}<span><Icon name="clock" /> {time}</span>{/if}

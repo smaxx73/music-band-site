@@ -18,6 +18,7 @@
 	import Modal from '$lib/components/Modal.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import Icon from '$lib/components/Icon.svelte'
+	import PageTabs from '$lib/components/PageTabs.svelte'
 	import type { MentionMember } from '$lib/components/MentionTextarea.svelte'
 	import type { CommentWithReactions } from '$lib/types'
 
@@ -57,8 +58,7 @@
 	})
 	const groupName = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id)?.name ?? null)
 
-	const TABS = ['Programme', 'Commentaires', 'Infos'] as const
-	let tab = $state<(typeof TABS)[number]>('Programme')
+	let tab = $state<'Programme' | 'Commentaires' | 'Infos'>('Programme')
 
 	// Dérivé, pas figé : une notification cliquée sur la page déjà ouverte recharge les
 	// données, et le commentaire qu'elle annonce doit y paraître.
@@ -415,13 +415,7 @@
 		<!-- L'erreur possible hors édition vient de la suppression, dans « Infos ». -->
 		{#if saveError}<p class="message-error">{saveError}</p>{/if}
 
-		<nav class="page-tabs" aria-label="Rubriques de la setlist">
-			{#each TABS as name}
-				<button aria-pressed={tab === name} onclick={() => (tab = name)}>
-					{name}{#if name === 'Programme' && items.length}{' · '}{items.length}{/if}{#if name === 'Commentaires' && comments.length}{' · '}{comments.length}{/if}
-				</button>
-			{/each}
-		</nav>
+		<PageTabs label="Rubriques de la setlist" bind:value={tab} tabs={[{ name: 'Programme', count: items.length }, { name: 'Commentaires', count: comments.length }, { name: 'Infos' }]} />
 
 		{#if tab === 'Programme'}
 			{#if items.length === 0}

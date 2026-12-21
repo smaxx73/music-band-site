@@ -110,6 +110,9 @@ src/
 │       ├── LibraryCard.svelte     # un objet d'une bibliothèque, carte ou ligne selon `.library`
 │       ├── LibraryToolbar.svelte  # recherche, filtres en pastilles, tri et affichage d'une bibliothèque
 │       ├── SessionCard.svelte     # une session à venir (/sessions) : son bandeau, en réduction
+│       ├── GroupSleeve.svelte     # bandeau du groupe (/group) : sa photo, ou le vinyle à son logo
+│       ├── MemberSleeve.svelte    # bandeau d'un membre : sa fiche, son profil
+│       ├── PageTabs.svelte        # rubriques d'une page, sous son bandeau (src/lib/page-tabs.ts)
 │       ├── AvatarStack.svelte     # membres en pastilles superposées, avec leur réponse au contour
 │       ├── ViewToggle.svelte      # grille / liste (src/lib/library-view.svelte.ts)
 │       ├── TrackGroupRow.svelte   # groupe de prises repliable sur une ligne : un morceau dans une
@@ -320,9 +323,11 @@ n'écrit dans son `<style>` que ce qui lui est propre.
   réservé à « + Ajouter » de la navigation et à la lecture (▶) : sur un bouton à texte
   blanc, il n'atteint pas le contraste requis
 - **Bandeau « Pochette »** : l'en-tête de la page d'un objet musical (session, morceau,
-  playlist, setlist). Toujours `SleeveBanner.svelte`, avec les tokens `--sleeve-*` ; un objet n'apporte
+  playlist, setlist, groupe, membre). Toujours `SleeveBanner.svelte`, avec les tokens `--sleeve-*` ; un objet n'apporte
   que son illustration, dont les couleurs propres restent dans son dessin. La taille du titre
   dépend de son mot le plus long (`src/lib/display-title.ts`) : un titre ne se coupe pas dans un mot
+- **Rubriques d'une page** : `PageTabs.svelte`, jamais une rangée de boutons écrite à la main. Une
+  ancre ouvre son onglet (`tabFromHash`, `src/lib/page-tabs.ts`)
 - **Bibliothèque** : une page qui rassemble des objets se dessine par `.library.grid` /
   `.library.list` et `LibraryCard.svelte`, avec le même visuel que sur la page de l'objet
 - **Focus clavier** : l'anneau orange est global (`:focus-visible`). Un composant ne le

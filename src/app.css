@@ -569,7 +569,12 @@ textarea:focus-visible {
   text-shadow: 0 1px 4px var(--sleeve-ink);
 }
 @media (max-width: 640px) {
-  .page-tabs { font-size: clamp(.75rem, 3.45vw, .95rem); justify-content: space-between; gap: .35rem; }
+  .page-tabs {
+    flex-wrap: nowrap; justify-content: space-between; gap: 1rem; font-size: clamp(.8rem, 3.45vw, .95rem);
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .page-tabs::-webkit-scrollbar { display: none; }
+  .page-tabs button { flex-shrink: 0; white-space: nowrap; }
   .list-add-row { gap: .6rem; }
 }
 

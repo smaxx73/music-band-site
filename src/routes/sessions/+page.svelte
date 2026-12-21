@@ -422,7 +422,7 @@
 					{#each upcomingSessions as s, i (s.id)}
 						<li class:featured={i === 0}>
 							<SessionCard
-								id={s.id}
+								href="/sessions/{s.id}"
 								date={s.date}
 								type={s.type ?? 'repetition'}
 								title={s.title}

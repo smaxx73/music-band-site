@@ -3,9 +3,18 @@
 	import { formatDateOnly, formatDateTime, nearDayLabel } from '$lib/date'
 	import { formatTimecode } from '$lib/youtube'
 	import { sessionTypeLabel } from '$lib/types'
-	import Avatar from '$lib/components/Avatar.svelte'
 	import Icon from '$lib/components/Icon.svelte'
-	import RecordingPlaybackActions from '$lib/components/RecordingPlaybackActions.svelte'
+	import MemberSleeve from '$lib/components/MemberSleeve.svelte'
+	import PageTabs from '$lib/components/PageTabs.svelte'
+	import PlayAllButton from '$lib/components/PlayAllButton.svelte'
+	import SessionCover from '$lib/components/SessionCover.svelte'
+	import SongCover from '$lib/components/SongCover.svelte'
+	import SongWave from '$lib/components/SongWave.svelte'
+	import TrackRow from '$lib/components/TrackRow.svelte'
+	import { player, type RecordingTrack } from '$lib/player.svelte'
+	import type { MemberRecording } from '$lib/server/members'
+	import type { SessionType } from '$lib/types'
+	import { afterNavigate } from '$app/navigation'
 
 	let { data }: { data: PageData } = $props()
 
@@ -32,9 +41,34 @@
 			.map(([n, one, many]) => `${n} ${(n as number) > 1 ? many : one}`)
 	)
 
-	const isEmpty = $derived(
-		!activity.participations.length && !activity.recordings.length && !activity.comments.length && !activity.posts.length && !activity.unavailabilities.length
-	)
+	// Une rubrique vide n'apprend rien : seules celles qui ont un contenu ont leur onglet.
+	const tabs = $derived([
+		{ name: 'Prises' as const, count: activity.counts.recordings, shown: activity.recordings.length },
+		{ name: 'Sessions' as const, count: activity.participations.length, shown: activity.participations.length },
+		{ name: 'Commentaires' as const, count: activity.counts.comments, shown: activity.comments.length },
+		{ name: 'Publications' as const, count: activity.counts.posts, shown: activity.posts.length },
+		{ name: 'Absences' as const, count: activity.unavailabilities.length, shown: activity.unavailabilities.length }
+	].filter((t) => t.shown > 0))
+	type Tab = (typeof tabs)[number]['name']
+	let chosen = $state<Tab | null>(null)
+	const tab = $derived<Tab | null>(tabs.some((t) => t.name === chosen) ? chosen : (tabs[0]?.name ?? null))
+	let shownId: number | undefined
+	afterNavigate(() => {
+		if (shownId !== member.id) chosen = null
+		shownId = member.id
+	})
+
+	const trackOf = (r: MemberRecording): RecordingTrack => ({
+		recordingId: r.id, songId: r.song_id, songTitle: r.song_title, take: r.take,
+		sessionDate: r.session_date, durationS: r.duration_s, coverVersion: r.cover_version
+	})
+	const tracks = $derived(activity.recordings.filter((r) => r.has_audio).map(trackOf))
+
+	const facts = $derived([
+		`@${member.nickname}`,
+		GROUP_ROLE_LABELS[member.group_role] ?? member.group_role,
+		member.joined_at ? `dans le groupe depuis ${formatDateOnly(member.joined_at, { month: 'long', year: 'numeric' })}` : null
+	].filter(Boolean).join(' · '))
 
 	function sessionLabel(rec: { session_date: string; session_type: string; session_title: string | null }) {
 		const date = formatDateOnly(rec.session_date, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -50,103 +84,77 @@
 	<title>{member.display_name}</title>
 </svelte:head>
 
-<main class="page page-narrow">
+<main class="page page-wide">
 	<nav class="breadcrumb">
 		<a href="/group">{data.groupName || 'Groupe'}</a> /
 		<span>{member.display_name}</span>
 	</nav>
 
-	<header class="member-header">
-		<Avatar userId={member.id} name={member.display_name} version={member.avatar_version} size="80px" full />
-		<div class="member-id">
-			<h1>{member.display_name}</h1>
-			<p class="member-meta">
-				<span class="badge badge-group-{member.group_role}">{GROUP_ROLE_LABELS[member.group_role] ?? member.group_role}</span>
-				<span>@{member.nickname}</span>
-				{#if member.joined_at}
-					<span>· dans le groupe depuis {formatDateOnly(member.joined_at, { month: 'long', year: 'numeric' })}</span>
-				{/if}
-			</p>
-			{#if member.instruments.length}
-				<p class="member-instruments">{member.instruments.join(' · ')}</p>
-			{/if}
-			{#if stats.length}
-				<p class="member-stats">{stats.join(' · ')}</p>
-			{/if}
-			{#if !member.active}
-				<p class="member-inactive">Ce compte est désactivé.</p>
-			{/if}
+	<MemberSleeve
+		userId={member.id}
+		name={member.display_name}
+		version={member.avatar_version}
+		kicker={['Membre', data.groupName].filter(Boolean).join(' · ')}
+		{facts}
+		instruments={member.instruments}
+	>
+		{#snippet actions()}
 			{#if data.isSelf}
-				<a href="/profile" class="btn btn-secondary btn-sm member-edit">
-					<Icon name="pencil" size="0.9rem" /> Modifier mon profil
-				</a>
+				<a href="/profile" class="sleeve-btn"><Icon name="pencil" size="0.9rem" /> Modifier mon profil</a>
 			{/if}
-		</div>
-	</header>
+		{/snippet}
+	</MemberSleeve>
 
-	{#if isEmpty}
+	{#if !member.active}
+		<p class="message-info inactive">Ce compte est désactivé.</p>
+	{/if}
+	{#if stats.length}<p class="stats">{stats.join(' · ')}</p>{/if}
+
+	{#if tab === null}
 		<p class="empty">Rien de déposé ni de commenté dans {data.groupName} pour l'instant.</p>
-	{/if}
+	{:else}
+		<PageTabs label="Rubriques du membre" {tabs} bind:value={() => tab, (name) => (chosen = name)} />
 
-	{#if activity.participations.length}
-		<section class="section">
-			<h2 class="section-title">Sessions auxquelles {member.display_name} a participé</h2>
-			<ul class="plain-list">
-				{#each activity.participations.slice(0, 5) as item}
-					<li><a class="entry" href="/sessions/{item.session_id}">{sessionLabel(item)}</a></li>
-				{/each}
-			</ul>
-			{#if activity.participations.length > 5}
-				<details>
-					<summary>Voir les {activity.participations.length - 5} autres sessions</summary>
-					<ul class="plain-list">
-						{#each activity.participations.slice(5) as item}
-							<li><a class="entry" href="/sessions/{item.session_id}">{sessionLabel(item)}</a></li>
-						{/each}
-					</ul>
-				</details>
+		{#if tab === 'Prises'}
+			{#each activity.recordings as rec (rec.id)}
+				{@const track = trackOf(rec)}
+				<TrackRow current={player.isCurrent(track)}>
+					{#snippet lead()}<SongCover songId={rec.song_id} title={rec.song_title} size={44} coverVersion={rec.cover_version} />{/snippet}
+					{#snippet title()}
+						{#if rec.has_video}<Icon name="video" size="0.85rem" label="Vidéo" />{/if}
+						<a class="row-link" href="/recording/{rec.id}">{rec.song_title}</a>
+					{/snippet}
+					{#snippet meta()}Prise {rec.take} · <a class="row-link" href="/sessions/{rec.session_id}">{sessionLabel(rec)}</a>{/snippet}
+					{#snippet wave()}{#if rec.has_audio}<SongWave {track} />{/if}{/snippet}
+					{#snippet tags()}
+						{#if rec.comment_count > 0}<a class="comments" href="/recording/{rec.id}" title="{rec.comment_count} commentaire{rec.comment_count > 1 ? 's' : ''}"><Icon name="comment" size="0.85rem" /> {rec.comment_count}</a>{/if}
+					{/snippet}
+					{#snippet actions()}
+						{#if rec.has_audio}<PlayAllButton quiet tracks={tracks.slice(tracks.findIndex((t) => t.recordingId === rec.id))} follow={[track]} label="Écouter {rec.song_title}, prise {rec.take}" />{/if}
+					{/snippet}
+					{#snippet aside()}{#if rec.duration_s}{formatTimecode(rec.duration_s)}{/if}{/snippet}
+				</TrackRow>
+			{/each}
+			{#if activity.counts.recordings > activity.recordings.length}
+				<p class="muted small">Les {activity.recordings.length} dernières sur {activity.counts.recordings}.</p>
 			{/if}
-		</section>
-	{/if}
-
-	{#if activity.recordings.length}
-		<section class="section">
-			<h2 class="section-title">Dernières prises déposées</h2>
-			<ul class="takes">
-				{#each activity.recordings as rec (rec.id)}
-					<li class="take">
-						<div class="take-text">
-							<a class="take-song" href="/recording/{rec.id}">
-								{#if rec.has_video}<Icon name="video" size="0.85rem" label="Vidéo" />{/if}
-								{rec.song_title} <span class="muted">· prise {rec.take}</span>
-							</a>
-							<span class="muted small">
-								<a class="muted" href="/sessions/{rec.session_id}">{sessionLabel(rec)}</a>
-								{#if rec.duration_s} · {formatTimecode(rec.duration_s)}{/if}
-								{#if rec.comment_count > 0}
-									· <Icon name="comment" size="0.8rem" label="Commentaires" /> {rec.comment_count}
-								{/if}
+		{:else if tab === 'Sessions'}
+			<ul class="rows">
+				{#each activity.participations as item (item.session_id)}
+					<li>
+						<a class="session" href="/sessions/{item.session_id}">
+							<span class="cover"><SessionCover date={item.session_date} type={item.session_type as SessionType} /></span>
+							<span class="entry-text">
+								<strong>{item.session_title ?? formatDateOnly(item.session_date, { weekday: 'long', day: 'numeric', month: 'long' })}</strong>
+								<span class="muted small">{sessionTypeLabel(item.session_type)}{#if item.session_title}{' · '}{formatDateOnly(item.session_date, { day: 'numeric', month: 'long', year: 'numeric' })}{/if}</span>
 							</span>
-						</div>
-						<RecordingPlaybackActions
-							recordingId={rec.id}
-							songId={rec.song_id}
-							songTitle={rec.song_title}
-							take={rec.take}
-							sessionDate={rec.session_date}
-							durationS={rec.duration_s}
-							hasAudio={rec.has_audio}
-						/>
+							<Icon name="chevron-right" size="1rem" />
+						</a>
 					</li>
 				{/each}
 			</ul>
-		</section>
-	{/if}
-
-	{#if activity.comments.length}
-		<section class="section">
-			<h2 class="section-title">Derniers commentaires</h2>
-			<ul class="plain-list">
+		{:else if tab === 'Commentaires'}
+			<ul class="rows">
 				{#each activity.comments as c (c.id)}
 					<li>
 						<a class="entry" href={c.href}>
@@ -159,13 +167,11 @@
 					</li>
 				{/each}
 			</ul>
-		</section>
-	{/if}
-
-	{#if activity.posts.length}
-		<section class="section">
-			<h2 class="section-title">Publications</h2>
-			<ul class="plain-list">
+			{#if activity.counts.comments > activity.comments.length}
+				<p class="muted small">Les {activity.comments.length} derniers sur {activity.counts.comments}.</p>
+			{/if}
+		{:else if tab === 'Publications'}
+			<ul class="rows">
 				{#each activity.posts as p (p.id)}
 					<li>
 						<a class="entry" href="/posts/{p.id}">
@@ -178,13 +184,8 @@
 					</li>
 				{/each}
 			</ul>
-		</section>
-	{/if}
-
-	{#if activity.unavailabilities.length}
-		<section class="section">
-			<h2 class="section-title">Indisponibilités à venir</h2>
-			<ul class="plain-list">
+		{:else}
+			<ul class="rows">
 				{#each activity.unavailabilities as u}
 					<li>
 						<a class="entry" href="/agenda?date={u.date}">
@@ -199,66 +200,30 @@
 					</li>
 				{/each}
 			</ul>
-		</section>
+		{/if}
 	{/if}
 </main>
 
 <style>
-	.member-header {
-		display: flex;
-		align-items: flex-start;
-		gap: 1.25rem;
-		margin-bottom: 2rem;
-	}
-	.member-id { min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; }
-	h1 { font-size: var(--text-xl); margin: 0; overflow-wrap: anywhere; }
-	.member-meta {
-		margin: 0;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.4rem;
-		font-size: var(--text-sm);
-		color: var(--color-text-muted);
-	}
-	.member-instruments { margin: 0; font-weight: 600; }
-	.member-stats { margin: 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
-	.member-inactive { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); font-style: italic; }
-	.member-edit { align-self: flex-start; margin-top: 0.25rem; }
-
-	.empty { color: var(--color-text-muted); font-size: var(--text-sm); }
+	.stats { margin: 1rem 0 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
+	.inactive { margin: 1rem 0 0; }
+	.empty { margin-top: 1.5rem; }
 	.muted { color: var(--color-text-muted); }
 	.small { font-size: var(--text-xs); }
 
-	.takes, .plain-list { list-style: none; margin: 0; padding: 0; }
+	.comments { display: inline-flex; align-items: center; gap: .3rem; font-size: var(--text-xs); color: var(--color-text-secondary); text-decoration: none; }
+	.comments:hover { color: var(--color-accent-dark); }
 
-	.take {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		padding: 0.5rem 0;
-		border-bottom: 1px solid var(--color-border-light);
-	}
-	.take:last-child { border-bottom: none; }
-	.take-text { min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
-	.take-song { font-weight: 600; color: var(--color-text); text-decoration: none; overflow-wrap: anywhere; }
-	.take-song:hover { text-decoration: underline; }
-
-	.plain-list li { border-bottom: 1px solid var(--color-border-light); }
-	.plain-list li:last-child { border-bottom: none; }
-	.entry {
-		display: flex;
-		flex-direction: column;
-		gap: 0.15rem;
-		padding: 0.55rem 0.4rem;
-		margin: 0 -0.4rem;
-		border-radius: var(--radius-sm);
-		color: inherit;
-		text-decoration: none;
-	}
-	.entry:hover { background: var(--color-bg-subtle); }
-	.entry-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.6rem; }
-	.entry-title { font-weight: 600; font-size: var(--text-sm); }
+	.rows { list-style: none; margin: 0; padding: 0; }
+	.rows li { border-bottom: 1px solid var(--color-border-light); }
+	.session, .entry { color: inherit; text-decoration: none; border-radius: var(--radius-sm); }
+	.session:hover, .entry:hover { background: var(--color-bg-subtle); }
+	.session { display: flex; align-items: center; gap: .9rem; padding: .5rem .3rem; }
+	.cover { width: 46px; height: 46px; flex-shrink: 0; border-radius: var(--radius-sm); overflow: hidden; }
+	.entry-text { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+	.entry-text strong::first-letter { text-transform: uppercase; }
+	.entry { display: flex; flex-direction: column; gap: .15rem; padding: .7rem .3rem; }
+	.entry-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .6rem; }
+	.entry-title { font-weight: 600; }
 	.entry-body { font-size: var(--text-sm); color: var(--color-text-secondary); overflow-wrap: anywhere; }
 </style>

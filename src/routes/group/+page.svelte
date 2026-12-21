@@ -4,15 +4,25 @@
 	import { formatDateOnly } from '$lib/date'
 	import {
 		formatBytes,
+		formatDurationLong,
 		GROUP_LINK_LABELS,
 		groupLogoUrl,
-		groupLogoThumbnailUrl,
 		groupPhotoUrl,
 		isAdmin,
-		type GroupLinkField
+		type GroupLinkField,
+		type SessionType
 	} from '$lib/types'
+	import { afterNavigate } from '$app/navigation'
+	import { formatEventTime } from '$lib/event-time'
+	import { activityHref } from '$lib/next-activity'
+	import { tabFromHash } from '$lib/page-tabs'
+	import { relativeDayLabel } from '$lib/date'
 	import Icon from '$lib/components/Icon.svelte'
 	import Avatar from '$lib/components/Avatar.svelte'
+	import GroupSleeve from '$lib/components/GroupSleeve.svelte'
+	import PageTabs from '$lib/components/PageTabs.svelte'
+	import SessionCard from '$lib/components/SessionCard.svelte'
+	import SessionListRow from '$lib/components/SessionListRow.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import { createSubmitConfirm } from '$lib/confirm-submit.svelte'
 	import { groupRoleChangeRequest, removeMemberRequest } from '$lib/group-roles'
@@ -34,8 +44,34 @@
 		admin: 'Admin'
 	}
 
-	let editingName = $state(false)
-	let newName = $state('')
+	// Consulter d'un côté, gérer de l'autre : tout membre lit les trois premiers onglets,
+	// l'admin du groupe trouve ses réglages dans le dernier.
+	const TABS = ['Aperçu', 'Membres', 'Lieux', 'Gestion'] as const
+	let tab = $state<(typeof TABS)[number]>('Aperçu')
+	afterNavigate(({ to }) => {
+		const target = tabFromHash(TABS, to?.url.hash)
+		if (target && (target !== 'Gestion' || data.canManage)) tab = target
+	})
+
+	const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`
+	const facts = $derived(data.group ? [
+		plural(data.group.member_count, 'membre'),
+		plural(data.group.song_count, 'morceau', 'morceaux'),
+		plural(data.group.session_count, 'session')
+	].join(' · ') : '')
+	type SessionRow = {
+		id: number; date: string; start_time: string | null; duration_min: number | null; type: SessionType
+		title: string | null; location: string | null; recording_count: number; total_duration_s: number; song_titles: string[]
+	}
+	const lastSessions = $derived(data.lastSessions as unknown as SessionRow[])
+	const figures = $derived(data.group ? [
+		{ value: data.group.repertoire_count, label: 'au répertoire', href: '/songs' },
+		{ value: data.group.recording_count, label: data.group.recording_count > 1 ? 'prises' : 'prise', href: '/sessions',
+			title: data.group.video_only_count > 0 ? `dont ${data.group.video_only_count} vidéo seule` : undefined },
+		{ value: data.group.recorded_s > 0 ? formatDurationLong(data.group.recorded_s) : '—', label: 'enregistrées', href: '/sessions' },
+		{ value: data.group.playlist_count, label: data.group.playlist_count > 1 ? 'playlists' : 'playlist', href: '/playlists' }
+	] : [])
+
 	let busyMemberId = $state<number | null>(null)
 	let logoError = $state<string | null>(null)
 	let uploadingLogo = $state(false)
@@ -83,209 +119,107 @@
 	<title>{data.group ? data.group.name : 'Mon groupe'}</title>
 </svelte:head>
 
-<main class="page">
-	<nav class="breadcrumb">
-		<a href="/">Tableau de bord</a> /
-		<span>Mon groupe</span>
-	</nav>
-
+<main class="page page-wide">
 	{#if !data.group}
 		<h1>Mon groupe</h1>
 		<p class="empty">Vous n'appartenez à aucun groupe actif.</p>
 	{:else}
-		{#if data.canManage && editingName}
-			<form
-				method="POST"
-				action="?/rename"
-				use:enhance={() => ({ update }) => { editingName = false; return update() }}
-				class="rename-form"
-			>
-				<input name="name" type="text" bind:value={newName} class="form-input input-title" aria-label="Nom du groupe" required />
-				<button type="submit" class="btn btn-primary">Enregistrer</button>
-				<button type="button" class="btn btn-secondary" onclick={() => (editingName = false)}>Annuler</button>
-			</form>
-		{:else}
-			<h1 class="group-title">
-				{#if data.group.logo_version}
-					<img
-						src={groupLogoThumbnailUrl(data.group.id, data.group.logo_version)}
-						alt="Logo de {data.group.name}"
-						class="group-logo"
+		<nav class="breadcrumb">
+			<a href="/">Tableau de bord</a> /
+			<span>{data.group.name}</span>
+		</nav>
+
+		<GroupSleeve
+			id={data.group.id}
+			name={data.group.name}
+			photoVersion={data.group.photo_version}
+			logoVersion={data.group.logo_version}
+			{facts}
+		>
+			{#snippet actions()}
+				{#each groupLinks as link}
+					<a href={link.url} target="_blank" rel="noopener noreferrer" class="sleeve-btn">
+						{GROUP_LINK_LABELS[link.field]} <Icon name="external" size="0.85rem" />
+					</a>
+				{/each}
+			{/snippet}
+		</GroupSleeve>
+
+		<PageTabs label="Rubriques du groupe" bind:value={tab} tabs={[
+			{ name: 'Aperçu' as const },
+			{ name: 'Membres' as const, count: data.members.length },
+			{ name: 'Lieux' as const, count: data.places.length },
+			...(data.canManage ? [{ name: 'Gestion' as const }] : [])
+		]} />
+
+		{#if tab === 'Aperçu'}
+			<ul class="figures">
+				{#each figures as f}
+					<li><a href={f.href} title={f.title}><strong>{f.value}</strong> {f.label}</a></li>
+				{/each}
+			</ul>
+
+			{#if data.next}
+				<section class="section">
+					<h2 class="section-title">Prochaine activité</h2>
+					<SessionCard
+						href={activityHref(data.next)}
+						date={data.next.date}
+						type={data.next.type}
+						title={data.next.title}
+						time={formatEventTime(data.next.start_time, data.next.duration_min)}
+						location={data.next.location}
+						until={relativeDayLabel(data.next.date)}
+						stats={null}
+						groupName={data.group.name}
+						photo={data.next.photo}
+						members={data.next.members}
+						featured
 					/>
-				{/if}
-				{data.group.name}
-				{#if data.canManage}
-					<button
-						class="btn btn-ghost btn-sm"
-						title="Renommer le groupe"
-						onclick={() => { newName = data.group.name as string; editingName = true }}
-					><Icon name="pencil" size="0.85rem" label="Renommer le groupe" /></button>
-				{/if}
-			</h1>
-		{/if}
-		{#if form?.action === 'rename' && form?.error}
-			<p class="message-error">{form.error}</p>
-		{/if}
+				</section>
+			{/if}
 
-		<!-- Informations -->
-		<section class="section">
-			<h2 class="section-title">Informations</h2>
-			<dl class="info-list">
-				<dt>Créé le</dt>
-				<dd>{formatCreatedAt(data.group.created_at)}</dd>
-
-				<dt>Membres</dt>
-				<dd>{data.group.member_count}</dd>
-
-				<dt>Morceaux</dt>
-				<dd>{data.group.song_count}</dd>
-
-				<dt>Sessions</dt>
-				<dd>{data.group.session_count}</dd>
-
-				<dt>Playlists</dt>
-				<dd>{data.group.playlist_count}</dd>
-
-				<dt>Prises</dt>
-				<dd>
-					{data.group.recording_count}
-					{#if data.group.video_only_count > 0}
-						<span class="muted">(dont {data.group.video_only_count} vidéo seule)</span>
-					{/if}
-				</dd>
-
-				<dt>Espace disque</dt>
-				<dd title="{data.audioBytes.toLocaleString('fr-FR')} octets">{formatBytes(data.audioBytes)}</dd>
-
-				{#if groupLinks.length > 0}
-					<dt>Réseaux</dt>
-					<dd class="links">
-						{#each groupLinks as link}
-							<a href={link.url} target="_blank" rel="noopener noreferrer" class="social-link social-{link.field}">
-								{GROUP_LINK_LABELS[link.field]} ↗
-							</a>
+			{#if lastSessions.length}
+				<section class="section">
+					<h2 class="section-title">Dernières sessions</h2>
+					<ul class="sessions">
+						{#each lastSessions as s (s.id)}
+							<li>
+								<SessionListRow
+									id={s.id} date={s.date} time={formatEventTime(s.start_time, s.duration_min)} type={s.type}
+									title={s.title} location={s.location} recordingCount={s.recording_count}
+									durationS={s.total_duration_s} songTitles={s.song_titles}
+								/>
+							</li>
 						{/each}
-					</dd>
-				{/if}
+					</ul>
+					<a class="link-more" href="/sessions">Toutes les sessions <Icon name="chevron-right" size="0.9em" /></a>
+				</section>
+			{/if}
+
+			<dl class="facts-list">
+				<dt>Créé le</dt><dd>{formatCreatedAt(data.group.created_at)}</dd>
+				<dt>Espace disque</dt><dd title="{data.audioBytes.toLocaleString('fr-FR')} octets">{formatBytes(data.audioBytes)}</dd>
 			</dl>
-
-			{#if isAdmin(data.user?.role)}
-				<p class="admin-link">
-					<a class="link-more" href="/admin/groups/{data.group.id}">Gérer ce groupe <Icon name="chevron-right" size="0.9em" /></a>
-				</p>
-			{/if}
+		{:else if tab === 'Membres'}
+			<ul class="gallery">
+				{#each data.members as m (m.id)}
+					<li class:inactive={!m.active}>
+						<Avatar userId={m.id} name={m.display_name} version={m.avatar_version} size="5.5rem" full />
+						<a class="member-name" href="/members/{m.id}">{m.display_name}</a>
+						{#if m.instruments?.length}
+							<span class="member-plays">{m.instruments.join(' · ')}</span>
+						{:else if m.id === data.user?.id}
+							<a href="/profile#groupes" class="member-plays own">Dire ce que vous jouez</a>
+						{/if}
+						{#if m.group_role === 'admin'}<span class="badge badge-group-admin">Admin</span>{/if}
+					</li>
+				{/each}
+			</ul>
 			{#if data.canManage}
-				<p class="admin-link">
-					<a class="link-more" href="/group/listens">Écoutes des prises <Icon name="chevron-right" size="0.9em" /></a>
-				</p>
+				<button type="button" class="btn btn-secondary" onclick={() => (tab = 'Gestion')}><Icon name="plus" /> Ajouter un membre</button>
 			{/if}
-		</section>
-
-		<!-- Membres -->
-		<section class="section">
-			<h2 class="section-title">Membres ({data.members.length})</h2>
-
-			{#if data.members.length === 0}
-				<p class="empty">Aucun membre.</p>
-			{:else}
-				<div class="table-scroll">
-					<table class="data-table">
-						<thead>
-							<tr>
-								<th>Nom</th>
-								<th>Rôle dans le groupe</th>
-								{#if data.canSeeGlobalRole}<th>Rôle global</th>{/if}
-								{#if data.canManage}<th></th>{/if}
-							</tr>
-						</thead>
-						<tbody>
-							{#each data.members as m}
-								<tr>
-									<td class="name">
-										<div class="member">
-											<Avatar userId={m.id} name={m.display_name} version={m.avatar_version} size="2.25rem" />
-											<div class="member-text">
-												<a class="member-link" href="/members/{m.id}">{m.display_name}</a>
-												{#if m.instruments?.length}
-													<span class="member-instruments">{m.instruments.join(' · ')}</span>
-												{:else if m.id === data.user?.id}
-													<a href="/profile" class="member-instruments member-instruments-empty">Dire ce que vous jouez</a>
-												{/if}
-											</div>
-										</div>
-									</td>
-									<td data-label="Groupe">
-										{#if data.canAssignAdmin}
-											<!-- Seul le superadmin peut attribuer ou retirer le rôle d'admin de groupe. -->
-											<form
-												method="POST"
-												action="?/updateRole"
-												use:enhance={({ formElement, cancel }) => {
-													ask.intercept(formElement, cancel, groupRoleChangeRequest(formElement, m.display_name, m.group_role))
-												}}
-											>
-												<input type="hidden" name="user_id" value={m.id} />
-												<select
-													name="role"
-													class="form-input role-select"
-													aria-label="Rôle de {m.display_name} dans le groupe"
-													onchange={(e) => e.currentTarget.form?.requestSubmit()}
-												>
-													<option value="member" selected={m.group_role === 'member'}>Membre</option>
-													<option value="admin" selected={m.group_role === 'admin'}>Admin</option>
-												</select>
-											</form>
-										{:else}
-											<span class="badge badge-group-{m.group_role}">
-												{GROUP_ROLE_LABELS[m.group_role] ?? m.group_role}
-											</span>
-										{/if}
-									</td>
-									{#if data.canSeeGlobalRole}
-										<td data-label="Global">
-											<span class="badge badge-{m.global_role}">
-												{ROLE_LABELS[m.global_role] ?? m.global_role}
-											</span>
-										</td>
-									{/if}
-									{#if data.canManage}
-										<td class="actions">
-											<!-- Retirer un admin de groupe revient à lui retirer son rôle :
-											     le serveur le réserve au superadmin, l'écran suit la même règle. -->
-											{#if m.group_role !== 'admin' || data.canAssignAdmin}
-												<form
-													method="POST"
-													action="?/removeMember"
-													use:enhance={({ formElement, cancel }) => {
-														if (ask.intercept(formElement, cancel, removeMemberRequest(m.display_name))) return
-														busyMemberId = m.id
-														return ({ update }) => { busyMemberId = null; return update() }
-													}}
-												>
-													<input type="hidden" name="user_id" value={m.id} />
-													<button type="submit" class="btn btn-danger btn-sm" disabled={busyMemberId === m.id}>
-														{busyMemberId === m.id ? '…' : 'Retirer'}
-													</button>
-												</form>
-											{/if}
-										</td>
-									{/if}
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			{/if}
-
-			{#if form?.error && (form?.action === 'removeMember' || form?.action === 'updateRole')}
-				<p class="message-error">{form.error}</p>
-			{/if}
-		</section>
-
-		<!-- Lieux proposés à la saisie du lieu d'une session : visibles de tous les membres,
-		     gérés par l'admin du groupe. -->
-		<section class="section">
-			<h2 class="section-title">Lieux ({data.places.length})</h2>
+		{:else if tab === 'Lieux'}
 			<GroupPlaces
 				places={data.places as GroupPlace[]}
 				canManage={data.canManage}
@@ -293,9 +227,118 @@
 					? (form.error as string)
 					: null}
 			/>
-		</section>
+		{:else}
+			<section class="section">
+				<h2 class="section-title">Nom du groupe</h2>
+				<form
+					method="POST"
+					action="?/rename"
+					class="add-form"
+					use:enhance={() => ({ update }) => update({ reset: false })}
+				>
+					<input name="name" type="text" value={data.group.name} class="form-input" aria-label="Nom du groupe" required />
+					<button type="submit" class="btn btn-primary">Renommer</button>
+				</form>
+				{#if form?.action === 'rename' && form?.error}
+					<p class="message-error">{form.error}</p>
+				{/if}
+			</section>
 
-		{#if data.canManage}
+			<section class="section">
+				<h2 class="section-title">Membres ({data.members.length})</h2>
+			<div class="table-scroll">
+				<table class="data-table">
+					<thead>
+						<tr>
+							<th>Nom</th>
+							<th>Rôle dans le groupe</th>
+							{#if data.canSeeGlobalRole}<th>Rôle global</th>{/if}
+							{#if data.canManage}<th></th>{/if}
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.members as m}
+							<tr>
+								<td class="name">
+									<div class="member">
+										<Avatar userId={m.id} name={m.display_name} version={m.avatar_version} size="2.25rem" />
+										<div class="member-text">
+											<a class="member-link" href="/members/{m.id}">{m.display_name}</a>
+											{#if m.instruments?.length}
+												<span class="member-instruments">{m.instruments.join(' · ')}</span>
+											{:else if m.id === data.user?.id}
+												<a href="/profile" class="member-instruments member-instruments-empty">Dire ce que vous jouez</a>
+											{/if}
+										</div>
+									</div>
+								</td>
+								<td data-label="Groupe">
+									{#if data.canAssignAdmin}
+										<!-- Seul le superadmin peut attribuer ou retirer le rôle d'admin de groupe. -->
+										<form
+											method="POST"
+											action="?/updateRole"
+											use:enhance={({ formElement, cancel }) => {
+												ask.intercept(formElement, cancel, groupRoleChangeRequest(formElement, m.display_name, m.group_role))
+											}}
+										>
+											<input type="hidden" name="user_id" value={m.id} />
+											<select
+												name="role"
+												class="form-input role-select"
+												aria-label="Rôle de {m.display_name} dans le groupe"
+												onchange={(e) => e.currentTarget.form?.requestSubmit()}
+											>
+												<option value="member" selected={m.group_role === 'member'}>Membre</option>
+												<option value="admin" selected={m.group_role === 'admin'}>Admin</option>
+											</select>
+										</form>
+									{:else}
+										<span class="badge badge-group-{m.group_role}">
+											{GROUP_ROLE_LABELS[m.group_role] ?? m.group_role}
+										</span>
+									{/if}
+								</td>
+								{#if data.canSeeGlobalRole}
+									<td data-label="Global">
+										<span class="badge badge-{m.global_role}">
+											{ROLE_LABELS[m.global_role] ?? m.global_role}
+										</span>
+									</td>
+								{/if}
+								{#if data.canManage}
+									<td class="actions">
+										<!-- Retirer un admin de groupe revient à lui retirer son rôle :
+										     le serveur le réserve au superadmin, l'écran suit la même règle. -->
+										{#if m.group_role !== 'admin' || data.canAssignAdmin}
+											<form
+												method="POST"
+												action="?/removeMember"
+												use:enhance={({ formElement, cancel }) => {
+													if (ask.intercept(formElement, cancel, removeMemberRequest(m.display_name))) return
+													busyMemberId = m.id
+													return ({ update }) => { busyMemberId = null; return update() }
+												}}
+											>
+												<input type="hidden" name="user_id" value={m.id} />
+												<button type="submit" class="btn btn-danger btn-sm" disabled={busyMemberId === m.id}>
+													{busyMemberId === m.id ? '…' : 'Retirer'}
+												</button>
+											</form>
+										{/if}
+									</td>
+								{/if}
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+
+				{#if form?.error && (form?.action === 'removeMember' || form?.action === 'updateRole')}
+					<p class="message-error">{form.error}</p>
+				{/if}
+			</section>
+
 			<!-- Ajout par pseudo exact : un admin de groupe n'a pas à voir l'annuaire
 			     des comptes des autres groupes de la plateforme. -->
 			<section class="section">
@@ -473,6 +516,13 @@
 					<p class="message-ok">Liens enregistrés.</p>
 				{/if}
 			</section>
+
+			<p class="admin-links">
+				<a class="link-more" href="/group/listens">Écoutes des prises <Icon name="chevron-right" size="0.9em" /></a>
+				{#if isAdmin(data.user?.role)}
+					<a class="link-more" href="/admin/groups/{data.group.id}">Gérer ce groupe dans l'administration <Icon name="chevron-right" size="0.9em" /></a>
+				{/if}
+			</p>
 		{/if}
 	{/if}
 
@@ -488,7 +538,27 @@
 </main>
 
 <style>
-	h1 { font-size: var(--text-xl); margin: 0 0 2rem; }
+	.figures { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; }
+	.figures a {
+		display: flex; flex-direction: column; padding: .8rem 1rem; border: 1px solid var(--color-border-light); border-radius: .9rem;
+		color: var(--color-text-secondary); font-size: var(--text-sm); text-decoration: none;
+	}
+	.figures a:hover { border-color: var(--color-accent); }
+	.figures strong { color: var(--color-text); font-size: var(--text-xl); letter-spacing: -.02em; }
+	@media (max-width: 640px) { .figures { grid-template-columns: 1fr 1fr; gap: .6rem; } }
+
+	.sessions { list-style: none; margin: 0 0 .6rem; padding: 0; container: session-rows / inline-size; }
+
+	.gallery { list-style: none; margin: .5rem 0 1.75rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: 1.6rem 1rem; }
+	.gallery li { position: relative; display: flex; flex-direction: column; align-items: center; gap: .3rem; text-align: center; }
+	.gallery .inactive { opacity: .55; }
+	.member-name { margin-top: .35rem; color: var(--color-text); font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+	.member-name::after { content: ''; position: absolute; inset: 0; }
+	.gallery li:hover .member-name { color: var(--color-accent-dark); }
+	.member-plays { font-size: var(--text-sm); color: var(--color-text-secondary); }
+	.member-plays.own { position: relative; z-index: 1; }
+
+	.admin-links { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; font-size: var(--text-sm); }
 
 	.member { display: flex; align-items: center; gap: 0.65rem; }
 	.member-text { display: flex; flex-direction: column; min-width: 0; }
@@ -500,17 +570,7 @@
 	.section > .message-error,
 	.section > .message-ok { margin-top: 0.5rem; }
 
-	.info-list .muted { color: var(--color-text-secondary); font-size: var(--text-sm); }
-
-	.group-title {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		flex-wrap: wrap;
-	}
-
 	/* Fond blanc : un logo à fond transparent s'y lit comme dans l'aperçu d'un lien. */
-	.group-logo,
 	.logo-preview {
 		border-radius: 50%;
 		object-fit: cover;
@@ -519,7 +579,6 @@
 		flex-shrink: 0;
 	}
 
-	.group-logo { width: 56px; height: 56px; }
 	.logo-preview { width: 96px; height: 96px; }
 
 	.photo-preview {
@@ -530,23 +589,6 @@
 		border-radius: var(--radius-xl);
 		flex-shrink: 0;
 	}
-
-	.links { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-
-	.social-link {
-		display: inline-block;
-		padding: 0.15rem 0.6rem;
-		border-radius: var(--radius-pill);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: none;
-		border: 1px solid currentColor;
-	}
-	.social-link:hover { text-decoration: underline; }
-	/* Couleurs des marques elles-mêmes : c'est à elles qu'on reconnaît le réseau. */
-	.social-youtube_url { color: #c4302b; }
-	.social-facebook_url { color: #1877f2; }
-	.social-instagram_url { color: #c13584; }
 
 	.logo-editor {
 		display: flex;
@@ -593,24 +635,7 @@
 		.links-submit { grid-column: 1; }
 	}
 
-	.admin-link { font-size: var(--text-sm); }
-
 	.name { font-weight: 600; }
-
-	.rename-form {
-		display: flex;
-		gap: 0.5rem;
-		align-items: center;
-		margin-bottom: 2rem;
-		flex-wrap: wrap;
-	}
-
-	.input-title {
-		flex: 1 1 12rem;
-		min-width: 0;
-		font-size: var(--text-xl);
-		font-weight: 700;
-	}
 
 	.add-form { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 	.add-form .form-input { flex: 1 1 12rem; min-width: 0; }

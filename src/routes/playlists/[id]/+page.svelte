@@ -9,6 +9,7 @@
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import { player, type RecordingTrack } from '$lib/player.svelte'
 	import Icon from '$lib/components/Icon.svelte'
+	import PageTabs from '$lib/components/PageTabs.svelte'
 	import PlaylistSleeve from '$lib/components/PlaylistSleeve.svelte'
 	import PlaylistTrackRow from '$lib/components/PlaylistTrackRow.svelte'
 	import PlayAllButton from '$lib/components/PlayAllButton.svelte'
@@ -75,8 +76,7 @@
 	const covers = $derived<CoverSong[]>(songs.map((s) => ({ id: s.song_id, title: s.song_title, cover_version: s.cover_version })))
 	const songsWithText = $derived(songs.filter((s) => s.song_lyrics || s.song_music_notes))
 
-	const TABS = ['Pistes', 'Paroles', 'Infos'] as const
-	let tab = $state<(typeof TABS)[number]>('Pistes')
+	let tab = $state<'Pistes' | 'Paroles' | 'Infos'>('Pistes')
 	let displayedId: number | undefined
 	afterNavigate(() => {
 		if (displayedId === playlist.id) return
@@ -335,16 +335,11 @@
 	{#if setlistError}<p class="message-error">{setlistError}</p>{/if}
 
 	{#if !editMode && items.length > 0}
-		<nav class="page-tabs" aria-label="Rubriques de la playlist">
-			{#each TABS as name}
-				<button aria-pressed={tab === name} onclick={() => (tab = name)}>
-					{name}{#if name === 'Pistes'}{' · '}{items.length}{/if}
-					{#if name === 'Paroles' && currentItem && (currentItem.song_lyrics || currentItem.song_music_notes)}
-						<span class="tab-dot" title="Le morceau en cours a des paroles ou des accords"></span>
-					{/if}
-				</button>
-			{/each}
-		</nav>
+		<PageTabs label="Rubriques de la playlist" bind:value={tab} tabs={[
+			{ name: 'Pistes', count: items.length },
+			{ name: 'Paroles', dot: currentItem && (currentItem.song_lyrics || currentItem.song_music_notes) ? 'Le morceau en cours a des paroles ou des accords' : null },
+			{ name: 'Infos' }
+		]} />
 	{/if}
 
 	{#if items.length === 0}
@@ -476,8 +471,6 @@
 </main>
 
 <style>
-	.tab-dot { display: inline-block; width: 6px; height: 6px; margin-left: .15rem; border-radius: 50%; background: var(--color-accent); vertical-align: middle; }
-
 	.lyrics { padding: .5rem 0; border-bottom: 1px solid var(--color-border-light); }
 	.lyrics h2 { display: flex; align-items: center; gap: .6rem; margin: .4rem 0 0; font-size: var(--text-lg); }
 	.lyrics h2 a { color: inherit; text-decoration: none; }
