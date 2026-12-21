@@ -740,6 +740,7 @@ export const MIN_SEGMENT_LENGTH_S = 1
 
 /** Passage sonore repéré entre deux silences, en secondes depuis le début du fichier. */
 export type AudioSegment = {
+	match?: { song_id: number; strong: boolean }
 	start_s: number
 	end_s: number
 	/** Écarté par le recadrage fait avant l'envoi : proposé, mais pas retenu d'office. */

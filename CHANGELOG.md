@@ -16,6 +16,16 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.13.0] — 2026-12-21
+
+Aucune migration.
+
+- **Découpage des répétitions** — le site repère les passages musicaux et propose
+  les titres à partir des prises du groupe. Les extraits de moins de 45 secondes
+  restent accessibles parmi les passages écartés.
+- **Préécoute** — déplacez le curseur dans un extrait et corrigez son titre et ses
+  bornes avant de créer les prises. La découpe par volume reste disponible.
+
 ## [3.12.0] — 2026-12-21
 
 Aucune migration.

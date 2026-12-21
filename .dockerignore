@@ -9,3 +9,7 @@ build
 .claude
 .vscode
 data
+
+scripts/music/.venv/
+scripts/music/__pycache__/
+scripts/music/yamnet.*

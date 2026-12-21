@@ -427,7 +427,7 @@
 				title="Aucune prise dans cette session"
 				text={today
 					? 'Dépose les fichiers de la session, ou enregistre directement depuis le téléphone.'
-					: "Dépose les fichiers de la session : un enregistrement entier se découpe sur les blancs."}
+					: "Dépose les fichiers de la session ou découpe une répétition entière avec reconnaissance des morceaux."}
 			>
 				<a href="/upload?session_id={session.id}" class="btn btn-primary"><Icon name="plus" /> Ajouter une prise</a>
 				{#if today}<a href="/record?session_id={session.id}" class="btn btn-secondary"><Icon name="mic" /> Enregistrer</a>{/if}

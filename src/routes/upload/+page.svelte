@@ -602,10 +602,10 @@
 			<label class="check-label">
 				<input type="checkbox" bind:checked={multiTake} disabled={uploading} />
 				<span>
-					À découper sur les blancs
+					Découper et reconnaître les morceaux
 					<span class="hint block">
-						La répétition a été enregistrée d'un bloc : les blancs sont repérés
-						automatiquement et chaque passage devient une prise à part.
+						Les passages musicaux sont comparés aux prises du groupe.
+						Écoute les extraits et ajuste les titres et les coupures avant de valider.
 					</span>
 				</span>
 			</label>
@@ -622,7 +622,7 @@
 				{#if progress < 100}
 					Envoi en cours… {progress}%
 				{:else if isSplit}
-					Préparation du fichier… (l'analyse des blancs suit)
+					Préparation du fichier avant analyse…
 				{:else}
 					Conversion audio en cours…
 				{/if}

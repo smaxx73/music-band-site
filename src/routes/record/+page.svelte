@@ -639,14 +639,14 @@
 						</label>
 						<label>
 							<input type="radio" name="content" value={true} bind:group={multiTake} disabled={uploading} />
-							<span>À découper sur les blancs</span>
+							<span>{destination === 'perso' ? 'À découper sur les blancs' : 'Découper et reconnaître les morceaux'}</span>
 						</label>
 					</div>
 					{#if multiTake}
 						<p class="hint">
 							{destination === 'perso'
 								? 'Les blancs sont repérés et chaque passage devient un enregistrement de ton espace perso.'
-								: 'Les blancs sont repérés et chaque passage devient une prise.'}
+								: 'Écoute les extraits et vérifie les morceaux proposés et les coupures avant de créer les prises.'}
 						</p>
 					{/if}
 				</fieldset>
@@ -702,7 +702,7 @@
 					{#if progress < 100}
 						Envoi en cours… {progress}%
 					{:else if multiTake}
-						Préparation du fichier… (l'analyse des blancs suit)
+						Préparation du fichier avant analyse…
 					{:else}
 						Conversion audio en cours…
 					{/if}

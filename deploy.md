@@ -93,3 +93,22 @@ vivent sur un second domaine, qui ne sert **que** le public.
   (`/api/groups/*/logo`, image d'aperçu). Tout le reste répond `404` : ni connexion, ni API
 - Les liens déjà envoyés sur l'ancien domaine restent valables : le jeton ne dépend pas du domaine
 - Les cookies de session restent propres au domaine des membres ; le domaine public n'en pose aucun
+
+## Reconnaissance musicale
+
+Reconstruire l’image de l’application avec `docker compose up -d --build app`.
+Aucune migration SQL. La construction récupère YAMNet et vérifie son SHA-256.
+L’analyse ne contacte aucun service externe. Le conteneur utilise Debian Bookworm
+pour les bibliothèques Python et conserve pg_dump 16 pour les sauvegardes.
+
+Hors Docker, exécuter `sh scripts/music/install.sh` à la racine du dépôt sous Linux
+avec curl, FFmpeg et uv ou Python 3.11 avec venv. Tester avec
+`scripts/music/.venv/bin/python -m unittest discover -s scripts/music`.
+Le modèle et l’environnement Python sont ignorés par Git.
+
+Le premier import calcule les empreintes des prises du groupe. Elles sont mises
+en cache sous le répertoire temporaire du serveur dans `band-music-v1`, séparées
+par groupe et invalidées par changement de date ou de taille du MP3. Recréer le
+conteneur vide ce cache. Un calcul dure au maximum 15 minutes. Si le moteur ne
+démarre pas, consulter les journaux de l’application (préfixe `[music]`).
+La détection par volume reste accessible.

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageData } from './$types'
-	import { untrack } from 'svelte'
+	import { onMount, untrack } from 'svelte'
 	import { goto } from '$app/navigation'
 	import { page } from '$app/state'
 	import { formatDateOnly } from '$lib/date'
@@ -136,9 +136,14 @@
 		return `${baseTitle.trim() || 'Enregistrement'} — ${rank}`
 	}
 
-	function toEditable(list: AudioSegment[]): EditableSegment[] {
+	function toEditable(list: AudioSegment[], musical = false): EditableSegment[] {
 		// Ce qu'un recadrage a écarté se propose, écarté : il n'y a qu'à le rétablir.
-		return list.map((s) => ({ ...s, song_id: '', title: '', kept: !s.outside_trim }))
+		return list.map((s) => ({
+			...s,
+			song_id: s.match?.strong ? String(s.match.song_id) : '',
+			title: '',
+			kept: !s.outside_trim && (!musical || s.end_s - s.start_s >= 45)
+		}))
 	}
 
 	function round2(seconds: number): number {
@@ -181,6 +186,70 @@
 
 	// ─── Analyse ────────────────────────────────────────────────────────────
 
+	let musical = $state(false)
+	let references = $state(0)
+	let musicRequest = $state<AbortController | null>(null)
+	let notice = $state('')
+	let showDropped = $state(false)
+
+	onMount(() => {
+		if (!personal) void recognize()
+		return () => musicRequest?.abort()
+	})
+
+	async function recognize() {
+		if (analysing || creating || naming) return
+		const controller = new AbortController()
+		musicRequest = controller
+		analysing = true
+		notice = ''
+		stopPreview()
+		editingIndex = null
+		try {
+			while (!controller.signal.aborted) {
+				const response = await fetch(`/api/imports/${data.audioImport.id}/music`, {
+					method: 'POST', signal: controller.signal
+				})
+				if (response.status === 202) {
+					await new Promise((resolve) => setTimeout(resolve, 2000))
+					continue
+				}
+				if (!response.ok) throw new Error()
+				const result = await response.json()
+				if (controller.signal.aborted) return
+				if (!result.segments.length) {
+					notice = 'Aucun passage musical détecté. Le découpage actuel reste disponible.'
+					return
+				}
+				const found: AudioSegment[] = result.segments
+				for (const segment of found) {
+					if (!songs.some((s) => s.id === segment.match?.song_id)) delete segment.match
+				}
+				stopPreview()
+				segments = toEditable(found, true)
+				showDropped = !segments.some((s) => s.kept)
+				duration = result.duration_s
+				references = result.references
+				musical = true
+				error = null
+				return
+			}
+		} catch {
+			if (!controller.signal.aborted) notice = 'Analyse musicale indisponible. Le découpage actuel reste disponible.'
+		} finally {
+			if (musicRequest === controller) {
+				musicRequest = null
+				analysing = false
+			}
+		}
+	}
+
+	function cancelMusic() {
+		musicRequest?.abort()
+		musicRequest = null
+		analysing = false
+	}
+
 	async function reanalyse() {
 		if (analysing) return
 		analysing = true
@@ -201,6 +270,8 @@
 				return
 			}
 			segments = toEditable(payload.segments)
+			musical = false
+			notice = ''
 			params = payload.params
 			duration = payload.duration_s
 			if (payload.peaks?.length) peaks = payload.peaks
@@ -227,6 +298,7 @@
 	function toggleSegment(index: number) {
 		if (isPlaying({ kind: 'segment', index })) { stopPreview(); return }
 		const segment = segments[index]
+		if (musical && !segment.kept) showDropped = true
 		playRange(segment.start_s, segment.end_s, { kind: 'segment', index })
 	}
 
@@ -273,6 +345,7 @@
 	}
 
 	function nudge(index: number, edge: Edge, delta: number) {
+		stopPreview()
 		const segment = segments[index]
 		const { min, max } = limitsFor(index)
 
@@ -306,7 +379,7 @@
 			index,
 			1,
 			{ ...segment, end_s: at },
-			{ ...segment, start_s: at, song_id: '', title: '' }
+			{ ...segment, start_s: at, song_id: '', title: '', match: undefined }
 		)
 		stopPreview()
 		editingIndex = null
@@ -316,6 +389,7 @@
 	function mergeWithNext(index: number) {
 		if (index >= segments.length - 1) return
 		segments[index].end_s = segments[index + 1].end_s
+		segments[index].match = undefined
 		segments.splice(index + 1, 1)
 		stopPreview()
 		editingIndex = null
@@ -447,8 +521,7 @@
 		{#if personal}
 			Vérifie les coupures, écarte ce qui n'est pas un passage, puis crée les enregistrements.
 		{:else}
-			Vérifie les coupures, écarte ce qui n'est pas un morceau, puis choisis un morceau pour
-			chaque segment retenu.
+			Écoute les extraits, vérifie les titres et ajuste les coupures avant de créer les prises.
 		{/if}
 	</p>
 	<p class="hint">
@@ -465,6 +538,30 @@
 
 	{#if error}
 		<p class="message-error" style="margin-bottom: 0.75rem;">{error}</p>
+	{/if}
+
+	{#if !personal}
+		<fieldset>
+			<legend>Reconnaissance musicale</legend>
+			{#if musicRequest}
+				<p role="status">Recherche des passages musicaux et comparaison avec les prises du groupe…</p>
+				<button type="button" class="btn btn-secondary btn-sm" onclick={cancelMusic}>Garder le découpage actuel</button>
+			{:else if musical}
+				<p role="status">{references ? `${references} prise${references > 1 ? 's' : ''} de référence analysée${references > 1 ? 's' : ''}.` : 'Aucune prise de référence disponible.'}
+					Les titres proposés restent modifiables. Les passages de moins de 45 s sont écartés au départ.</p>
+				{#if kept.length < segments.length}
+					<button type="button" class="btn btn-secondary btn-sm" onclick={() => (showDropped = !showDropped)}>
+						{showDropped ? 'Masquer' : 'Afficher'} les passages écartés ({segments.length - kept.length})
+					</button>
+				{/if}
+			{:else}
+				<button type="button" class="btn btn-secondary btn-sm" disabled={analysing || creating || naming}
+					onclick={() => { if (confirm('Remplacer les coupures et les titres actuels par la détection musicale ?')) void recognize() }}>
+					Détecter la musique et reconnaître les titres
+				</button>
+			{/if}
+			{#if notice}<p role="status">{notice}</p>{/if}
+		</fieldset>
 	{/if}
 
 	<!-- Survol : forme d'onde du fichier entier, segments retenus en surimpression -->
@@ -496,9 +593,11 @@
 		preload="metadata"
 		ontimeupdate={onTimeUpdate}
 		onseeked={onTimeUpdate}
+		onended={stopPreview}
 	></audio>
 
-	<!-- Réglages de détection -->
+	<details open={!musical && !musicRequest}>
+	<summary>Découper selon le volume et les silences</summary>
 	<fieldset>
 		<legend>Détection des blancs</legend>
 		<div class="sliders">
@@ -560,7 +659,7 @@
 			</label>
 		</div>
 		<div class="reanalyse">
-			<button type="button" class="btn btn-secondary btn-sm" onclick={reanalyse} disabled={analysing || creating}>
+			<button type="button" class="btn btn-secondary btn-sm" onclick={() => { if (confirm('Relancer la détection des blancs et remplacer les coupures et les titres actuels ?')) void reanalyse() }} disabled={analysing || creating || naming}>
 				{analysing ? 'Analyse en cours…' : 'Relancer l’analyse'}
 			</button>
 			<span class="hint">
@@ -571,6 +670,8 @@
 			</span>
 		</div>
 	</fieldset>
+
+	</details>
 
 	<!-- Destination -->
 	{#if personal}
@@ -602,7 +703,9 @@
 	<!-- Segments -->
 	<fieldset>
 		<legend>Segments</legend>
-		{#if segments.length === 0}
+		{#if analysing}
+			<p class="hint">Analyse en cours…</p>
+		{:else if segments.length === 0}
 			<p class="hint">
 				Aucun passage sonore détecté avec ces réglages. Baisse le seuil ou la durée
 				minimale {personal ? "d'un passage" : "d'une prise"}, puis relance l'analyse.
@@ -614,6 +717,7 @@
 			</p>
 			<ul class="segments">
 				{#each segments as segment, i (i)}
+					{#if !musical || showDropped || segment.kept}
 					<li
 						id="segment-{i}"
 						class="segment"
@@ -650,7 +754,16 @@
 							{#if segment.outside_trim && !segment.kept}
 								<span class="trimmed-tag">Écarté au recadrage</span>
 							{/if}
-							<span class="hint">{formatTime(segment.end_s - segment.start_s)}</span>
+							{#if isPlaying({ kind: 'segment', index: i })}
+								<span class="hint">{formatTime(playhead - segment.start_s)} / {formatTime(segment.end_s - segment.start_s)}</span>
+								<input type="range" class="seek" aria-label="Position dans le segment {i + 1}"
+									min={segment.start_s} max={segment.end_s} step="0.1" value={playhead}
+									oninput={(event) => {
+										if (audioEl) audioEl.currentTime = event.currentTarget.valueAsNumber
+									}} />
+							{:else}
+								<span class="hint">{formatTime(segment.end_s - segment.start_s)}</span>
+							{/if}
 						</span>
 
 						<div class="song">
@@ -674,6 +787,16 @@
 									placeholderAt={importedAt}
 									disabled={!segment.kept || creating || naming}
 								/>
+								{#if segment.match && segment.song_id === String(segment.match.song_id)}
+									<span class="hint">{segment.match.strong ? 'Titre reconnu · à confirmer' : 'Suggestion retenue'}</span>
+								{:else if segment.match && !segment.song_id && segment.kept}
+									<button type="button" class="btn-link same-song" disabled={creating || naming}
+										onclick={() => (segment.song_id = String(segment.match?.song_id))}>
+										Proposition à vérifier · {songs.find((s) => s.id === segment.match?.song_id)?.title}
+									</button>
+								{:else if musical && !segment.song_id && segment.kept}
+									<span class="hint">Titre non reconnu</span>
+								{/if}
 								{#if segment.kept && !segment.song_id}
 									{@const same = previousSong(i)}
 									{#if same}
@@ -701,7 +824,10 @@
 						<button
 							type="button"
 							class="btn btn-ghost btn-sm drop"
-							onclick={() => (segment.kept = !segment.kept)}
+							onclick={() => {
+								segment.kept = !segment.kept
+								if (!segment.kept && playing?.index === i) stopPreview()
+							}}
 							disabled={creating}
 						>
 							{segment.kept ? 'Écarter' : 'Rétablir'}
@@ -738,7 +864,7 @@
 										type="button"
 										class="btn btn-secondary btn-sm"
 										onclick={() => mergeWithNext(i)}
-										disabled={i >= segments.length - 1}
+										disabled={i >= segments.length - 1 || (musical && !showDropped && !segments[i + 1]?.kept)}
 									>
 										Fusionner avec le suivant
 									</button>
@@ -746,6 +872,7 @@
 							</div>
 						{/if}
 					</li>
+					{/if}
 				{/each}
 			</ul>
 		{/if}
@@ -763,7 +890,7 @@
 						{blocker}
 					{/if}
 				</p>
-				{#if unassigned > 0}
+				{#if unassigned > 0 && !analysing}
 					<button type="button" class="btn btn-secondary btn-sm" onclick={nameLater} disabled={naming || creating}>
 						{naming ? 'Création…' : 'Nommer plus tard'}
 					</button>
@@ -817,6 +944,8 @@
 
 
 	.source { margin: 0; font-size: var(--text-sm); }
+
+	summary { cursor: pointer; margin-bottom: 0.6rem; }
 
 	.hint {
 		font-size: var(--text-xs);
@@ -968,7 +1097,10 @@
 
 	.play:hover { background: var(--color-bg-muted); }
 
+	.seek { width: 100%; min-width: 0; cursor: pointer; }
+
 	.times {
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
 		line-height: 1.3;

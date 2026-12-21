@@ -23,8 +23,8 @@ recoupent **pas** les mots de l'écran.
   un enregistrement ou une prise est à l'écran — page d'une prise, d'un enregistrement,
   d'une publication, édition d'un commentaire —, sauvegarder se dit **Valider**
   (« Sauvegarde… » pendant l'envoi), pour qu'un bouton ne se lise pas « capter »
-- Le choix de découpe se dit **« D'un seul tenant / À découper sur les blancs »**, sans
-  « morceaux » ni « prises » : vers l'espace perso, un passage ne devient ni l'un ni l'autre
+- La découpe de groupe propose « Découper et reconnaître les morceaux ». Dans l’espace
+  perso, elle reste « À découper sur les blancs ».
 - **Reprise** désigne un morceau d'un autre artiste (`songs.original_artist`) ; une découpe
   se **reprend**
 
@@ -355,7 +355,7 @@ au milieu de la salle, ou l'interface audio branchée au PC.
     l'appareil — pas le jour où on le classe : une copie de secours reprise le lendemain
     va encore à la session de la veille), sinon une nouvelle session datée de ce jour,
     créée à l'envoi
-  - **« À découper sur les blancs »** dès 10 min d'enregistrement, « D'un seul tenant »
+  - **« Découper et reconnaître les morceaux »** dès 10 min d'enregistrement, « D'un seul tenant »
     en deçà, avec le choix du morceau — ou sa création sur place, voir « Morceau absent
     du référentiel »
 - **Destination : le groupe, ou son espace perso.** Le groupe par défaut — c'est la
@@ -542,11 +542,20 @@ rouvrir le micro, rechoisir l'entrée et attendre la conversion cassait le rythm
 
 Premier des outils d'amélioration audio branchés à la suite de l'upload.
 
-- Case **« À découper sur les blancs »** sur `/upload`. Le morceau ne se
-  choisit alors pas dans le formulaire : il se choisit segment par segment, après analyse
-- Le même libellé partout (`/upload`, `/record`, `/perso`), qui ne parle ni de morceaux ni
-  de prises : vers l'espace perso, un passage ne devient ni l'un ni l'autre. L'écran de
-  découpe y dit « passage » là où il dit « prise » pour le groupe
+- Sur `/upload` et dans l’enregistrement de groupe, « Découper et reconnaître les morceaux »
+  lance l’analyse musicale à l’ouverture de l’éditeur. La découpe perso garde la détection des blancs.
+- `POST /api/imports/[id]/music` vérifie à chaque appel le déposant, le groupe actif et
+  l’état de l’import. La réponse 202 invite à redemander le résultat. Un seul calcul à la fois
+  par processus Node. Les résultats restent en mémoire 30 minutes.
+- YAMNet distingue musique et parole sur le proxy. Les passages d’au moins 10 secondes
+  sont proposés, ceux de moins de 45 secondes sont écartés mais rétablissables. Un recadrage
+  sépare les parties avant comparaison. Les prises audio des morceaux non abandonnés du
+  groupe servent de références. Une empreinte harmonique mise en cache par prise permet
+  un alignement local malgré des écarts de tempo. Le meilleur score par titre est comparé
+  au suivant. Une correspondance solide présélectionne le morceau, une correspondance
+  incertaine propose un bouton. Les scores ne sont pas des probabilités.
+- L’écoute, la correction des bornes et le sélecteur restent disponibles avant validation.
+  Le découpage par volume reste accessible en cas d’erreur ou sur demande.
 - Le fichier part en **zone de transit** (`audio_imports`) et y attend d'être découpé.
   **Rien n'entre dans `recordings`** avant validation
 - **L'original est conservé intact** : c'est dans lui que les prises seront taillées, et il

@@ -1,4 +1,4 @@
-FROM node:22-alpine3.24 AS builder
+FROM node:22-bookworm-slim AS builder
 
 RUN npm install -g pnpm
 
@@ -11,14 +11,18 @@ COPY . .
 RUN pnpm build
 
 
-# Alpine épinglée : la 3.25 n'a plus postgresql16-client. Le client reste celui de la base
-# (16) : un pg_dump plus récent lit une base 16, mais son dump ne s'y recharge pas toujours
-# (pg_dump 17 écrit `SET transaction_timeout`, que PostgreSQL 16 refuse).
-FROM node:22-alpine3.24
-
-RUN apk add --no-cache postgresql16-client ffmpeg
+# Les roues TFLite utilisent glibc. Garder pg_dump de la même version que la base.
+FROM postgres:16-bookworm AS pg
+FROM node:22-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg python3-venv curl ca-certificates libpq5 liblz4-1 libzstd1 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=pg /usr/lib/postgresql/16/bin/pg_dump /usr/local/bin/pg_dump
+RUN pg_dump --version
 
 WORKDIR /app
+COPY scripts/music/install.sh scripts/music/requirements.txt ./scripts/music/
+RUN sh scripts/music/install.sh
 
 COPY --from=builder /app/build ./build
 COPY --from=builder /app/node_modules ./node_modules

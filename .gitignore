@@ -28,3 +28,7 @@ vite.config.ts.timestamp-*
 # Copie locale des données de prod (prises des membres, dumps) : jamais dans le dépôt.
 /data/audio-prod/
 /data/backups/
+
+scripts/music/.venv/
+scripts/music/__pycache__/
+scripts/music/yamnet.*
