@@ -49,8 +49,8 @@
   --color-chip-bg:          var(--color-bg-muted);
 
   /* Types de session et d'événement d'agenda : une famille de couleur par type,
-     reprise par les badges, l'agenda, le feuillet d'une session (dégradé foncé, qui
-     porte du blanc) et son bandeau (SESSION_TYPE_HUES, src/lib/types.ts). */
+     reprise par les badges, l'agenda et le feuillet d'une session (dégradé foncé, qui
+     porte du blanc). */
   --type-repetition-bg:       var(--color-accent-light);
   --type-repetition-text:     var(--color-learning-text);
   --type-repetition-from:     var(--color-accent);
@@ -580,6 +580,23 @@ textarea:focus-visible {
 @media (max-width: 640px) {
   .library.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.3rem .9rem; }
 }
+
+/* Pastille de filtre (bibliothèques, barre des mois de /sessions). */
+.filter-pill {
+  display: inline-flex; align-items: center; gap: .3rem; min-height: 32px; padding: 0 .8rem;
+  border: 1px solid var(--color-border-light); border-radius: var(--radius-pill); background: var(--color-bg-subtle);
+  color: var(--color-text-secondary); font-family: inherit; font-size: var(--text-xs); text-decoration: none; cursor: pointer;
+}
+.filter-pill:hover { border-color: var(--color-border); }
+.filter-pill.active { background: var(--color-ink); border-color: var(--color-ink); color: #fff; }
+
+/* Statut d'un morceau : un point de couleur et son nom, sans badge. Il change rarement, il
+   n'a pas à dominer une liste. */
+.song-status { display: inline-flex; align-items: center; gap: .4rem; font-size: var(--text-xs); color: var(--color-text-secondary); white-space: nowrap; }
+.song-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--color-accent); }
+.song-status.au_repertoire::before { background: var(--color-green); }
+.song-status.proposition_de_travail::before { background: var(--color-purple); }
+.song-status.abandonne::before { background: var(--color-mid); }
 
 /* Qualités prise */
 .badge-quality-a-revoir {

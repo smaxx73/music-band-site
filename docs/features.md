@@ -768,13 +768,19 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
   à l'heure de l'appareil) : la plus proche d'abord, chaque carte disant le temps qui
   reste (« Demain », « Dans 5 jours ») plutôt que « 0 prise ». **Passées** : la plus
   récente d'abord, **une ligne par session, regroupées par mois**
+- **Une session à venir se montre en carte** (`SessionCard.svelte`) : le bandeau de sa fiche en
+  réduction — type, temps qui reste, titre ou date, horaire, lieu —, pour reconnaître ce qu'on va
+  ouvrir. **La prochaine en grand**, les suivantes deux par rangée. Quand les présences sont
+  demandées, qui vient : la pile d'avatars (`AvatarStack.svelte`, la même qu'au tableau de bord et
+  sur la fiche), le contour disant la réponse, et le décompte en toutes lettres. En fond, la photo
+  de la session ; seule la prochaine retombe sur celle du groupe, comme au tableau de bord
 - **Une session passée tient sur une ligne** (`SessionListRow.svelte`), pas en bandeau : un
   groupe qui répète deux fois par semaine en fait une centaine par an, et à 150 px le
   bandeau rendait la liste interminable. Un petit feuillet teinté du type (jour de la
   semaine, quantième), le titre — le type s'il n'y en a pas — et le lieu, puis les
   **morceaux joués** sur la seconde ligne, et à droite le nombre de prises et la durée. Les
   morceaux remplacent les présents : c'est ce qui distingue une répétition d'une autre. La
-  photo de bandeau ne s'y voit pas ; les sessions **à venir** gardent le bandeau complet
+  photo de bandeau ne s'y voit pas
 - **Morceaux qui dépassent la ligne** : à la souris, ils défilent au survol (et au focus
   clavier), aller-retour, une pause à chaque bout, à vitesse de lecture ; au repos, une
   ellipse. Au doigt, la ligne se fait glisser de côté, un fondu au bord droit disant qu'il
@@ -850,29 +856,11 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
 - Modification possible par prise : la **qualité libre**, et elle seule. Elle se règle
   uniquement dans cette vue ; l'historique d'un morceau est en lecture seule. La note d'une
   prise, elle, s'écrit dans le lecteur — voir « Note d'une prise »
-- **En-tête de page commun** aux pages qui listent des prises — playlist et référentiel
-  (`MediaHeader.svelte`). Une session et un morceau ont désormais leur bandeau « Pochette »
-  (`SessionSleeve.svelte`, `SongSleeve.svelte`), décrit plus haut et dans « Vue morceau ».
-  Pour mémoire, l'en-tête commun : un visuel carré, la nature de la page en petites capitales, le
-  titre, ce qu'elle contient en chiffres, et le ▶ rond orange. Posé sur un **bandeau**
-  plus foncé que la page, teinté comme son visuel : la teinte de la pochette pour un
-  morceau (`songHue`, `src/lib/songs.ts`), la couleur du type pour une session (gris
-  clair pour « Autre »). Une playlist et le référentiel, qui n'ont pas de teinte propre,
-  prennent un **bandeau encre**, la couleur de la barre latérale, texte clair : il les
-  distingue des pages d'un morceau ou d'une session, toujours claires. La même grammaire que
-  l'en-tête « album » de chaque morceau dans une session, à l'échelle de la page. Le
-  visuel d'une session est un **feuillet d'éphéméride** (mois, jour, jour de la semaine,
-  et l'année hors de l'année en cours) teinté comme son type (`SessionCover.svelte`) : une
-  session n'a pas de pochette. Il est **seul à porter la date** : l'en-tête ne la répète
-  pas sous le titre, où ne restent que le lieu et les présents. Il l'annonce en entier
-  aux lecteurs d'écran (`role="img"`)
-- La disposition suit la **largeur de l'en-tête** (requête de conteneur), pas celle de la
-  fenêtre. Large : visuel, texte, commandes sur une rangée. Sous 720 px, les commandes
-  secondaires se réduisent à leur icône. Sous 600 px, le visuel ne garde à côté de lui
-  que le libellé, le titre et les chiffres ; les détails (date, lieu, présents,
-  compositeur…) prennent toute la largeur dessous, et les commandes leur propre rangée,
-  calées à droite. Laisser les commandes à côté du texte réduisait celui-ci à une colonne
-  où le titre se coupait au milieu des mots
+- **Bandeau « Pochette »** (`SessionSleeve.svelte`, sur `SleeveBanner.svelte`) : type et groupe en
+  surtitre, titre ou date en grand, date, horaire et lieu ; en fond, la photo de la session ou le
+  vinyle du groupe. Ailleurs, une session se reconnaît à son **feuillet d'éphéméride**
+  (`SessionCover.svelte` : mois, jour, jour de la semaine, et l'année hors de l'année en cours),
+  teinté comme son type ; il annonce la date en entier aux lecteurs d'écran (`role="img"`)
 - Le bandeau d'une session ne porte plus de chiffres : le nombre de prises est dans
   l'onglet « Prises · 18 », celui des participants dans « Participants · 6 ». Son ▶
   (« Tout écouter », « Pause ») enchaîne toute la session, morceau après morceau, dans le
@@ -966,8 +954,7 @@ une photo — la salle, la scène, le groupe en répétition —, comme il modif
   (`background-size: cover`) : le bandeau est plus allongé sur ordinateur (≈ 6:1) qu'au
   téléphone (≈ 3,5:1), et 8:3 garde de quoi remplir les deux sans couper les têtes au téléphone
 - Le **voile sombre**, plus dense à gauche où se lit le titre, passe le texte en clair :
-  une photo n'a pas de ton garanti, le contraste ne doit pas en dépendre (`MediaHeader`,
-  props `photo` et `photoVeil`)
+  une photo n'a pas de ton garanti, le contraste ne doit pas en dépendre (`SleeveBackdrop.svelte`)
 - En base (`session_photos`, migrations 037 et 038), comme une pochette : elle suit la session dans
   `pg_dump` et part avec elle. Elle n'entre pas dans l'archive JSON d'un groupe
 - Servie par `GET /api/sessions/[id]/photo` aux **seuls membres du groupe**, `?v=<version>`
@@ -1111,8 +1098,7 @@ disque**, comme un album.
   une répétition. Le rond (ou le disque qui dépasse) se distingue du carré quelle que soit
   la teinte, et une image déposée garde sa forme d'album
 - **L'encombrement reste un carré** : la pochette y prend 82 %, le disque dépasse dans le
-  reste. Aucune mise en page n'a changé de place. Le conteneur d'un en-tête ne lui impose
-  ni ombre ni arrondi (`MediaHeader`)
+  reste. Aucune mise en page n'a changé de place
 
 - « Pochette » dans le mode édition de `/songs/[id]` (« Modifier », au-dessus de la fiche ;
   `SongCoverEditor.svelte`), plus dans l'en-tête : choisir une image, la remplacer, la
@@ -2233,22 +2219,29 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
 - Statut `abandonne` → masqué dans le sélecteur d'upload, prises existantes conservées ; reste visible et modifiable dans `/songs`. Les propositions de travail restent disponibles.
 - Suppression bloquée si des prises existent pour ce morceau
 - Liste affiche tous les statuts du groupe actif, avec nombre de prises (`take_count`)
-- **Deux modes**, comme une playlist. Par défaut la liste **se lit** : en-tête de page
-  commun (visuel fixe `IconCover.svelte`, une note sur fond orange, comme pour une
-  playlist ; nombre de morceaux, au répertoire, prises), puis une ligne par morceau (`SongListRow.svelte`) — pochette, titre,
-  compositeur / reprise / année, statut, tonalité, nombre de prises. Toute la ligne mène au
-  morceau. « Modifier » passe au **tableau** (mode édition) : colonnes triables, édition
-  sur place, suppression. « Ajouter » ouvre la création dans les deux modes
+- **Liste ou grille** (`ViewToggle.svelte`), au choix, gardé dans le navigateur ; en liste d'office,
+  un répertoire se parcourant à ses titres et statuts :
+  - **Liste** (`SongListRow.svelte`) : pochette, titre, compositeur / reprise / année, tonalité et
+    tempo s'ils sont connus, statut, nombre de prises et **dernière session** où il a été joué
+  - **Grille** (`LibraryCard.svelte`) : la pochette bord à bord, ou des arcs dans la teinte du
+    morceau (`SongTile.svelte`)
+- **▶ fait écouter le morceau** sans ouvrir sa page : sa prise de référence, sinon la dernière —
+  la même règle que sur sa page
+- Le **statut** est un point de couleur et son nom, sans badge : il change rarement, il n'a pas à
+  dominer la liste. Toute la ligne, ou la carte, mène au morceau
+- **« Modifier »** passe au **tableau** (mode édition) : colonnes triables, édition sur place,
+  suppression. Recherche, filtres et tri y restent (`LibraryToolbar.svelte`, partagée avec
+  `/sessions`)
 - **Tri**, dans la barre de filtres des deux modes : titre, année de composition (ou de
-  sortie pour une reprise), nombre de prises, statut. Chaque critère part dans son sens le
+  sortie pour une reprise), dernière session, nombre de prises, statut. Chaque critère part dans son sens le
   plus parlant (A → Z, du plus ancien au plus récent, le plus de prises d'abord), et la
   flèche voisine l'inverse ; son infobulle dit le sens dans les mots du critère. Un
-  morceau sans année reste en fin de liste dans les deux sens. Le sélecteur reste en mode
-  édition : le tableau n'a pas de colonne pour l'année
+  morceau sans année, ou jamais joué, reste en fin de liste dans les deux sens. Le sélecteur
+  reste en mode édition : le tableau n'a pas de colonne pour l'année ni la dernière session
 - Filtre « À nommer » et étiquette sur les morceaux créés à la volée sous un titre
   provisoire — voir « Morceau absent du référentiel »
-- Chaque ligne porte **« Setlist »**, dans les deux modes — au survol à la souris en
-  lecture, avant « Modifier » et « Supprimer » dans le tableau : on parcourt le
+- Chaque ligne porte **« Setlist »**, en liste et dans le tableau — au survol à la souris en
+  lecture, pas au téléphone, où la place va au titre —, avant « Modifier » et « Supprimer » dans le tableau : on parcourt le
   référentiel pour bâtir un programme bien plus souvent que pour corriger une fiche, et la
   destruction reste en dernier. Même sélecteur qu'en vue morceau
   (`AddToSetlistButton.svelte`), et rien ne s'affiche sur un morceau `abandonne`

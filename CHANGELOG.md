@@ -16,6 +16,15 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.9.0] — 2026-12-21
+
+Aucune migration.
+
+- **Écoutez un morceau depuis la liste.** ▶ lance sa prise de référence, sinon la dernière. La
+  liste dit aussi quand vous l’avez joué pour la dernière fois, et peut se trier par là.
+- **Vos morceaux en pochettes.** Une bascule passe la page Morceaux en grille.
+- **Les sessions à venir se voient mieux.** La prochaine en grand, et qui vient à chacune.
+
 ## [3.8.0] — 2026-12-21
 
 Aucune migration.

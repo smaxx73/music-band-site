@@ -9,8 +9,13 @@
 	import { createSubmitConfirm } from '$lib/confirm-submit.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import AddToSetlistButton from '$lib/components/AddToSetlistButton.svelte'
-	import MediaHeader from '$lib/components/MediaHeader.svelte'
-	import IconCover from '$lib/components/IconCover.svelte'
+	import LibraryCard from '$lib/components/LibraryCard.svelte'
+	import LibraryToolbar from '$lib/components/LibraryToolbar.svelte'
+	import SongTile from '$lib/components/SongTile.svelte'
+	import { onMount } from 'svelte'
+	import { formatDateOnly } from '$lib/date'
+	import { LibraryViewChoice } from '$lib/library-view.svelte'
+	import type { RecordingTrack } from '$lib/player.svelte'
 	import SongListRow from '$lib/components/SongListRow.svelte'
 	import SongFields from '$lib/components/SongFields.svelte'
 	import type { IconName } from '$lib/icons'
@@ -23,6 +28,10 @@
 	// La liste se lit par défaut ; le tableau (édition sur place, suppression) est le
 	// mode édition, pour qu'on parcoure le référentiel sans une rangée de boutons par ligne.
 	let editMode = $state(false)
+
+	// En liste d'office : un répertoire se parcourt à ses titres, statuts et dates.
+	const choice = new LibraryViewChoice('songs', 'list')
+	onMount(() => choice.restore())
 
 	function toggleEditMode() {
 		editMode = !editMode
@@ -61,8 +70,11 @@
 	}
 
 	// ─── Filtrage / tri (côté client : la liste complète est déjà chargée) ───
-	type SongRow = Song & { take_count: number; cover_version: number | null }
-	type SortKey = 'title' | 'take_count' | 'status' | 'release_year'
+	type SongRow = Song & {
+		take_count: number; cover_version: number | null; has_sheet: boolean; last_session: string | null
+		listen: Pick<RecordingTrack, 'recordingId' | 'take' | 'sessionDate' | 'durationS'> | null
+	}
+	type SortKey = 'title' | 'take_count' | 'status' | 'release_year' | 'last_session'
 
 	let search = $state('')
 	// Pas un statut : les morceaux créés à la volée au classement d'une prise, sous un
@@ -76,6 +88,7 @@
 	let sortAsc = $state(true)
 
 	const allSongs = $derived(data.songs as unknown as SongRow[])
+	const trackOf = (s: SongRow): RecordingTrack | null => s.listen && { ...s.listen, songId: s.id, songTitle: s.title }
 
 	const statusCounts = $derived.by(() => {
 		const counts: Record<string, number> = { all: allSongs.length }
@@ -84,10 +97,16 @@
 		return counts
 	})
 
-	// Le nombre de prises est plus parlant en décroissant par défaut ; le reste, dans
+	const filters = $derived([
+		{ value: 'all', label: 'Tous', count: statusCounts.all },
+		...Object.entries(SONG_STATUS_LABELS).filter(([value]) => statusCounts[value]).map(([value, label]) => ({ value, label, count: statusCounts[value] })),
+		...(statusCounts[PLACEHOLDER_FILTER] ? [{ value: PLACEHOLDER_FILTER, label: 'À nommer', count: statusCounts[PLACEHOLDER_FILTER], dashed: true }] : [])
+	])
+
+	// Le nombre de prises et la dernière session sont plus parlants en décroissant ; le reste, dans
 	// l'ordre de lecture (A → Z, du plus ancien au plus récent).
 	function defaultSortAsc(key: SortKey): boolean {
-		return key !== 'take_count'
+		return key !== 'take_count' && key !== 'last_session'
 	}
 
 	function toggleSort(key: SortKey) {
@@ -104,7 +123,8 @@
 		title: ['De A à Z', 'De Z à A'],
 		take_count: ['Le moins de prises d’abord', 'Le plus de prises d’abord'],
 		status: ['Statut croissant', 'Statut décroissant'],
-		release_year: ['Les plus anciens d’abord', 'Les plus récents d’abord']
+		release_year: ['Les plus anciens d’abord', 'Les plus récents d’abord'],
+		last_session: ['Les moins récemment joués d’abord', 'Les derniers joués d’abord']
 	}
 	const sortDirectionLabel = $derived(SORT_DIRECTION_LABELS[sortKey][sortAsc ? 0 : 1])
 
@@ -144,6 +164,13 @@
 				if (b.release_year === null) return -1
 				return (a.release_year - b.release_year) * dir
 			}
+			if (sortKey === 'last_session') {
+				// Comme pour l'année : jamais joué reste en fin de liste dans les deux sens.
+				if (a.last_session === b.last_session) return a.title.localeCompare(b.title, 'fr')
+				if (a.last_session === null) return 1
+				if (b.last_session === null) return -1
+				return a.last_session.localeCompare(b.last_session) * dir
+			}
 			if (sortKey === 'status') {
 				const diff = a.status.localeCompare(b.status, 'fr')
 				return diff !== 0 ? diff * dir : a.title.localeCompare(b.title, 'fr')
@@ -175,6 +202,11 @@
 		statusFilter = 'all'
 	}
 
+	const cardFacts = (s: SongRow) => [
+		`${s.take_count} prise${s.take_count > 1 ? 's' : ''}`,
+		s.last_session ? formatDateOnly(s.last_session, { day: 'numeric', month: 'short' }) : null
+	].filter(Boolean).join(' · ')
+
 	const isFiltered = $derived(search.trim() !== '' || statusFilter !== 'all')
 </script>
 
@@ -183,28 +215,20 @@
 </svelte:head>
 
 <main class="page page-wide">
-	<MediaHeader title="Morceaux" stats={allSongs.length > 0 ? headerStats : null}>
-		{#snippet kicker()}Référentiel{/snippet}
-		{#snippet cover()}
-			<IconCover icon="music" />
-		{/snippet}
-		{#snippet actions()}
-			<button class="btn btn-ghost mh-secondary" onclick={openCreateModal}>
-				<Icon name="plus" size="0.9rem" /> <span class="mh-label">Ajouter</span>
-			</button>
+	<div class="page-header">
+		<h1>Morceaux</h1>
+		<div class="page-actions">
 			{#if allSongs.length > 0}
 				<!-- En édition, « Terminer » prend le ton principal : c'est l'état dont on sort. -->
-				<button
-					class="btn {editMode ? 'btn-primary' : 'btn-ghost mh-secondary'}"
-					aria-pressed={editMode}
-					onclick={toggleEditMode}
-				>
-					<Icon name={editMode ? 'check' : 'pencil'} size="0.9rem" />
-					<span class="mh-label">{editMode ? 'Terminer' : 'Modifier'}</span>
+				<button class="btn {editMode ? 'btn-primary' : 'btn-secondary'} edit" aria-pressed={editMode} onclick={toggleEditMode} title={editMode ? undefined : 'Modifier le référentiel'}>
+					<Icon name={editMode ? 'check' : 'pencil'} size="0.9rem" /> <span>{editMode ? 'Terminer' : 'Modifier'}</span>
 				</button>
 			{/if}
-		{/snippet}
-	</MediaHeader>
+			{#if !editMode}
+				<button class="btn btn-primary" onclick={openCreateModal}><Icon name="plus" /> Nouveau morceau</button>
+			{/if}
+		</div>
+	</div>
 
 	{#if createSuccess}
 		<p class="message-success">Morceau ajouté.</p>
@@ -222,71 +246,49 @@
 				text="Le référentiel rassemble les morceaux du groupe, compositions et reprises. Chaque prise s'y rattache."
 			/>
 		{:else}
-			<div class="filters">
-				<input
-					class="form-input search-input"
-					type="search"
-					placeholder="Rechercher un titre, un compositeur, un artiste original, une tonalité…"
-					bind:value={search}
-					autocomplete="off"
-				/>
-				<div class="status-filters">
-					<button
-						class="filter-pill"
-						class:active={statusFilter === 'all'}
-						onclick={() => (statusFilter = 'all')}
-					>Tous <span class="pill-count">{statusCounts.all}</span></button>
-					{#each Object.entries(SONG_STATUS_LABELS) as [value, label]}
-						{#if statusCounts[value]}
-							<button
-								class="filter-pill filter-{value}"
-								class:active={statusFilter === value}
-								onclick={() => (statusFilter = value)}
-							>{label} <span class="pill-count">{statusCounts[value]}</span></button>
-						{/if}
-					{/each}
-					{#if statusCounts[PLACEHOLDER_FILTER]}
-						<button
-							class="filter-pill filter-placeholder"
-							class:active={statusFilter === PLACEHOLDER_FILTER}
-							onclick={() => (statusFilter = PLACEHOLDER_FILTER)}
-						>À nommer <span class="pill-count">{statusCounts[PLACEHOLDER_FILTER]}</span></button>
-					{/if}
-				</div>
-				<!-- Présent dans les deux modes : le tableau n'a pas de colonne pour l'année,
-				     seul ce sélecteur permet d'y trier par elle. -->
-				<div class="sort-field">
-					<label class="sort-choice">
-						<span class="sort-label">Trier</span>
+			<LibraryToolbar
+				bind:query={search}
+				bind:filter={statusFilter}
+				{filters}
+				choice={editMode ? undefined : choice}
+				placeholder="Titre, compositeur, artiste, tonalité…"
+				searchLabel="Rechercher un morceau"
+			>
+				{#snippet extra()}
+					<!-- Présent dans les deux modes : le tableau n'a pas de colonne pour l'année ni
+					     pour la dernière session, seul ce sélecteur permet d'y trier par elles. -->
+					<div class="sort">
 						<select
-							class="form-input sort-select"
+							class="form-input"
+							aria-label="Trier par"
 							value={sortKey}
-							onchange={(e) => chooseSort((e.currentTarget as HTMLSelectElement).value as SortKey)}
+							onchange={(e) => chooseSort(e.currentTarget.value as SortKey)}
 						>
 							<option value="title">Titre</option>
-							<option value="release_year">Année de composition</option>
+							<option value="last_session">Dernière session</option>
 							<option value="take_count">Nombre de prises</option>
+							<option value="release_year">Année</option>
 							<option value="status">Statut</option>
 						</select>
-					</label>
-					<button
-						type="button"
-						class="btn btn-ghost btn-sm btn-icon"
-						aria-label="{sortDirectionLabel} — inverser l'ordre"
-						title="{sortDirectionLabel} — inverser l'ordre"
-						onclick={() => (sortAsc = !sortAsc)}
-					>
-						<Icon name={sortAsc ? 'arrow-up' : 'arrow-down'} size="0.9rem" />
-					</button>
-				</div>
-			</div>
+						<button
+							type="button"
+							class="btn btn-ghost btn-icon"
+							aria-label="{sortDirectionLabel} — inverser l'ordre"
+							title="{sortDirectionLabel} — inverser l'ordre"
+							onclick={() => (sortAsc = !sortAsc)}
+						>
+							<Icon name={sortAsc ? 'arrow-up' : 'arrow-down'} size="0.95rem" />
+						</button>
+					</div>
+				{/snippet}
+			</LibraryToolbar>
 
-			{#if isFiltered && visibleSongs.length > 0}
-				<p class="result-count">
+			<p class="list-summary result-count" aria-live="polite">
+				{#if isFiltered}
 					{visibleSongs.length} morceau{visibleSongs.length > 1 ? 'x' : ''} sur {allSongs.length}
 					· <button class="btn-link" onclick={resetFilters}>Réinitialiser</button>
-				</p>
-			{/if}
+				{:else}{headerStats}{/if}
+			</p>
 
 			{#if visibleSongs.length === 0}
 				<p class="empty">
@@ -294,11 +296,30 @@
 					<button class="btn-link" onclick={resetFilters}>Réinitialiser les filtres</button>
 				</p>
 			{:else if !editMode}
-			<div class="song-list">
-				{#each visibleSongs as song (song.id)}
-					<SongListRow {song} statusLabel={SONG_STATUS_LABELS[song.status] ?? song.status} />
-				{/each}
-			</div>
+				{#if choice.view === 'grid'}
+					<ul class="library grid">
+						{#each visibleSongs as song (song.id)}
+							{@const track = trackOf(song)}
+							<LibraryCard
+								href="/songs/{song.id}"
+								title={song.title}
+								facts={cardFacts(song)}
+								dimmed={song.status === 'abandonne'}
+								tracks={track ? [track] : []}
+								playLabel="Écouter {song.title}{track ? `, prise ${track.take}` : ''}"
+							>
+								{#snippet visual()}<SongTile {song} large />{/snippet}
+								{#snippet note()}<span class="song-status {song.status}">{SONG_STATUS_LABELS[song.status] ?? song.status}</span>{/snippet}
+							</LibraryCard>
+						{/each}
+					</ul>
+				{:else}
+					<div class="song-list">
+						{#each visibleSongs as song (song.id)}
+							<SongListRow {song} track={trackOf(song)} statusLabel={SONG_STATUS_LABELS[song.status] ?? song.status} />
+						{/each}
+					</div>
+				{/if}
 			{:else}
 			<div class="table-scroll">
 				<table class="data-table">
@@ -487,85 +508,11 @@
 {/if}
 
 <style>
-	.sort-field {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-		margin-left: auto;
-	}
-
-	.sort-choice {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-	}
-
-	.sort-label {
-		font-size: var(--text-xs);
-		color: var(--color-text-muted);
-	}
-
-	.sort-select {
-		width: auto;
-		padding-block: 0.25rem;
-		font-size: var(--text-sm);
-	}
-
-	.result-count {
-		margin: -0.4rem 0 0.75rem;
-		font-size: var(--text-sm);
-		color: var(--color-text-muted);
-	}
-
-	.filters {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.6rem;
-		margin-bottom: 1rem;
-	}
-
-	.search-input {
-		flex: 1 1 260px;
-		min-width: 0;
-	}
-
-	.status-filters {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.3rem;
-	}
-
-	.filter-pill {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3rem;
-		background: var(--color-bg-subtle);
-		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-pill);
-		padding: 0.25rem 0.7rem;
-		font-size: var(--text-xs);
-		font-family: inherit;
-		color: var(--color-text-secondary);
-		cursor: pointer;
-		transition: background 0.1s, color 0.1s, border-color 0.1s;
-	}
-
-	.filter-pill:hover { border-color: var(--color-border); }
-
-	.filter-pill.active {
-		background: var(--color-ink);
-		border-color: var(--color-ink);
-		color: #fff;
-	}
-
-	.pill-count {
-		font-size: var(--text-2xs);
-		font-weight: 700;
-		opacity: 0.65;
-	}
-
-	.filter-placeholder:not(.active) { border-style: dashed; }
+	.sort { display: flex; align-items: center; gap: .2rem; }
+	.sort select { width: auto; min-height: 42px; padding-block: .25rem; font-size: var(--text-sm); }
+	/* Au téléphone, « Modifier » se réduit à son crayon : le titre et les actions tiennent sur une ligne. */
+	@media (max-width: 640px) { .edit:not([aria-pressed=true]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+	.result-count { margin: 0 0 .75rem; font-size: var(--text-sm); }
 
 	.placeholder-tag {
 		margin-left: 0.35rem;
@@ -638,32 +585,6 @@
 
 	/* ─── Responsive ───────────────────── */
 	@media (max-width: 640px) {
-
-		/* Recherche et tri partagent la première rangée ; les pastilles tiennent sur une
-		   ligne qui défile au doigt plutôt que de s'empiler sur deux ou trois. */
-		.filters { gap: 0.5rem; margin-bottom: 0.75rem; }
-		.search-input { flex: 1 1 8rem; order: 1; }
-		.sort-field { order: 2; margin-left: 0; }
-		.sort-label {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			overflow: hidden;
-			clip: rect(0 0 0 0);
-			white-space: nowrap;
-		}
-		.status-filters {
-			order: 3;
-			flex: 1 1 100%;
-			flex-wrap: nowrap;
-			overflow-x: auto;
-			scrollbar-width: none;
-			margin-inline: -0.75rem;
-			padding-inline: 0.75rem;
-		}
-		.status-filters::-webkit-scrollbar { display: none; }
-		.filter-pill { flex-shrink: 0; }
-
 		/* La table devient une pile de cartes */
 		td.title,
 		td.status-cell,

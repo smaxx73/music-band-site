@@ -89,7 +89,7 @@
 		<span class="day">{day}</span>
 	</span>
 	<span class="title">
-		{#if time}{time} · {/if}{title || sessionTypeLabel(type)}{#if location}<span class="place">{' · '}{location}</span>{/if}
+		{#if time}{time}{' · '}{/if}{title || sessionTypeLabel(type)}{#if location}<span class="place">{' · '}{location}</span>{/if}
 	</span>
 	<span
 		class="songs"

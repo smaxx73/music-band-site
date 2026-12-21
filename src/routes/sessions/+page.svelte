@@ -6,7 +6,7 @@
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData, Snapshot } from './$types'
 	import { invalidateAll, goto } from '$app/navigation'
-	import { tick, untrack } from 'svelte'
+	import { tick, untrack, type ComponentProps } from 'svelte'
 	import { page } from '$app/state'
 	import { formatDateOnly, localDateOnly, relativeDayLabel, toDateOnly } from '$lib/date'
 	import { searchKey, searchTerms } from '$lib/search'
@@ -15,10 +15,10 @@
 	import type { Participant } from '$lib/participants'
 	import MembersInput from '$lib/components/MembersInput.svelte'
 	import LocationInput from '$lib/components/LocationInput.svelte'
-	import SessionHeader from '$lib/components/SessionHeader.svelte'
+	import LibraryToolbar from '$lib/components/LibraryToolbar.svelte'
+	import SessionCard from '$lib/components/SessionCard.svelte'
 	import SessionListRow from '$lib/components/SessionListRow.svelte'
 	import Menu from '$lib/components/Menu.svelte'
-	import { SESSION_PHOTO_VEIL, sessionPhotoUrl } from '$lib/session-photo'
 	import { SESSION_TYPES, formatDurationLong, sessionTypeLabel, type SessionType } from '$lib/types'
 	import type { Coords } from '$lib/places'
 
@@ -45,6 +45,8 @@
 
 	const sessions = $derived(data.sessions as unknown as SessionRow[])
 	const groupMembers = $derived(data.groupMembers)
+	const groupName = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id)?.name ?? null)
+	const cards = $derived(data.upcoming as Record<number, Pick<ComponentProps<typeof SessionCard>, 'members' | 'photo'>>)
 
 	// ─── À venir / passées ───
 	// Jour civil de l'appareil : une session datée d'aujourd'hui est encore à venir —
@@ -100,6 +102,11 @@
 		for (const s of pastSessions) counts[s.type] = (counts[s.type] ?? 0) + 1
 		return counts
 	})
+
+	const filters = $derived([
+		{ value: 'all', label: 'Toutes', count: typeCounts.all },
+		...SESSION_TYPES.filter((type) => typeCounts[type]).map((type) => ({ value: type, label: sessionTypeLabel(type), count: typeCounts[type] }))
+	])
 
 	/**
 	 * Tout ce qui peut aider à retrouver une session : ce qu'on y a joué, où, avec qui,
@@ -373,14 +380,6 @@
 		})
 	}
 
-	function upcomingStats(s: SessionRow) {
-		// Une session à venir n'a encore rien d'enregistré : « 0 prise » n'apprend rien,
-		// le temps qui reste, si. Celle du jour peut déjà avoir ses prises.
-		return [untilLabel(s.date), s.recording_count > 0 ? sessionStats(s) : null]
-			.filter(Boolean)
-			.join(' · ')
-	}
-
 	function sessionStats(s: SessionRow) {
 		return [
 			`${s.song_count} morceau${s.song_count > 1 ? 'x' : ''}`,
@@ -394,24 +393,7 @@
 	<title>Sessions</title>
 </svelte:head>
 
-{#snippet sessionCard(s: SessionRow, stats: string, headingLevel: 3 | 4)}
-	<a href="/sessions/{s.id}" class="session-card">
-		<SessionHeader
-			date={s.date} time={formatEventTime(s.start_time, s.duration_min)}
-			type={s.type ?? 'repetition'}
-			title={s.title}
-			location={s.location}
-			members={s.members ?? []}
-			{stats}
-			photoUrl={s.photo_version !== null ? sessionPhotoUrl(s.id, s.photo_version) : null}
-			veil={s.photo_veil ?? SESSION_PHOTO_VEIL.default}
-			{headingLevel}
-			linkLocation={false}
-		/>
-	</a>
-{/snippet}
-
-<main class="page">
+<main class="page page-wide">
 	<div class="page-header">
 		<h1>Sessions</h1>
 		<button class="btn btn-primary" onclick={openCreateModal}><Icon name="plus" /> Nouvelle session</button>
@@ -436,9 +418,24 @@
 					À venir
 					<span class="period-count">{upcomingSessions.length}</span>
 				</h2>
-				<ul class="sessions-list">
-					{#each upcomingSessions as s (s.id)}
-						<li>{@render sessionCard(s, upcomingStats(s), 3)}</li>
+				<ul class="cards">
+					{#each upcomingSessions as s, i (s.id)}
+						<li class:featured={i === 0}>
+							<SessionCard
+								id={s.id}
+								date={s.date}
+								type={s.type ?? 'repetition'}
+								title={s.title}
+								time={formatEventTime(s.start_time, s.duration_min)}
+								location={s.location}
+								until={untilLabel(s.date)}
+								stats={s.recording_count > 0 ? sessionStats(s) : null}
+								{groupName}
+								photo={cards[s.id]?.photo ?? null}
+								members={cards[s.id]?.members ?? []}
+								featured={i === 0}
+							/>
+						</li>
 					{/each}
 				</ul>
 			</section>
@@ -468,36 +465,16 @@
 				<p class="empty">Aucune session passée pour l'instant.</p>
 			{:else}
 				{#if searchOpen}
-					<div class="filters" role="search" id="session-search">
-						<input
-							bind:this={searchInput}
-							class="form-input search-input"
-							type="search"
+					<div id="session-search">
+						<LibraryToolbar
+							bind:query
+							bind:filter={typeFilter}
+							bind:input={searchInput}
+							{filters}
 							placeholder="Morceau joué, lieu, présent, titre, mois…"
-							aria-label="Rechercher une session passée"
-							bind:value={query}
-							onkeydown={(e) => {
-								// Échap sur un champ vide referme ; sur un champ rempli, le navigateur l'efface d'abord.
-								if (e.key === 'Escape' && !query) closeSearch()
-							}}
-							autocomplete="off"
+							searchLabel="Rechercher une session passée"
+							onEscape={closeSearch}
 						/>
-						<div class="type-filters">
-							<button
-								class="filter-pill"
-								class:active={typeFilter === 'all'}
-								onclick={() => (typeFilter = 'all')}
-							>Toutes <span class="pill-count">{typeCounts.all}</span></button>
-							{#each SESSION_TYPES as value}
-								{#if typeCounts[value]}
-									<button
-										class="filter-pill"
-										class:active={typeFilter === value}
-										onclick={() => (typeFilter = value)}
-									>{sessionTypeLabel(value)} <span class="pill-count">{typeCounts[value]}</span></button>
-								{/if}
-							{/each}
-						</div>
 					</div>
 				{/if}
 
@@ -673,12 +650,6 @@
 {/if}
 
 <style>
-
-	h1 {
-		font-size: var(--text-xl);
-		margin: 0;
-	}
-
 	.fields {
 		display: flex;
 		flex-direction: column;
@@ -704,12 +675,7 @@
 	textarea.form-input { resize: vertical; }
 
 	@media (max-width: 640px) {
-
-
 		.fields-row { grid-template-columns: 1fr; }
-
-		.filters { gap: 0.5rem; }
-		.search-input { flex-basis: 100%; }
 	}
 
 	.period { margin-bottom: 2.25rem; }
@@ -738,25 +704,6 @@
 		color: var(--color-text-muted);
 	}
 
-	.filters {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.6rem;
-		margin-bottom: 1rem;
-	}
-
-	.search-input {
-		flex: 1 1 260px;
-		min-width: 0;
-	}
-
-	.type-filters {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.3rem;
-	}
-
 	.results {
 		font-size: var(--text-sm);
 		color: var(--color-text-secondary);
@@ -764,36 +711,6 @@
 	}
 
 	.results .btn-link { margin-left: 0.35rem; }
-
-	.filter-pill {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3rem;
-		background: var(--color-bg-subtle);
-		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-pill);
-		padding: 0.25rem 0.7rem;
-		font-size: var(--text-xs);
-		font-family: inherit;
-		color: var(--color-text-secondary);
-		text-decoration: none;
-		cursor: pointer;
-		transition: background 0.1s, color 0.1s, border-color 0.1s;
-	}
-
-	.filter-pill:hover { border-color: var(--color-border); }
-
-	.filter-pill.active {
-		background: var(--color-ink);
-		border-color: var(--color-ink);
-		color: #fff;
-	}
-
-	.pill-count {
-		font-size: var(--text-2xs);
-		font-weight: 700;
-		opacity: 0.65;
-	}
 
 	/* ─── Barre des mois, collée sous la barre du haut (et ses bandeaux) ─── */
 	.month-nav {
@@ -870,12 +787,7 @@
 		.month-chips::-webkit-scrollbar { display: none; }
 	}
 
-	.month-chips .filter-pill {
-		flex-shrink: 0;
-		min-height: 32px;
-		padding: 0 0.8rem;
-		white-space: nowrap;
-	}
+	.month-chips .filter-pill { flex-shrink: 0; white-space: nowrap; }
 
 	.month-group {
 		margin-top: 1.4rem;
@@ -914,33 +826,8 @@
 		container: session-rows / inline-size;
 	}
 
-	.sessions-list {
-		list-style: none;
-		padding: 0;
-		margin: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-	}
-
-	.session-card {
-		display: block;
-		border-radius: var(--radius-xl);
-		text-decoration: none;
-		color: inherit;
-		transition: box-shadow 0.15s;
-	}
-
-	.session-card:hover {
-		box-shadow: var(--shadow-popover);
-	}
-
-	.session-card:focus-visible {
-		outline: 2px solid var(--color-accent);
-		outline-offset: 3px;
-	}
-
-	.session-card :global(.mh-frame) {
-		margin-bottom: 0;
-	}
+	/* La prochaine session en grand, les suivantes deux par rangée. */
+	.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+	.cards .featured, .cards li:nth-child(even):last-child { grid-column: 1 / -1; }
+	@media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
 </style>

@@ -3,9 +3,16 @@ import { error, fail, redirect } from '@sveltejs/kit'
 import sql from '$lib/server/db'
 import { deleteSong, importCatalogCover, isUniqueViolation, parseSongForm, updateSong } from '$lib/server/songs'
 import type { Song } from '$lib/types'
+import type { RecordingTrack } from '$lib/player.svelte'
 import { loginRedirect } from '$lib/redirect'
 
-type SongWithTakeCount = Song & { take_count: number; cover_version: number | null; has_sheet: boolean }
+type SongWithTakeCount = Song & {
+	take_count: number; cover_version: number | null; has_sheet: boolean
+	/** Dernière session où le morceau a une prise. */
+	last_session: string | null
+	/** Sa prise de référence, sinon sa dernière : ce que lance ▶ (même règle que sa page). */
+	listen: Pick<RecordingTrack, 'recordingId' | 'take' | 'sessionDate' | 'durationS'> | null
+}
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!locals.user) redirect(302, loginRedirect(url))
@@ -14,9 +21,19 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const songs = await sql<SongWithTakeCount[]>`
 		SELECT s.*, COUNT(r.id)::int AS take_count,
 		       floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version,
-		       EXISTS (SELECT 1 FROM score_documents d WHERE d.song_id = s.id) AS has_sheet
+		       EXISTS (SELECT 1 FROM score_documents d WHERE d.song_id = s.id) AS has_sheet,
+		       MAX(e.date) AS last_session,
+		       (SELECT jsonb_build_object('recordingId', b.id, 'take', b.take, 'durationS', b.duration_s, 'sessionDate', be.date)
+		        FROM recordings b
+		        JOIN session_details bd ON bd.id = b.session_id JOIN calendar_events be ON be.id = bd.event_id
+		        WHERE b.song_id = s.id AND b.file_path IS NOT NULL
+		        -- Les deux écritures de « Référence » que connaît src/lib/quality.ts.
+		        ORDER BY COALESCE(lower(btrim(b.status)) IN ('référence', 'repertoire'), false) DESC, b.take DESC
+		        LIMIT 1) AS listen
 		FROM songs s
 		LEFT JOIN recordings r ON r.song_id = s.id
+		LEFT JOIN session_details d ON d.id = r.session_id
+		LEFT JOIN calendar_events e ON e.id = d.event_id
 		LEFT JOIN song_covers sc ON sc.song_id = s.id
 		WHERE s.group_id = ${locals.user.current_group_id}
 		GROUP BY s.id, sc.updated_at

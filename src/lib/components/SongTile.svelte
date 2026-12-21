@@ -24,7 +24,7 @@
 
 <style>
 	.tile {
-		display: block; position: relative; overflow: hidden; min-width: 0; min-height: 0;
+		display: block; position: relative; width: 100%; height: 100%; overflow: hidden; min-width: 0; min-height: 0;
 		--ink: hsl(var(--hue) 32% 25%);
 		--light: hsl(calc(var(--hue) + 25) 40% 66%);
 		background: repeating-radial-gradient(circle at var(--corner), var(--ink) 0 9%, var(--light) 9.6% 18%, var(--ink) 18.6%);

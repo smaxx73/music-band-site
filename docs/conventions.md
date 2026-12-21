@@ -72,7 +72,6 @@ src/
 │       ├── SessionSleeve.svelte   # bandeau « Pochette » d'une fiche session
 │       ├── SleeveBackdrop.svelte  # fond des bandeaux « Pochette » : photo voilée, ou vinyle
 │       │                          #   (avec `.sleeve-banner`, src/app.css)
-│       ├── SessionHeader.svelte   # en-tête d'une session (MediaHeader + feuillet, lieu, présents)
 │       ├── PublicLanding.svelte   # accueil public (`/`, `/accueil`) et connexion
 │       ├── YouTubePlayer.svelte   # lecteur de la vidéo YouTube d'une prise (API IFrame, chargée à la demande)
 │       ├── YouTubeEmbed.svelte    # vidéo YouTube citée dans un commentaire (vignette, iframe au clic)
@@ -100,7 +99,6 @@ src/
 │       ├── SongWave.svelte        # forme d'onde d'une ligne de morceau (vue session), aperçu seul ;
 │       │                          #   barres chargées et gardées par src/lib/wave-bars.ts
 │       ├── RoundPlayButton.svelte # le ▶ rond orange des en-têtes (affichage seul)
-│       ├── MediaHeader.svelte     # en-tête des pages qui listent des prises (playlist, référentiel)
 │       ├── SleeveBanner.svelte    # structure commune des bandeaux « Pochette » : surtitre, titre,
 │       │                          #   précisions, commandes, et le visuel de chaque objet (`backdrop`, `art`)
 │       ├── SongSleeve.svelte      # bandeau « Pochette » d'un morceau : paysage, ou sa pochette
@@ -108,12 +106,14 @@ src/
 │       ├── PlaylistCover.svelte   # mosaïque des quatre premiers morceaux d'une playlist
 │       ├── SongTile.svelte        # un morceau en tuile carrée, pour composer une mosaïque
 │       ├── LibraryCard.svelte     # un objet d'une bibliothèque, carte ou ligne selon `.library`
+│       ├── LibraryToolbar.svelte  # recherche, filtres en pastilles, tri et affichage d'une bibliothèque
+│       ├── SessionCard.svelte     # une session à venir (/sessions) : son bandeau, en réduction
+│       ├── AvatarStack.svelte     # membres en pastilles superposées, avec leur réponse au contour
 │       ├── ViewToggle.svelte      # grille / liste (src/lib/library-view.svelte.ts)
 │       ├── TrackGroupRow.svelte   # groupe de prises repliable sur une ligne : un morceau dans une
 │       │                          #   session, une session dans un morceau (onglets, tête de liste
 │       │                          #   et ligne d'ajout : `.page-tabs`, `.list-head`, `.list-add-row`)
 │       ├── SessionCover.svelte    # visuel d'une session : feuillet d'éphéméride teinté par le type
-│       ├── IconCover.svelte       # visuel fixe d'une page qui rassemble des morceaux (référentiel, playlist)
 │       ├── RecordingComments.svelte # commentaires d'une prise chargés à la demande (hors lecteur)
 │       ├── NotificationsMenu.svelte # cloche + menu des notifications (barre du haut)
 │       ├── AttendanceButtons.svelte # Présent / Peut-être / Absent : cloche, tableau de bord, agenda
@@ -290,7 +290,7 @@ n'écrit dans son `<style>` que ce qui lui est propre.
   par la couleur et la graisse. Une taille en dur ne règle qu'un glyphe (×, ▶, initiale
   d'avatar), jamais du texte
 - **Colonne de page** : `<main class="page">` (720 px), `page-narrow` (640 px, formulaire ou
-  liste simple) ou `page-wide` (900 px, en-tête média, tableau, agenda). Marges et repli
+  liste simple) ou `page-wide` (900 px, bandeau « Pochette », bibliothèque, tableau, agenda). Marges et repli
   mobile sont portés par la classe — ne pas redéfinir `main` dans la page
 - **En-tête de page** : `.page-header` (titre à gauche, action principale à droite, passe
   sous le titre faute de place sans s'étirer), `.page-actions` s'il y a plusieurs boutons.

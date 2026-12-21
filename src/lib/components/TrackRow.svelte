@@ -144,6 +144,7 @@
 		}
 		.track-lead { align-self: start; }
 		.track-tags { justify-self: start; }
+		.track-actions { justify-self: end; }
 		.track-aside { font-size: var(--text-xs); }
 	}
 

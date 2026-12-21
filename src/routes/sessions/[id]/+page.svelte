@@ -12,7 +12,7 @@
 	import PlayAllButton from '$lib/components/PlayAllButton.svelte'
 	import EventAttendance from '$lib/components/EventAttendance.svelte'
 	import EventProgram from '$lib/components/EventProgram.svelte'
-	import Avatar from '$lib/components/Avatar.svelte'
+	import AvatarStack from '$lib/components/AvatarStack.svelte'
 	import MembersInput from '$lib/components/MembersInput.svelte'
 	import TakeWave from '$lib/components/TakeWave.svelte'
 	import TrackGroupRow from '$lib/components/TrackGroupRow.svelte'
@@ -366,12 +366,10 @@
 			<button class="btn btn-secondary btn-sm" onclick={() => tab = 'Participants'}>Présences non enregistrées · Revenir</button>
 		{:else if tab !== 'Participants'}
 			<button class="roster" onclick={() => tab = 'Participants'}>
-				<span class="pile">
-					{#each roster.slice(0, 5) as person}
-						<Avatar userId={person.user_id} name={person.name}
-							version={data.groupMembers.find(m => m.user_id === person.user_id)?.avatar_version} />
-					{/each}
-				</span>
+				<AvatarStack people={roster.map(p => ({
+					user_id: p.user_id, name: p.name,
+					avatar_version: data.groupMembers.find(m => m.user_id === p.user_id)?.avatar_version
+				}))} />
 				<span class="grow">
 					<strong>{roster.length}{#if rosterTotal}{' sur '}{rosterTotal}{/if} {future ? 'prévu' : 'présent'}{roster.length > 1 ? 's' : ''}</strong>
 					<small>{pending && !future ? pending + ' à vérifier' : roster.map(p => p.name).join(', ') || 'Voir les participants'}</small>
@@ -563,7 +561,7 @@
 		margin-bottom: 1.25rem;
 	}
 
-	.roster, .tools, .pile {
+	.roster, .tools {
 		display: flex; align-items: center; gap: .75rem;
 	}
 	.roster {
@@ -571,11 +569,6 @@
 		cursor: pointer; color: inherit; font: inherit; text-align: left;
 	}
 	.roster:hover { border-color: var(--color-accent); }
-	.pile { gap: 0; }
-	.pile :global(.avatar:nth-child(3n + 2)) { --avatar-bg: #cce9dd; --avatar-fg: #23583b; }
-	.pile :global(.avatar:nth-child(3n)) { --avatar-bg: #e6d6ee; --avatar-fg: #653a75; }
-	.pile:empty { display: none; }
-	.pile :global(.avatar + .avatar) { margin-left: -.55rem; box-shadow: 0 0 0 2px white; }
 	.grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 	small { display: block; font-size: var(--text-sm); font-weight: 400; color: var(--color-text-secondary); margin-top: .2rem; }
 	.tools { flex-wrap: wrap; margin: 1rem 0; font-size: var(--text-sm); }

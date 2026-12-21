@@ -9,7 +9,7 @@
 	import { SESSION_PHOTO_VEIL } from '$lib/session-photo'
 	import { sessionTypeLabel } from '$lib/types'
 	import AttendanceButtons from './AttendanceButtons.svelte'
-	import Avatar from './Avatar.svelte'
+	import AvatarStack from './AvatarStack.svelte'
 	import Icon from './Icon.svelte'
 	import SleeveBackdrop from './SleeveBackdrop.svelte'
 
@@ -47,7 +47,6 @@
 	const people = $derived(
 		(['present', 'maybe', 'pending', 'absent'] as const).flatMap((state) => groups[state].map((m) => ({ ...m, state })))
 	)
-	const STATE_LABELS = { present: 'présent', maybe: 'peut-être', pending: 'sans réponse', absent: 'absent' }
 	const names = (members: Member[]) => members.map((m) => m.name).join(', ')
 
 	const summary = $derived.by(() => {
@@ -91,14 +90,7 @@
 	{#if activity.asked || groups.absent.length}
 		<div class="people">
 			{#if activity.asked}
-				<span class="pile">
-					{#each people.slice(0, AVATARS_SHOWN) as person (person.user_id)}
-						<span class="person {person.state}" title="{person.name} : {STATE_LABELS[person.state]}">
-							<Avatar userId={person.user_id} name={person.name} version={person.avatar_version} size="2.25rem" />
-						</span>
-					{/each}
-					{#if people.length > AVATARS_SHOWN}<span class="more">+{people.length - AVATARS_SHOWN}</span>{/if}
-				</span>
+				<AvatarStack {people} max={AVATARS_SHOWN} size="2.25rem" />
 			{/if}
 			<span class="summary">
 				{#if activity.asked && summary}<span>{summary}</span>{/if}
@@ -168,18 +160,7 @@
 	.meta, .meta span { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1rem; font-size: var(--text-sm); }
 	.meta span { gap: .35rem; min-width: 0; }
 
-	.people { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .9rem; margin-top: 1.1rem; }
-	.pile { display: flex; align-items: center; }
-	.person { position: relative; z-index: 1; display: inline-flex; border-radius: 50%; background: var(--sleeve-bg); box-shadow: 0 0 0 2px var(--sleeve-text); text-shadow: none; }
-	.person + .person { margin-left: -.35rem; }
-	/* Une réponse se lit au contour : plein, en tirets, ou éteint. Le texte à côté dit tout. */
-	.maybe, .pending { box-shadow: none; outline: 2px dashed color-mix(in srgb, var(--sleeve-text) 70%, transparent); outline-offset: -1px; }
-	.maybe :global(.avatar) { opacity: .75; }
-	.pending { --avatar-bg: transparent; --avatar-fg: var(--sleeve-text); }
-	.pending :global(.avatar) { opacity: .6; }
-	.absent { box-shadow: 0 0 0 2px color-mix(in srgb, var(--sleeve-text) 33%, transparent); }
-	.absent :global(.avatar) { opacity: .4; filter: grayscale(1); }
-	.more { margin-left: .4rem; font-size: var(--text-sm); }
+	.people { --stack-ring: var(--sleeve-text); display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .9rem; margin-top: 1.1rem; }
 	.summary { display: flex; flex-direction: column; font-size: var(--text-sm); }
 	.absents { color: #ffd3c4; }
 

@@ -7,7 +7,7 @@
 	// Une carte en grille, une ligne en liste ; c'est le conteneur (`.library.grid` ou
 	// `.library.list`, src/app.css) qui décide. Toute la carte mène à l'objet, et le ▶
 	// passe au-dessus. Le visuel remplit un carré, ou une affiche avec `poster`.
-	let { href, title, facts, description = null, badge, visual, tracks = [], playLabel = '', follow, poster = false }: {
+	let { href, title, facts, description = null, badge, note, dimmed = false, visual, tracks = [], playLabel = '', follow, poster = false }: {
 		href: string
 		title: string
 		/** Une ligne de précisions sous le titre. */
@@ -15,6 +15,9 @@
 		/** En liste seulement : la grille n'a pas la place. */
 		description?: string | null
 		badge?: Snippet
+		/** Sous les précisions : un statut. */
+		note?: Snippet
+		dimmed?: boolean
 		visual: Snippet
 		tracks?: PlayerTrack[]
 		playLabel?: string
@@ -23,12 +26,13 @@
 	} = $props()
 </script>
 
-<li class="library-card" class:poster>
+<li class="library-card" class:poster class:dimmed>
 	<div class="visual">{@render visual()}</div>
 	<div class="text">
 		<a class="title" {href}>{title}</a>
 		{#if description}<span class="description">{description}</span>{/if}
 		<span class="facts">{facts}</span>
+		{#if note}{@render note()}{/if}
 	</div>
 	{#if badge}<div class="badge-slot">{@render badge()}</div>{/if}
 	{#if tracks.length}<div class="play"><PlayAllButton quiet {tracks} {follow} label={playLabel} /></div>{/if}
@@ -36,6 +40,7 @@
 
 <style>
 	.library-card { position: relative; min-width: 0; }
+	.dimmed { opacity: .6; }
 	.visual { overflow: hidden; border-radius: var(--radius-xl); }
 	.title {
 		display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
