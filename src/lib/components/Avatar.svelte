@@ -62,7 +62,7 @@
 		border-radius: 50%;
 		overflow: hidden;
 		background: var(--avatar-bg, var(--color-accent-light));
-		color: var(--avatar-fg, var(--color-accent));
+		color: var(--avatar-fg, var(--color-accent-dark));
 		/* Initiales : un glyphe proportionnel à la pastille, pas un palier de texte. */
 		font-size: calc(var(--avatar-size) * 0.38);
 		font-weight: 700;

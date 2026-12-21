@@ -3,6 +3,7 @@ import { commentsWithReactions } from './comments'
 import { listPostsByIds, postReactions } from './posts'
 import { listSetlistsByIds } from './setlists'
 import { avatarVersions } from './avatars'
+import { playlistCovers } from './playlists'
 import type { FeedComment, FeedCommentTarget, FeedItem, FeedPage, FeedRecording, ReactionSummary } from '$lib/types'
 
 /**
@@ -265,6 +266,7 @@ function loadRecordings(ids: number[], groupId: number) {
 	return sql<RecordingRow[]>`
 		SELECT
 			r.id, r.song_id, so.title AS song_title, r.take, r.duration_s,
+			floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version,
 			r.file_path IS NOT NULL        AS has_audio,
 			r.youtube_video_id IS NOT NULL AS has_video,
 			(SELECT COUNT(*)::int FROM comments c WHERE c.recording_id = r.id) AS comment_count,
@@ -273,14 +275,15 @@ function loadRecordings(ids: number[], groupId: number) {
 		FROM recordings r
 		JOIN sessions s ON s.id = r.session_id
 		JOIN songs so   ON so.id = r.song_id
+		LEFT JOIN song_covers sc ON sc.song_id = so.id
 		LEFT JOIN users u ON u.id = r.uploaded_by_user_id
 		WHERE r.id = ANY(${ids}) AND s.group_id = ${groupId}
 	`
 }
 
-function loadPlaylists(ids: number[], groupId: number) {
-	if (ids.length === 0) return Promise.resolve([])
-	return sql<{
+async function loadPlaylists(ids: number[], groupId: number) {
+	if (ids.length === 0) return []
+	const playlists = await sql<{
 		id: number; name: string; description: string | null; author: string; author_user_id: number | null
 		item_count: number
 	}[]>`
@@ -294,6 +297,8 @@ function loadPlaylists(ids: number[], groupId: number) {
 		WHERE p.id = ANY(${ids}) AND p.group_id = ${groupId}
 		GROUP BY p.id
 	`
+	const covers = await playlistCovers(playlists.map((p) => p.id))
+	return playlists.map((p) => ({ ...p, covers: covers.get(p.id) ?? [] }))
 }
 
 type CommentRow = FeedComment & {

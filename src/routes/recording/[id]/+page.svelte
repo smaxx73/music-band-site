@@ -1154,6 +1154,8 @@
 		color: color-mix(in srgb, var(--sleeve-text) 80%, transparent);
 	}
 
+	@media (max-width: 640px) { .notes-add { min-height: 34px; } }
+
 	.notes-field {
 		width: 100%;
 		max-width: 34rem;
@@ -1215,7 +1217,7 @@
 	.view-tab.active {
 		border-color: var(--color-accent);
 		background: var(--color-accent-light);
-		color: var(--color-accent);
+		color: var(--color-accent-dark);
 		font-weight: 600;
 	}
 

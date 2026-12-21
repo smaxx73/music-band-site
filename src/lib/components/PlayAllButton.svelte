@@ -42,7 +42,7 @@
 {/if}
 
 <style>
-	button.btn { background: var(--sleeve-action); color: var(--sleeve-action-text); border-radius: var(--radius-pill); font-weight: 700; }
+	button.btn { min-height: 44px; padding-inline: 1.1rem; background: var(--sleeve-action); color: var(--sleeve-action-text); border-radius: var(--radius-pill); font-weight: 700; }
 	button.btn:hover { background: var(--sleeve-action-hover); }
 	.quiet {
 		width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; padding: 0;

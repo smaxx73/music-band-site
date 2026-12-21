@@ -60,6 +60,25 @@ export async function listPlaylists(groupId: number): Promise<PlaylistSummary[]>
 	})
 }
 
+/** Les pochettes seules, sans les pistes (fil d'actualité). Droits vérifiés par l'appelant. */
+export async function playlistCovers(ids: number[]): Promise<Map<number, CoverSong[]>> {
+	const covers = new Map<number, CoverSong[]>()
+	if (ids.length === 0) return covers
+	const rows = await sql<(CoverSong & { playlist_id: number })[]>`
+		SELECT pi.playlist_id, s.id, s.title, floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version
+		FROM playlist_items pi
+		JOIN recordings r ON r.id = pi.recording_id
+		JOIN songs s ON s.id = r.song_id
+		LEFT JOIN song_covers sc ON sc.song_id = s.id
+		WHERE pi.playlist_id = ANY(${ids})
+		ORDER BY pi.playlist_id, pi.position
+	`
+	for (const id of ids) {
+		covers.set(id, firstCovers(rows.filter((r) => r.playlist_id === id).map(({ playlist_id: _p, ...song }) => song)))
+	}
+	return covers
+}
+
 /** Le navigateur n'a besoin que des quatre premiers morceaux distincts. */
 function firstCovers(songs: CoverSong[]): CoverSong[] {
 	const seen = new Set<number>()

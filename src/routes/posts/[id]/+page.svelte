@@ -321,7 +321,7 @@
 	.message-editor textarea { resize: vertical; }
 	.editor-actions { display: flex; gap: 0.5rem; }
 
-	.player-card { border: 1px solid var(--color-border-light); border-radius: var(--radius-lg); padding: 0.9rem; }
+	.player-card { border: 1px solid var(--color-border-light); border-radius: var(--radius-card); padding: 0.9rem; }
 
 	.suggestion { display: flex; flex-direction: column; gap: 0.75rem; }
 	.suggestion-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; }

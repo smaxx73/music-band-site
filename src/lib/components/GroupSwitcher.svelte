@@ -226,12 +226,12 @@
 
 	.gs-sub {
 		font-size: var(--text-2xs);
-		color: var(--color-mid);
+		color: var(--color-on-ink);
 	}
 
 	.gs-trigger :global(.gs-chevron) {
 		flex-shrink: 0;
-		color: var(--color-mid);
+		color: var(--color-on-ink);
 	}
 
 	.gs-badge {

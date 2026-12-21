@@ -190,7 +190,7 @@
 		flex-shrink: 0;
 		background: transparent;
 		border: none;
-		color: var(--color-mid);
+		color: var(--color-on-ink);
 		cursor: pointer;
 		border-radius: var(--radius-md);
 		display: flex;
@@ -225,7 +225,7 @@
 		width: 44px;
 		height: 44px;
 		background: rgba(255, 255, 255, 0.1);
-		color: var(--color-mid);
+		color: var(--color-on-ink);
 	}
 
 	.mini-close {

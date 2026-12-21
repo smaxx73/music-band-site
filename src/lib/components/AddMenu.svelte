@@ -49,7 +49,7 @@
 				{ href: '/sessions?nouvelle', icon: 'calendar', title: 'Nouvelle session', hint: 'Répétition, concert, studio…' },
 				{ href: '/fil?publier', icon: 'send', title: 'Publier dans le groupe', hint: 'Enregistrement, vidéo ou suggestion' }
 			] satisfies Item[])
-			: ([{ href: '/perso', icon: 'upload', title: 'Déposer dans mon espace perso', hint: 'Fichier ou vidéo YouTube' }] satisfies Item[]))
+			: ([{ href: '/perso?ajouter', icon: 'upload', title: 'Déposer dans mon espace perso', hint: 'Fichier ou vidéo YouTube' }] satisfies Item[]))
 	])
 </script>
 
@@ -103,6 +103,7 @@
 	.add-trigger :global(svg) { pointer-events: none; }
 
 	.add-trigger-sidebar {
+		background: var(--color-accent-strong);
 		width: 100%;
 		min-height: 36px;
 		border-radius: var(--radius-lg);

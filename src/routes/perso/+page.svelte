@@ -1,7 +1,7 @@
 <script lang="ts">
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
-	import { onMount } from 'svelte'
+	import { onMount, untrack } from 'svelte'
 	import { goto } from '$app/navigation'
 	import { page } from '$app/state'
 	import { formatDateOnly } from '$lib/date'
@@ -12,7 +12,12 @@
 	import ClassifyDialog from '$lib/components/ClassifyDialog.svelte'
 	import PendingImports from '$lib/components/PendingImports.svelte'
 	import Icon from '$lib/components/Icon.svelte'
+	import Cassette from '$lib/components/Cassette.svelte'
+	import Menu from '$lib/components/Menu.svelte'
+	import PersonalSleeve from '$lib/components/PersonalSleeve.svelte'
 	import PlayAllButton from '$lib/components/PlayAllButton.svelte'
+	import TrackRow from '$lib/components/TrackRow.svelte'
+	import { formatTimecode } from '$lib/youtube'
 	import { player, type PersonalTrack } from '$lib/player.svelte'
 	import { deleteTakes, takeIdOf } from '$lib/recording-store'
 	import { sendAudioFile, splitUrl, trimFields } from '$lib/upload-client'
@@ -36,6 +41,12 @@
 
 	const recordings = $derived(data.recordings as unknown as Row[])
 	const currentGroup = $derived(data.currentGroup)
+
+	// Le formulaire ne s'ouvre qu'à la demande : on vient ici réécouter ses bandes bien plus
+	// souvent qu'en ajouter, et il les repoussait sous l'écran. Espace vide, il est ouvert.
+	// `/perso?ajouter` : l'entrée du menu Ajouter, sans groupe actif.
+	let adding = $state(untrack(() => data.recordings.length === 0) || page.url.searchParams.has('ajouter'))
+	let menuFor = $state<number | null>(null)
 
 	// ─── Ajout ─────────────────────────────────────────────────────────────
 	type Source = 'file' | 'record' | 'youtube'
@@ -168,16 +179,15 @@
 	}
 	const tracks = $derived(recordings.filter((r) => r.file_path !== null).map(trackOf))
 
-	function playFrom(r: Row) {
-		const track = trackOf(r)
-		if (player.isCurrent(track)) {
-			player.toggle()
-			return
-		}
-		// Depuis ce morceau jusqu'à la fin de la liste : le ▶ d'une ligne enchaîne la suite.
-		const index = tracks.findIndex((t) => t.recordingId === r.id)
-		player.playAll(tracks.slice(index))
-	}
+	/** Depuis cet enregistrement jusqu'à la fin de la liste : le ▶ d'une ligne enchaîne la suite. */
+	const from = (r: Row) => tracks.slice(tracks.findIndex((t) => t.recordingId === r.id))
+	const current = $derived(tracks.find((t) => player.isCurrent(t)) ?? null)
+	const totalS = $derived(recordings.reduce((n, r) => n + (r.duration_s ?? 0), 0))
+	const facts = $derived([
+		`${recordings.length} enregistrement${recordings.length > 1 ? 's' : ''}`,
+		totalS > 0 ? formatDurationLong(totalS) : null,
+		data.audioBytes > 0 ? formatBytes(data.audioBytes) : null
+	].filter(Boolean).join(' · '))
 
 	function formatDate(value: string) {
 		return formatDateOnly(value, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -188,20 +198,25 @@
 	<title>Mon espace perso</title>
 </svelte:head>
 
-<main class="page">
-	<div class="page-header">
-		<div>
-			<h1>Mon espace perso</h1>
-			<p class="lede">Visible par toi seul. Tu choisis ce que tu publies dans un groupe.</p>
-		</div>
-		{#if currentGroup}
-			<button class="btn btn-primary" onclick={() => openPublish()}>
-				<Icon name="send" /> Publier dans « {currentGroup.name} »
+<main class="page page-wide">
+	<PersonalSleeve kicker="Visible par toi seul" title="Mon espace perso" seed={3} label={current?.title ?? ''} playing={!!current && player.isPlaying}>
+		{#snippet meta()}
+			<span class="lede">Tes idées, tes essais. Tu choisis ce que tu publies dans un groupe.</span>
+			<span>{facts}</span>
+		{/snippet}
+		{#snippet actions()}
+			<PlayAllButton full {tracks} label="Tout écouter" />
+			<button type="button" class="sleeve-btn" aria-expanded={adding} aria-controls="ajouter" disabled={sending || recorderBusy} onclick={() => (adding = !adding)}>
+				<Icon name={adding ? 'close' : 'plus'} size="0.95rem" /> {adding ? 'Fermer' : 'Ajouter'}
 			</button>
-		{/if}
-	</div>
+			{#if currentGroup}
+				<button type="button" class="sleeve-btn" onclick={() => openPublish()}><Icon name="send" size="0.9rem" /> Publier dans {currentGroup.name}</button>
+			{/if}
+		{/snippet}
+	</PersonalSleeve>
 
-	<form class="form-section add" onsubmit={submitAdd}>
+	{#if adding}
+	<form class="form-section add" id="ajouter" onsubmit={submitAdd}>
 		<h2>Ajouter</h2>
 		<div class="source-tabs" role="tablist" aria-label="Source">
 			<button type="button" role="tab" aria-selected={source === 'file'} class:active={source === 'file'} onclick={() => selectSource('file')}>
@@ -280,19 +295,11 @@
 			</button>
 		</div>
 	</form>
+	{/if}
 
 	<PendingImports imports={data.imports} disabled={sending} />
 
 	<section class="list">
-		<div class="list-header">
-			<h2>Mes enregistrements ({recordings.length})</h2>
-			<PlayAllButton {tracks} label="Tout écouter" />
-			{#if data.audioBytes > 0}
-				<span class="usage" title="{data.audioBytes.toLocaleString('fr-FR')} octets">
-					{formatBytes(data.audioBytes)} sur le disque
-				</span>
-			{/if}
-		</div>
 		{#if recordings.length === 0}
 			<EmptyState
 				icon="mic"
@@ -300,55 +307,48 @@
 				text="Une idée, une partie travaillée seul : c'est ici qu'elle attend, sans que le groupe l'entende."
 			/>
 		{:else}
-			<ul>
-				{#each recordings as r (r.id)}
-					{@const publishedHere = r.publications.some((p) => p.group_id === currentGroup?.id)}
-					{@const isCurrent = player.isCurrent(trackOf(r))}
-					<li class="card">
-						<div class="card-lead">
-						{#if r.file_path}
-							<button
-								class="btn btn-secondary btn-sm btn-icon"
-								onclick={() => playFrom(r)}
-								title={isCurrent && player.isPlaying ? 'Mettre en pause' : 'Écouter dans le mini-lecteur persistant'}
-								aria-label={isCurrent && player.isPlaying ? 'Mettre en pause' : 'Écouter dans le mini-lecteur persistant'}
-							><Icon name={isCurrent && player.isPlaying ? 'pause' : 'play'} /></button>
-						{/if}
-						<div class="card-main">
-							<a href="/perso/{r.id}" class="card-title">
-								{#if r.file_path}<Icon name="waveform" size="0.85rem" />{/if}
-								{#if r.youtube_video_id}<Icon name="video" size="0.85rem" />{/if}
-								{r.title}
-							</a>
-							<div class="card-meta">
-								{formatDate(r.created_at)}
-								{#if r.duration_s}· {formatDurationLong(r.duration_s)}{/if}
-								{#if r.notes}· <span class="card-notes" title={r.notes}>{r.notes}</span>{/if}
-							</div>
-							{#if r.publications.length > 0}
-								<div class="pubs">
-									{#each r.publications as p (p.post_id)}
-										<!-- La publication vit dans son groupe : le lien y bascule s'il le faut. -->
-										<a class="pub-chip" href="/posts/{p.post_id}" title="Voir la publication">
-											<Icon name="send" size="0.7rem" /> {p.group_name}
-										</a>
-									{/each}
-								</div>
-							{/if}
-						</div>
-						</div>
+			{#each recordings as r (r.id)}
+				{@const publishedHere = r.publications.some((p) => p.group_id === currentGroup?.id)}
+				{@const track = trackOf(r)}
+				<TrackRow current={player.isCurrent(track)}>
+					{#snippet lead()}<span class="tape"><Cassette seed={r.id} playing={player.isCurrent(track) && player.isPlaying} /></span>{/snippet}
+					{#snippet title()}
+						{#if r.youtube_video_id}<Icon name="video" size="0.85rem" label="Vidéo" />{/if}
+						<a class="row-link" href="/perso/{r.id}">{r.title}</a>
+					{/snippet}
+					{#snippet meta()}{#if r.duration_s}<span class="narrow">{formatTimecode(r.duration_s)}{' · '}</span>{/if}{formatDate(r.created_at)}{#if r.notes}{' · '}<span title={r.notes}>{r.notes}</span>{/if}{/snippet}
+					{#snippet tags()}
+						{#each r.publications as p (p.post_id)}
+							<!-- La publication vit dans son groupe : le lien y bascule s'il le faut. -->
+							<a class="pub-chip" href="/posts/{p.post_id}" title="Voir la publication"><Icon name="send" size="0.7rem" /> {p.group_name}</a>
+						{/each}
+					{/snippet}
+					{#snippet actions()}
 						{#if currentGroup}
-							<div class="card-actions">
+							<span class="wide">
 								{#if !publishedHere}
-									<button class="btn btn-secondary btn-sm" onclick={() => openPublish('recording', r.id)}>Publier</button>
+									<button class="btn btn-ghost btn-sm" onclick={() => openPublish('recording', r.id)}>Publier</button>
 								{/if}
 								<!-- Classer sans ouvrir chaque page : une série d'idées se range d'affilée. -->
 								<button class="btn btn-ghost btn-sm" onclick={() => (classifying = r)}>Classer</button>
-							</div>
+							</span>
+							<span class="narrow">
+								<Menu bind:open={() => menuFor === r.id, (open) => (menuFor = open ? r.id : null)}>
+									{#snippet trigger(menu)}
+										<button {...menu} type="button" class="btn btn-ghost btn-icon" aria-label="Actions sur {r.title}"><Icon name="more" /></button>
+									{/snippet}
+									{#if !publishedHere}
+										<button type="button" class="menu-item" role="menuitem" onclick={() => { menuFor = null; openPublish('recording', r.id) }}><Icon name="send" /> Publier dans {currentGroup.name}</button>
+									{/if}
+									<button type="button" class="menu-item" role="menuitem" onclick={() => { menuFor = null; classifying = r }}><Icon name="calendar" /> Classer dans une session</button>
+								</Menu>
+							</span>
 						{/if}
-					</li>
-				{/each}
-			</ul>
+						{#if r.file_path}<PlayAllButton quiet tracks={from(r)} follow={[track]} label="Écouter {r.title}, puis la suite" />{/if}
+					{/snippet}
+					{#snippet aside()}{#if r.duration_s}<span class="wide">{formatTimecode(r.duration_s)}</span>{/if}{/snippet}
+				</TrackRow>
+			{/each}
 		{/if}
 	</section>
 
@@ -374,11 +374,9 @@
 </main>
 
 <style>
-	h1 { font-size: var(--text-xl); margin: 0 0 0.2rem; }
-	.lede { margin: 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
-	.list-header { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
-	.usage { font-size: var(--text-sm); color: var(--color-text-secondary); }
-	h2 { font-size: var(--text-sm); font-weight: 700; text-transform: uppercase; color: var(--color-text-secondary); margin: 0; }
+	.lede { display: block; margin-bottom: .25rem; font-size: var(--text-sm); }
+	.add { max-width: 45rem; margin-top: 1.25rem; }
+	h2 { font-size: var(--text-lg); margin: 0; }
 
 	.source-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 	.source-tabs button {
@@ -398,19 +396,10 @@
 	textarea { resize: vertical; }
 	.add-actions { display: flex; justify-content: flex-end; }
 
-	.list { margin-top: var(--space-8); }
-	.list ul { list-style: none; padding: 0; margin: 0.75rem 0 0; display: flex; flex-direction: column; gap: 0.5rem; }
-	.card {
-		display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
-		border: 1px solid var(--color-border-light); border-radius: var(--radius-lg); padding: 0.7rem 0.9rem;
-	}
-	.card-lead { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
-	.card-main { min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; }
-	.card-title { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; color: inherit; text-decoration: none; }
-	.card-title:hover { color: var(--color-accent); }
-	.card-meta { font-size: var(--text-xs); color: var(--color-text-muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.pubs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-	.card-actions { display: flex; gap: 0.35rem; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+	.list { margin-top: 1.25rem; }
+	.tape { display: block; width: 58px; }
+	.wide { display: flex; }
+	.narrow { display: none; }
 
 	.pub-chip {
 		display: inline-flex; align-items: center; gap: 0.25rem; font-size: var(--text-xs);
@@ -419,6 +408,8 @@
 	}
 
 	@media (max-width: 640px) {
-		.card { flex-direction: column; align-items: stretch; }
+		.wide { display: none; }
+		.narrow { display: inline-flex; white-space: pre; }
+		.tape { width: 50px; }
 	}
 </style>

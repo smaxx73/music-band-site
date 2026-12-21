@@ -540,7 +540,7 @@
 		background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer;
 		display: flex; justify-content: space-between; gap: 1rem;
 	}
-	.song-options button:hover:not(:disabled) { color: var(--color-accent); }
+	.song-options button:hover:not(:disabled) { color: var(--color-accent-dark); }
 	.song-options button:disabled { cursor: wait; opacity: var(--disabled-opacity); }
 	.song-option-meta { color: var(--color-text-muted); font-size: var(--text-xs); white-space: nowrap; }
 

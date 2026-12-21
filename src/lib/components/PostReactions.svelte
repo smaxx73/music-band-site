@@ -123,7 +123,7 @@
 	.reaction.active {
 		border-color: var(--color-accent);
 		background: var(--color-accent-light);
-		color: var(--color-accent);
+		color: var(--color-accent-dark);
 	}
 
 	.count { font-weight: 600; }

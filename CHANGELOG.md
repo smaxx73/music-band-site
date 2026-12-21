@@ -16,6 +16,19 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.12.0] — 2026-12-21
+
+Aucune migration.
+
+- **Votre espace perso devient une collection de cassettes**, chacune à sa couleur. Ses bobines
+  tournent pendant l’écoute. « Ajouter » ouvre le formulaire quand vous en avez besoin.
+- **Le fil d’actualité montre de quoi il parle** : la date d’une session, la pochette d’un morceau
+  ou d’une playlist, l’affiche d’une setlist.
+- **Tout se lit et se touche mieux** : textes plus contrastés, petits boutons plus faciles à viser
+  au téléphone. La qualité « Référence » ressort maintenant en vert plein.
+- **La page « Enregistrer » n’affiche plus par erreur**, le temps de charger, que votre navigateur ne
+  permet pas d’enregistrer.
+
 ## [3.11.0] — 2026-12-21
 
 Aucune migration.

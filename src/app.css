@@ -4,9 +4,11 @@
   --color-ink:          #2C2B28;
   --color-paper:        #F5F3EE;
   --color-mid:          #9B9489;
+  --color-on-ink:       #B0A99D;  /* texte secondaire sur fond encre (navigation, mini-lecteur) */
   --color-accent:       #E25E36;
   --color-accent-light: #F9E3DC;
-  --color-accent-dark:  #C04520;  /* orange lisible sur fond clair (texte, repères) */
+  --color-accent-dark:  #B03C1A;  /* orange lisible en texte, sur fond clair comme sur orange pâle */
+  --color-accent-strong: #C94A24; /* orange plein qui porte du texte blanc (« + Ajouter ») */
   --color-green:        #5A9E6F;
   --color-green-light:  #D8EFE0;
   --color-blue:         #4A7DB5;
@@ -30,15 +32,12 @@
   --color-border-input:   #C0BCB3;
   --color-text:           var(--color-ink);
   --color-text-secondary: #6B6660;
-  /* Plus foncé que --color-mid, qui reste celui des fonds encre (barre latérale, barre
-     du haut, mini-lecteur) : 4,8:1 sur le fond de page, au-dessus du seuil de 4,5:1. */
+  /* Plus foncé que --color-mid, qui ne sert plus qu'à des traits et des icônes : 4,8:1 sur le fond de page, au-dessus du seuil de 4,5:1. */
   --color-text-muted:     #756E63;
 
   /* Statuts — palette chaude */
-  --color-learning-bg:      var(--color-accent-light);
   --color-learning-text:    var(--color-accent-dark);
-  --color-repertoire-bg:    var(--color-green-light);
-  --color-repertoire-text:  #3D7A50;
+  --color-repertoire-text:  #346C46;
   --color-progress-bg:      var(--color-blue-light);
   --color-progress-text:    #2E5E8A;
   --color-abandoned-bg:     var(--color-red-light);
@@ -97,7 +96,7 @@
   --color-warning-text:   #7C5A00;
   --color-success-bg:     var(--color-green-light);
   --color-success-border: #B8DFC8;
-  --color-success-text:   #3D7A50;
+  --color-success-text:   var(--color-repertoire-text);
   --color-highlight:      #FCF4DA;  /* élément visé par un lien, un instant mis en évidence */
 
   /* Espacement */
@@ -135,6 +134,7 @@
   --radius-md: 4px;
   --radius-lg: 6px;
   --radius-xl: 8px;
+  --radius-card: 0.9rem;  /* cartes et encarts, à l'échelle des bandeaux (1rem) */
   --radius-pill: 999px;
   --shadow-popover: 0 2px 10px rgba(44, 43, 40, 0.16);
   --shadow-modal: 0 8px 30px rgba(0, 0, 0, 0.15);
@@ -421,6 +421,14 @@ textarea:focus-visible {
   }
 }
 
+/* Au doigt, toute commande garde 34 px au moins. Un bouton écrit dans une phrase, lui, ne
+   peut pas grandir sans l'écarter : sa cible déborde, invisible, au-dessus et au-dessous. */
+@media (max-width: 640px) {
+  :where(.btn-sm, input[type='file']) { min-height: 34px; }
+  .btn-link { position: relative; }
+  .btn-link::after { content: ''; position: absolute; inset-inline: -4px; top: 50%; height: 34px; transform: translateY(-50%); }
+}
+
 .btn svg {
   width: 1.1rem;
   height: 1.1rem;
@@ -615,13 +623,14 @@ textarea:focus-visible {
 }
 
 .badge-quality-bon {
-  background: var(--color-blue-light);
-  color: var(--color-learning-text);
-}
-
-.badge-quality-reference {
   background: var(--color-green-light);
   color: var(--color-repertoire-text);
+}
+
+/* Le même vert, plein : la référence est la meilleure des bonnes. */
+.badge-quality-reference {
+  background: var(--color-repertoire-text);
+  color: #fff;
 }
 
 .badge-quality-custom {
@@ -660,7 +669,7 @@ textarea:focus-visible {
 .form-section {
   background: var(--color-bg-subtle);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-card);
   padding: var(--space-5);
   display: flex;
   flex-direction: column;

@@ -935,6 +935,7 @@
 	}
 
 	.nav-arrow {
+		min-height: 36px;
 		font-size: 1.1rem;
 		padding: 0.3rem 0.6rem;
 	}
@@ -946,7 +947,7 @@
 		   et pousse les jours suivants hors de la grille. */
 		grid-template-columns: repeat(7, minmax(0, 1fr));
 		border: 1px solid var(--color-border);
-		border-radius: var(--radius-xl);
+		border-radius: var(--radius-card);
 		overflow: hidden;
 	}
 
@@ -1069,7 +1070,7 @@
 	.day-panel {
 		margin-top: 1.25rem;
 		border: 1px solid var(--color-border);
-		border-radius: var(--radius-xl);
+		border-radius: var(--radius-card);
 		overflow: hidden;
 	}
 
@@ -1331,7 +1332,7 @@
 			overflow-y: auto;
 			padding: 0.65rem 1rem;
 			border: 1px solid var(--color-border);
-			border-radius: var(--radius-xl);
+			border-radius: var(--radius-card);
 		}
 	}
 

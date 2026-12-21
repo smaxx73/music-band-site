@@ -19,7 +19,7 @@
 	const tile = $derived({ id: userId * 3 + 1, title: name, cover_version: null })
 </script>
 
-<SleeveBanner {kicker} title={name} round {actions}>
+<SleeveBanner {kicker} title={name} artShape="round" {actions}>
 	{#snippet backdrop()}
 		{#if photo}<img class="blurred" src={photo} alt="" />{:else}<div class="arcs"><SongTile song={tile} /></div>{/if}
 		<div class="shade"></div>

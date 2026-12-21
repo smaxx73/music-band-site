@@ -826,8 +826,8 @@
 	}
 
 	fieldset {
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-lg);
+		border: 1px solid var(--color-border-light);
+		border-radius: var(--radius-card);
 		padding: 1rem;
 		margin: 0;
 	}
@@ -990,10 +990,10 @@
 		border-bottom: 1px dotted var(--color-border);
 	}
 
-	.edge:hover { color: var(--color-accent); }
+	.edge:hover { color: var(--color-accent-dark); }
 
 	.edge.playing {
-		color: var(--color-accent);
+		color: var(--color-accent-dark);
 		border-bottom-style: solid;
 		border-bottom-color: var(--color-accent);
 	}

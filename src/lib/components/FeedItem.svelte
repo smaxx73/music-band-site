@@ -7,6 +7,11 @@
 	import YouTubeEmbed from '$lib/components/YouTubeEmbed.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import Avatar from '$lib/components/Avatar.svelte'
+	import Cassette from '$lib/components/Cassette.svelte'
+	import ConcertScene from '$lib/components/ConcertScene.svelte'
+	import PlaylistCover from '$lib/components/PlaylistCover.svelte'
+	import SessionCover from '$lib/components/SessionCover.svelte'
+	import SongCover from '$lib/components/SongCover.svelte'
 	import type { MentionMember } from '$lib/components/MentionTextarea.svelte'
 	import { formatTimecode } from '$lib/youtube'
 	import { commentParts } from '$lib/comment-content'
@@ -17,7 +22,8 @@
 		postTitle,
 		sessionTypeLabel,
 		type FeedCommentTarget,
-		type FeedItem
+		type FeedItem,
+		type SessionType
 	} from '$lib/types'
 
 	let { item, members }: { item: FeedItem; members: MentionMember[] } = $props()
@@ -154,7 +160,10 @@
 				</div>
 			</div>
 		{:else}
-			<a class="media-title" href="/posts/{post.id}">{postTitle(post)}</a>
+			<div class="media-head">
+				{#if post.recording_has_audio && post.personal_recording_id !== null}<span class="tape"><Cassette seed={post.personal_recording_id} /></span>{/if}
+				<a class="media-title" href="/posts/{post.id}">{postTitle(post)}</a>
+			</div>
 			{#if post.recording_has_audio && post.personal_recording_id !== null}
 				<!-- Lecteur natif, chargé au clic : un fil peut porter dix enregistrements, et une
 				     waveform par carte coûterait dix fichiers avant qu'on ait choisi quoi écouter.
@@ -175,9 +184,11 @@
 	{:else if item.kind === 'session'}
 		{@const session = item.session}
 		<a class="block-link" href="/sessions/{session.id}">
-			<span class="badge">{sessionTypeLabel(session.type)}</span>
-			<span class="block-title">{sessionLabel(session)}</span>
-			{#if session.location}<span class="muted">{session.location}</span>{/if}
+			<span class="visual"><SessionCover date={session.date} type={session.type as SessionType} /></span>
+			<span class="block-text">
+				<span class="block-title">{session.title ?? sessionLabel(session)}</span>
+				<span class="muted small">{session.title ? sessionTypeLabel(session.type) : ''}{session.title && session.location ? ' · ' : ''}{session.location ?? ''}</span>
+			</span>
 		</a>
 		{#if session.song_titles.length > 0}
 			<div class="pills">
@@ -194,6 +205,7 @@
 		<ul class="takes">
 			{#each item.recordings.slice(0, RECORDINGS_SHOWN) as rec (rec.id)}
 				<li class="take">
+					<SongCover songId={rec.song_id} title={rec.song_title} size={38} coverVersion={rec.cover_version} />
 					<div class="take-text">
 						<a class="take-song" href="/recording/{rec.id}">
 							{#if rec.has_video}<Icon name="video" size="0.85rem" label="Vidéo" />{/if}
@@ -227,10 +239,13 @@
 	{:else if item.kind === 'setlist'}
 		{@const setlist = item.setlist}
 		<a class="block-link" href="/setlists/{setlist.id}">
-			<span class="block-title">{setlist.name}</span>
-			<span class="muted">
-				{setlist.song_count} morceau{setlist.song_count > 1 ? 'x' : ''}
-				{#if setlist.song_count > 0} · {formatSetlistDuration({ total_s: setlist.total_duration_s, missing: setlist.missing_duration_count })}{/if}
+			<span class="visual"><ConcertScene seed={setlist.id} /></span>
+			<span class="block-text">
+				<span class="block-title">{setlist.name}</span>
+				<span class="muted small">
+					{setlist.song_count} morceau{setlist.song_count > 1 ? 'x' : ''}
+					{#if setlist.song_count > 0} · {formatSetlistDuration({ total_s: setlist.total_duration_s, missing: setlist.missing_duration_count })}{/if}
+				</span>
 			</span>
 		</a>
 		{#if setlist.description}<p class="message">{setlist.description}</p>{/if}
@@ -250,8 +265,11 @@
 	{:else if item.kind === 'playlist'}
 		{@const playlist = item.playlist}
 		<a class="block-link" href="/playlists/{playlist.id}">
-			<span class="block-title"><Icon name="playlist" size="0.95rem" /> {playlist.name}</span>
-			<span class="muted">{playlist.item_count} prise{playlist.item_count > 1 ? 's' : ''}</span>
+			<span class="visual"><PlaylistCover songs={playlist.covers} /></span>
+			<span class="block-text">
+				<span class="block-title">{playlist.name}</span>
+				<span class="muted small">{playlist.item_count} prise{playlist.item_count > 1 ? 's' : ''}</span>
+			</span>
 		</a>
 		{#if playlist.description}<p class="message">{playlist.description}</p>{/if}
 
@@ -301,7 +319,7 @@
 		padding: var(--space-4);
 		background: var(--color-bg);
 		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-lg);
+		border-radius: var(--radius-card);
 	}
 
 	.card-head { display: flex; align-items: center; gap: 0.65rem; }
@@ -316,7 +334,7 @@
 	.message { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 
 	.media-title { font-weight: 600; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-	.media-title:hover { color: var(--color-accent); }
+	.media-title:hover { color: var(--color-accent-dark); }
 	.audio { width: 100%; }
 
 	.suggestion {
@@ -334,25 +352,22 @@
 
 	.block-link {
 		display: flex;
-		flex-direction: column;
-		gap: 0.15rem;
-		padding: var(--space-3);
+		align-items: center;
+		gap: 0.85rem;
+		padding: 0.6rem;
 		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-md);
+		border-radius: var(--radius-xl);
 		color: inherit;
 		text-decoration: none;
 	}
 	.block-link:hover { border-color: var(--color-accent); background: var(--color-paper); }
-	.block-title { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; overflow-wrap: anywhere; }
-
-	.badge {
-		align-self: flex-start;
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.03em;
-		color: var(--color-text-secondary);
-	}
+	/* Le visuel de l'objet, celui de sa page : on le reconnaît avant de lire. */
+	.visual { flex-shrink: 0; width: 56px; height: 56px; border-radius: var(--radius-lg); overflow: hidden; }
+	.visual > :global(svg) { display: block; width: 100%; height: 100%; }
+	.block-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+	.block-title { font-weight: 600; overflow-wrap: anywhere; }
+	.media-head { display: flex; align-items: center; gap: 0.75rem; }
+	.tape { flex-shrink: 0; width: 64px; }
 
 	.pills { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 	.pill {
@@ -368,13 +383,12 @@
 	.take {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
 		gap: 0.75rem;
 		padding: 0.45rem 0;
 		border-top: 1px solid var(--color-border-light);
 	}
 	.take:first-child { border-top: none; }
-	.take-text { display: flex; flex-direction: column; min-width: 0; }
+	.take-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 	.take-song {
 		display: inline-flex;
 		align-items: center;
@@ -384,7 +398,7 @@
 		text-decoration: none;
 		overflow-wrap: anywhere;
 	}
-	.take-song:hover { color: var(--color-accent); }
+	.take-song:hover { color: var(--color-accent-dark); }
 
 	.programme { margin: 0; padding-left: 1.4rem; font-size: var(--text-sm); }
 
@@ -422,7 +436,7 @@
 	.quote-at { text-decoration: none; }
 	.quote-time:hover, .quote-at:hover { text-decoration: underline; }
 	.quote .message { font-size: var(--text-sm); }
-	.mention { color: var(--color-accent); font-weight: 700; }
+	.mention { color: var(--color-accent-dark); font-weight: 700; }
 
 	.link-more { font-size: var(--text-sm); }
 

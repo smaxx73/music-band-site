@@ -413,11 +413,13 @@
 		cursor: pointer;
 	}
 
+	@media (max-width: 640px) { .sort-toggle button { min-height: 34px; } }
+
 	.sort-toggle button:hover { background: var(--color-bg-muted); }
 
 	.sort-toggle button.active {
 		background: var(--color-accent-light);
-		color: var(--color-accent);
+		color: var(--color-accent-dark);
 		font-weight: 600;
 	}
 
@@ -542,7 +544,7 @@
 
 	.anchor-toggle button.active {
 		background: var(--color-accent-light);
-		color: var(--color-accent);
+		color: var(--color-accent-dark);
 		font-weight: 600;
 	}
 

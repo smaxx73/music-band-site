@@ -5,6 +5,7 @@
 	import { page } from '$app/state'
 	import { formatDateTimeFull } from '$lib/date'
 	import MediaPlayer from '$lib/components/MediaPlayer.svelte'
+	import PersonalSleeve from '$lib/components/PersonalSleeve.svelte'
 	import PublishDialog from '$lib/components/PublishDialog.svelte'
 	import ClassifyDialog from '$lib/components/ClassifyDialog.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
@@ -136,7 +137,7 @@
 	<title>{recording.title} — Mon espace perso</title>
 </svelte:head>
 
-<main class="page">
+<main class="page page-wide">
 	<nav class="breadcrumb">
 		<a href="/perso">Mon espace perso</a> / <span>{recording.title}</span>
 	</nav>
@@ -158,50 +159,50 @@
 			</div>
 		</form>
 	{:else}
-		<div class="header">
-			<div class="header-text">
-				<h1>{recording.title}</h1>
-				<p class="meta">ajouté le {formatDateTimeFull(recording.created_at)}</p>
-				{#if recording.file_path && recording.source_file_name}
-					<p class="meta"><Icon name="waveform" size="0.85rem" /> {recording.source_file_name}</p>
-				{/if}
-				{#if recording.youtube_video_id}
-					<p class="meta">
-						<Icon name="video" size="0.85rem" />
-						<a href={youtubeWatchUrl(recording.youtube_video_id)} target="_blank" rel="noopener noreferrer">
-							{recording.youtube_title ?? 'Vidéo YouTube'}
-						</a>
-					</p>
-				{/if}
-				{#if recording.notes}<p class="notes"><Icon name="pencil" size="0.85rem" /> {recording.notes}</p>{/if}
-			</div>
-			<div class="header-actions">
+		<PersonalSleeve
+			kicker={recording.publications.length ? "Enregistrement perso · publié" : "Enregistrement perso · visible par toi seul"}
+			title={recording.title}
+			seed={recording.id}
+			label={recording.title}
+			playing={player.isPersonal(recording.id) && player.isPlaying}
+		>
+			{#snippet meta()}
+				<span class="facts">
+					<span>Ajouté le {formatDateTimeFull(recording.created_at)}</span>
+					{#if recording.file_path && recording.source_file_name}
+						<span><Icon name="waveform" size="0.85rem" /> {recording.source_file_name}</span>
+					{/if}
+					{#if recording.youtube_video_id}
+						<span>
+							<Icon name="video" size="0.85rem" />
+							<a href={youtubeWatchUrl(recording.youtube_video_id)} target="_blank" rel="noopener noreferrer">{recording.youtube_title ?? 'Vidéo YouTube'}</a>
+						</span>
+					{/if}
+				</span>
+				{#if recording.notes}<span class="notes">{recording.notes}</span>{/if}
+			{/snippet}
+			{#snippet actions()}
 				{#if currentGroup}
 					<!-- Enregistré avant d'avoir une session où le ranger : c'est ici qu'il la rejoint. -->
-					<button class="btn btn-secondary btn-sm" onclick={() => (classifyOpen = true)}>
-						Classer dans une session
-					</button>
+					<button type="button" class="sleeve-btn" onclick={() => (classifyOpen = true)}><Icon name="calendar" size="0.9rem" /> Classer dans une session</button>
 				{/if}
 				{#if recording.file_path}
 					<!-- Pas de lien pour le groupe ici : l'espace perso n'est à personne d'autre. -->
 					<button
-						class="btn btn-secondary btn-sm"
+						type="button"
+						class="sleeve-btn"
 						onclick={() => (shareOpen = true)}
 						title="Créer ou gérer un lien d'écoute accessible sans compte"
 						aria-label={shareCount > 0 ? `Lien public — ${publicLinksLabel(shareCount)}` : 'Lien public'}
 					>
-						<Icon name="globe" />
-						<span>Lien public</span>
+						<Icon name="globe" size="0.95rem" /> Lien public
 						{#if shareCount > 0}<span class="share-count" aria-hidden="true">{shareCount}</span>{/if}
 					</button>
 				{/if}
-				<button class="btn btn-secondary btn-sm" onclick={startEdit}>Modifier</button>
-				<button class="btn btn-danger btn-sm" disabled={deleting} onclick={() => (confirmDeleteOpen = true)}>Supprimer</button>
-			</div>
-		</div>
+				<button type="button" class="sleeve-btn" onclick={startEdit}><Icon name="pencil" size="0.9rem" /> Modifier</button>
+			{/snippet}
+		</PersonalSleeve>
 	{/if}
-
-	{#if deleteError}<p class="message-error">{deleteError}</p>{/if}
 
 	<div class="player-card">
 		{#key audioGeneration}
@@ -250,6 +251,14 @@
 		{/if}
 	</section>
 
+	<!-- En bas de page, comme pour une prise : un geste d'écoute ne doit pas tomber dessus. -->
+	<section class="delete-zone">
+		<button type="button" class="btn-link btn-link-muted" disabled={deleting} onclick={() => (confirmDeleteOpen = true)}>
+			<Icon name="trash" size="0.85rem" /> {deleting ? 'Suppression…' : "Supprimer l'enregistrement"}
+		</button>
+		{#if deleteError}<p class="message-error">{deleteError}</p>{/if}
+	</section>
+
 	{#if classifyOpen && currentGroup}
 		<ClassifyDialog
 			{recording}
@@ -290,25 +299,15 @@
 </main>
 
 <style>
-	.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
-	/* Le titre garde sa largeur : ce sont les boutons qui passent à la ligne. */
-	.header-text { flex: 1 0 14rem; min-width: 0; }
-	h1 { font-size: var(--text-xl); margin: 0 0 0.3rem; overflow-wrap: anywhere; }
-	.meta { display: flex; align-items: center; gap: 0.3rem; font-size: var(--text-xs); color: var(--color-text-muted); margin: 0 0 0.15rem; }
-	.notes { display: flex; gap: 0.35rem; font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0.5rem 0 0; white-space: pre-line; }
-	.header-actions { display: flex; align-items: center; gap: 0.4rem; flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+	.facts { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: var(--text-sm); }
+	.facts span { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; overflow-wrap: anywhere; }
+	.facts a { color: inherit; }
+	.notes { display: block; margin-top: .6rem; font-size: var(--text-sm); white-space: pre-line; overflow-wrap: anywhere; }
+	.delete-zone { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--color-border-light); }
 	.share-count {
 		padding: 0 0.35rem; border-radius: var(--radius-pill);
-		background: var(--color-accent-light); color: var(--color-accent);
-		font-size: var(--text-xs); font-weight: 600; line-height: 1.2rem;
-	}
-
-	/* Colonne de contenu = fenêtre moins les 188 px de la barre latérale : sous ~860 px,
-	   les boutons passent sous le titre. */
-	@media (max-width: 860px) {
-		.header { flex-direction: column; align-items: stretch; }
-		.header-text { flex: none; }
-		.header-actions { justify-content: flex-start; }
+		background: var(--sleeve-action); color: var(--sleeve-action-text);
+		font-size: var(--text-xs); font-weight: 700; line-height: 1.2rem;
 	}
 
 	.optional { font-weight: 400; color: var(--color-text-muted); }
@@ -316,7 +315,7 @@
 	.form-section { margin-bottom: 1.25rem; }
 	.form-actions { display: flex; gap: 0.5rem; }
 
-	.player-card { border: 1px solid var(--color-border-light); border-radius: var(--radius-lg); padding: 0.9rem; }
+	.player-card { margin-top: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--color-border-light); border-radius: var(--radius-card); background: var(--color-bg-subtle); }
 	.trim-line { margin-top: 0.6rem; }
 
 	.publications { margin-top: var(--space-8); padding-top: var(--space-5); border-top: 1px solid var(--color-border-light); }

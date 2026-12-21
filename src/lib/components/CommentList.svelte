@@ -658,7 +658,7 @@
 		cursor: pointer;
 	}
 
-	.older-link:hover { color: var(--color-accent); text-decoration: underline; }
+	.older-link:hover { color: var(--color-accent-dark); text-decoration: underline; }
 
 	/* `compact` ne change que la densité. Un commentaire se dessine pareil partout :
 	   ce qui distingue le tiroir d'une prise, c'est le plateau creusé qui l'accueille
@@ -705,7 +705,7 @@
 		color: var(--color-text);
 	}
 
-	.mention { color: var(--color-accent); font-weight: 700; }
+	.mention { color: var(--color-accent-dark); font-weight: 700; }
 
 	/* Une URL collée n'a pas d'espace : sans cela elle élargit la carte du commentaire. */
 	.comment-link {
@@ -765,7 +765,7 @@
 
 	.reaction-count:hover,
 	.reaction-count:focus-visible,
-	.reaction-count.open { background: var(--color-bg-muted); color: var(--color-accent); }
+	.reaction-count.open { background: var(--color-bg-muted); color: var(--color-accent-dark); }
 
 	.reactor-tooltip {
 		display: none;
@@ -838,6 +838,14 @@
 	/* Les deux poussent à droite : sans cela, l'espace libre se partagerait entre eux. */
 	.link-copy + .edit-link { margin-left: 0.6rem; }
 	.edit-link + .edit-link { margin-left: 0.6rem; }
+
+	/* Au doigt : la taille dessinée ne bouge pas, la cible déborde autour. */
+	@media (max-width: 640px) {
+		.timestamp-link, .reaction, .edit-link, .link-copy { position: relative; }
+		.timestamp-link::after, .reaction::after, .edit-link::after, .link-copy::after {
+			content: ''; position: absolute; inset-inline: -4px; top: 50%; height: 36px; transform: translateY(-50%);
+		}
+	}
 
 	.edit-form textarea {
 		width: 100%;

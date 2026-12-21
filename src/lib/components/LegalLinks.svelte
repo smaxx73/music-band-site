@@ -28,6 +28,7 @@
 	.legal-links.compact {
 		justify-content: flex-start;
 		margin-top: 0;
-		font-size: var(--text-xs, 0.75rem);
+		font-size: var(--text-xs);
+		color: inherit;  /* sur le fond encre de la barre latérale */
 	}
 </style>

@@ -38,7 +38,7 @@
 		display: flex;
 		gap: var(--space-3);
 		border: 1px dashed var(--color-border-input);
-		border-radius: var(--radius-xl);
+		border-radius: var(--radius-card);
 		background: var(--color-bg);
 	}
 

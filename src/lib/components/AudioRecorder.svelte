@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick } from 'svelte'
+	import { browser } from '$app/environment'
 	import { beforeNavigate, goto } from '$app/navigation'
 	import Icon from './Icon.svelte'
 	import ConfirmDialog from './ConfirmDialog.svelte'
@@ -156,10 +157,10 @@
 	let finishEl = $state<HTMLButtonElement | null>(null)
 	let backEl = $state<HTMLButtonElement | null>(null)
 
+	// Le serveur n'en sait rien : il suppose que oui, sans quoi la page s'ouvrirait sur
+	// « ce navigateur ne permet pas d'enregistrer » le temps que le script arrive.
 	const supported =
-		typeof navigator !== 'undefined' &&
-		!!navigator.mediaDevices?.getUserMedia &&
-		typeof MediaRecorder !== 'undefined'
+		!browser || (!!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined')
 
 	const busy = $derived(phase === 'starting' || phase === 'recording' || phase === 'paused' || phase === 'stopping')
 	$effect(() => onbusychange?.(busy))
@@ -1269,7 +1270,7 @@
 		gap: 0.6rem;
 		padding: 0.9rem;
 		border: 1px solid transparent;
-		border-radius: var(--radius-md);
+		border-radius: var(--radius-xl);
 		background: var(--color-bg-subtle);
 	}
 

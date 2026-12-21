@@ -127,6 +127,7 @@
 
 	.toggle {
 		flex-shrink: 0;
+		min-height: 34px;
 		padding: 0.3rem 0.85rem;
 		border-radius: var(--radius-pill);
 		border: none;

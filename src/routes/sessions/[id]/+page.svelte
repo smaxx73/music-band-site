@@ -564,7 +564,7 @@
 		display: flex; align-items: center; gap: .75rem;
 	}
 	.roster {
-		width: 100%; padding: .8rem 1rem; border: 1px solid var(--color-border-light); border-radius: .9rem; background: white;
+		width: 100%; padding: .8rem 1rem; border: 1px solid var(--color-border-light); border-radius: var(--radius-card); background: white;
 		cursor: pointer; color: inherit; font: inherit; text-align: left;
 	}
 	.roster:hover { border-color: var(--color-accent); }

@@ -1,4 +1,5 @@
 import type { IconName } from '$lib/icons'
+import type { CoverSong } from '$lib/songs'
 import type { AttendanceResponse } from '$lib/attendance'
 export type UserRole = 'user' | 'admin' | 'superadmin'
 
@@ -774,6 +775,8 @@ export type FeedRecording = {
 	id: number
 	song_id: number
 	song_title: string
+	/** Version de sa pochette, `null` sans pochette. */
+	cover_version: number | null
 	take: number
 	duration_s: number | null
 	has_audio: boolean
@@ -854,7 +857,7 @@ export type FeedItem =
 	  })
 	| (FeedBase & {
 			kind: 'playlist'
-			playlist: { id: number; name: string; description: string | null; item_count: number }
+			playlist: { id: number; name: string; description: string | null; item_count: number; covers: CoverSong[] }
 	  })
 	| (FeedBase & {
 			kind: 'comments'

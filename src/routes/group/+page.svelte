@@ -540,7 +540,7 @@
 <style>
 	.figures { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; }
 	.figures a {
-		display: flex; flex-direction: column; padding: .8rem 1rem; border: 1px solid var(--color-border-light); border-radius: .9rem;
+		display: flex; flex-direction: column; padding: .8rem 1rem; border: 1px solid var(--color-border-light); border-radius: var(--radius-card);
 		color: var(--color-text-secondary); font-size: var(--text-sm); text-decoration: none;
 	}
 	.figures a:hover { border-color: var(--color-accent); }

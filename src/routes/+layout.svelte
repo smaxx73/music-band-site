@@ -488,7 +488,7 @@
 		font-size: var(--text-2xs);
 		font-weight: 400;
 		letter-spacing: 0;
-		color: rgba(255,255,255,0.45);
+		color: var(--color-on-ink);
 		font-variant-numeric: tabular-nums;
 	}
 	.brand-mark {
@@ -546,7 +546,7 @@
 		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
-		color: var(--color-mid);
+		color: var(--color-on-ink);
 	}
 
 	.sidebar-nav {
@@ -565,7 +565,7 @@
 		padding: 7px 10px;
 		border-radius: var(--radius-md);
 		font-size: var(--text-sm);
-		color: var(--color-mid);
+		color: var(--color-on-ink);
 		text-decoration: none;
 		transition: background 0.1s, color 0.1s;
 	}
@@ -575,10 +575,13 @@
 		color: #d8d4cc;
 	}
 
+	/* Teinté plutôt que plein : du blanc sur l'orange plein se lit mal, et l'orange plein
+	   reste ainsi à « + Ajouter », juste au-dessus. Même marque que dans le rail. */
 	.sidebar-link.active {
-		background: var(--color-accent);
+		background: rgba(226, 94, 54, 0.22);
 		color: #fff;
 	}
+	.sidebar-link.active :global(.nav-icon) { color: var(--color-accent); opacity: 1; }
 
 	/* L'icône est rendue par Icon.svelte : le style scopé ne l'atteint qu'en passant
 	   par `:global`, gardé sous `.sidebar-link` pour ne pas devenir une règle globale. */
@@ -602,7 +605,7 @@
 
 	.sidebar-legal {
 		padding: 0.25rem 12px 0.5rem;
-		color: rgba(255,255,255,0.45);
+		color: var(--color-on-ink);
 	}
 
 	.sidebar-account form {
@@ -637,7 +640,7 @@
 		background: transparent;
 		border: none;
 		border-radius: var(--radius-lg);
-		color: var(--color-mid);
+		color: var(--color-on-ink);
 		font-size: var(--text-sm);
 		cursor: pointer;
 		transition: background 0.1s, color 0.1s;
@@ -652,16 +655,16 @@
 		width: 24px;
 		height: 24px;
 		border-radius: 50%;
-		border: 1.5px solid var(--color-mid);
+		border: 1.5px solid var(--color-on-ink);
 		display: flex;
 		flex-shrink: 0;
 		--avatar-bg: transparent;
-		--avatar-fg: var(--color-mid);
+		--avatar-fg: var(--color-on-ink);
 	}
 
 	.sidebar-username {
 		font-size: var(--text-xs);
-		color: var(--color-mid);
+		color: var(--color-on-ink);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -767,14 +770,6 @@
 			text-align: center;
 		}
 
-		.sidebar-link.active {
-			background: rgba(226, 94, 54, 0.22);
-			color: #fff;
-			font-weight: 600;
-		}
-
-		.sidebar-link.active :global(.nav-icon) { color: var(--color-accent); opacity: 1; }
-
 		/* Le groupe se réduit à sa pastille, l'ajout à son « + ». Leur nom reste dans
 		   l'`aria-label` du bouton. */
 		.sidebar-group :global(.gs-text),
@@ -867,7 +862,7 @@
 			gap: 2px;
 			min-height: 48px;
 			justify-content: center;
-			color: var(--color-mid);
+			color: var(--color-on-ink);
 			font-size: var(--text-2xs);
 			font-weight: 500;
 			text-decoration: none;

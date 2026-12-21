@@ -801,12 +801,12 @@
 		text-decoration: none;
 	}
 
-	.upload-link strong { color: var(--color-accent); }
+	.upload-link strong { color: var(--color-accent-dark); }
 	.upload-link:hover strong { text-decoration: underline; }
 
 	.panel {
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-lg);
+		border: 1px solid var(--color-border-light);
+		border-radius: var(--radius-card);
 		padding: 1rem;
 	}
 
@@ -815,8 +815,8 @@
 		flex-direction: column;
 		gap: 1rem;
 		margin-top: 1.25rem;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-lg);
+		border: 1px solid var(--color-border-light);
+		border-radius: var(--radius-card);
 		padding: 1rem;
 	}
 
@@ -933,7 +933,7 @@
 		padding: 0.6rem 1rem;
 		background: var(--color-bg);
 		border-top: 1px solid var(--color-border-light);
-		border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+		border-radius: 0 0 var(--radius-card) var(--radius-card);
 	}
 
 	.series-unassigned {

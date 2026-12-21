@@ -14,7 +14,7 @@
 
 {#snippet logo()}<img src={groupLogoUrl(id, logoVersion!)} alt="" />{/snippet}
 
-<SleeveBanner kicker="Groupe" title={name} round shadow={photoVersion !== null} art={logoVersion !== null ? logo : undefined} {actions}>
+<SleeveBanner kicker="Groupe" title={name} artShape="round" shadow={photoVersion !== null} art={logoVersion !== null ? logo : undefined} {actions}>
 	{#snippet backdrop()}
 		<!-- Sans photo, le logo devient l'étiquette du vinyle : le disque se centre dessus. -->
 		<div class="backdrop" class:labelled={photoVersion === null && logoVersion !== null}>

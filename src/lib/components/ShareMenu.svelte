@@ -145,7 +145,7 @@
 		padding: 0 0.35rem;
 		border-radius: var(--radius-pill);
 		background: var(--color-accent-light);
-		color: var(--color-accent);
+		color: var(--color-accent-dark);
 		font-size: var(--text-xs);
 		font-weight: 600;
 		line-height: 1.2rem;

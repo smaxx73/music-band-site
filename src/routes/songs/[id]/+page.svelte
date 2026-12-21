@@ -478,7 +478,7 @@
 	/* Même carte que celle des présents d'une session, sous le bandeau. */
 	.featured {
 		display: flex; align-items: center; gap: 1rem; margin: 1.25rem 0 .4rem; padding: .8rem 1rem;
-		border: 1px solid var(--color-border-light); border-radius: .9rem; background: var(--color-bg);
+		border: 1px solid var(--color-border-light); border-radius: var(--radius-card); background: var(--color-bg);
 		container-type: inline-size;
 	}
 	.featured-icon {
@@ -497,7 +497,7 @@
 
 	.sheet-link {
 		display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1rem; padding: 0.75rem 0.9rem;
-		background: var(--color-bg); border: 1px solid var(--color-border-light); border-radius: .9rem;
+		background: var(--color-bg); border: 1px solid var(--color-border-light); border-radius: var(--radius-card);
 		color: var(--color-text); text-decoration: none;
 	}
 	.sheet-link:hover { border-color: var(--color-accent); }

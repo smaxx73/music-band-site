@@ -47,7 +47,7 @@
 	}
 
 	.songs a:hover {
-		color: var(--color-accent);
+		color: var(--color-accent-dark);
 		text-decoration: underline;
 	}
 </style>

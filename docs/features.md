@@ -2015,6 +2015,14 @@ travaillée seul, une vidéo repérée. Rien n'y est partagé tant qu'on ne le p
 - **Personnel, pas groupe-scopé** : `/perso` montre les enregistrements de l'utilisateur
   connecté, quel que soit le groupe actif, et à lui seul. Aucun admin — global compris —
   ne voit l'espace d'un autre. Un enregistrement d'autrui répond `404`
+- **Son visuel est une cassette** (`Cassette.svelte`), dans une teinte tirée de son id : ni le disque
+  d'un morceau, ni le feuillet d'une session, pour ne pas le prendre pour une prise du groupe. Ses
+  bobines tournent pendant qu'il joue. Le bandeau de `/perso` et celui de `/perso/[id]`
+  (`PersonalSleeve.svelte`) la portent en grand, avec leurs commandes ; le surtitre dit qui y a accès
+- **La liste** est faite des mêmes pistes que les prises (`TrackRow.svelte`) : « Publier », « Classer »
+  et ▶ sur la ligne, les deux premiers dans un menu ⋮ au téléphone
+- **« Ajouter »**, dans le bandeau, déplie le formulaire ; il est ouvert d'office quand l'espace est
+  vide, et par `/perso?ajouter`. « Supprimer l'enregistrement » est en bas de sa page, comme pour une prise
 - Un enregistrement perso (`personal_recordings`) a un **titre**, une **note** libre, une
   piste audio, une vidéo YouTube, ou les deux — comme une prise, contrainte
   `personal_recordings_source`. Il n'a **ni session, ni morceau, ni numéro de prise** :
@@ -2188,6 +2196,8 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
   même session forment une seule carte (« Marc a ajouté 6 prises »). Une répétition
   découpée en douze prises est une nouvelle, pas douze. La carte en montre 5 et renvoie
   à la session pour la suite ; chaque prise s'écoute dans la barre du bas
+- **Chaque carte montre l'objet dont elle parle**, avec le visuel de sa page : feuillet d'une session,
+  pochette d'un morceau, mosaïque d'une playlist, scène d'une setlist, cassette d'un enregistrement
 - **Une publication** se montre en entier : message, lecteur, vignette YouTube (iframe au
   clic seulement), suggestion avec « Ajouter au référentiel », pouces, commentaires
 - **Lecteur natif** (`<audio preload="none">`) pour un enregistrement perso publié, pas de

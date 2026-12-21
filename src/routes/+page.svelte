@@ -699,7 +699,7 @@
 		width: 64px;
 		height: 64px;
 		flex-shrink: 0;
-		border-radius: var(--radius-lg);
+		border-radius: var(--radius-card);
 		overflow: hidden;
 	}
 
@@ -934,7 +934,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25rem;
-		min-height: 28px;
+		min-height: 34px;
 		padding: 0.2rem 0.7rem;
 		border: none;
 		background: none;

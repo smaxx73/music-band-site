@@ -94,8 +94,8 @@
 	.song-link:focus-visible::after { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 
 	@media (hover: hover) and (pointer: fine) {
-		.song-link:hover { color: var(--color-accent); }
-		.sheet-shortcut:hover { color: var(--color-accent); }
+		.song-link:hover { color: var(--color-accent-dark); }
+		.sheet-shortcut:hover { color: var(--color-accent-dark); }
 	}
 
 	.facts { font-size: var(--text-xs); font-weight: 600; color: var(--color-text-secondary); white-space: nowrap; }

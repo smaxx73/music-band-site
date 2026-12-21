@@ -500,7 +500,7 @@
 	.recording-search { box-sizing: border-box; width: 100%; margin-bottom: 0.5rem; }
 	.recording-options { list-style: none; padding: 0; margin: 0; max-height: min(55vh, 25rem); overflow-y: auto; }
 	.recording-options button { width: 100%; padding: 0.7rem 0.15rem; border: 0; border-top: 1px solid var(--color-border-light); background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; }
-	.recording-options button:hover:not(:disabled) { color: var(--color-accent); }
+	.recording-options button:hover:not(:disabled) { color: var(--color-accent-dark); }
 	.recording-options button:disabled { cursor: wait; opacity: var(--disabled-opacity); }
 	.recording-option-meta { color: var(--color-text-muted); font-size: var(--text-xs); white-space: nowrap; }
 

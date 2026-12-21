@@ -165,7 +165,7 @@
 	}
 
 	.track-title { font-weight: 600; font-size: var(--text-base); }
-	.current .track-title { color: var(--color-accent); }
+	.current .track-title { color: var(--color-accent-dark); }
 
 	.track-body :global(.row-link) { color: inherit; text-decoration: none; }
 	.track-body :global(.row-link:hover) { text-decoration: underline; }

@@ -55,7 +55,7 @@
 	.tools { display: flex; align-items: center; gap: .6rem; }
 	.filters { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: .35rem; }
 	.dashed:not(.active) { border-style: dashed; }
-	.count { font-size: var(--text-2xs); font-weight: 700; opacity: .7; }
+	.count { font-size: var(--text-2xs); font-weight: 700; }
 	@media (max-width: 640px) {
 		.search { flex-basis: 100%; }
 		.tools { flex: 1; justify-content: space-between; }

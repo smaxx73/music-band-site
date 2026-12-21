@@ -359,7 +359,7 @@
 		padding: 0;
 		font-family: inherit;
 		font-size: var(--text-xs);
-		color: var(--color-accent);
+		color: var(--color-accent-dark);
 		cursor: pointer;
 	}
 
@@ -517,7 +517,7 @@
 		align-self: stretch;
 		background: transparent;
 		border: none;
-		color: var(--color-accent);
+		color: var(--color-accent-dark);
 		font-size: 0.6rem;
 		cursor: pointer;
 		opacity: 0.75;

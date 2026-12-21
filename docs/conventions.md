@@ -67,7 +67,6 @@ src/
 │       │                          #   attachée au corps de la page d'où qu'on l'ouvre
 │       ├── MiniPlayer.svelte      # mini-lecteur persistant (barre du bas), pilote `player.svelte.ts`
 │       ├── PlayerPanel.svelte     # volet du mini-lecteur : file d'attente, plein écran au téléphone
-│       ├── InlineRecordingPlayer.svelte # écoute dépliable d'une prise sur sa ligne (waveform)
 │       ├── RecordingPlaybackActions.svelte # ▶ / ⏸ d'une prise vers le mini-lecteur (ou « Voir » pour une vidéo seule)
 │       ├── NextActivity.svelte    # prochaine activité du groupe, en grand (tableau de bord) ;
 │       │                          #   ses actions selon le moment : src/lib/next-activity.ts
@@ -109,6 +108,8 @@ src/
 │       ├── SongTile.svelte        # un morceau en tuile carrée, pour composer une mosaïque
 │       ├── LibraryCard.svelte     # un objet d'une bibliothèque, carte ou ligne selon `.library`
 │       ├── LibraryToolbar.svelte  # recherche, filtres en pastilles, tri et affichage d'une bibliothèque
+│       ├── PersonalSleeve.svelte  # bandeau de l'espace perso et d'un enregistrement : la cassette
+│       ├── Cassette.svelte        # visuel d'un enregistrement perso, à sa teinte ; tourne quand il joue
 │       ├── SessionCard.svelte     # une session à venir (/sessions) : son bandeau, en réduction
 │       ├── GroupSleeve.svelte     # bandeau du groupe (/group) : sa photo, ou le vinyle à son logo
 │       ├── MemberSleeve.svelte    # bandeau d'un membre : sa fiche, son profil
@@ -290,6 +291,12 @@ n'écrit dans son `<style>` que ce qui lui est propre.
 - **Couleurs, tailles, rayons, ombres** : toujours un token (`var(--color-…)`, `--text-…`,
   `--radius-…`, `--shadow-popover` / `--shadow-modal`), jamais une valeur en dur. Un besoin
   nouveau (une teinte d'avertissement, un rouge de danger) devient un token, pas un hexadécimal
+- **Contraste** : 4,5:1 au moins pour tout texte. L'orange vif (`--color-accent`) n'est pas une couleur
+  de texte : en texte, `--color-accent-dark` ; plein sous du texte blanc, `--color-accent-strong`. Sur
+  fond encre (navigation, mini-lecteur), le texte secondaire prend `--color-on-ink`, pas `--color-mid`
+- **Cibles tactiles** : 34 px de haut au moins sous 640 px. Un bouton qui ne peut pas grandir sans
+  écarter le texte (`.btn-link`, actions d'un commentaire) garde sa taille et déborde par un `::after`
+- **Cartes et encarts** : `--radius-card`, bordure `--color-border-light`
 - **Tailles de police** : sept paliers, `--text-2xs` (11 px) à `--text-xl` (24 px), avec
   leur rôle en tête de `src/app.css`. Pas de taille entre deux paliers : la nuance passe
   par la couleur et la graisse. Une taille en dur ne règle qu'un glyphe (×, ▶, initiale
@@ -320,8 +327,8 @@ n'écrit dans son `<style>` que ce qui lui est propre.
   L'action principale d'une page est un `btn-primary` de taille normale (`btn-sm` reste aux
   commandes d'une ligne ou d'un tiroir), une seule par écran. Le bouton qui referme le
   formulaire de création (« Annuler ») redevient `btn-secondary`. L'orange plein est
-  réservé à « + Ajouter » de la navigation et à la lecture (▶) : sur un bouton à texte
-  blanc, il n'atteint pas le contraste requis
+  réservé à « + Ajouter » de la navigation (`--color-accent-strong`, dont le texte blanc se
+  lit) et à la lecture (▶)
 - **Bandeau « Pochette »** : l'en-tête de la page d'un objet musical (session, morceau,
   playlist, setlist, groupe, membre). Toujours `SleeveBanner.svelte`, avec les tokens `--sleeve-*` ; un objet n'apporte
   que son illustration, dont les couleurs propres restent dans son dessin. La taille du titre

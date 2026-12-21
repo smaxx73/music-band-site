@@ -699,7 +699,7 @@
 		text-decoration: none;
 	}
 
-	.record-link strong { color: var(--color-accent); }
+	.record-link strong { color: var(--color-accent-dark); }
 	.record-link:hover strong { text-decoration: underline; }
 
 	form {
@@ -709,8 +709,11 @@
 	}
 
 	fieldset {
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-lg);
+		/* Un fieldset ne rétrécit pas de lui-même sous son contenu : un long titre de session dans le
+		   sélecteur élargissait la page au téléphone. */
+		min-width: 0;
+		border: 1px solid var(--color-border-light);
+		border-radius: var(--radius-card);
 		padding: 1rem;
 	}
 
