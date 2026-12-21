@@ -21,9 +21,16 @@
 	} = $props()
 
 	const id = Symbol()
+	let backdrop: HTMLElement
 	onMount(() => {
 		openModals.push(id)
-		return () => openModals.splice(openModals.indexOf(id), 1)
+		// Au corps de la page, d'où qu'on l'ouvre : un bandeau, une carte ou une ligne qui la
+		// contient forme son propre plan, coupe ce qui dépasse et lui passe sa couleur de texte.
+		document.body.append(backdrop)
+		return () => {
+			openModals.splice(openModals.indexOf(id), 1)
+			backdrop.remove()
+		}
 	})
 </script>
 
@@ -33,7 +40,7 @@
 	}}
 />
 
-<div class="modal-backdrop">
+<div class="modal-backdrop" bind:this={backdrop}>
 	<!-- Bouton plein écran derrière la modale : fermeture au clic hors modale -->
 	<button type="button" class="modal-backdrop-close" aria-label="Fermer" onclick={onClose}></button>
 	<div class="modal" class:modal-sm={size === 'sm'} class:modal-lg={size === 'lg'} role="dialog" aria-modal="true" aria-label={title}>

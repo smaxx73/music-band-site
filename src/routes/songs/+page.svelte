@@ -88,7 +88,7 @@
 	let sortAsc = $state(true)
 
 	const allSongs = $derived(data.songs as unknown as SongRow[])
-	const trackOf = (s: SongRow): RecordingTrack | null => s.listen && { ...s.listen, songId: s.id, songTitle: s.title }
+	const trackOf = (s: SongRow): RecordingTrack | null => s.listen && { ...s.listen, songId: s.id, songTitle: s.title, coverVersion: s.cover_version }
 
 	const statusCounts = $derived.by(() => {
 		const counts: Record<string, number> = { all: allSongs.length }

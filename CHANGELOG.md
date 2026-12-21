@@ -16,6 +16,18 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.10.0] — 2026-12-21
+
+Aucune migration.
+
+- **La file d’attente se voit.** Un bouton du lecteur montre ce qui va suivre ; touchez une prise
+  pour y passer.
+- **Au téléphone, le lecteur s’ouvre en grand** : pochette, forme d’onde où se déplacer, et la suite.
+- **La page d’une prise prend les couleurs de son morceau.** Sur la forme d’onde, chaque repère porte
+  l’initiale de qui a commenté.
+- **La fenêtre « Ajouter à une setlist » s’affiche de nouveau correctement** depuis la page d’un
+  morceau.
+
 ## [3.9.0] — 2026-12-21
 
 Aucune migration.

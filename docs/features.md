@@ -327,7 +327,7 @@ fait perdre le fil, surtout au téléphone en répétition.
 
 ### Corriger depuis la prise
 
-- Sur `/recording/[id]`, un morceau « À nommer » s'annonce sous l'en-tête avec un champ
+- Sur `/recording/[id]`, un morceau « À nommer » s'annonce sous le lecteur avec un champ
   **Renommer** (`PATCH /api/songs/[id]`). Si le titre saisi est celui d'un autre morceau,
   l'écran propose d'y rattacher la prise plutôt que d'échouer
 - Toute prise porte **« Changer de morceau »** (menu ⋮ de son en-tête) : même sélecteur,
@@ -1371,7 +1371,8 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
   orange des en-têtes) | ⏭ +10s ; durée et volume à droite. Mêmes commandes que le lecteur
   vidéo (`.player-controls`, `src/app.css`), pour que les deux ne divergent pas
 - La partie lue de la forme d'onde est orange (`--color-accent`), le reste gris : les
-  repères de commentaire y sont donc un trait sombre surmonté d'une pastille orange
+  repères de commentaire y sont donc un trait sombre surmonté d'une pastille orange, qui porte
+  l'**initiale de son auteur** : on retrouve les retours de quelqu'un sans survoler chacun
 - Le lecteur se réduit à une barre collée en haut de la page quand on le quitte, et la liste peut
   suivre la lecture — voir « Naviguer dans une prise très commentée »
 - Ajout de commentaire : global OU ancré à la position courante du lecteur. Le formulaire
@@ -1383,21 +1384,36 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
 - Un commentaire est **général par défaut** ; l'ancrer est un choix, et le repère se
   **fige à la première frappe** — voir « Boîte d'ajout d'un commentaire »
 - Auteur pré-rempli depuis l'utilisateur connecté
-- **En-tête compact** : pochette du morceau, titre, « Prise n » et la tonalité en
-  pastilles, puis **une seule ligne** — date de la session (lien vers elle), lieu,
-  déposant, nombre d'écoutes, nom du fichier déposé (tronqué, en entier au survol). La
-  note juste en dessous. Tout ce qui passe avant le lecteur repousse les commentaires :
-  l'en-tête tenait cinq lignes, plus les paroles et le son en lignes à part. Colonne
+- **Bandeau compact**, aux couleurs du morceau (sa pochette floutée, ou les arcs de sa teinte),
+  soudé à la carte du lecteur : pochette, titre, « Prise n », tonalité et **qualité** en
+  pastilles, puis une seule ligne — date de la session (lien vers elle), lieu, déposant, nombre
+  d'écoutes, nom du fichier déposé (tronqué, en entier au survol) —, la note dessous. Plus court
+  que les autres bandeaux « Pochette », exprès : tout ce qui passe avant le lecteur repousse les
+  commentaires. Il ne prend pas `.sleeve-banner`, qui couperait ses menus. Colonne
   étroite (requête de conteneur, ≤ 600 px) : le lieu et le fichier s'effacent, « Partager »
   se réduit à son icône et la playlist passe dans le menu ⋮
 - **Menu ⋮** de l'en-tête : ajouter à une playlist (colonne étroite), ajouter ou modifier
   la note, changer de morceau, voir sur YouTube. Ce qui se fait rarement n'occupe pas
-  l'en-tête. Un morceau « À nommer », lui, garde son champ « Renommer » sous l'en-tête :
+  l'en-tête. Un morceau « À nommer », lui, garde son champ « Renommer » sous le lecteur :
   c'est le geste attendu
 - **Bandeau du lecteur**, en bas de sa carte : à gauche ce qui touche au son (« Son
   amélioré · Comparer », proposition d'amélioration, recadrage à rétablir), à droite
   **Paroles** et **Accords**, qui déplient le texte sous la carte — hors de la partie
   collée, qui ne doit pas grandir en défilant. Repliés par défaut
+
+## Mini-lecteur
+
+La barre du bas (`MiniPlayer.svelte`), qui survit à la navigation : pochette, morceau, « prise n ·
+date », progression, ▶ / ⏸ et ⏭. Masquée quand la page pilote déjà la même prise.
+
+- **File d'attente** : un bouton, avec le nombre de pistes à suivre, ouvre un volet au-dessus de la
+  barre (`PlayerPanel.svelte`). Toucher une piste y saute (`player.jumpTo`) : celles d'avant sont
+  passées, la suite reste. Elle se remplit par « Tout écouter », une playlist ou un groupe de prises
+- **Au téléphone**, la barre garde ▶, ⏭ et un chevron qui l'ouvre en **plein écran** : grande
+  pochette, forme d'onde où l'on se déplace, commandes, « Ouvrir la prise », « Arrêter », et la file.
+  Échap, le chevron ou une navigation le referment
+- La version de la pochette voyage avec la piste (`RecordingTrack.coverVersion`) quand la liste
+  d'où elle part la connaît ; sinon la barre la devine, comme avant (`SongCover.svelte`)
 
 ## Navigation
 

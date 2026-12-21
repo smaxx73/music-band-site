@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { player } from '$lib/player.svelte'
 	import Icon from '$lib/components/Icon.svelte'
+	import PlayerPanel from '$lib/components/PlayerPanel.svelte'
 	import SongCover from '$lib/components/SongCover.svelte'
+	import { formatDateOnly } from '$lib/date'
+	import { afterNavigate } from '$app/navigation'
 
 	let el = $state<HTMLAudioElement | null>(null)
 
@@ -19,6 +22,10 @@
 		return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
 	}
 
+	const nextLabel = $derived.by(() => {
+		const next = player.queue[0]
+		return !next ? '' : next.personal ? next.title : `${next.songTitle}, prise ${next.take}`
+	})
 	const total = $derived(validDuration(player.duration) || validDuration(player.track?.durationS))
 	const progress = $derived(total > 0 ? Math.max(0, Math.min(100, (player.currentTime / total) * 100)) : 0)
 
@@ -29,6 +36,20 @@
 		if (!visible || barHeight === 0) return
 		document.body.style.setProperty('--mini-player-h', `${barHeight}px`)
 		return () => document.body.style.removeProperty('--mini-player-h')
+	})
+
+	// Le volet : la file d'attente sur ordinateur ; au téléphone, tout l'écran, avec les
+	// commandes que la barre n'a pas la place de porter.
+	let panelOpen = $state(false)
+	afterNavigate(() => { panelOpen = false })
+	$effect(() => { if (!visible) panelOpen = false })
+
+	const place = $derived.by(() => {
+		const track = player.track
+		if (!track) return ''
+		if (track.personal) return 'espace perso'
+		const date = track.sessionDate ? formatDateOnly(track.sessionDate, { day: 'numeric', month: 'short', year: 'numeric' }) : null
+		return [`prise ${track.take}`, date].filter(Boolean).join(' · ')
 	})
 
 	function formatTime(s: number) {
@@ -87,14 +108,14 @@
 			{#if track.personal}
 				<span class="mini-personal"><Icon name="user" size="1.1rem" /></span>
 			{:else}
-				<SongCover songId={track.songId} title={track.songTitle} size={38} />
+				<SongCover songId={track.songId} title={track.songTitle} size={44} coverVersion={track.coverVersion} />
 			{/if}
 		</a>
 
 		<div class="mini-body">
 			<div class="mini-title">
 				<a {href}>{track.personal ? track.title : track.songTitle}</a>
-				<span class="mini-take">{track.personal ? 'espace perso' : `prise ${track.take}`}</span>
+				<span class="mini-take">{place}</span>
 			</div>
 			<div class="mini-progress">
 				<span class="mini-time">{formatTime(player.currentTime)}</span>
@@ -124,14 +145,28 @@
 			<button
 				class="mini-btn mini-next"
 				onclick={() => player.next()}
-				title="Suivant ({player.queue.length} en attente)"
+				title="Suivant : {nextLabel}"
 				aria-label="Piste suivante"
 			><Icon name="skip-forward" size="0.95rem" /></button>
+			<button
+				class="mini-btn mini-next mini-queue"
+				onclick={() => (panelOpen = !panelOpen)}
+				aria-expanded={panelOpen}
+				title="File d'attente ({player.queue.length})"
+				aria-label="File d'attente, {player.queue.length} en attente"
+			><Icon name="list" size="1rem" /><span class="queue-count">{player.queue.length}</span></button>
 		{/if}
 
-		<button class="mini-btn mini-close" onclick={() => player.close()} title="Fermer le lecteur">
+		<button class="mini-btn mini-next mini-expand" onclick={() => (panelOpen = true)} aria-expanded={panelOpen} title="Agrandir le lecteur" aria-label="Agrandir le lecteur">
+			<Icon name="chevron-down" size="1.1rem" />
+		</button>
+		<button class="mini-btn mini-close" onclick={() => player.close()} title="Fermer le lecteur" aria-label="Fermer le lecteur">
 			<Icon name="close" size="0.9rem" />
 		</button>
+
+		{#if panelOpen}
+			<PlayerPanel {href} {place} {total} onClose={() => (panelOpen = false)} />
+		{/if}
 	</div>
 {/if}
 
@@ -165,8 +200,8 @@
 
 	/* Le ▶ rond orange des en-têtes et des lecteurs, à l'échelle de la barre. */
 	.mini-play {
-		width: 36px;
-		height: 36px;
+		width: 40px;
+		height: 40px;
 		border-radius: 50%;
 		background: var(--color-accent);
 		color: #fff;
@@ -187,22 +222,29 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 38px;
-		height: 38px;
+		width: 44px;
+		height: 44px;
 		background: rgba(255, 255, 255, 0.1);
 		color: var(--color-mid);
 	}
 
 	.mini-close {
-		width: 26px;
-		height: 26px;
+		width: 32px;
+		height: 32px;
 		font-size: var(--text-xs);
 	}
 
 	.mini-next {
-		width: 30px;
-		height: 30px;
+		width: 36px;
+		height: 36px;
 	}
+	.mini-queue { position: relative; }
+	.queue-count {
+		position: absolute; top: 1px; right: -1px; min-width: 15px; padding: 0 3px; border-radius: var(--radius-pill);
+		background: rgba(255, 255, 255, 0.2); color: #fff; font-size: var(--text-2xs); line-height: 15px; font-weight: 700;
+	}
+	.mini-expand { display: none; }
+	.mini-expand :global(svg) { transform: rotate(180deg); }
 
 	.mini-close:hover,
 	.mini-next:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
@@ -235,7 +277,7 @@
 
 	.mini-title a:hover { text-decoration: underline; }
 
-	.mini-take { color: var(--color-mid); flex-shrink: 0; }
+	.mini-take { color: #b9b2a6; overflow: hidden; text-overflow: ellipsis; }
 
 	.mini-progress {
 		display: flex;
@@ -245,7 +287,7 @@
 
 	.mini-time {
 		font-size: var(--text-2xs);
-		color: var(--color-mid);
+		color: #b9b2a6;
 		font-variant-numeric: tabular-nums;
 		flex-shrink: 0;
 	}
@@ -283,6 +325,9 @@
 		background: #fff;
 	}
 
+	/* Volet ouvert, la barre passe devant celle du haut et les onglets, qu'il recouvre au téléphone. */
+	.mini-player:has(:global(.panel)) { z-index: 125; }
+
 	/* Fixée juste au-dessus de la barre d'actions (enregistrement/upload/notifications). */
 	@media (max-width: 640px) {
 		.mini-player {
@@ -291,6 +336,13 @@
 			right: 0;
 			bottom: var(--footer-actions-h);
 			padding: 0.45rem 0.7rem;
+			gap: 0.6rem;
 		}
+		/* Titre, puis prise et date dessous : sur une ligne, l'un chassait l'autre. */
+		.mini-title { flex-direction: column; gap: 0; align-items: stretch; }
+		.mini-take { font-size: var(--text-xs); }
+		.mini-time, .mini-queue, .mini-close { display: none; }
+		.mini-expand { display: flex; width: 40px; height: 44px; }
+		.mini-next:not(.mini-expand) { height: 44px; }
 	}
 </style>

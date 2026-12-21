@@ -63,8 +63,10 @@ src/
 │       ├── AudioRecorder.svelte   # enregistrement en direct depuis le navigateur (micro, interface)
 │       ├── TrimNotice.svelte      # avertissement « recadré », dans la frise et au-dessus de l'envoi
 │       ├── TrimRestore.svelte     # « Rétablir l'enregistrement entier » (prise, enregistrement perso)
-│       ├── Modal.svelte           # fenêtre modale (Échap ne ferme que la plus haute) ; socle des dialogues
+│       ├── Modal.svelte           # fenêtre modale (Échap ne ferme que la plus haute) ; socle des dialogues,
+│       │                          #   attachée au corps de la page d'où qu'on l'ouvre
 │       ├── MiniPlayer.svelte      # mini-lecteur persistant (barre du bas), pilote `player.svelte.ts`
+│       ├── PlayerPanel.svelte     # volet du mini-lecteur : file d'attente, plein écran au téléphone
 │       ├── InlineRecordingPlayer.svelte # écoute dépliable d'une prise sur sa ligne (waveform)
 │       ├── RecordingPlaybackActions.svelte # ▶ / ⏸ d'une prise vers le mini-lecteur (ou « Voir » pour une vidéo seule)
 │       ├── NextActivity.svelte    # prochaine activité du groupe, en grand (tableau de bord) ;

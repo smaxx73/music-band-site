@@ -54,7 +54,7 @@ export async function listPlaylists(groupId: number): Promise<PlaylistSummary[]>
 			covers: firstCovers(own.map((i) => ({ id: i.song_id, title: i.song_title, cover_version: i.cover_version }))),
 			tracks: own.map((i) => ({
 				recordingId: i.recording_id, songId: i.song_id, songTitle: i.song_title,
-				take: i.take, sessionDate: i.session_date, durationS: i.duration_s
+				take: i.take, sessionDate: i.session_date, durationS: i.duration_s, coverVersion: i.cover_version
 			}))
 		}
 	})

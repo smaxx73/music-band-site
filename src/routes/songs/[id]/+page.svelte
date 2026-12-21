@@ -104,7 +104,7 @@
 	function trackOf(r: SongRecording): RecordingTrack {
 		return {
 			recordingId: r.id, songId: song.id, songTitle: song.title,
-			take: r.take, sessionDate: r.session_date, durationS: r.duration_s
+			take: r.take, sessionDate: r.session_date, durationS: r.duration_s, coverVersion: song.cover_version
 		}
 	}
 

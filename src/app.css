@@ -1085,6 +1085,15 @@ textarea:focus-visible {
   box-shadow: 0 0 0 2px var(--color-bg-subtle);
 }
 
+/* L'initiale de qui a commenté : on repère les retours de quelqu'un sans survoler chacun.
+   La zone cliquable déborde de la pastille ; survolé ou au clavier, un repère passe devant. */
+.audio-marker[data-initial]::after {
+  content: attr(data-initial); top: -9px; width: 18px; height: 18px; display: grid; place-items: center;
+  color: #fff; background: var(--color-accent-dark); font: 700 var(--text-2xs)/1 var(--font-sans);
+}
+.audio-marker[data-initial]::before { content: ''; position: absolute; top: -13px; left: -12px; width: 26px; height: 30px; }
+.audio-marker:hover, .audio-marker:focus-visible { z-index: 12; background: var(--color-accent-dark); }
+
 /* Repère du commentaire en cours d'écriture : pointillé et pastille cerclée, il n'existe
    pas encore. Il montre où le commentaire se posera, sans rien proposer au clic. */
 .audio-marker.draft {

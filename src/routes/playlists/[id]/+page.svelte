@@ -62,7 +62,8 @@
 		songTitle: item.song_title,
 		take: item.take,
 		sessionDate: item.session_date,
-		durationS: item.duration_s
+		durationS: item.duration_s,
+		coverVersion: item.cover_version
 	})))
 	const currentIdx = $derived(items.findIndex((item) => player.isRecording(item.recording_id)))
 	const currentItem = $derived(currentIdx >= 0 ? items[currentIdx] : null)

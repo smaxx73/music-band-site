@@ -14,6 +14,8 @@
 		id: number | string
 		time: number
 		label?: string
+		/** Lettre de la pastille : qui a commenté. */
+		initial?: string
 		/** Commentaire en cours d'écriture : montré, pas cliquable. */
 		draft?: boolean
 	}
@@ -124,6 +126,8 @@
 			el.className = 'audio-marker'
 			el.style.left = `${pct * 100}%`
 			el.title = marker.label ?? formatTime(marker.time)
+			el.setAttribute('aria-label', `Commentaire à ${el.title}`)
+			if (marker.initial) el.dataset.initial = marker.initial
 
 			el.addEventListener('click', (event) => {
 				event.preventDefault()
@@ -389,8 +393,10 @@
 		gap: 0.75rem;
 	}
 
+	/* Son propre plan : les repères s'y rangent entre eux, sans passer devant un menu ouvert. */
 	.waveform-wrap {
 		position: relative;
+		isolation: isolate;
 	}
 
 	.waveform {

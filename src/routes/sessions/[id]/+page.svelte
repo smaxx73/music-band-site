@@ -74,7 +74,7 @@
 	function trackFor(group: Group, r: SessionRecording): RecordingTrack {
 		return {
 			recordingId: r.id, songId: group.song.id, songTitle: group.song.title,
-			take: r.take, sessionDate: session.date, durationS: r.duration_s
+			take: r.take, sessionDate: session.date, durationS: r.duration_s, coverVersion: group.song.cover_version
 		}
 	}
 

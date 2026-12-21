@@ -6,8 +6,11 @@
 	import { audioUrl, player } from '$lib/player.svelte'
 	import { formatDateTime } from '$lib/date'
 	import AudioPlayer from '$lib/components/AudioPlayer.svelte'
+	import { initialsOf } from '$lib/components/Avatar.svelte'
 	import CommentsPanel from '$lib/components/CommentsPanel.svelte'
 	import SongCover from '$lib/components/SongCover.svelte'
+	import SongTile from '$lib/components/SongTile.svelte'
+	import { qualityClass } from '$lib/quality'
 	import Menu from '$lib/components/Menu.svelte'
 	import AddToPlaylistButton from '$lib/components/AddToPlaylistButton.svelte'
 	import YouTubePlayer from '$lib/components/YouTubePlayer.svelte'
@@ -117,7 +120,8 @@
 			songTitle: r.song_title,
 			take: r.take,
 			sessionDate: String(r.session_date),
-			durationS: r.duration_s
+			durationS: r.duration_s,
+			coverVersion: r.song_cover_version
 		}
 	}
 
@@ -546,6 +550,7 @@
 			.map((comment) => ({
 				id: comment.id,
 				time: comment.timestamp_s as number,
+				initial: initialsOf(comment.author).slice(0, 1),
 				label: `${formatTime(comment.timestamp_s as number)} — ${comment.author}`
 			})),
 		...(draftAnchor !== null
@@ -560,14 +565,17 @@
 
 <!-- Un commentaire visé ne doit pas finir sous la barre réduite du lecteur (56 px), quand
      elle est en haut. -->
-<main class="page" style="--comment-scroll-margin: {miniPrefs.position === 'top' ? 80 : 16}px">
+<main class="page page-wide" style="--comment-scroll-margin: {miniPrefs.position === 'top' ? 80 : 16}px">
 	<!-- Le fil d'Ariane ne menait qu'à la session ; on arrive aussi par le morceau. -->
 	<RecordingContextBar {context} onBack={backToOrigin} />
 
 	<!-- En-tête : une ligne de métadonnées, le reste dans le menu ⋮. Ce qui passe avant
 	     le lecteur repousse d'autant les commentaires. -->
 	<div class="header-wrap">
-		<div class="header">
+		<div class="header" class:has-cover={recording.song_cover_version !== null}>
+			<div class="backdrop" aria-hidden="true">
+				<SongTile song={{ id: recording.song_id, title: recording.song_title, cover_version: recording.song_cover_version }} />
+			</div>
 			<a href="/songs/{recording.song_id}" class="header-cover" tabindex="-1" aria-hidden="true">
 				<SongCover songId={recording.song_id} title={recording.song_title} coverVersion={recording.song_cover_version} />
 			</a>
@@ -576,6 +584,7 @@
 					<a href="/songs/{recording.song_id}" class="song-link">{recording.song_title}</a>
 					<span class="take-chip">Prise {recording.take}</span>
 					{#if recording.song_key}<span class="key">{recording.song_key}</span>{/if}
+					{#if recording.status}<span class="badge badge-quality-{qualityClass(recording.status)}" title="Qualité : se règle sur la page de la session">{recording.status}</span>{/if}
 				</h1>
 				<div class="meta">
 					<span class="meta-text">
@@ -686,67 +695,6 @@
 				</Menu>
 			</div>
 		</div>
-
-		<!-- Morceau provisoire ou mal choisi : se corrige là où on écoute la prise. -->
-		{#if placeholderSong}
-			<div class="song-fix">
-				<p class="song-fix-title"><Icon name="pencil" size="0.85rem" /> Morceau à nommer</p>
-				<form class="song-fix-row" onsubmit={renameSong}>
-					<input
-						class="form-input"
-						type="text"
-						bind:value={renameDraft}
-						placeholder="Titre du morceau"
-						aria-label="Titre du morceau"
-						maxlength="200"
-						disabled={renaming}
-					/>
-					<button type="submit" class="btn btn-primary btn-sm" disabled={renaming || !renameDraft.trim()}>
-						{renaming ? 'Renommage…' : 'Renommer'}
-					</button>
-				</form>
-				{#if renameClash}
-					<p class="song-fix-hint">
-						« {renameClash.title} » existe déjà.
-						<button class="btn-link" onclick={() => moveTo(String(renameClash!.id))} disabled={moving}>
-							Rattacher la prise à ce morceau
-						</button>
-					</p>
-				{/if}
-				{#if renameError}<p class="notes-error">{renameError}</p>{/if}
-				{#if !moveOpen}
-					<button class="btn-link" onclick={() => (moveOpen = true)}>
-						C'est un morceau déjà au référentiel ?
-					</button>
-				{/if}
-			</div>
-		{/if}
-		{#if moveOpen}
-			<div class="song-fix">
-				<SongSelect
-					{songs}
-					bind:value={moveTarget}
-					oncreate={(song) => (songs = sortedWithSong(songs, song))}
-					label="Rattacher la prise à"
-					disabled={moving}
-					focusOnMount
-				/>
-				<p class="song-fix-hint">Elle prendra le numéro de prise suivant de ce morceau.</p>
-				<div class="song-fix-row">
-					<button
-						class="btn btn-primary btn-sm"
-						onclick={() => moveTo(moveTarget)}
-						disabled={moving || !moveTarget || Number(moveTarget) === recording.song_id}
-					>
-						{moving ? 'Déplacement…' : 'Déplacer la prise'}
-					</button>
-					<button class="btn btn-ghost btn-sm" onclick={() => { moveOpen = false; moveError = null }} disabled={moving}>
-						Annuler
-					</button>
-				</div>
-				{#if moveError}<p class="notes-error">{moveError}</p>{/if}
-			</div>
-		{/if}
 	</div>
 
 	<!-- Lecteur -->
@@ -835,6 +783,67 @@
 			</div>
 		{/if}
 	</div>
+
+	<!-- Morceau provisoire ou mal choisi : se corrige là où on écoute la prise. -->
+	{#if placeholderSong}
+		<div class="song-fix">
+			<p class="song-fix-title"><Icon name="pencil" size="0.85rem" /> Morceau à nommer</p>
+			<form class="song-fix-row" onsubmit={renameSong}>
+				<input
+					class="form-input"
+					type="text"
+					bind:value={renameDraft}
+					placeholder="Titre du morceau"
+					aria-label="Titre du morceau"
+					maxlength="200"
+					disabled={renaming}
+				/>
+				<button type="submit" class="btn btn-primary btn-sm" disabled={renaming || !renameDraft.trim()}>
+					{renaming ? 'Renommage…' : 'Renommer'}
+				</button>
+			</form>
+			{#if renameClash}
+				<p class="song-fix-hint">
+					« {renameClash.title} » existe déjà.
+					<button class="btn-link" onclick={() => moveTo(String(renameClash!.id))} disabled={moving}>
+						Rattacher la prise à ce morceau
+					</button>
+				</p>
+			{/if}
+			{#if renameError}<p class="notes-error">{renameError}</p>{/if}
+			{#if !moveOpen}
+				<button class="btn-link" onclick={() => (moveOpen = true)}>
+					C'est un morceau déjà au référentiel ?
+				</button>
+			{/if}
+		</div>
+	{/if}
+	{#if moveOpen}
+		<div class="song-fix">
+			<SongSelect
+				{songs}
+				bind:value={moveTarget}
+				oncreate={(song) => (songs = sortedWithSong(songs, song))}
+				label="Rattacher la prise à"
+				disabled={moving}
+				focusOnMount
+			/>
+			<p class="song-fix-hint">Elle prendra le numéro de prise suivant de ce morceau.</p>
+			<div class="song-fix-row">
+				<button
+					class="btn btn-primary btn-sm"
+					onclick={() => moveTo(moveTarget)}
+					disabled={moving || !moveTarget || Number(moveTarget) === recording.song_id}
+				>
+					{moving ? 'Déplacement…' : 'Déplacer la prise'}
+				</button>
+				<button class="btn btn-ghost btn-sm" onclick={() => { moveOpen = false; moveError = null }} disabled={moving}>
+					Annuler
+				</button>
+			</div>
+			{#if moveError}<p class="notes-error">{moveError}</p>{/if}
+		</div>
+	{/if}
 
 	{#snippet miniBar()}
 		<div class="mini-dock-bar" class:collapsed={miniPrefs.collapsed}>
@@ -979,8 +988,27 @@
 <style>
 	/* L'en-tête se règle sur la largeur de sa colonne, pas sur celle de la fenêtre :
 	   barre latérale ou rail en retirent une part variable. */
-	.header-wrap { container-type: inline-size; margin-bottom: var(--space-5); }
-	.header { display: flex; align-items: flex-start; gap: var(--space-4); }
+	.header-wrap { container-type: inline-size; }
+	/* Le bandeau du morceau, au plus court : ce qui passe avant le lecteur repousse les
+	   commentaires. Il ne fait qu'un avec la carte du lecteur, posée dessous. Pas de
+	   `.sleeve-banner`, qui couperait les menus : seul le fond est rogné. */
+	.header {
+		position: relative; z-index: 6; isolation: isolate; display: flex; align-items: flex-start; gap: var(--space-4);
+		padding: .9rem 1.25rem; border-radius: 1rem 1rem 0 0; background: var(--sleeve-bg); color: var(--sleeve-text);
+	}
+	.header :focus-visible { outline-color: var(--sleeve-focus); }
+	.backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; }
+	/* Les arcs du morceau à droite, ou sa pochette floutée sur tout le fond. */
+	.backdrop :global(.tile) { position: absolute; inset: -40% 0 auto auto; width: 24rem; height: 24rem; opacity: .75; }
+	.has-cover .backdrop :global(.tile) { inset: -30%; width: auto; height: auto; opacity: 1; filter: blur(30px) saturate(1.2); }
+	.backdrop::after {
+		content: ''; position: absolute; inset: 0;
+		background: linear-gradient(90deg, var(--sleeve-bg) 35%, color-mix(in srgb, var(--sleeve-bg) 72%, transparent));
+	}
+	.has-cover .backdrop::after { background: linear-gradient(90deg, color-mix(in srgb, var(--sleeve-bg-deep) 88%, transparent), color-mix(in srgb, var(--sleeve-bg-deep) 62%, transparent)); }
+	.header :global(.header-actions .btn-secondary) { background: var(--sleeve-glass); border-color: var(--sleeve-edge); color: inherit; }
+	.header :global(.header-actions .btn-secondary:hover) { background: var(--sleeve-glass-hover); }
+	.header .badge { font-size: var(--text-xs); }
 
 	.header-cover {
 		text-decoration: none;
@@ -1021,8 +1049,8 @@
 		padding: 0.1rem 0.5rem;
 		white-space: nowrap;
 	}
-	.take-chip { background: var(--color-accent-light); color: var(--color-accent-dark); }
-	.key { background: var(--color-chip-bg); color: var(--color-text-secondary); }
+	.take-chip { background: var(--sleeve-action); color: var(--sleeve-action-text); }
+	.key { background: var(--sleeve-glass); border: 1px solid var(--sleeve-edge); }
 
 	/* Une ligne : la date (vers la session), le lieu, le déposant, les écoutes, le fichier.
 	   Le nom du fichier cède le premier, tronqué, en entier au survol. */
@@ -1033,12 +1061,12 @@
 		gap: 0.15rem var(--space-3);
 		min-width: 0;
 		font-size: var(--text-sm);
-		color: var(--color-text-secondary);
+		color: color-mix(in srgb, var(--sleeve-text) 86%, transparent);
 	}
 	.meta-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 	.meta-item { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
 	.meta-file { flex: 0 1 auto; min-width: 0; max-width: 100%; }
-	.meta-file.fallback { color: var(--color-text-muted); font-style: italic; }
+	.meta-file.fallback { opacity: .8; font-style: italic; }
 	a.meta-item { color: inherit; }
 	.meta-ellipsis { overflow: hidden; text-overflow: ellipsis; }
 
@@ -1054,7 +1082,7 @@
 	}
 
 	@container (max-width: 440px) {
-		.header { gap: var(--space-3); }
+		.header { gap: var(--space-3); padding: .8rem .9rem; }
 		.header-cover { width: 52px; height: 52px; }
 		h1 { font-size: var(--text-lg); }
 		.meta { font-size: var(--text-xs); }
@@ -1065,7 +1093,7 @@
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 0.4rem;
-		margin-top: var(--space-3);
+		margin-bottom: var(--space-5);
 		padding: 0.6rem 0.75rem;
 		background: var(--color-bg-subtle);
 		border: 1px solid var(--color-border-light);
@@ -1105,7 +1133,7 @@
 		margin-left: -0.4rem;
 		font-family: inherit;
 		font-size: var(--text-sm);
-		color: var(--color-text-secondary);
+		color: inherit;
 		text-align: left;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
@@ -1113,7 +1141,7 @@
 	}
 
 	.notes-display:hover,
-	.notes-add:hover { border-color: var(--color-border-light); background: var(--color-bg-subtle); }
+	.notes-add:hover { border-color: var(--sleeve-edge); background: var(--sleeve-glass); }
 
 	/* Sans note, une invitation discrète, à la taille des métadonnées. */
 	.notes-add {
@@ -1123,7 +1151,7 @@
 		align-self: flex-start;
 		padding: 0.1rem 0.4rem;
 		font-size: var(--text-xs);
-		color: var(--color-text-muted);
+		color: color-mix(in srgb, var(--sleeve-text) 80%, transparent);
 	}
 
 	.notes-field {
@@ -1145,8 +1173,11 @@
 		margin-top: 0.3rem;
 	}
 
-	.notes-hint { font-size: var(--text-xs); color: var(--color-text-muted); }
+	.take-notes .btn-primary { background: var(--sleeve-action); border-color: var(--sleeve-action); color: var(--sleeve-action-text); }
+	.take-notes .btn-ghost { color: inherit; border-color: var(--sleeve-edge); }
+	.notes-hint { font-size: var(--text-xs); opacity: .8; }
 	.notes-error { margin: 0.3rem 0 0; font-size: var(--text-xs); color: var(--color-error); }
+	.take-notes .notes-error { color: var(--sleeve-kicker); }
 
 	/* Suppression : en bas de page, discrète. Les demandes reçues, elles, se voient. */
 	.delete-zone {
@@ -1194,9 +1225,10 @@
 		--card-py: 1rem;
 		background: var(--color-bg-subtle);
 		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-xl);
+		border-top: 0;
+		border-radius: 0 0 1rem 1rem;
 		padding: var(--card-py) var(--card-px);
-		margin-bottom: var(--space-8);
+		margin-bottom: var(--space-5);
 	}
 
 	/* Bandeau du bas de la carte : le son de la prise à gauche, paroles et accords à
@@ -1210,7 +1242,7 @@
 		margin: var(--space-3) calc(-1 * var(--card-px)) calc(-1 * var(--card-py));
 		padding: 0.4rem var(--card-px);
 		border-top: 1px solid var(--color-border-light);
-		border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+		border-radius: 0 0 1rem 1rem;
 		font-size: var(--text-xs);
 		color: var(--color-text-secondary);
 	}
@@ -1258,7 +1290,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-3);
-		margin: calc(-1 * var(--space-4)) 0 var(--space-8);
+		margin: 0 0 var(--space-5);
 	}
 
 	.song-text {

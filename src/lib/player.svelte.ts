@@ -21,6 +21,8 @@ export type RecordingTrack = {
 	take: number
 	sessionDate: string | null
 	durationS: number | null
+	/** Version de la pochette du morceau, `null` s'il n'en a pas ; inconnue, elle se devine. */
+	coverVersion?: number | null
 	personal?: false
 }
 
@@ -139,6 +141,15 @@ class SharedPlayer {
 		const [following, ...rest] = this.queue
 		if (!following) { this.seriesId = null; return }
 		this.#setTrack(following, true)
+		this.queue = rest
+	}
+
+	/** Saute à une piste de la file ; celles d'avant sont passées, la suite reste. */
+	jumpTo(index: number) {
+		const target = this.queue[index]
+		if (!target) return
+		const rest = this.queue.slice(index + 1)
+		this.#setTrack(target, true)
 		this.queue = rest
 	}
 
