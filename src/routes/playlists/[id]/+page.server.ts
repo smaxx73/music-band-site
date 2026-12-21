@@ -35,6 +35,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			s.id         AS song_id,
 			s.title      AS song_title,
 			s.status     AS song_status,
+			floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version,
 			s.composer   AS song_composer,
 			s.lyrics     AS song_lyrics,
 			s.music_notes AS song_music_notes,
@@ -44,6 +45,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		FROM playlist_items pi
 		JOIN recordings r   ON r.id   = pi.recording_id
 		JOIN songs s        ON s.id   = r.song_id
+		LEFT JOIN song_covers sc ON sc.song_id = s.id
 		JOIN sessions ses   ON ses.id = r.session_id
 		WHERE pi.playlist_id = ${id}
 		ORDER BY pi.position ASC
@@ -51,6 +53,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		SELECT
 			r.id AS recording_id, r.take, r.duration_s, r.status AS recording_status, r.file_path,
 			s.id AS song_id, s.title AS song_title, s.status AS song_status, s.composer AS song_composer,
+			floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version,
 			s.lyrics AS song_lyrics, s.music_notes AS song_music_notes,
 			ses.id AS session_id, ses.date AS session_date, ses.location AS session_location,
 			EXISTS (
@@ -59,11 +62,12 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			) AS in_playlist
 		FROM recordings r
 		JOIN songs s ON s.id = r.song_id
+		LEFT JOIN song_covers sc ON sc.song_id = s.id
 		JOIN sessions ses ON ses.id = r.session_id
 		WHERE ses.group_id = ${locals.user.current_group_id} AND r.file_path IS NOT NULL
 		ORDER BY ses.date DESC, s.title ASC, r.take ASC
 	`])
 
-	// Pas de pics ici : la lecture passe par le mini-lecteur, qui n'en dessine pas.
+	// Pas de pics ici : chaque ligne demande les siens au navigateur, une fois à l'écran.
 	return { playlist, items, availableRecordings }
 }

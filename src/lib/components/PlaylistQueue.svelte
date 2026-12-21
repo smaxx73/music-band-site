@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { formatDateOnly } from '$lib/date'
 	import Icon from '$lib/components/Icon.svelte'
+	import SongCover from '$lib/components/SongCover.svelte'
 
 	type PlaylistItem = {
 		id: number
@@ -14,6 +15,7 @@
 		song_id: number
 		song_title: string
 		song_composer: string | null
+		cover_version: number | null
 		session_id: number
 		session_date: string
 		session_location: string | null
@@ -100,119 +102,75 @@
 			ondragend={onDragEnd}
 			ondrop={(event) => onDrop(event, i)}
 		>
-			<span class="drag-handle" aria-hidden="true">⠿</span>
-			<button class="item-body" onclick={() => onSelect(i)}>
+			<span class="drag-handle" aria-hidden="true"><Icon name="grip" size="1rem" /></span>
+			<button class="item-body" onclick={() => onSelect(i)} title="Écouter">
 				<span class="item-pos">{i + 1}</span>
+				<SongCover songId={item.song_id} title={item.song_title} size={40} coverVersion={item.cover_version} />
 				<span class="item-info">
 					<span class="item-title">{item.song_title}</span>
 					<span class="item-meta">
-						prise #{item.take} · {formatDate(item.session_date)}
+						Prise {item.take} · {formatDate(item.session_date)}
 						{#if item.session_location} · {item.session_location}{/if}
 						{#if item.duration_s} · {formatTime(item.duration_s)}{/if}
 					</span>
 					{#if item.note}<span class="item-note">{item.note}</span>{/if}
 				</span>
 			</button>
+			<!-- Au doigt, le glisser-déposer du navigateur n'existe pas : les flèches le remplacent. -->
 			<button
-				class="remove-btn"
+				class="tool" disabled={i === 0} title="Monter" aria-label="Monter {item.song_title}, prise {item.take}"
+				onclick={() => onReorder(i, i - 1)}
+			><Icon name="arrow-up" size="0.95rem" /></button>
+			<button
+				class="tool" disabled={i === items.length - 1} title="Descendre" aria-label="Descendre {item.song_title}, prise {item.take}"
+				onclick={() => onReorder(i, i + 1)}
+			><Icon name="arrow-down" size="0.95rem" /></button>
+			<button
+				class="tool remove"
 				onclick={() => onRemove(item.id, i)}
 				title="Retirer de la playlist"
-			><Icon name="close" size="0.85rem" /></button>
+				aria-label="Retirer {item.song_title}, prise {item.take}, de la playlist"
+			><Icon name="close" size="0.95rem" /></button>
 		</li>
 	{/each}
 </ul>
 
 <style>
-	.items-list {
-		list-style: none;
-		padding: 0;
-		margin: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-	}
+	.items-list { list-style: none; padding: 0; margin: 0; }
 
 	.item {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-lg);
-		padding: 0.5rem 0.75rem;
-		transition: background 0.1s, border-color 0.1s;
-		cursor: default;
+		display: flex; align-items: center; gap: .25rem; padding: .45rem .3rem;
+		border-bottom: 1px solid var(--color-border-light); border-top: 2px solid transparent; transition: background .1s;
 	}
+	/* Même « en cours » que les pistes en lecture (TrackRow). */
+	.item.active { background: color-mix(in srgb, var(--color-accent-light) 55%, var(--color-bg)); }
+	.item.active .item-title { color: var(--color-accent-dark); }
+	/* La prise se posera au-dessus de cette ligne. */
+	.item.drag-over { border-top-color: var(--color-accent); }
 
-	.item.active {
-		/* Même « en cours » que les pistes en lecture (TrackRow). */
-		background: color-mix(in srgb, var(--color-accent-light) 55%, var(--color-bg));
-		border-color: var(--color-accent-light);
-	}
-
-	.item.drag-over {
-		border-color: var(--color-primary);
-		border-style: dashed;
-	}
-
-	.item:hover:not(.active) {
-		background: var(--color-bg-subtle);
-	}
-
-	.drag-handle {
-		color: var(--color-border);
-		cursor: grab;
-		font-size: var(--text-base);
-		user-select: none;
-	}
-
+	.drag-handle { display: grid; color: var(--color-text-muted); cursor: grab; }
 	.drag-handle:active { cursor: grabbing; }
 
 	.item-body {
-		flex: 1;
-		min-width: 0;
-		background: none;
-		border: none;
-		padding: 0;
-		cursor: pointer;
-		text-align: left;
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
+		flex: 1; min-width: 0; display: flex; align-items: center; gap: .7rem; padding: 0;
+		border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
 	}
+	.item-pos { width: 1.6rem; flex-shrink: 0; text-align: right; font-weight: 600; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+	.item-info { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+	.item-title { font-weight: 600; }
+	.item-meta, .item-note { font-size: var(--text-xs); color: var(--color-text-muted); }
+	.item-note { font-style: italic; }
 
-	.item-pos {
-		font-size: var(--text-xs);
-		color: var(--color-text-muted);
-		width: 1.5rem;
-		text-align: right;
-		flex-shrink: 0;
+	.tool {
+		display: grid; place-items: center; width: 40px; height: 44px; flex-shrink: 0; padding: 0; border: 0;
+		border-radius: var(--radius-lg); background: none; color: var(--color-text-secondary); cursor: pointer;
 	}
+	.tool:hover:not(:disabled) { background: var(--color-bg-muted); color: var(--color-text); }
+	.tool:disabled { opacity: .3; cursor: default; }
+	.tool.remove:hover { color: var(--color-error); background: var(--color-danger-bg); }
 
-	.item-info {
-		display: flex;
-		flex-direction: column;
-		gap: 0.1rem;
-		min-width: 0;
-		overflow-wrap: anywhere;
-	}
-
-	.item-title { font-weight: 600; font-size: var(--text-sm); }
-	.item-meta { font-size: var(--text-xs); color: var(--color-text-muted); }
-	.item-note { font-size: var(--text-xs); color: var(--color-text-muted); font-style: italic; }
-
-	.remove-btn {
-		background: none;
-		border: none;
-		color: var(--color-border);
-		cursor: pointer;
-		font-size: var(--text-xs);
-		padding: 0.2rem 0.3rem;
-		border-radius: var(--radius-sm);
-		line-height: 1;
-	}
-
-	.remove-btn:hover {
-		color: var(--color-error);
-		background: var(--color-danger-bg);
+	@media (max-width: 640px) {
+		.drag-handle, .item-pos { display: none; }
+		.tool { width: 36px; }
 	}
 </style>

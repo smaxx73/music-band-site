@@ -1867,31 +1867,50 @@ que personne n'écoute plus — c'est le préalable à tout rangement pour gagne
   les deux retournent les compteurs, les listes de votants et `my_reaction`
 - Les compteurs affichés sont mis à jour localement, sans rechargement de page
 
-## Playlists (`/playlists/[id]`)
+## Playlists (`/playlists`, `/playlists/[id]`)
 
-- En-tête de page commun (voir « Vue session ») : visuel fixe (`IconCover.svelte`, l'icône
-  playlist sur fond orange) plutôt qu'une mosaïque de pochettes — la pochette d'un morceau
-  ferait croire que la page parle de lui —, nombre de prises, durée et auteur
-- **Deux modes.** Par défaut, la playlist **se lit** : des pistes comme les prises d'une
-  session (`PlaylistTrackRow.svelte`, même colonne de tête `TrackLead.svelte`), avec morceau,
-  prise, date, lieu, note de playlist, qualité et durée. « Prise n » et le bouton forme
-  d'onde, toujours visible, mènent au lecteur complet. « Modifier » passe en **mode
-  édition** (`PlaylistQueue.svelte`) : réordonner, retirer, ajouter des prises. Un geste de
-  lecture ne doit rien déplacer par mégarde
-- Lecture en continu **par le mini-lecteur** : le ▶ de l'en-tête enchaîne la playlist dans
+### Bibliothèque (`/playlists`)
+
+- **Une grille de pochettes**, comme une bibliothèque musicale : la mosaïque de la playlist,
+  son nom, le nombre de prises et la durée, et un ▶ posé sur la pochette qui l'enchaîne sans
+  quitter la page. Une bascule **grille / liste** (`ViewToggle.svelte`), gardée dans le
+  navigateur (`src/lib/library-view.svelte.ts`) ; la liste montre en plus la description
+- Toute la carte mène à la playlist (`LibraryCard.svelte`, partagée avec les autres
+  bibliothèques ; le conteneur `.library.grid` ou `.library.list` décide de sa forme)
+
+### Fiche d'une playlist
+
+- **Bandeau** (`PlaylistSleeve.svelte`) : la **mosaïque des quatre premiers morceaux
+  distincts** (`PlaylistCover.svelte`), nette à droite et floutée en fond, nom, description,
+  prises et durée. Un, deux ou trois morceaux se partagent le carré : jamais de case vide ni
+  de pochette répétée. Un morceau sans pochette y est une **tuile à arcs** dans sa teinte
+  (`SongTile.svelte`), pas un disque : c'est le cas le plus fréquent, un groupe n'ayant
+  souvent aucune pochette. La mosaïque avait d'abord été écartée, de peur que la page semble
+  parler d'un morceau ; à plusieurs, elle dit au contraire ce qu'est une playlist
+- Commandes : « Tout écouter », la prise en cours nommée à côté, puis en icônes « Créer une
+  setlist » et « Modifier »
+- **Onglets** : Pistes · n, Paroles, Infos (auteur, dates, contenu, durée)
+- **Pistes** (`PlaylistTrackRow.svelte`) : numéro (égaliseur sur la piste en cours), pochette,
+  morceau (lien vers lui), « Prise n » (vers le lecteur complet), date, lieu, note de
+  playlist, qualité, forme d'onde (`SongWave.svelte`, demandée une fois à l'écran, masquée
+  sous 700 px), durée et ▶ cerclé
+- Lecture en continu **par le mini-lecteur** : le ▶ du bandeau enchaîne la playlist dans
   l'ordre `position`, le ▶ d'une piste l'enchaîne à partir d'elle, ⏭ passe à la suivante.
-  La lecture survit donc à la navigation, comme celle d'une session. Pas de forme d'onde
-  sur cette page — le chargement ne calcule plus les pics de chaque prise
-- Pendant l'écoute, les **paroles et notes** du morceau en cours s'affichent sous l'en-tête
-  (« En cours ») : c'est en répétant sur une playlist qu'on en a besoin
-- Ordre modifiable par drag & drop en mode édition → PATCH `position`. Toucher une piste en
-  mode édition la lance quand même : on réécoute pour décider de l'ordre
+  La lecture survit donc à la navigation, comme celle d'une session
+- **Paroles** : les morceaux de la playlist qui ont des paroles ou des accords, celui qu'on
+  écoute déplié et marqué « En cours » — c'est en répétant sur une playlist qu'on en a
+  besoin. Un point sur l'onglet dit que le morceau en cours en a
+- **« Ajouter des prises »** en dernière ligne, en lecture comme en édition
+- **Mode édition** (« Modifier », `PlaylistQueue.svelte`) : réordonner, retirer. Un geste de
+  lecture ne doit rien déplacer par mégarde. L'ordre se change au glisser-déposer **et aux
+  flèches ↑ ↓**, qui le remplacent au doigt → PATCH `position`. Toucher une piste la lance
+  quand même : on réécoute pour décider de l'ordre
 - Ajout d'une prise depuis trois contextes : sa page `/recording/[id]`, chaque ligne de prise
   des vues Session et Morceau, ou directement depuis la playlist (recherche par morceau/date)
 - Le sélecteur indique les playlists qui contiennent déjà la prise, permet d'en créer une sans
   quitter le contexte, et empêche les doublons ; une nouvelle playlist et sa première prise sont
   créées dans la même transaction
-- Toucher une piste lance la lecture ; « × » la retire de la playlist en mode édition. Le
+- « × » retire une piste, en mode édition. Le
   retrait est immédiat, sauf si la piste porte une note de playlist : une confirmation
   `warning` la cite, puisqu'elle serait perdue
 - **« Créer une setlist »** dans l'en-tête, en lecture, pour tout membre : le même nom, la même

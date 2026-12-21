@@ -1,20 +1,19 @@
 <script lang="ts">
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
-	import { untrack } from 'svelte'
 	import { formatDateOnly } from '$lib/date'
+	import type { CoverSong } from '$lib/songs'
 	import PlaylistQueue from '$lib/components/PlaylistQueue.svelte'
 	import SongDetails from '$lib/components/SongDetails.svelte'
 	import Modal from '$lib/components/Modal.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
-	import { player, type PlayerTrack } from '$lib/player.svelte'
-	import MediaHeader from '$lib/components/MediaHeader.svelte'
+	import { player, type RecordingTrack } from '$lib/player.svelte'
 	import Icon from '$lib/components/Icon.svelte'
-	import IconCover from '$lib/components/IconCover.svelte'
+	import PlaylistSleeve from '$lib/components/PlaylistSleeve.svelte'
 	import PlaylistTrackRow from '$lib/components/PlaylistTrackRow.svelte'
 	import PlayAllButton from '$lib/components/PlayAllButton.svelte'
 	import { canDeleteGroupContent, formatDurationLong } from '$lib/types'
-	import { goto } from '$app/navigation'
+	import { afterNavigate, goto } from '$app/navigation'
 
 	let { data }: { data: PageData } = $props()
 
@@ -23,17 +22,20 @@
 		recording_id: number; take: number; duration_s: number | null
 		recording_status: string | null; file_path: string
 		song_id: number; song_title: string; song_status: string | null; song_composer: string | null
+		cover_version: number | null
 		song_lyrics: string | null; song_music_notes: string | null
 		session_id: number; session_date: string; session_location: string | null
 	}
 	type Playlist = {
 		id: number; name: string; description: string | null
 		created_by: string; created_by_user_id: number | null
+		created_at: string; updated_at: string | null
 	}
 	type AvailableRecording = {
 		recording_id: number; take: number; duration_s: number | null
 		recording_status: string | null; file_path: string
 		song_id: number; song_title: string; song_status: string | null; song_composer: string | null
+		cover_version: number | null
 		song_lyrics: string | null; song_music_notes: string | null
 		session_id: number; session_date: string; session_location: string | null
 		in_playlist: boolean
@@ -43,8 +45,10 @@
 	const canDelete = $derived(
 		canDeleteGroupContent(data.user, data.user?.current_group_id, playlist.created_by_user_id)
 	)
-	let items = $state(untrack(() => data.items as unknown as Item[]))
-	let availableRecordings = $state(untrack(() => data.availableRecordings as unknown as AvailableRecording[]))
+	// $derived inscriptibles : ajouts, retraits et déplacements se voient tout de suite, et
+	// un rechargement des données les remplace.
+	let items = $derived(data.items as unknown as Item[])
+	let availableRecordings = $derived(data.availableRecordings as unknown as AvailableRecording[])
 
 	// La vue par défaut se lit et s'écoute ; réordonner, retirer et ajouter des prises
 	// se fait en mode édition, pour qu'un geste de lecture ne déplace rien par mégarde.
@@ -52,7 +56,7 @@
 
 	// La lecture passe par le mini-lecteur, comme pour une session : il enchaîne la
 	// playlist depuis la piste choisie, et survit à la navigation.
-	const tracks = $derived<PlayerTrack[]>(items.map((item) => ({
+	const tracks = $derived<RecordingTrack[]>(items.map((item) => ({
 		recordingId: item.recording_id,
 		songId: item.song_id,
 		songTitle: item.song_title,
@@ -62,6 +66,23 @@
 	})))
 	const currentIdx = $derived(items.findIndex((item) => player.isRecording(item.recording_id)))
 	const currentItem = $derived(currentIdx >= 0 ? items[currentIdx] : null)
+
+	const nowPlaying = $derived(currentItem ? `${currentItem.song_title} · prise ${currentItem.take}` : '')
+
+	// Les morceaux de la playlist, chacun une fois : la mosaïque et les paroles.
+	const songs = $derived(items.filter((item, i) => items.findIndex((other) => other.song_id === item.song_id) === i))
+	const covers = $derived<CoverSong[]>(songs.map((s) => ({ id: s.song_id, title: s.song_title, cover_version: s.cover_version })))
+	const songsWithText = $derived(songs.filter((s) => s.song_lyrics || s.song_music_notes))
+
+	const TABS = ['Pistes', 'Paroles', 'Infos'] as const
+	let tab = $state<(typeof TABS)[number]>('Pistes')
+	let displayedId: number | undefined
+	afterNavigate(() => {
+		if (displayedId === playlist.id) return
+		displayedId = playlist.id
+		tab = 'Pistes'
+		editMode = false
+	})
 
 	function playFrom(idx: number) {
 		if (idx === currentIdx) player.toggle()
@@ -125,6 +146,7 @@
 				song_title: recording.song_title,
 				song_status: recording.song_status,
 				song_composer: recording.song_composer,
+				cover_version: recording.cover_version,
 				song_lyrics: recording.song_lyrics,
 				song_music_notes: recording.song_music_notes,
 				session_id: recording.session_id,
@@ -264,17 +286,12 @@
 		}
 	}
 
-	const playlistStats = $derived.by(() => {
-		const totalS = items.reduce((n, i) => n + (i.duration_s ?? 0), 0)
-		return [
-			`${items.length} prise${items.length > 1 ? 's' : ''}`,
-			totalS > 0 ? formatDurationLong(totalS) : null,
-			`par ${playlist.created_by}`
-		]
-			.filter(Boolean)
-			.join(' · ')
-	})
-
+	const totalDurationS = $derived(items.reduce((n, i) => n + (i.duration_s ?? 0), 0))
+	const facts = $derived([
+		`${items.length} prise${items.length > 1 ? 's' : ''}`,
+		totalDurationS > 0 ? formatDurationLong(totalDurationS) : null
+	].filter(Boolean).join(' · '))
+	const longDate = (d: string) => formatDateOnly(d, { day: 'numeric', month: 'long', year: 'numeric' })
 </script>
 
 <svelte:head>
@@ -286,14 +303,11 @@
 		<a href="/playlists">Playlists</a> / <span>{playlist.name}</span>
 	</nav>
 
-	<MediaHeader title={playlist.name} stats={playlistStats}>
-		{#snippet kicker()}Playlist{/snippet}
-		{#snippet cover()}
-			<IconCover icon="playlist" />
-		{/snippet}
-		{#if playlist.description}<p class="desc">{playlist.description}</p>{/if}
+	<PlaylistSleeve name={playlist.name} description={playlist.description} {facts} songs={covers}>
 		{#snippet actions()}
 			{#if items.length > 0}
+				<PlayAllButton full {tracks} label="Écouter la playlist" />
+				<span class="sleeve-now">{nowPlaying}</span>
 				{#if !editMode && setlistSongCount > 0}
 					<button
 						class="btn btn-ghost mh-secondary"
@@ -304,21 +318,33 @@
 						<span class="mh-label">Créer une setlist</span>
 					</button>
 				{/if}
-				<!-- En édition, « Terminer » prend le ton principal : c'est l'état dont on sort. -->
 				<button
-					class="btn {editMode ? 'btn-primary' : 'btn-ghost mh-secondary'}"
+					class="btn btn-ghost mh-secondary"
+					title={editMode ? 'Terminer' : "Modifier l'ordre, retirer des prises"}
 					aria-pressed={editMode}
-					onclick={() => (editMode = !editMode)}
+					onclick={() => { editMode = !editMode; tab = 'Pistes' }}
 				>
 					<Icon name={editMode ? 'check' : 'pencil'} size="0.9rem" />
 					<span class="mh-label">{editMode ? 'Terminer' : 'Modifier'}</span>
 				</button>
-				<PlayAllButton {tracks} label="Écouter la playlist" />
 			{/if}
 		{/snippet}
-	</MediaHeader>
+	</PlaylistSleeve>
 
 	{#if setlistError}<p class="message-error">{setlistError}</p>{/if}
+
+	{#if !editMode && items.length > 0}
+		<nav class="page-tabs" aria-label="Rubriques de la playlist">
+			{#each TABS as name}
+				<button aria-pressed={tab === name} onclick={() => (tab = name)}>
+					{name}{#if name === 'Pistes'}{' · '}{items.length}{/if}
+					{#if name === 'Paroles' && currentItem && (currentItem.song_lyrics || currentItem.song_music_notes)}
+						<span class="tab-dot" title="Le morceau en cours a des paroles ou des accords"></span>
+					{/if}
+				</button>
+			{/each}
+		</nav>
+	{/if}
 
 	{#if items.length === 0}
 		<EmptyState
@@ -332,8 +358,8 @@
 		<!-- Mode édition : glisser pour réordonner, × pour retirer. Toucher une piste la
 		     lance quand même — on réécoute souvent pour décider de l'ordre. -->
 		<div class="edit-bar">
-			<p class="edit-hint">Glissez les prises pour changer l'ordre.</p>
-			<button class="btn btn-primary btn-sm" onclick={openAddModal}><Icon name="plus" /> Ajouter des prises</button>
+			<p class="edit-hint">Change l'ordre en glissant une prise, ou avec les flèches.</p>
+			<button class="btn btn-primary btn-sm" onclick={() => (editMode = false)}><Icon name="check" /> Terminer</button>
 		</div>
 		<PlaylistQueue
 			{items}
@@ -343,35 +369,41 @@
 			onReorder={reorderItems}
 			onRemove={requestRemove}
 		/>
-	{:else}
-		{#if currentItem && (currentItem.song_lyrics || currentItem.song_music_notes)}
-			<!-- Paroles et notes du morceau qu'on écoute : c'est en répétant sur une
-			     playlist qu'on en a besoin. -->
-			<section class="now-playing" aria-label="Morceau en cours">
-				<p class="np-title">
-					<span class="np-label">En cours</span>
-					<strong>{currentItem.song_title}</strong> — prise {currentItem.take}
-				</p>
-				<SongDetails
-					lyrics={currentItem.song_lyrics}
-					musicNotes={currentItem.song_music_notes}
-					compact
-				/>
+		{@render addRow()}
+	{:else if tab === 'Paroles'}
+		<!-- Dans l'ordre de la playlist, le morceau qu'on écoute déplié : on répète dessus. -->
+		{#each songsWithText as item (item.song_id)}
+			{@const playing = item.song_id === currentItem?.song_id}
+			<section class="lyrics" class:playing>
+				<h2><a href="/songs/{item.song_id}">{item.song_title}</a>{#if playing}<span class="playing-label">En cours</span>{/if}</h2>
+				<SongDetails lyrics={item.song_lyrics} musicNotes={item.song_music_notes} compact open={playing} />
 			</section>
-		{/if}
-
+		{:else}
+			<p class="empty">Aucun morceau de cette playlist n'a de paroles ni d'accords sur sa fiche.</p>
+		{/each}
+	{:else if tab === 'Infos'}
+		{#if playlist.description}<p class="description">{playlist.description}</p>{/if}
+		<dl class="facts-list">
+			<dt>Créée par</dt><dd>{playlist.created_by}</dd>
+			<dt>Créée le</dt><dd>{longDate(playlist.created_at)}</dd>
+			{#if playlist.updated_at}<dt>Modifiée le</dt><dd>{longDate(playlist.updated_at)}</dd>{/if}
+			<dt>Contenu</dt><dd>{items.length} prise{items.length > 1 ? 's' : ''} de {songs.length} morceau{songs.length > 1 ? 'x' : ''}</dd>
+			{#if totalDurationS > 0}<dt>Durée</dt><dd>{formatDurationLong(totalDurationS)}</dd>{/if}
+		</dl>
+	{:else}
 		<div class="tracklist">
 			{#each items as item, i (item.id)}
-				<PlaylistTrackRow
-					{item}
-					position={i + 1}
-					current={i === currentIdx}
-					playing={i === currentIdx && player.isPlaying}
-					onToggle={() => playFrom(i)}
-				/>
+				<PlaylistTrackRow {item} position={i + 1} track={tracks[i]} following={tracks.slice(i)} />
 			{/each}
 		</div>
+		{@render addRow()}
 	{/if}
+
+	{#snippet addRow()}
+		<button type="button" class="list-add-row" onclick={openAddModal}>
+			<span class="list-add-slot"><Icon name="plus" /></span> Ajouter des prises à cette playlist
+		</button>
+	{/snippet}
 
 	{#if showAddModal}
 		<Modal title="Ajouter des prises" onClose={() => (showAddModal = false)}>
@@ -443,30 +475,17 @@
 </main>
 
 <style>
-	.desc { font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0; }
+	.tab-dot { display: inline-block; width: 6px; height: 6px; margin-left: .15rem; border-radius: 50%; background: var(--color-accent); vertical-align: middle; }
 
-	.now-playing {
-		background: var(--color-bg-subtle);
-		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-lg);
-		padding: 0.75rem 1rem;
-		margin-bottom: 1rem;
+	.lyrics { padding: .5rem 0; border-bottom: 1px solid var(--color-border-light); }
+	.lyrics h2 { display: flex; align-items: center; gap: .6rem; margin: .4rem 0 0; font-size: var(--text-lg); }
+	.lyrics h2 a { color: inherit; text-decoration: none; }
+	.lyrics h2 a:hover, .playing h2 a { color: var(--color-accent-dark); }
+	.playing-label {
+		padding: .1rem .5rem; border-radius: var(--radius-pill); background: var(--color-accent-light);
+		color: var(--color-accent-dark); font-size: var(--text-xs);
 	}
-
-	.np-title {
-		display: flex;
-		align-items: baseline;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-		margin: 0 0 0.4rem;
-		font-size: var(--text-sm);
-		color: var(--color-text-secondary);
-	}
-
-	.np-label {
-		font-size: var(--text-2xs); font-weight: 700; text-transform: uppercase;
-		background: var(--color-accent); color: #fff; padding: 0.1rem 0.4rem; border-radius: var(--radius-sm);
-	}
+	.description { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 	.edit-bar {
 		display: flex;
@@ -474,7 +493,7 @@
 		justify-content: space-between;
 		flex-wrap: wrap;
 		gap: 0.5rem 1rem;
-		margin-bottom: 0.75rem;
+		margin: 1.1rem 0 0.75rem;
 	}
 
 	.danger-row { display: flex; justify-content: flex-end; margin-top: 1.5rem; }
@@ -494,7 +513,6 @@
 	/* ─── Responsive ───────────────────── */
 	@media (max-width: 640px) {
 
-		.now-playing { padding: 0.65rem 0.75rem; }
 		.recording-options button { align-items: flex-start; flex-direction: column; gap: 0.2rem; }
 	}
 </style>

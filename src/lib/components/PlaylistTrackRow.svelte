@@ -1,7 +1,11 @@
 <script lang="ts">
 	import { formatDateOnly } from '$lib/date'
 	import { qualityClass } from '$lib/quality'
+	import { player, type RecordingTrack } from '$lib/player.svelte'
 	import Icon from '$lib/components/Icon.svelte'
+	import PlayAllButton from '$lib/components/PlayAllButton.svelte'
+	import SongCover from '$lib/components/SongCover.svelte'
+	import SongWave from '$lib/components/SongWave.svelte'
 	import TrackLead from '$lib/components/TrackLead.svelte'
 	import TrackRow from '$lib/components/TrackRow.svelte'
 
@@ -11,7 +15,9 @@
 		duration_s: number | null
 		recording_status: string | null
 		note: string | null
+		song_id: number
 		song_title: string
+		cover_version: number | null
 		session_date: string
 		session_location: string | null
 	}
@@ -22,16 +28,17 @@
 	let {
 		item,
 		position,
-		current = false,
-		playing = false,
-		onToggle
+		track,
+		following
 	}: {
 		item: Item
 		position: number
-		current?: boolean
-		playing?: boolean
-		onToggle: () => void
+		track: RecordingTrack
+		/** La playlist à partir de cette piste : son ▶ l'enchaîne jusqu'au bout. */
+		following: RecordingTrack[]
 	} = $props()
+
+	const current = $derived(player.isCurrent(track))
 
 	function formatDuration(s: number | null) {
 		if (!s) return '—'
@@ -40,16 +47,13 @@
 </script>
 
 {#snippet lead()}
-	<TrackLead
-		number={position}
-		{current}
-		{playing}
-		playLabel="Écouter {item.song_title}, prise {item.take}"
-		{onToggle}
-	/>
+	<span class="lead">
+		<TrackLead number={position} {current} playing={current && player.isPlaying} />
+		<SongCover songId={item.song_id} title={item.song_title} size={44} coverVersion={item.cover_version} />
+	</span>
 {/snippet}
 
-{#snippet title()}{item.song_title}{/snippet}
+{#snippet title()}<a class="row-link" href="/songs/{item.song_id}">{item.song_title}</a>{/snippet}
 
 <!-- « Prise n » mène au lecteur complet, comme en vue morceau : le titre, lui, est
      le morceau. -->
@@ -57,6 +61,8 @@
 	<a class="row-link" href="/recording/{item.recording_id}">Prise {item.take}</a> · {formatDateOnly(item.session_date, { day: 'numeric', month: 'short', year: 'numeric' })}
 	{#if item.session_location} · {item.session_location}{/if}
 {/snippet}
+
+{#snippet wave()}<SongWave {track} />{/snippet}
 
 {#snippet tags()}
 	{#if item.recording_status}
@@ -67,25 +73,23 @@
 {#snippet actions()}
 	<a
 		href="/recording/{item.recording_id}"
-		class="btn btn-ghost btn-sm btn-icon"
+		class="btn btn-ghost btn-sm btn-icon full-player"
 		title="Ouvrir le lecteur complet"
 		aria-label="Ouvrir le lecteur complet"
 	><Icon name="waveform" /></a>
-	<button
-		class="btn btn-secondary btn-sm btn-icon row-play"
-		onclick={onToggle}
-		title={playing ? 'Mettre en pause' : 'Écouter'}
-		aria-label={playing ? 'Mettre en pause' : `Écouter ${item.song_title}, prise ${item.take}`}
-	><Icon name={playing ? 'pause' : 'play'} /></button>
+	<PlayAllButton quiet tracks={following} follow={[track]} label="Écouter {item.song_title}, prise {item.take}, puis la suite" />
 {/snippet}
 
 {#snippet aside()}{formatDuration(item.duration_s)}{/snippet}
 
 {#snippet note()}<p class="note">{item.note}</p>{/snippet}
 
-<TrackRow {current} hasAudio {lead} {title} {meta} {tags} {actions} {aside} below={item.note ? note : undefined} />
+<TrackRow {current} {lead} {title} {meta} {wave} {tags} {actions} {aside} below={item.note ? note : undefined} />
 
 <style>
+	.lead { display: flex; align-items: center; gap: .35rem; }
+	/* « Prise n » y mène déjà : au téléphone, la place va au titre. */
+	@media (max-width: 640px) { .full-player { display: none; } }
 	.note {
 		margin: 0;
 		font-size: var(--text-xs);

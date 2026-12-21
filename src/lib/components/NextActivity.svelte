@@ -150,7 +150,7 @@
 		font-size: var(--text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; text-shadow: none;
 	}
 	.when {
-		padding: .2rem .7rem; border-radius: var(--radius-pill); background: #211523b3;
+		padding: .2rem .7rem; border-radius: var(--radius-pill); background: var(--sleeve-glass);
 		font-size: var(--text-sm); font-weight: 700;
 	}
 
@@ -160,7 +160,7 @@
 	h2 a::after { content: ''; position: absolute; inset: 0; border-radius: 1rem; }
 	h2 a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 	h2 a:focus-visible { outline: none; }
-	h2 a:focus-visible::after { outline: 2px solid #ffcc87; outline-offset: -4px; }
+	h2 a:focus-visible::after { outline: 2px solid var(--sleeve-focus); outline-offset: -4px; }
 	.day::first-letter { text-transform: uppercase; }
 	h2 .day { display: inline-block; }
 
@@ -170,32 +170,32 @@
 
 	.people { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .9rem; margin-top: 1.1rem; }
 	.pile { display: flex; align-items: center; }
-	.person { position: relative; z-index: 1; display: inline-flex; border-radius: 50%; background: #351e38; box-shadow: 0 0 0 2px #fff6ea; text-shadow: none; }
+	.person { position: relative; z-index: 1; display: inline-flex; border-radius: 50%; background: var(--sleeve-bg); box-shadow: 0 0 0 2px var(--sleeve-text); text-shadow: none; }
 	.person + .person { margin-left: -.35rem; }
 	/* Une réponse se lit au contour : plein, en tirets, ou éteint. Le texte à côté dit tout. */
-	.maybe, .pending { box-shadow: none; outline: 2px dashed #fff6eab3; outline-offset: -1px; }
+	.maybe, .pending { box-shadow: none; outline: 2px dashed color-mix(in srgb, var(--sleeve-text) 70%, transparent); outline-offset: -1px; }
 	.maybe :global(.avatar) { opacity: .75; }
-	.pending { --avatar-bg: transparent; --avatar-fg: #fff6ea; }
+	.pending { --avatar-bg: transparent; --avatar-fg: var(--sleeve-text); }
 	.pending :global(.avatar) { opacity: .6; }
-	.absent { box-shadow: 0 0 0 2px #fff6ea55; }
+	.absent { box-shadow: 0 0 0 2px color-mix(in srgb, var(--sleeve-text) 33%, transparent); }
 	.absent :global(.avatar) { opacity: .4; filter: grayscale(1); }
 	.more { margin-left: .4rem; font-size: var(--text-sm); }
 	.summary { display: flex; flex-direction: column; font-size: var(--text-sm); }
 	.absents { color: #ffd3c4; }
 
 	.program { margin-top: 1.1rem; font-size: var(--text-sm); max-width: 38rem; }
-	.program strong { display: block; font-size: var(--text-xs); letter-spacing: .06em; text-transform: uppercase; color: #ffdab7; }
+	.program strong { display: block; font-size: var(--text-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--sleeve-kicker); }
 
 	.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin-top: 1.4rem; }
 	.actions > * { position: relative; z-index: 1; text-shadow: none; }
 	.btn { min-height: 40px; padding-inline: 1rem; border-radius: var(--radius-pill); font-weight: 600; }
-	.main { background: #ff895c; border-color: #ff895c; color: #30180f; font-weight: 700; }
-	.main:hover { background: #ffa47c; border-color: #ffa47c; }
-	.secondary { background: #211523b3; border-color: #fff6; color: inherit; }
-	.secondary:hover { background: #211523; }
-	.btn:focus-visible { outline-color: #ffcc87; }
+	.main { background: var(--sleeve-action); border-color: var(--sleeve-action); color: var(--sleeve-action-text); font-weight: 700; }
+	.main:hover { background: var(--sleeve-action-hover); border-color: var(--sleeve-action-hover); }
+	.secondary { background: var(--sleeve-glass); border-color: var(--sleeve-edge); color: inherit; }
+	.secondary:hover { background: var(--sleeve-glass-hover); }
+	.btn:focus-visible { outline-color: var(--sleeve-focus); }
 	.answer { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .6rem; font-size: var(--text-sm); font-weight: 600; color: var(--color-text); }
-	.answer > span { color: #fff6ea; }
+	.answer > span { color: var(--sleeve-text); }
 	.answer :global(.attendance-buttons button) { min-height: 38px; padding-inline: .8rem; }
 	.answer :global(.attendance-error) { color: #ffd3c4; }
 

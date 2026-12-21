@@ -28,6 +28,7 @@ src/
 │   │   ├── upload-stream.ts # réception multipart d'un fichier audio (prise ou import)
 │   │   ├── imports.ts     # zone de transit des outils audio d'après upload
 │   │   ├── youtube.ts     # vidéo YouTube d'une prise : lien, oEmbed, doublon
+│   │   ├── playlists.ts   # bibliothèque de playlists : durée, premiers morceaux, pistes à lancer
 │   │   ├── setlists.ts    # lecture des setlists et de leur programme (durée sommée)
 │   │   ├── comments.ts    # commentaires d'une cible (prise, setlist ou publication) + réactions
 │   │   ├── personal.ts    # espace perso : enregistrements d'un utilisateur, fichiers, droit d'écoute,
@@ -100,7 +101,14 @@ src/
 │       │                          #   barres chargées et gardées par src/lib/wave-bars.ts
 │       ├── RoundPlayButton.svelte # le ▶ rond orange des en-têtes (affichage seul)
 │       ├── MediaHeader.svelte     # en-tête des pages qui listent des prises (playlist, référentiel)
+│       ├── SleeveBanner.svelte    # structure commune des bandeaux « Pochette » : surtitre, titre,
+│       │                          #   précisions, commandes, et le visuel de chaque objet (`backdrop`, `art`)
 │       ├── SongSleeve.svelte      # bandeau « Pochette » d'un morceau : paysage, ou sa pochette
+│       ├── PlaylistSleeve.svelte  # bandeau d'une playlist : sa mosaïque
+│       ├── PlaylistCover.svelte   # mosaïque des quatre premiers morceaux d'une playlist
+│       ├── SongTile.svelte        # un morceau en tuile carrée, pour composer une mosaïque
+│       ├── LibraryCard.svelte     # un objet d'une bibliothèque, carte ou ligne selon `.library`
+│       ├── ViewToggle.svelte      # grille / liste (src/lib/library-view.svelte.ts)
 │       ├── TrackGroupRow.svelte   # groupe de prises repliable sur une ligne : un morceau dans une
 │       │                          #   session, une session dans un morceau (onglets, tête de liste
 │       │                          #   et ligne d'ajout : `.page-tabs`, `.list-head`, `.list-add-row`)
@@ -304,6 +312,11 @@ n'écrit dans son `<style>` que ce qui lui est propre.
   formulaire de création (« Annuler ») redevient `btn-secondary`. L'orange plein est
   réservé à « + Ajouter » de la navigation et à la lecture (▶) : sur un bouton à texte
   blanc, il n'atteint pas le contraste requis
+- **Bandeau « Pochette »** : l'en-tête de la page d'un objet musical (session, morceau,
+  playlist). Toujours `SleeveBanner.svelte`, avec les tokens `--sleeve-*` ; un objet n'apporte
+  que son illustration, dont les couleurs propres restent dans son dessin
+- **Bibliothèque** : une page qui rassemble des objets se dessine par `.library.grid` /
+  `.library.list` et `LibraryCard.svelte`, avec le même visuel que sur la page de l'objet
 - **Focus clavier** : l'anneau orange est global (`:focus-visible`). Un composant ne le
   retire que pour en dessiner un équivalent
 - **Menu déroulant** : `Menu.svelte`, jamais un panneau et ses écouteurs (clic à côté,

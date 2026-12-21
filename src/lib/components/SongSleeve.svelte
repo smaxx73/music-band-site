@@ -1,20 +1,24 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte'
+	import SleeveBanner from './SleeveBanner.svelte'
 
-	// Bandeau « Pochette » d'un morceau, frère de celui d'une session (`.sleeve-banner`,
-	// src/app.css). Une session a son vinyle ; un morceau a un paysage au crépuscule. Une
-	// pochette déposée prend sa place : floutée en fond, nette à droite, comme un album.
-	let { kicker, title, meta, coverUrl, actions }: {
+	// Bandeau d'un morceau. Une session a son vinyle ; un morceau a un paysage au
+	// crépuscule. Une pochette déposée prend sa place : floutée en fond, nette à droite,
+	// comme un album.
+	let { kicker, title, meta: facts, coverUrl, actions }: {
 		kicker: string; title: string; meta: string[]; coverUrl: string | null; actions?: Snippet
 	} = $props()
 	let failed = $state(false)
 	const cover = $derived(coverUrl && !failed ? coverUrl : null)
 </script>
 
-<header class="sleeve-banner song-sleeve" class:has-cover={cover}>
+{#snippet art()}<img class="cover" src={cover} alt="" />{/snippet}
+{#snippet meta()}{facts.join(' · ')}{/snippet}
+
+<SleeveBanner {kicker} {title} {actions} art={cover ? art : undefined} meta={facts.length ? meta : undefined}>
+	{#snippet backdrop()}
 	{#if cover}
-		<img class="backdrop" src={cover} alt="" onerror={() => (failed = true)} />
-		<img class="art" src={cover} alt="" />
+		<img class="blurred" src={cover} alt="" onerror={() => (failed = true)} />
 	{:else}
 		<svg class="landscape" viewBox="0 0 800 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
 			<defs>
@@ -56,47 +60,24 @@
 			</g>
 		</svg>
 	{/if}
-	<div class="shade"></div>
-	<div class="kicker">{kicker}</div>
-	<h1>{title}</h1>
-	{#if meta.length}<p class="meta">{meta.join(' · ')}</p>{/if}
-	<div class="actions">{@render actions?.()}</div>
-</header>
+	<div class="shade" class:over-cover={cover}></div>
+	{/snippet}
+</SleeveBanner>
 
 <style>
-	.landscape, .backdrop, .shade { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+	.landscape, .blurred, .shade { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
 	.landscape { left: auto; width: min(100%, 64rem); }
-	.backdrop { object-fit: cover; filter: blur(28px) saturate(1.2); transform: scale(1.25); }
-	.shade { z-index: -1; background: linear-gradient(90deg, #351e38 18%, #351e38cc 42%, transparent 70%); }
-	.has-cover .shade { background: linear-gradient(90deg, #2a1830f2 30%, #2a1830b3 60%, #2a183066); }
-	/* Calée dans la hauteur du bandeau, et le texte s'arrête avant elle : rien ne s'y pose. */
-	.art {
-		position: absolute; z-index: -1; right: clamp(1.15rem, 3vw, 2rem); top: 50%; transform: translateY(-50%);
-		height: min(calc(100% - 2.5rem), 15rem); aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-md);
-		box-shadow: 0 18px 40px #0008;
+	.blurred { object-fit: cover; filter: blur(28px) saturate(1.2); transform: scale(1.25); }
+	.cover { display: block; width: 100%; height: 100%; object-fit: cover; }
+	.shade {
+		z-index: -1;
+		background: linear-gradient(90deg, var(--sleeve-bg) 18%, color-mix(in srgb, var(--sleeve-bg) 80%, transparent) 42%, transparent 70%);
 	}
-	.has-cover { padding-right: clamp(10rem, 30%, 19rem); }
-	.kicker { font-weight: 700; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: #ffdab7; }
-	h1 {
-		margin: .5rem 0 .6rem; color: inherit; font-size: clamp(1.8rem, 5vw, 3.4rem); line-height: 1.02;
-		letter-spacing: -.04em; max-width: 62%; text-wrap: balance;
-	}
-	.meta { margin: 0; font-size: var(--text-base); text-shadow: 0 1px 4px #1d0f1b; max-width: 62%; }
-	.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-top: 1.4rem; }
-	.actions:empty { display: none; }
-	.actions :global(.mh-secondary) {
-		color: inherit; background: #21152399; order: 2; border: 1px solid #fff4;
-		width: 44px; height: 44px; padding: 0; justify-content: center;
-	}
-	.actions :global(.mh-secondary:hover) { background: #211523; }
-	.actions :global(.mh-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-	.has-cover h1, .has-cover .meta { max-width: none; }
 	@media (max-width: 640px) {
-		h1, .meta { max-width: 72%; }
-		/* Au téléphone, la pochette se range en haut à droite ; les boutons passent dessous. */
-		.has-cover { padding-right: clamp(1.15rem, 3vw, 2rem); }
-		.has-cover .kicker, .has-cover h1, .has-cover .meta { max-width: calc(100% - 6rem); }
-		.art { top: 1.15rem; transform: none; height: 5rem; }
-		.shade { background: linear-gradient(90deg, #351e38 25%, #351e38b3 60%, transparent); }
+		.shade { background: linear-gradient(90deg, var(--sleeve-bg) 25%, color-mix(in srgb, var(--sleeve-bg) 70%, transparent) 60%, transparent); }
+	}
+	.shade.over-cover {
+		background: linear-gradient(90deg, color-mix(in srgb, var(--sleeve-bg-deep) 95%, transparent) 30%,
+			color-mix(in srgb, var(--sleeve-bg-deep) 70%, transparent) 60%, color-mix(in srgb, var(--sleeve-bg-deep) 40%, transparent));
 	}
 </style>

@@ -16,6 +16,17 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.7.0] — 2026-12-21
+
+Aucune migration.
+
+- **Vos playlists ont leur pochette.** Une mosaïque des morceaux qu’elles contiennent les fait
+  reconnaître d’un coup d’œil. La page Playlists devient une grille, à écouter directement sans
+  ouvrir la playlist ; une bascule permet de revenir à une liste.
+- **Une playlist prend l’allure d’une session.** Bandeau, formes d’onde, paroles du morceau en
+  cours dans leur onglet, et des prises à ajouter depuis la dernière ligne.
+- **L’ordre d’une playlist se change enfin au téléphone**, avec des flèches.
+
 ## [3.6.1] — 2026-12-21
 
 Aucune migration.

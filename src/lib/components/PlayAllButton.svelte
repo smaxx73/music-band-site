@@ -42,8 +42,8 @@
 {/if}
 
 <style>
-	button.btn { background: #ff895c; color: #30180f; border-radius: var(--radius-pill); font-weight: 700; }
-	button.btn:hover { background: #ffa47c; }
+	button.btn { background: var(--sleeve-action); color: var(--sleeve-action-text); border-radius: var(--radius-pill); font-weight: 700; }
+	button.btn:hover { background: var(--sleeve-action-hover); }
 	.quiet {
 		width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; padding: 0;
 		border: 0; background: transparent; color: var(--color-text); cursor: pointer; border-radius: 50%;

@@ -346,7 +346,7 @@
 				groupId={data.user?.current_group_id}
 			/>
 		{:else if tab === 'Infos'}
-			<dl class="infos">
+			<dl class="facts-list">
 				<dt>Interprète</dt><dd>{credit.artist}</dd>
 				<dt>{song.original_artist ? 'Reprise de' : 'Écrit par'}</dt>
 				<dd>{song.original_artist ?? song.composer ?? 'Le groupe'}{#if song.original_artist && song.composer}{' · '}composé par {song.composer}{/if}</dd>
@@ -505,10 +505,6 @@
 	.sheet-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 	.sheet-title { font-weight: 600; }
 	.sheet-state { font-size: var(--text-xs); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-	.infos { display: grid; grid-template-columns: max-content 1fr; gap: .55rem 1.5rem; margin: 0 0 1.25rem; }
-	.infos dt { color: var(--color-text-secondary); }
-	.infos dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 
 	.star { color: var(--color-accent-dark); }
 	.take { padding: .3rem .8rem; border-top: 1px solid var(--color-border-light); margin-top: .2rem; }

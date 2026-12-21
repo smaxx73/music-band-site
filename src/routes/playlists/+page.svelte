@@ -1,13 +1,24 @@
 <script lang="ts">
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
+	import { onMount } from 'svelte'
 	import Icon from '$lib/components/Icon.svelte'
+	import LibraryCard from '$lib/components/LibraryCard.svelte'
+	import PlaylistCover from '$lib/components/PlaylistCover.svelte'
+	import ViewToggle from '$lib/components/ViewToggle.svelte'
+	import { LibraryViewChoice } from '$lib/library-view.svelte'
+	import { formatDurationLong } from '$lib/types'
 
 	let { data }: { data: PageData } = $props()
 
-	type PlaylistRow = { id: number; name: string; description: string | null; item_count: number; updated_at: string }
+	const playlists = $derived(data.playlists)
+	const choice = new LibraryViewChoice('playlists', 'grid')
+	onMount(() => choice.restore())
 
-	const playlists = $derived(data.playlists as unknown as PlaylistRow[])
+	const facts = (p: (typeof playlists)[number]) => [
+		`${p.item_count} prise${p.item_count > 1 ? 's' : ''}`,
+		p.total_duration_s > 0 ? formatDurationLong(p.total_duration_s) : null
+	].filter(Boolean).join(' · ')
 
 	let showForm = $state(false)
 	let name = $state('')
@@ -39,7 +50,7 @@
 	<title>Playlists</title>
 </svelte:head>
 
-<main class="page page-narrow">
+<main class="page page-wide">
 	<div class="page-header">
 		<h1>Playlists</h1>
 		{#if showForm}
@@ -73,35 +84,31 @@
 			text="Une playlist enchaîne des prises choisies : les meilleures versions, celles à travailler."
 		/>
 	{:else}
-		<ul class="list">
-			{#each playlists as p}
-				<li>
-					<a href="/playlists/{p.id}" class="card">
-						<div class="name">{p.name}</div>
-						{#if p.description}<div class="desc">{p.description}</div>{/if}
-						<div class="meta">{p.item_count} prise{p.item_count > 1 ? 's' : ''}</div>
-					</a>
-				</li>
+		<div class="list-head">
+			<span class="list-summary">{playlists.length} playlist{playlists.length > 1 ? 's' : ''}</span>
+			<ViewToggle {choice} />
+		</div>
+		<ul class="library {choice.view}">
+			{#each playlists as p (p.id)}
+				<LibraryCard
+					href="/playlists/{p.id}"
+					title={p.name}
+					description={p.description}
+					facts={facts(p)}
+					tracks={p.tracks}
+					playLabel="Écouter {p.name}"
+				>
+					{#snippet visual()}<PlaylistCover songs={p.covers} large />{/snippet}
+				</LibraryCard>
 			{/each}
 		</ul>
 	{/if}
 </main>
 
 <style>
-
-	.create-form { margin-bottom: 1.5rem; }
+	.create-form { max-width: 40rem; margin-bottom: 1.5rem; }
 
 	.req { color: var(--color-error); }
 
-	.list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-
-	.card {
-		display: block; border: 1px solid var(--color-border-light); border-radius: var(--radius-lg);
-		padding: 0.9rem 1rem; text-decoration: none; color: inherit; transition: border-color 0.15s;
-	}
-	.card:hover { border-color: var(--color-border); }
-
-	.name { font-weight: 700; font-size: var(--text-base); }
-	.desc { font-size: var(--text-sm); color: var(--color-text-secondary); margin-top: 0.15rem; }
-	.meta { font-size: var(--text-xs); color: var(--color-text-muted); margin-top: 0.3rem; }
+	.list-head { margin-bottom: 1rem; }
 </style>

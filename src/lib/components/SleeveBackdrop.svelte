@@ -13,7 +13,7 @@
 
 <style>
 	img, .shade { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
-	.shade { z-index: -1; background: linear-gradient(90deg, #351e38 25%, #351e38de 50%, transparent 79%); }
+	.shade { z-index: -1; background: linear-gradient(90deg, var(--sleeve-bg) 25%, color-mix(in srgb, var(--sleeve-bg) 87%, transparent) 50%, transparent 79%); }
 	.shade.photo { background: linear-gradient(100deg, rgb(20 16 15 / var(--veil)), rgb(20 16 15 / calc(var(--veil) * .55))); }
 	.disc {
 		position: absolute; width: clamp(17rem, 42%, 32rem); aspect-ratio: 1; top: 50%; right: -4%;
@@ -31,6 +31,6 @@
 	@media (max-width: 640px) {
 		.disc { width: 13rem; right: -5.8rem; top: 26%; }
 		.disc span { font-size: 0; }
-		.shade:not(.photo) { background: linear-gradient(0deg,#351e38 5%,transparent 80%),linear-gradient(90deg,#351e38 20%,#351e38bd 58%,transparent); }
+		.shade:not(.photo) { background: linear-gradient(0deg, var(--sleeve-bg) 5%, transparent 80%), linear-gradient(90deg, var(--sleeve-bg) 20%, color-mix(in srgb, var(--sleeve-bg) 74%, transparent) 58%, transparent); }
 	}
 </style>

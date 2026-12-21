@@ -70,6 +70,22 @@
   --type-indisponibilite-bg:  var(--color-red-light);
   --type-indisponibilite-text: var(--color-red-dark);
 
+  /* Bandeaux « Pochette » : le fond nuit et ce qui s'y pose, communs à tous les objets
+     (session, morceau, playlist…). Les couleurs propres à une illustration restent dans
+     son dessin : elles ne servent qu'à elle. */
+  --sleeve-bg:           #351E38;
+  --sleeve-bg-deep:      #2A1830;
+  --sleeve-text:         #FFF6EA;
+  --sleeve-kicker:       #FFDAB7;
+  --sleeve-ink:          #1D0F1B;  /* ombre portée du texte */
+  --sleeve-glass:        rgb(33 21 35 / 0.6);  /* bouton-icône posé sur l'illustration */
+  --sleeve-glass-hover:  #211523;
+  --sleeve-edge:         rgb(255 255 255 / 0.27);
+  --sleeve-focus:        #FFCC87;
+  --sleeve-action:       #FF895C;  /* « Tout écouter » : texte sombre, 7:1 */
+  --sleeve-action-hover: #FFA47C;
+  --sleeve-action-text:  #30180F;
+
   /* Feedback */
   --color-error:          var(--color-red-dark);
   --color-record:         var(--color-red-dark);  /* la capture audio, et elle seule */
@@ -500,12 +516,13 @@ textarea:focus-visible {
   --type-text: var(--type-indisponibilite-text);
 }
 
-/* Bandeau « Pochette » : fiche d'une session, prochaine activité du tableau de bord. Son
-   fond (photo ou vinyle) vient de SleeveBackdrop.svelte. */
+/* Bandeau « Pochette ». L'en-tête d'une page passe par SleeveBanner.svelte ; la prochaine
+   activité du tableau de bord, qui a sa propre mise en page, n'en prend que le cadre. */
 .sleeve-banner {
-  position: relative; isolation: isolate; overflow: hidden; background: #351e38; color: #fff6ea;
+  position: relative; isolation: isolate; overflow: hidden; background: var(--sleeve-bg); color: var(--sleeve-text);
   border-radius: 1rem; padding: clamp(1.15rem, 3vw, 2rem); overflow-wrap: anywhere;
 }
+.sleeve-banner :focus-visible { outline-color: var(--sleeve-focus); }
 
 /* Pages « Pochette » (session, morceau) : onglets sous le bandeau, tête de la liste des
    prises avec son menu d'affichage, et piste d'ajout en fin de liste. Partagés pour que
@@ -534,21 +551,34 @@ textarea:focus-visible {
 .menu-separator { border: 0; border-top: 1px solid var(--color-border-light); margin: .3rem 0; }
 .list-add-row {
   display: flex; align-items: center; gap: 1.1rem; min-height: 52px; margin-top: .55rem;
-  color: var(--color-text-secondary); font-weight: 600; text-decoration: none; border-radius: .6rem;
+  color: var(--color-text-secondary); font: inherit; font-weight: 600; text-decoration: none; border-radius: .6rem;
+  width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
 }
 .list-add-row:hover { color: var(--color-accent-dark); }
 .list-add-slot {
   display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0;
   border: 1.5px dashed currentColor; border-radius: var(--radius-sm);
 }
+/* Onglet « Infos » : la fiche relue, intitulé puis valeur. */
+.facts-list { display: grid; grid-template-columns: max-content 1fr; gap: .55rem 1.5rem; margin: 0 0 1.25rem; }
+.facts-list dt { color: var(--color-text-secondary); }
+.facts-list dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 /* Le morceau ou la prise en cours, nommé à côté du ▶ d'un bandeau. */
 .sleeve-now {
   flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  text-shadow: 0 1px 4px #1d0f1b;
+  text-shadow: 0 1px 4px var(--sleeve-ink);
 }
 @media (max-width: 640px) {
   .page-tabs { font-size: clamp(.75rem, 3.45vw, .95rem); justify-content: space-between; gap: .35rem; }
   .list-add-row { gap: .6rem; }
+}
+
+/* Bibliothèques (playlists, setlists, morceaux) : grille de visuels ou liste, au choix du
+   membre. Les objets sont LibraryCard.svelte. */
+.library { list-style: none; margin: 0; padding: 0; }
+.library.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr)); gap: 1.6rem 1.2rem; }
+@media (max-width: 640px) {
+  .library.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.3rem .9rem; }
 }
 
 /* Qualités prise */

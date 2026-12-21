@@ -20,6 +20,7 @@
 		lead,
 		title,
 		meta,
+		wave,
 		tags,
 		actions,
 		aside,
@@ -37,6 +38,8 @@
 		lead: Snippet
 		title: Snippet
 		meta?: Snippet
+		/** Forme d'onde, entre les pastilles et les commandes : ligne large seulement. */
+		wave?: Snippet
 		tags?: Snippet
 		actions?: Snippet
 		/** Valeur calée à droite, en chiffres alignés : durée, nombre de prises. */
@@ -48,13 +51,14 @@
 	} = $props()
 </script>
 
-<article class="track-row" class:current class:has-audio={hasAudio} class:expanded class:dimmed>
+<article class="track-row" class:current class:has-audio={hasAudio} class:expanded class:dimmed class:has-wave={wave}>
 	<div class="track-grid">
 		<div class="track-lead">{@render lead()}</div>
 		<div class="track-body">
 			<div class="track-title">{@render title()}</div>
 			{#if meta}<div class="track-meta">{@render meta()}</div>{/if}
 		</div>
+		{#if wave}<div class="track-wave">{@render wave()}</div>{/if}
 		{#if tags}<div class="track-tags">{@render tags()}</div>{/if}
 		{#if actions}<div class="track-actions">{@render actions()}</div>{/if}
 		{#if aside}<div class="track-aside">{@render aside()}</div>{/if}
@@ -99,6 +103,25 @@
 		column-gap: 0.75rem;
 	}
 
+	/* Séparées d'un filet, comme les groupes de prises (TrackGroupRow), leurs voisines. */
+	.has-wave { margin: 0; border-bottom: 1px solid var(--color-border-light); border-radius: 0; }
+	.track-wave { grid-area: wave; min-width: 0; }
+	.has-wave .track-grid {
+		grid-template-columns: auto minmax(0, 1fr) auto minmax(6rem, 15rem) auto auto;
+		grid-template-areas:
+			'lead body tags  wave  actions aside'
+			'.    below below below below below';
+	}
+	@container (max-width: 700px) {
+		.track-wave { display: none; }
+		.has-wave .track-grid {
+			grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+			grid-template-areas:
+				'lead body tags actions aside'
+				'.    below below below below';
+		}
+	}
+
 	/* Ligne étroite : le titre garde toute la largeur entre la tête et les commandes ;
 	   pastilles et valeur de droite passent au rang suivant. */
 	@container (max-width: 560px) {
@@ -109,6 +132,15 @@
 				'lead tags  aside'
 				'.    below below';
 			row-gap: 0.15rem;
+		}
+		/* Une ligne à onde n'a que deux commandes : la durée tient à côté d'elles. */
+		.has-wave .track-grid {
+			grid-template-columns: auto minmax(0, 1fr) auto auto;
+			grid-template-areas:
+				'lead body  aside actions'
+				'lead tags  tags  tags'
+				'.    below below below';
+			column-gap: 0.5rem;
 		}
 		.track-lead { align-self: start; }
 		.track-tags { justify-self: start; }

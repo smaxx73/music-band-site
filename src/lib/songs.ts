@@ -54,6 +54,9 @@ export function isPlaceholderSongTitle(title: string): boolean {
 	return title.startsWith(PLACEHOLDER_SONG_PREFIX)
 }
 
+/** Ce qu'il faut d'un morceau pour dessiner sa vignette. */
+export type CoverSong = { id: number; title: string; cover_version: number | null }
+
 /**
  * Teinte d'un morceau (0–360), pour sa pochette générée et l'en-tête de sa page. Tirée
  * de l'id seul, pas du titre : un morceau garde sa couleur d'une page à l'autre, et
