@@ -31,6 +31,9 @@
 		return { id: page.params.id, today: !!date && String(date).slice(0, 10) === localDateOnly() }
 	})
 
+	// Sur la page d'un morceau, l'envoi le présélectionne.
+	const songId = $derived(hasGroup && page.route.id === '/songs/[id]' ? page.params.id : null)
+
 	// Enregistrer d'abord : c'est le geste de la répétition, téléphone en main.
 	const items = $derived<Item[]>([
 		session?.today
@@ -40,7 +43,9 @@
 			? ([
 				session
 					? { href: `/upload?session_id=${session.id}`, icon: 'upload', title: 'Envoyer un fichier', hint: 'Dans cette session : audio, ou vidéo YouTube' }
-					: { href: '/upload', icon: 'upload', title: 'Envoyer un fichier', hint: 'Audio, ou vidéo YouTube' },
+					: songId
+						? { href: `/upload?song_id=${songId}`, icon: 'upload', title: 'Envoyer un fichier', hint: 'Une prise de ce morceau : audio, ou vidéo YouTube' }
+						: { href: '/upload', icon: 'upload', title: 'Envoyer un fichier', hint: 'Audio, ou vidéo YouTube' },
 				{ href: '/sessions?nouvelle', icon: 'calendar', title: 'Nouvelle session', hint: 'Répétition, concert, studio…' },
 				{ href: '/fil?publier', icon: 'send', title: 'Publier dans le groupe', hint: 'Enregistrement, vidéo ou suggestion' }
 			] satisfies Item[])

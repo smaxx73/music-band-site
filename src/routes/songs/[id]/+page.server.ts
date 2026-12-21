@@ -33,6 +33,8 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			ses.id       AS session_id,
 			ses.date     AS session_date,
 			ses.location AS session_location,
+			ses.type     AS session_type,
+			ses.title    AS session_title,
 			COUNT(c.id)::int AS comment_count,
 			(SELECT COUNT(*)::int FROM share_links sl WHERE sl.recording_id = r.id AND sl.expires_at > now()) AS share_count,
 			-- Le déposant écoute pour vérifier : « écoutée par » ne compte que les autres.
@@ -43,7 +45,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		LEFT JOIN users u ON u.id = r.uploaded_by_user_id
 		LEFT JOIN comments c ON c.recording_id = r.id
 		WHERE r.song_id = ${id} AND ses.group_id = ${locals.user.current_group_id}
-		GROUP BY r.id, ses.id, ses.date, ses.location
+		GROUP BY r.id, ses.id, ses.date, ses.location, ses.type, ses.title
 		ORDER BY ses.date DESC, r.take ASC
 	`
 

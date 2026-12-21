@@ -5,19 +5,27 @@
 	import SongDetails from '$lib/components/SongDetails.svelte'
 	import RecordingRow from '$lib/components/RecordingRow.svelte'
 	import AddToSetlistButton from '$lib/components/AddToSetlistButton.svelte'
-	import SongCover from '$lib/components/SongCover.svelte'
 	import SongCoverEditor from '$lib/components/SongCoverEditor.svelte'
 	import SongAttachments from '$lib/components/SongAttachments.svelte'
-	import MediaHeader from '$lib/components/MediaHeader.svelte'
-	import { canSharePublicly, formatDurationLong } from '$lib/types'
+	import SongSleeve from '$lib/components/SongSleeve.svelte'
+	import SessionCover from '$lib/components/SessionCover.svelte'
+	import SongWave from '$lib/components/SongWave.svelte'
+	import TakeWave from '$lib/components/TakeWave.svelte'
+	import TrackGroupRow from '$lib/components/TrackGroupRow.svelte'
+	import Menu from '$lib/components/Menu.svelte'
+	import { canSharePublicly, formatDurationLong, sessionTypeLabel, type SessionType } from '$lib/types'
 	import PlayAllButton from '$lib/components/PlayAllButton.svelte'
-	import type { PlayerTrack } from '$lib/player.svelte'
+	import { player, type RecordingTrack } from '$lib/player.svelte'
 	import type { RecordingListItem } from '$lib/types'
 	import Icon from '$lib/components/Icon.svelte'
 	import SongFields from '$lib/components/SongFields.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import { createSubmitConfirm } from '$lib/confirm-submit.svelte'
-	import { SONG_STATUS_LABELS, songCredit, songHue } from '$lib/songs'
+	import { SONG_STATUS_LABELS, songCredit } from '$lib/songs'
+	import { qualityClass } from '$lib/quality'
+	import { recordingHref } from '$lib/recording-origin'
+	import { formatTimecode } from '$lib/youtube'
+	import { afterNavigate } from '$app/navigation'
 	import { enhance } from '$app/forms'
 
 	let { data }: { data: PageData } = $props()
@@ -57,6 +65,12 @@
 		session_id: number
 		session_date: string
 		session_location: string | null
+		session_type: SessionType
+		session_title: string | null
+	}
+	type SessionGroup = {
+		id: number; date: string; type: SessionType; title: string | null; location: string | null
+		recordings: SongRecording[]
 	}
 
 	const song = $derived(data.song as unknown as Song)
@@ -74,6 +88,10 @@
 		})
 	}
 
+	function shortDate(d: string | Date) {
+		return formatDateOnly(d, { day: 'numeric', month: 'short', year: 'numeric' })
+	}
+
 	function formatDuration(s: number | null) {
 		if (!s) return '—'
 		const m = Math.floor(s / 60)
@@ -81,34 +99,81 @@
 		return `${m}:${String(sec).padStart(2, '0')}`
 	}
 
+	const reference = (r: SongRecording) => !!r.status && qualityClass(r.status) === 'reference'
+
+	function trackOf(r: SongRecording): RecordingTrack {
+		return {
+			recordingId: r.id, songId: song.id, songTitle: song.title,
+			take: r.take, sessionDate: r.session_date, durationS: r.duration_s
+		}
+	}
+
 	// « Tout écouter » : l'évolution du morceau, dans l'ordre de la page (récent d'abord).
-	const tracks = $derived<PlayerTrack[]>(
-		recordings
-			.filter((r) => r.file_path)
-			.map((r) => ({
-				recordingId: r.id,
-				songId: song.id,
-				songTitle: song.title,
-				take: r.take,
-				sessionDate: r.session_date,
-				durationS: r.duration_s
-			}))
-	)
+	const tracks = $derived(recordings.filter((r) => r.file_path).map(trackOf))
+
+	// Les prises se rangent sous leur session, dans l'ordre du chargement (récente d'abord).
+	const sessions = $derived.by(() => {
+		const byId = new Map<number, SessionGroup>()
+		for (const r of recordings) {
+			let group = byId.get(r.session_id)
+			if (!group) {
+				group = { id: r.session_id, date: r.session_date, type: r.session_type, title: r.session_title, location: r.session_location, recordings: [] }
+				byId.set(r.session_id, group)
+			}
+			group.recordings.push(r)
+		}
+		return [...byId.values()]
+	})
+
+	// La prise mise en avant : celle de référence, sinon la plus récente.
+	function pick(list: SongRecording[]): SongRecording | null {
+		const audio = list.filter((r) => r.file_path)
+		return audio.find((r) => player.isRecording(r.id)) ?? audio.find(reference)
+			?? audio.reduce<SongRecording | null>((last, r) => (!last || r.take > last.take ? r : last), null)
+	}
+	const featured = $derived.by(() => {
+		const audio = recordings.filter((r) => r.file_path)
+		return audio.find(reference) ?? audio.reduce<SongRecording | null>((last, r) => (!last || r.take > last.take ? r : last), null)
+	})
 
 	const totalDurationS = $derived(recordings.reduce((n, r) => n + (r.duration_s ?? 0), 0))
-	const sessionCount = $derived(new Set(recordings.map((r) => r.session_id)).size)
-	const songStats = $derived(
-		recordings.length === 0
-			? null
-			: [
-					`${recordings.length} prise${recordings.length > 1 ? 's' : ''}`,
-					`${sessionCount} session${sessionCount > 1 ? 's' : ''}`,
-					totalDurationS > 0 ? formatDurationLong(totalDurationS) : null
-				]
-					.filter(Boolean)
-					.join(' · ')
-	)
+	const durationOf = (list: SongRecording[]) => list.reduce((n, r) => n + (r.duration_s ?? 0), 0)
+	const nowPlaying = $derived.by(() => {
+		const r = recordings.find((r) => player.isRecording(r.id))
+		return r ? `Prise ${r.take} · ${shortDate(r.session_date)}` : null
+	})
 
+	const meta = $derived([
+		SONG_STATUS_LABELS[song.status] ?? song.status,
+		song.tempo_bpm ? `${song.tempo_bpm} BPM` : null,
+		song.key
+	].filter((v): v is string => !!v))
+
+	// Les mots de l'appli : les « partitions » sont les PDF ; la feuille de répétition met en
+	// page les paroles et les accords, elle va avec eux.
+	const tabs = ['Prises', 'Paroles', 'Partitions', 'Infos'] as const
+	let tab = $state<(typeof tabs)[number]>('Prises')
+	// Par session, repliées : on déplie celle dont on veut réentendre les prises.
+	let bySession = $state(true)
+	let opened = $state<number[]>([])
+	let viewMenuOpen = $state(false)
+	const allOpen = $derived(sessions.length > 0 && sessions.every((g) => opened.includes(g.id)))
+	const toggleSession = (id: number) => (opened = opened.includes(id) ? opened.filter((n) => n !== id) : [...opened, id])
+	const listSummary = $derived([
+		bySession ? `${sessions.length} session${sessions.length > 1 ? 's' : ''}` : `${recordings.length} prise${recordings.length > 1 ? 's' : ''}`,
+		totalDurationS > 0 ? formatDurationLong(totalDurationS) : null
+	].filter(Boolean).join(' · '))
+
+	// SvelteKit réutilise la page en passant d'un morceau à l'autre.
+	let displayedId: number | undefined
+	afterNavigate(() => {
+		if (displayedId === song.id) return
+		displayedId = song.id
+		tab = 'Prises'
+		bySession = true
+		opened = []
+		editing = false
+	})
 </script>
 
 <svelte:head>
@@ -121,60 +186,28 @@
 		<span>{song.title}</span>
 	</nav>
 
-	<MediaHeader title={song.title} stats={songStats} hue={songHue(song.id)}>
-		{#snippet kicker()}
-			Morceau
-			<span class="badge badge-{song.status} song-status">
-				{SONG_STATUS_LABELS[song.status] ?? song.status}
-			</span>
-			{#if song.key}<span class="key">{song.key}</span>{/if}
-		{/snippet}
-		{#snippet cover()}
-			<SongCover songId={song.id} title={song.title} coverVersion={song.cover_version} />
-		{/snippet}
-		<p class="composer">
-			<span class="artist">{credit.artist}</span>
-			{#if credit.detail}· {credit.detail}{/if}
-			{#if song.release_year}<span class="year">({song.release_year})</span>{/if}
-		</p>
-		{#if song.reference_duration_s || song.tempo_bpm}
-			<p class="ref-duration">
-				{#if song.reference_duration_s}Durée de référence : {formatDuration(song.reference_duration_s)}{/if}
-				{#if song.reference_duration_s && song.tempo_bpm}·{/if}
-				{#if song.tempo_bpm}{song.tempo_bpm} BPM{/if}
-			</p>
-		{/if}
+	<SongSleeve
+		kicker={[credit.artist, credit.detail ?? (song.original_artist ? null : 'Composition')].filter(Boolean).join(' · ')}
+		title={song.title}
+		{meta}
+		coverUrl={song.cover_version ? `/api/songs/${song.id}/cover?v=${song.cover_version}` : null}
+	>
 		{#snippet actions()}
 			{#if !editing}
-				<button class="btn btn-ghost mh-secondary" onclick={startEditing}>
-					<Icon name="pencil" size="0.9rem" /> <span class="mh-label">Modifier</span>
-				</button>
-				<a class="btn btn-ghost mh-secondary sheet-header-link" href="/songs/{song.id}/partition">
+				<PlayAllButton full tracks={tracks} label="Écouter toutes les prises de {song.title} à la suite" />
+				<span class="sleeve-now">{nowPlaying ?? ''}</span>
+				<a class="btn btn-ghost mh-secondary" href="/songs/{song.id}/partition" title="Feuille de répétition">
 					<Icon name="sheet" size="0.9rem" /> <span class="mh-label">Feuille de répétition</span>
 				</a>
-				<PlayAllButton tracks={tracks} label="Écouter toutes les prises de {song.title} à la suite" />
+				<!-- Une setlist programme des morceaux, pas des prises : l'action appartient à
+				     la page du morceau, pas aux lignes de prises qui portent celle des playlists. -->
+				<AddToSetlistButton songId={song.id} songStatus={song.status} buttonClass="btn btn-ghost mh-secondary" />
+				<button class="btn btn-ghost mh-secondary" onclick={startEditing} title="Modifier la fiche">
+					<Icon name="pencil" size="0.9rem" /> <span class="mh-label">Modifier</span>
+				</button>
 			{/if}
 		{/snippet}
-	</MediaHeader>
-
-	<!-- Téléphone seulement : sous 720 px l'en-tête réduit ses commandes à leur icône, et la
-	     feuille — ce qu'on ouvre le plus en répétition — s'y perdait parmi trois autres. -->
-	{#if !editing}
-		<a class="sheet-link" href="/songs/{song.id}/partition">
-			<Icon name="sheet" size="1.4rem" />
-			<span class="sheet-text">
-				<span class="sheet-title">Feuille de répétition</span>
-				<span class="sheet-state">
-					{#if data.sheet}
-						Modifiée {formatModifiedAt(data.sheet.updated_at)}{data.sheet.updated_by ? ` par ${data.sheet.updated_by}` : ''}
-					{:else}
-						Pas encore de feuille
-					{/if}
-				</span>
-			</span>
-			<span class="sheet-chevron" aria-hidden="true">›</span>
-		</a>
-	{/if}
+	</SongSleeve>
 
 	{#if coverNotice}
 		<p class="message-error" role="alert">{coverNotice}</p>
@@ -261,54 +294,161 @@
 			></form>
 		{/if}
 	{:else}
-		<SongDetails lyrics={song.lyrics} musicNotes={song.music_notes} />
-		<SongAttachments
-			songId={song.id}
-			attachments={data.attachments}
-			user={data.user}
-			groupId={data.user?.current_group_id}
-		/>
-	{/if}
-
-	<!-- Avant la liste, pas après : sous un morceau de trente prises, il fallait tout
-	     faire défiler pour les trouver. -->
-	<div class="list-actions">
-		{#if recordings.length > 0}
-			<a href="/upload?song_id={song.id}" class="btn btn-primary"><Icon name="plus" /> Ajouter une prise</a>
+		{#if featured}
+			{@const isRef = reference(featured)}
+			{@const track = trackOf(featured)}
+			<!-- La prise qu'on réécouterait d'abord : celle de référence, sinon la dernière. -->
+			<div class="featured" class:active={player.isRecording(featured.id)}>
+				<span class="featured-icon" class:ref={isRef} aria-hidden="true">
+					{#if isRef}★{:else}<Icon name="waveform" />{/if}
+				</span>
+				<span class="featured-text">
+					<a href={recordingHref(featured.id, 'song')}>Prise {featured.take} · {isRef ? 'Référence' : 'Dernière'}</a>
+					<small>{sessionTypeLabel(featured.session_type)} · {shortDate(featured.session_date)}</small>
+				</span>
+				<span class="featured-wave"><SongWave {track} /></span>
+				{#if featured.duration_s}<span class="featured-duration">{formatTimecode(featured.duration_s)}</span>{/if}
+				<PlayAllButton quiet tracks={[track]} label="Écouter la prise {featured.take}" />
+			</div>
 		{/if}
-		<!-- Une setlist programme des morceaux, pas des prises : l'action appartient donc à
-		     la page du morceau, pas aux lignes de prises qui portent celle des playlists. -->
-		<AddToSetlistButton
-			songId={song.id}
-			songStatus={song.status}
-			label="Ajouter à une setlist"
-			buttonClass="btn btn-secondary"
-		/>
-	</div>
 
-	{#if recordings.length === 0}
-		<EmptyState
-			icon="waveform"
-			title="Aucune prise de ce morceau"
-			text="Ses prises s'afficheront ici, toutes sessions confondues, des plus récentes aux plus anciennes."
-		>
-			<a href="/upload?song_id={song.id}" class="btn btn-primary"><Icon name="plus" /> Ajouter une prise</a>
-		</EmptyState>
-	{:else}
-		<!-- À plat, des plus récentes aux plus anciennes : chaque prise porte sa session
-		     en titre, comme une piste de playlist porte son morceau. -->
-		<div class="recording-list">
-			{#each recordings as r (r.id)}
-				<RecordingRow
-					recording={r}
-					songId={song.id}
-					songTitle={song.title}
-					sessionDate={r.session_date}
-					{allowPublicShare}
-					session={{ id: r.session_id, label: formatDate(r.session_date), location: r.session_location }}
-				/>
+		<nav class="page-tabs" aria-label="Rubriques du morceau">
+			{#each tabs as name}
+				<button aria-pressed={tab === name} onclick={() => (tab = name)}>
+					{name}{#if name === 'Prises' && recordings.length}{' · '}{recordings.length}{/if}{#if name === 'Partitions' && data.attachments.length}{' · '}{data.attachments.length}{/if}
+				</button>
 			{/each}
-		</div>
+		</nav>
+
+		{#if tab === 'Paroles'}
+			<a class="sheet-link" href="/songs/{song.id}/partition">
+				<Icon name="sheet" size="1.4rem" />
+				<span class="sheet-text">
+					<span class="sheet-title">Feuille de répétition</span>
+					<span class="sheet-state">
+						{#if data.sheet}
+							Modifiée {formatModifiedAt(data.sheet.updated_at)}{data.sheet.updated_by ? ` par ${data.sheet.updated_by}` : ''}
+						{:else}
+							Pas encore de feuille
+						{/if}
+					</span>
+				</span>
+				<Icon name="chevron-right" />
+			</a>
+			{#if song.lyrics || song.music_notes}
+				<SongDetails lyrics={song.lyrics} musicNotes={song.music_notes} open />
+			{:else}
+				<p class="muted">Ni paroles ni accords sur la fiche. « Modifier » les ajoute ; la feuille de répétition les reprend.</p>
+			{/if}
+		{:else if tab === 'Partitions'}
+			<SongAttachments
+				songId={song.id}
+				attachments={data.attachments}
+				user={data.user}
+				groupId={data.user?.current_group_id}
+			/>
+		{:else if tab === 'Infos'}
+			<dl class="infos">
+				<dt>Interprète</dt><dd>{credit.artist}</dd>
+				<dt>{song.original_artist ? 'Reprise de' : 'Écrit par'}</dt>
+				<dd>{song.original_artist ?? song.composer ?? 'Le groupe'}{#if song.original_artist && song.composer}{' · '}composé par {song.composer}{/if}</dd>
+				<dt>Statut</dt><dd>{SONG_STATUS_LABELS[song.status] ?? song.status}</dd>
+				<dt>Année</dt><dd>{song.release_year ?? '—'}</dd>
+				<dt>Tonalité</dt><dd>{song.key ?? '—'}</dd>
+				<dt>Tempo</dt><dd>{song.tempo_bpm ? `${song.tempo_bpm} BPM` : '—'}</dd>
+				<dt>Durée de référence</dt><dd>{formatDuration(song.reference_duration_s)}</dd>
+			</dl>
+			<button class="btn btn-secondary" onclick={startEditing}><Icon name="pencil" size="0.9rem" /> Modifier la fiche</button>
+		{:else if recordings.length === 0}
+			<EmptyState
+				icon="waveform"
+				title="Aucune prise de ce morceau"
+				text="Ses prises s'afficheront ici, toutes sessions confondues, des plus récentes aux plus anciennes."
+			>
+				<a href="/upload?song_id={song.id}" class="btn btn-primary"><Icon name="plus" /> Ajouter une prise</a>
+			</EmptyState>
+		{:else}
+			<!-- Même ligne de tête que la vue session : l'affichage se règle rarement. -->
+			<div class="list-head">
+				<span class="list-summary">{listSummary}</span>
+				<Menu bind:open={viewMenuOpen} --menu-min-width="13rem">
+					{#snippet trigger(menu)}
+						<button {...menu} type="button" class="list-view-button" aria-label="Affichage des prises : {bySession ? 'par session' : 'toutes les prises'}">
+							{bySession ? 'Par session' : 'Toutes les prises'}<Icon name="chevron-down" size="0.9rem" />
+						</button>
+					{/snippet}
+					{#each [true, false] as value}
+						<button type="button" class="menu-item" role="menuitemradio" aria-checked={bySession === value}
+							onclick={() => { bySession = value; viewMenuOpen = false }}>
+							<span class="menu-check">{#if bySession === value}<Icon name="check" size="1rem" />{/if}</span>
+							{value ? 'Par session' : 'Toutes les prises'}
+						</button>
+					{/each}
+					{#if bySession && sessions.length > 1}
+						<hr class="menu-separator" />
+						<button type="button" class="menu-item" role="menuitem"
+							onclick={() => { opened = allOpen ? [] : sessions.map((g) => g.id); viewMenuOpen = false }}>
+							<span class="menu-check"></span>{allOpen ? 'Tout replier' : 'Tout déplier'}
+						</button>
+					{/if}
+				</Menu>
+			</div>
+
+			{#if bySession}
+				{#each sessions as group (group.id)}
+					{@const pickTake = pick(group.recordings)}
+					<TrackGroupRow
+						id="session-{group.id}"
+						open={opened.includes(group.id)}
+						onToggle={() => toggleSession(group.id)}
+						active={group.recordings.some((r) => player.isRecording(r.id))}
+						count={group.recordings.length}
+						countTitle={durationOf(group.recordings) ? formatDurationLong(durationOf(group.recordings)) : undefined}
+						wave={pickTake ? trackOf(pickTake) : null}
+						tracks={group.recordings.filter((r) => r.file_path).map(trackOf)}
+						playLabel="Écouter les prises du {formatDate(group.date)} à la suite"
+					>
+						{#snippet visual()}<SessionCover date={group.date} type={group.type} />{/snippet}
+						{#snippet title()}{group.title ?? formatDate(group.date)}{#if group.recordings.some(reference)}<span class="star" title="Prise de référence">{' '}★</span>{/if}{/snippet}
+						{#snippet subtitle()}{sessionTypeLabel(group.type)}{#if group.location}{' · '}{group.location}{/if}{/snippet}
+						<a class="session-link" href="/sessions/{group.id}#song-{song.id}">Voir la session</a>
+						{#each group.recordings as r (r.id)}
+							<div class="take" class:current={player.isRecording(r.id)}>
+								<RecordingRow
+									recording={r}
+									songId={song.id}
+									songTitle={song.title}
+									sessionDate={r.session_date}
+									{allowPublicShare}
+									fromSong
+								/>
+								{#if r.file_path && player.isRecording(r.id)}<TakeWave track={trackOf(r)} />{/if}
+							</div>
+						{/each}
+					</TrackGroupRow>
+				{/each}
+			{:else}
+				<!-- À plat, des plus récentes aux plus anciennes : chaque prise porte sa session
+				     en titre, comme une piste de playlist porte son morceau. -->
+				<div class="recording-list">
+					{#each recordings as r (r.id)}
+						<RecordingRow
+							recording={r}
+							songId={song.id}
+							songTitle={song.title}
+							sessionDate={r.session_date}
+							{allowPublicShare}
+							session={{ id: r.session_id, label: formatDate(r.session_date), location: r.session_location }}
+						/>
+					{/each}
+				</div>
+			{/if}
+
+			<!-- En fin de liste, comme dans une session : la prochaine prise du morceau. -->
+			<a class="list-add-row" href="/upload?song_id={song.id}">
+				<span class="list-add-slot"><Icon name="plus" /></span> Ajouter une prise de ce morceau
+			</a>
+		{/if}
 	{/if}
 
 	<ConfirmDialog
@@ -323,25 +463,6 @@
 </main>
 
 <style>
-	/* Pastilles glissées dans le libellé de l'en-tête : elles gardent leur propre casse. */
-	.song-status { letter-spacing: 0; text-transform: none; }
-
-	.key {
-		font-size: var(--text-xs);
-		font-weight: 600;
-		letter-spacing: 0;
-		text-transform: none;
-		background: var(--color-chip-bg);
-		color: var(--color-text-secondary);
-		padding: 0.15rem 0.45rem;
-		border-radius: var(--radius-sm);
-	}
-
-	.composer { font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0; }
-	.composer .artist { font-weight: 600; color: var(--color-text); }
-	.composer .year { color: var(--color-text-muted); }
-	.ref-duration { font-size: var(--text-sm); color: var(--color-text-muted); margin: 0; }
-
 	.cover-row { margin-bottom: 0.5rem; }
 	.edit-form { margin-bottom: 1.5rem; }
 
@@ -355,44 +476,52 @@
 	/* La suppression s'écarte des deux autres : on ne la touche pas en visant « Annuler ». */
 	.delete-song { margin-left: auto; }
 
-	.message-error { margin: 0 0 1rem; }
+	.message-error { margin: 1rem 0; }
 
-	.list-actions { margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+	/* Même carte que celle des présents d'une session, sous le bandeau. */
+	.featured {
+		display: flex; align-items: center; gap: 1rem; margin: 1.25rem 0 .4rem; padding: .8rem 1rem;
+		border: 1px solid var(--color-border-light); border-radius: .9rem; background: var(--color-bg);
+		container-type: inline-size;
+	}
+	.featured-icon {
+		display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 50%;
+		background: var(--color-bg-subtle); color: var(--color-text-secondary); font-size: 1.4rem;
+	}
+	.featured-icon.ref { background: var(--color-accent-light); color: var(--color-accent-dark); }
+	.featured-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .1rem; }
+	.featured-text a { font-weight: 650; color: var(--color-text); text-decoration: none; }
+	.featured-text a:hover { color: var(--color-accent-dark); }
+	.featured-text small { font-size: var(--text-sm); color: var(--color-text-secondary); }
+	.active .featured-text a { color: var(--color-accent-dark); }
+	.featured-wave { flex: 0 1 20rem; min-width: 6rem; }
+	.featured-duration { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+	@container (max-width: 560px) { .featured-wave { display: none; } }
 
-	.sheet-link { display: none; }
+	.sheet-link {
+		display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1rem; padding: 0.75rem 0.9rem;
+		background: var(--color-bg); border: 1px solid var(--color-border-light); border-radius: .9rem;
+		color: var(--color-text); text-decoration: none;
+	}
+	.sheet-link:hover { border-color: var(--color-accent); }
+	.sheet-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+	.sheet-title { font-weight: 600; }
+	.sheet-state { font-size: var(--text-xs); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+	.infos { display: grid; grid-template-columns: max-content 1fr; gap: .55rem 1.5rem; margin: 0 0 1.25rem; }
+	.infos dt { color: var(--color-text-secondary); }
+	.infos dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 
-	/* Les prises se replient toutes seules (voir RecordingRow) : il ne reste ici que
-	   ce qui entoure la liste. */
+	.star { color: var(--color-accent-dark); }
+	.session-link {
+		display: block; font-size: var(--text-sm); color: var(--color-text-secondary);
+		margin: .1rem 0 .4rem calc(46px + clamp(.6rem, 2cqi, 1.1rem));
+	}
+	@container (max-width: 600px) { .session-link { margin-left: 0; } }
+	.take { padding: .3rem .8rem; border-top: 1px solid var(--color-border-light); margin-top: .2rem; }
+	.current { background: var(--color-accent-light); border-radius: .7rem; }
 	@media (max-width: 640px) {
-		/* La ligne ci-dessous prend le relais du bouton-icône de l'en-tête. */
-		:global(.sheet-header-link) { display: none; }
-
-		.sheet-link {
-			display: flex;
-			align-items: center;
-			gap: 0.75rem;
-			margin: 0.75rem 0 1rem;
-			padding: 0.75rem 0.9rem;
-			background: var(--color-bg);
-			border: 1px solid var(--color-border);
-			border-radius: var(--radius-md);
-			color: var(--color-text);
-			text-decoration: none;
-		}
-		.sheet-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-		.sheet-title { font-weight: 600; font-size: var(--text-base); }
-		.sheet-state {
-			font-size: var(--text-xs);
-			color: var(--color-text-muted);
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-		}
-		.sheet-chevron { font-size: 1.5rem; color: var(--color-text-muted); }
-
-		/* La modale du sélecteur est en `position: fixed` : elle reste hors de ce flux. */
-		/* Côte à côte tant qu'ils tiennent : empilés, ils repoussaient les prises sous l'écran. */
-		.list-actions > :global(*) { flex: 1 1 auto; }
+		.take { padding-inline: .25rem; }
+		.featured { gap: .7rem; padding: .7rem .8rem; }
 	}
 </style>

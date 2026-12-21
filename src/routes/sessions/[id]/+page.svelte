@@ -15,7 +15,7 @@
 	import Avatar from '$lib/components/Avatar.svelte'
 	import MembersInput from '$lib/components/MembersInput.svelte'
 	import TakeWave from '$lib/components/TakeWave.svelte'
-	import SongWave from '$lib/components/SongWave.svelte'
+	import TrackGroupRow from '$lib/components/TrackGroupRow.svelte'
 	import { qualityClass } from '$lib/quality'
 	import { sessionTypeLabel } from '$lib/types'
 	import { player, type RecordingTrack } from '$lib/player.svelte'
@@ -350,7 +350,7 @@
 		>
 			{#snippet actions()}
 				<PlayAllButton full series tracks={sessionTracks} label="Écouter toute la session à la suite" />
-				<span class="now">{nowPlaying ?? ''}</span>
+				<span class="sleeve-now">{nowPlaying ?? ''}</span>
 			{/snippet}
 			{#snippet dangerActions()}
 				{#if canDeleteSession}
@@ -380,7 +380,7 @@
 				<Icon name="chevron-right" />
 			</button>
 		{/if}
-		<nav class="sections" aria-label="Rubriques de la session">
+		<nav class="page-tabs" aria-label="Rubriques de la session">
 			{#each tabs as name}
 				<button aria-pressed={tab === name} onclick={() => tab = name}>
 					{name}{#if name === 'Prises'}{' · '}{takeCount}{/if}{#if name === 'Participants'}{#if session.participants.length}{' · '}{session.participants.length}{/if}{#if draft} *{/if}{/if}
@@ -440,25 +440,25 @@
 			<!-- L'affichage se règle rarement : un menu sur la ligne de la liste, plutôt que
 			     trois commandes de même poids entre les onglets et les morceaux. -->
 			<div class="list-head">
-				<span class="summary">{listSummary}</span>
+				<span class="list-summary">{listSummary}</span>
 				<Menu bind:open={viewMenuOpen} --menu-min-width="13rem">
 					{#snippet trigger(menu)}
-						<button {...menu} type="button" class="view-button" aria-label="Affichage des prises : {chronological ? 'ordre de dépôt' : 'par morceau'}">
+						<button {...menu} type="button" class="list-view-button" aria-label="Affichage des prises : {chronological ? 'ordre de dépôt' : 'par morceau'}">
 							{chronological ? 'Ordre de dépôt' : 'Par morceau'}<Icon name="chevron-down" size="0.9rem" />
 						</button>
 					{/snippet}
 					{#each [false, true] as value}
 						<button type="button" class="menu-item" role="menuitemradio" aria-checked={chronological === value}
 							onclick={() => { chronological = value; viewMenuOpen = false }}>
-							<span class="check">{#if chronological === value}<Icon name="check" size="1rem" />{/if}</span>
+							<span class="menu-check">{#if chronological === value}<Icon name="check" size="1rem" />{/if}</span>
 							{value ? 'Ordre de dépôt' : 'Par morceau'}
 						</button>
 					{/each}
 					{#if !chronological && groups.length > 1}
-						<hr />
+						<hr class="menu-separator" />
 						<button type="button" class="menu-item" role="menuitem"
 							onclick={() => { opened = allOpen ? [] : groups.map(g => g.song.id); viewMenuOpen = false }}>
-							<span class="check"></span>{allOpen ? 'Tout replier' : 'Tout déplier'}
+							<span class="menu-check"></span>{allOpen ? 'Tout replier' : 'Tout déplier'}
 						</button>
 					{/if}
 				</Menu>
@@ -471,39 +471,30 @@
 			{:else}
 				{#each groups as group (group.song.id)}
 					{@const id = group.song.id}
-					{@const open = opened.includes(id)}
-					{@const tracks = groupTracks(group)}
-					{@const wave = waveTrack(group)}
-					{@const count = group.recordings.length}
-					{@const active = group.recordings.some(r => player.isRecording(r.id))}
-					<section class="song-section" id="song-{id}" class:active class:open>
-						<div class="song-head">
-							<button class="toggle" aria-expanded={open} onclick={() => toggleSong(id)}>
-								<SongCover songId={id} title={group.song.title} size={46} coverVersion={group.song.cover_version} />
-								<span class="song-title">{group.song.title}{#if group.recordings.some(reference)}<span class="star" title="Prise de référence">{' '}★</span>{/if}</span>
-								<span class="wave-slot">{#if wave}<SongWave track={wave} />{/if}</span>
-								<span class="count" title={groupDurationS(group) ? formatDurationLong(groupDurationS(group)) : undefined}>{count} prise{count > 1 ? 's' : ''}</span>
-								<span class="chevron" class:rotated={open}><Icon name="chevron-down" size="0.9em" /></span>
-							</button>
-							{#if tracks.length}
-								<PlayAllButton quiet series {tracks} label="Écouter les prises de {group.song.title} à la suite" />
-							{:else}
-								<span class="play-slot"></span>
-							{/if}
-						</div>
-						{#if open}
-							<a class="artist" href="/songs/{id}">Voir le morceau · {songAlbumArtist(group.song, groupName)}</a>
-							{#each group.recordings as r (r.id)}
-								{@render take(group, r)}
-							{/each}
-						{/if}
-					</section>
+					<TrackGroupRow
+						id="song-{id}"
+						open={opened.includes(id)}
+						onToggle={() => toggleSong(id)}
+						active={group.recordings.some(r => player.isRecording(r.id))}
+						count={group.recordings.length}
+						countTitle={groupDurationS(group) ? formatDurationLong(groupDurationS(group)) : undefined}
+						wave={waveTrack(group)}
+						tracks={groupTracks(group)}
+						playLabel="Écouter les prises de {group.song.title} à la suite"
+					>
+						{#snippet visual()}<SongCover songId={id} title={group.song.title} size={46} coverVersion={group.song.cover_version} />{/snippet}
+						{#snippet title()}{group.song.title}{#if group.recordings.some(reference)}<span class="star" title="Prise de référence">{' '}★</span>{/if}{/snippet}
+						<a class="artist" href="/songs/{id}">Voir le morceau · {songAlbumArtist(group.song, groupName)}</a>
+						{#each group.recordings as r (r.id)}
+							{@render take(group, r)}
+						{/each}
+					</TrackGroupRow>
 				{/each}
 			{/if}
 			<!-- En fin de liste, comme la prochaine piste : repliée, la liste est courte.
 			     « + Ajouter » de la navigation vise aussi cette session. -->
-			<a class="add-take" href="/upload?session_id={session.id}">
-				<span class="add-slot"><Icon name="plus" /></span> Ajouter une prise à cette session
+			<a class="list-add-row" href="/upload?session_id={session.id}">
+				<span class="list-add-slot"><Icon name="plus" /></span> Ajouter une prise à cette session
 			</a>
 		{/if}
 	{/if}
@@ -572,13 +563,13 @@
 		margin-bottom: 1.25rem;
 	}
 
-	.roster, .song-head, .toggle, .tools, .sections, .pile {
+	.roster, .tools, .pile {
 		display: flex; align-items: center; gap: .75rem;
 	}
-	.roster, .toggle, .sections button {
-		background: transparent; border: 0; cursor: pointer; color: inherit; font: inherit; text-align: left; padding: 0;
+	.roster {
+		width: 100%; padding: .8rem 1rem; border: 1px solid var(--color-border-light); border-radius: .9rem; background: white;
+		cursor: pointer; color: inherit; font: inherit; text-align: left;
 	}
-	.roster { width: 100%; padding: .8rem 1rem; border: 1px solid var(--color-border-light); border-radius: .9rem; background: white; }
 	.roster:hover { border-color: var(--color-accent); }
 	.pile { gap: 0; }
 	.pile :global(.avatar:nth-child(3n + 2)) { --avatar-bg: #cce9dd; --avatar-fg: #23583b; }
@@ -587,49 +578,12 @@
 	.pile :global(.avatar + .avatar) { margin-left: -.55rem; box-shadow: 0 0 0 2px white; }
 	.grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 	small, .artist { display: block; font-size: var(--text-sm); font-weight: 400; color: var(--color-text-secondary); margin-top: .2rem; }
-	.sections { gap: clamp(.55rem, 3vw, 2rem); border-bottom: 1px solid var(--color-border-light); margin: .4rem 0 1rem; flex-wrap: wrap; }
-	.sections button { font-weight: 600; padding: .8rem 0; border-bottom: 2px solid transparent; }
-	.sections button[aria-pressed=true] { border-color: currentColor; color: var(--color-accent-dark); }
 	.tools { flex-wrap: wrap; margin: 1rem 0; font-size: var(--text-sm); }
 	.draft { background: var(--color-bg); padding: .5rem 0; }
-	.list-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: -.4rem 0 .2rem; font-size: var(--text-sm); }
-	.summary { color: var(--color-text-secondary); }
-	.view-button {
-		display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; padding: 0 .2rem 0 .5rem;
-		border: 0; background: none; font: inherit; font-weight: 600; color: var(--color-text); cursor: pointer; border-radius: var(--radius-sm);
-	}
-	.view-button:hover { color: var(--color-accent-dark); }
-	.check { display: inline-grid; width: 1rem; color: var(--color-accent-dark); }
-	hr { border: 0; border-top: 1px solid var(--color-border-light); margin: .3rem 0; }
-	.add-take {
-		display: flex; align-items: center; gap: clamp(.6rem, 2cqi, 1.1rem); min-height: 52px; margin-top: .55rem;
-		color: var(--color-text-secondary); font-weight: 600; text-decoration: none; border-radius: .6rem;
-	}
-	.add-take:hover { color: var(--color-accent-dark); }
-	.add-slot {
-		display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0;
-		border: 1.5px dashed currentColor; border-radius: var(--radius-sm);
-	}
 	h2 { font-size: var(--text-lg); line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
-	.song-section { border-bottom: 1px solid var(--color-border-light); padding: .55rem 0; container-type: inline-size; }
-	.song-section.open { padding-bottom: .9rem; }
-	.song-head { min-width: 0; gap: .5rem; }
-	.toggle { flex: 1; min-width: 0; min-height: 52px; gap: clamp(.6rem, 2cqi, 1.1rem); border-radius: .6rem; }
-	.song-title { flex: 1; min-width: 0; font-size: var(--text-lg); font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
-	/* L'onde n'a de place que sur une ligne large : au téléphone, le titre passe avant. */
-	.wave-slot { flex: 0 1 20rem; min-width: 6rem; }
-	.count { color: var(--color-text-secondary); white-space: nowrap; min-width: 4.6em; text-align: right; }
-	.chevron { display: grid; color: var(--color-text-muted); transition: transform .15s; }
-	.play-slot { width: 44px; flex-shrink: 0; }
-	.rotated { transform: rotate(180deg); }
-	.active .song-title, .star { color: var(--color-accent-dark); }
-	@media (hover: hover) { .toggle:hover .song-title { color: var(--color-accent-dark); } }
-	.open .artist { margin: .1rem 0 .4rem calc(46px + clamp(.6rem, 2cqi, 1.1rem)); }
-	.now { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px #1d0f1b; }
-	@container (max-width: 600px) {
-		.wave-slot { display: none; }
-		.open .artist { margin-left: 0; }
-	}
+	.star { color: var(--color-accent-dark); }
+	.artist { margin: .1rem 0 .4rem calc(46px + clamp(.6rem, 2cqi, 1.1rem)); }
+	@container (max-width: 600px) { .artist { margin-left: 0; } }
 	.take { padding: .3rem .8rem; border-top: 1px solid var(--color-border-light); margin-top: .2rem; }
 	.current { background: var(--color-accent-light); border-radius: .7rem; }
 	.take-song { display: block; font-weight: 650; overflow-wrap: anywhere; }
@@ -638,9 +592,7 @@
 	@media (max-width: 640px) {
 		.breadcrumb-row { gap: .25rem; }
 		.breadcrumb { margin-bottom: .5rem; }
-		.sections { font-size: clamp(.75rem, 3.45vw, .95rem); justify-content: space-between; gap: .35rem; }
 		.tools { gap: .45rem; }
 		.take { padding-inline: .25rem; }
-		.song-title { font-size: 1rem; }
 	}
 </style>

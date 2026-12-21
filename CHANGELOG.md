@@ -16,6 +16,15 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.6.0] — 2026-12-21
+
+Aucune migration.
+
+- **La page d’un morceau prend l’allure d’une session.** Un grand bandeau, la prise de
+  référence (ou la dernière) prête à écouter, et les prises rangées par session, repliées :
+  touchez une session pour en déplier les prises. Paroles, partitions et fiche passent dans
+  leurs onglets.
+
 ## [3.5.0] — 2026-12-21
 
 Aucune migration.

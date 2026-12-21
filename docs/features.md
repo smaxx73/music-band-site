@@ -846,8 +846,10 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
 - Modification possible par prise : la **qualité libre**, et elle seule. Elle se règle
   uniquement dans cette vue ; l'historique d'un morceau est en lecture seule. La note d'une
   prise, elle, s'écrit dans le lecteur — voir « Note d'une prise »
-- **En-tête de page commun** aux pages qui listent des prises — session, morceau, playlist
-  (`MediaHeader.svelte`) : un visuel carré, la nature de la page en petites capitales, le
+- **En-tête de page commun** aux pages qui listent des prises — playlist et référentiel
+  (`MediaHeader.svelte`). Une session et un morceau ont désormais leur bandeau « Pochette »
+  (`SessionSleeve.svelte`, `SongSleeve.svelte`), décrit plus haut et dans « Vue morceau ».
+  Pour mémoire, l'en-tête commun : un visuel carré, la nature de la page en petites capitales, le
   titre, ce qu'elle contient en chiffres, et le ▶ rond orange. Posé sur un **bandeau**
   plus foncé que la page, teinté comme son visuel : la teinte de la pochette pour un
   morceau (`songHue`, `src/lib/songs.ts`), la couleur du type pour une session (gris
@@ -1037,39 +1039,57 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
 
 ## Vue morceau (`/songs/[id]`)
 
-- Toutes les prises de ce morceau, toutes sessions confondues
-- Triées par date de session décroissante
-- Objectif : visualiser l'évolution du morceau dans le temps
-- En-tête de page commun (voir « Vue session ») : pochette générée, statut et tonalité
-  dans le libellé, prises, sessions et durée cumulée en chiffres. Son ▶ enchaîne toutes
-  les prises dans l'ordre de la page (les plus récentes d'abord)
-- **À plat**, sans intertitre de session : chaque prise se **titre par sa session** (date,
-  en lien vers elle), avec « Prise n · lieu · déposant » dessous — comme une piste de
-  playlist se titre par son morceau. « Prise n » y mène au lecteur complet. Le nom du
-  fichier déposé passe en infobulle ; il se lit en vue session
-- **La fiche du morceau s'y modifie** : « Modifier » dans l'en-tête, comme sur une session,
-  ouvre sous l'en-tête le même formulaire que le tableau de `/songs` (`SongFields.svelte`,
+- Toutes les prises de ce morceau, toutes sessions confondues, des plus récentes aux plus
+  anciennes : on y suit l'évolution du morceau. **Même grammaire que la vue session**, d'une
+  page à l'autre : bandeau, carte sous le bandeau, onglets, lignes repliables
+- **Bandeau** (`SongSleeve.svelte`, `.sleeve-banner` comme celui d'une session) : en
+  surtitre l'interprète et l'origine (« Brume · Composition », « Brume · Reprise de Beth
+  Gibbons »), le titre en grand, puis statut, tempo et tonalité. Une session a son vinyle,
+  un morceau un **paysage au crépuscule** dessiné en SVG. Une pochette déposée prend sa
+  place : floutée en fond, nette à droite comme un album, le texte s'arrêtant avant elle
+  (en haut à droite au téléphone). Ses commandes : « Tout écouter » (« Pause »,
+  « Reprendre »), la prise en cours nommée à côté, puis en icônes la feuille de répétition,
+  « Ajouter à une setlist » et « Modifier ». Le ▶ enchaîne toutes les prises dans l'ordre
+  de la page
+- **La prise mise en avant**, en carte sous le bandeau : la prise de référence (★), sinon
+  la dernière, avec sa session (type, date), sa forme d'onde, sa durée et son ▶. C'est
+  celle qu'on réécoute d'abord ; son titre mène au lecteur complet
+- **Onglets** : Prises · n, Paroles, Partitions · n, Infos. Les mots de l'appli : les
+  « partitions » sont les PDF (`SongAttachments.svelte`) ; « Paroles » porte la feuille de
+  répétition (carte, avec sa dernière modification) et les paroles et accords de la fiche,
+  qu'elle met en page ; « Infos » relit la fiche (interprète, origine, statut, année,
+  tonalité, tempo, durée de référence) et propose de la modifier
+- **Les prises, par session et repliées** : une ligne par session (`TrackGroupRow.svelte`,
+  la même que les morceaux d'une session) — feuillet de la session, son titre ou sa date,
+  « Répétition · lieu », forme d'onde, nombre de prises, ▶ qui enchaîne ses prises. Le ★
+  marque la session de la prise de référence. Dépliée, la session montre « Voir la session »
+  (à la section du morceau) et ses prises, titrées « Prise n », qui mènent au lecteur
+  ouvert depuis le morceau (`?depuis=morceau`, prop `fromSong`)
+- **Ligne de tête de la liste**, comme en vue session : « 11 sessions · 58 min » et le menu
+  « Par session ▾ » — Par session, Toutes les prises, Tout déplier / replier. **Toutes les
+  prises** garde l'ancienne liste à plat : chaque prise se titre par sa session (date, en
+  lien vers elle), avec « Prise n · lieu · déposant » dessous
+- **« Ajouter une prise de ce morceau »** en dernière ligne de la liste, piste vide en
+  pointillés, comme en vue session ; « + Ajouter » de la navigation présélectionne aussi le
+  morceau (`/upload?song_id=`)
+- **La fiche du morceau s'y modifie** : « Modifier » dans le bandeau (ou dans « Infos »)
+  ouvre sous le bandeau le même formulaire que le tableau de `/songs` (`SongFields.svelte`,
   recherche Deezer comprise) — titre, compositeur, tonalité, statut, reprise, année,
-  durée, paroles et accords. Les commandes de l'en-tête s'effacent le temps de l'édition ;
-  rien n'est appliqué avant « Enregistrer », « Annuler » rend la fiche telle qu'elle était.
-  « Supprimer le morceau » s'y trouve aussi, aux mêmes conditions qu'en `/songs` : sans
-  prise, après confirmation `danger`, puis retour au référentiel. Les deux écrans passent
-  par les mêmes règles serveur (`parseSongForm`, `updateSong`, `src/lib/server/songs.ts`)
-- Mêmes pistes que la vue session (`RecordingRow.svelte`, prop `session`), en lecture seule :
-  la qualité s'y lit en badge (aucun sans qualité), sans sélecteur, et aucune action
-  d'édition n'y figure
-- Les prises affichent leur libellé de qualité libre et leur note
-- Le compteur de commentaires déplie la liste des commentaires de la prise, sans ouvrir le
-  lecteur — mêmes 5 derniers qu'en vue session, avec le renvoi vers le lecteur au-delà
-- Même menu ⋮ qu'en vue session — voir « Menu d'une prise » plus haut
-- **« + Ajouter une prise » et « Ajouter à une setlist »** au-dessus de la liste des prises,
-  pas en pied de page : sous un morceau très enregistré, il fallait tout faire défiler pour
-  les trouver. Au téléphone, ils restent côte à côte tant qu'ils tiennent. Une setlist
-  programme des **morceaux**, pas des prises : l'action appartient donc à la page du morceau,
-  là où les lignes de prises portent celle des playlists. Même sélecteur que pour une playlist
-  (`AddToSetlistButton.svelte`) : les setlists qui programment déjà le morceau sont marquées,
-  et on peut en créer une sans quitter la page. Un morceau `abandonne` n'affiche pas le bouton,
-  comme il ne se propose pas au dépôt d'une prise
+  durée, paroles et accords. Les commandes du bandeau et les onglets s'effacent le temps
+  de l'édition ; rien n'est appliqué avant « Enregistrer », « Annuler » rend la fiche telle
+  qu'elle était. « Supprimer le morceau » s'y trouve aussi, aux mêmes conditions qu'en
+  `/songs` : sans prise, après confirmation `danger`, puis retour au référentiel. Les deux
+  écrans passent par les mêmes règles serveur (`parseSongForm`, `updateSong`,
+  `src/lib/server/songs.ts`)
+- Mêmes pistes que la vue session (`RecordingRow.svelte`), en lecture seule : la qualité
+  s'y lit en badge (aucun sans qualité), sans sélecteur, et aucune action d'édition n'y
+  figure. Même menu ⋮, même dépliage des commentaires (les 5 derniers)
+- **Ajouter à une setlist** : une setlist programme des **morceaux**, pas des prises —
+  l'action appartient donc à la page du morceau, là où les lignes de prises portent celle
+  des playlists. Même sélecteur que pour une playlist (`AddToSetlistButton.svelte`) : les
+  setlists qui programment déjà le morceau sont marquées, et on peut en créer une sans
+  quitter la page. Un morceau `abandonne` n'affiche pas le bouton, comme il ne se propose
+  pas au dépôt d'une prise
 
 ## Pochette d'un morceau
 
@@ -1419,7 +1439,8 @@ Trois mises en page, toutes dans `src/routes/+layout.svelte` :
   rail, rond central de la barre d'onglets au téléphone, où le panneau monte du bas. Sans
   groupe actif, ne restent qu'Enregistrer et le dépôt dans l'espace perso. **Sur la page
   d'une session**, Envoyer un fichier la présélectionne (`/upload?session_id=`), et
-  Enregistrer aussi le jour même — pas une session passée, comme sur la page
+  Enregistrer aussi le jour même — pas une session passée, comme sur la page. Sur la page
+  d'un morceau, Envoyer un fichier présélectionne le morceau (`/upload?song_id=`)
 - **Plus** (`/plus`) : ce que la barre d'onglets et le rail ne portent pas. D'abord une
   section au nom du groupe actif — Fil (en tête : il n'a pas d'onglet), Playlists,
   Setlists, puis « Membres, lieux et réseaux » (`/group`) —, ensuite « Changer de groupe »

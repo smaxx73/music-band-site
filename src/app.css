@@ -507,6 +507,50 @@ textarea:focus-visible {
   border-radius: 1rem; padding: clamp(1.15rem, 3vw, 2rem); overflow-wrap: anywhere;
 }
 
+/* Pages « Pochette » (session, morceau) : onglets sous le bandeau, tête de la liste des
+   prises avec son menu d'affichage, et piste d'ajout en fin de liste. Partagés pour que
+   les deux vues ne divergent pas ; les lignes elles-mêmes sont TrackGroupRow.svelte. */
+.page-tabs {
+  display: flex; align-items: center; flex-wrap: wrap; gap: clamp(.55rem, 3vw, 2rem);
+  border-bottom: 1px solid var(--color-border-light); margin: .4rem 0 1rem;
+}
+.page-tabs button {
+  background: transparent; border: 0; border-bottom: 2px solid transparent; cursor: pointer; color: inherit;
+  font: inherit; font-weight: 600; padding: .8rem 0;
+}
+.page-tabs button[aria-pressed=true] { border-color: currentColor; color: var(--color-accent-dark); }
+.list-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  margin: -.4rem 0 .2rem; font-size: var(--text-sm);
+}
+.list-summary { color: var(--color-text-secondary); }
+.list-view-button {
+  display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; padding: 0 .2rem 0 .5rem;
+  border: 0; background: none; font: inherit; font-weight: 600; color: var(--color-text); cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+.list-view-button:hover { color: var(--color-accent-dark); }
+.menu-check { display: inline-grid; width: 1rem; color: var(--color-accent-dark); }
+.menu-separator { border: 0; border-top: 1px solid var(--color-border-light); margin: .3rem 0; }
+.list-add-row {
+  display: flex; align-items: center; gap: 1.1rem; min-height: 52px; margin-top: .55rem;
+  color: var(--color-text-secondary); font-weight: 600; text-decoration: none; border-radius: .6rem;
+}
+.list-add-row:hover { color: var(--color-accent-dark); }
+.list-add-slot {
+  display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0;
+  border: 1.5px dashed currentColor; border-radius: var(--radius-sm);
+}
+/* Le morceau ou la prise en cours, nommé à côté du ▶ d'un bandeau. */
+.sleeve-now {
+  flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 4px #1d0f1b;
+}
+@media (max-width: 640px) {
+  .page-tabs { font-size: clamp(.75rem, 3.45vw, .95rem); justify-content: space-between; gap: .35rem; }
+  .list-add-row { gap: .6rem; }
+}
+
 /* Qualités prise */
 .badge-quality-a-revoir {
   background: var(--color-warning-bg);

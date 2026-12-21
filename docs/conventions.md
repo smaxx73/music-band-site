@@ -99,7 +99,11 @@ src/
 │       ├── SongWave.svelte        # forme d'onde d'une ligne de morceau (vue session), aperçu seul ;
 │       │                          #   barres chargées et gardées par src/lib/wave-bars.ts
 │       ├── RoundPlayButton.svelte # le ▶ rond orange des en-têtes (affichage seul)
-│       ├── MediaHeader.svelte     # en-tête des pages qui listent des prises (session, morceau, playlist)
+│       ├── MediaHeader.svelte     # en-tête des pages qui listent des prises (playlist, référentiel)
+│       ├── SongSleeve.svelte      # bandeau « Pochette » d'un morceau : paysage, ou sa pochette
+│       ├── TrackGroupRow.svelte   # groupe de prises repliable sur une ligne : un morceau dans une
+│       │                          #   session, une session dans un morceau (onglets, tête de liste
+│       │                          #   et ligne d'ajout : `.page-tabs`, `.list-head`, `.list-add-row`)
 │       ├── SessionCover.svelte    # visuel d'une session : feuillet d'éphéméride teinté par le type
 │       ├── IconCover.svelte       # visuel fixe d'une page qui rassemble des morceaux (référentiel, playlist)
 │       ├── RecordingComments.svelte # commentaires d'une prise chargés à la demande (hors lecteur)

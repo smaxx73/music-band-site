@@ -30,7 +30,8 @@
 		onQualityChange = null,
 		onDelete = null,
 		onRequestDelete = null,
-		session = null
+		session = null,
+		fromSong = false
 	}: {
 		recording: RecordingListItem
 		songId: number
@@ -55,6 +56,8 @@
 		 * le morceau est l'en-tête, la ligne s'appelle « Prise n ».
 		 */
 		session?: { id: number; label: string; location: string | null } | null
+		/** Vue morceau groupée par session : titrée « Prise n », mais ouverte depuis le morceau. */
+		fromSong?: boolean
 	} = $props()
 
 	// `file_path` ("{id}.mp3") ne sert de nom affiché que pour les prises d'avant la
@@ -66,7 +69,7 @@
 	)
 	const hasAudio = $derived(!!recording.file_path)
 	// Ouverte depuis la vue morceau, la page de la prise y ramène et parcourt le morceau.
-	const origin = $derived(session ? 'song' as const : 'session' as const)
+	const origin = $derived(session || fromSong ? 'song' as const : 'session' as const)
 	const listenersLabel = $derived(
 		`Écoutée par ${recording.listener_count} membre${recording.listener_count > 1 ? 's' : ''}`
 	)
