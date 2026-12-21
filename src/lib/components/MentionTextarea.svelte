@@ -47,7 +47,8 @@
 	// Le plafond, lui, est posé en CSS (`max-height`) : il borne ce que le style inline
 	// demande, et la barre de défilement reprend la main au-delà.
 	function autosize() {
-		if (!autogrow || !textarea) return
+		// Masquée (onglet fermé), elle ne se mesure pas : ce serait zéro, pour de bon.
+		if (!autogrow || !textarea || textarea.offsetParent === null) return
 		if (!baseHeight) baseHeight = textarea.offsetHeight
 		textarea.style.height = 'auto'
 		textarea.style.height = `${Math.max(textarea.scrollHeight, baseHeight)}px`
@@ -58,6 +59,20 @@
 		value
 		autosize()
 	})
+
+	// Un onglet qui s'ouvre, une fenêtre qui se rétrécit : la largeur change, donc la hauteur.
+	$effect(() => {
+		if (!autogrow || !textarea) return
+		let width = 0
+		const observer = new ResizeObserver(([entry]) => {
+			if (entry.contentRect.width === width) return
+			width = entry.contentRect.width
+			autosize()
+		})
+		observer.observe(textarea)
+		return () => observer.disconnect()
+	})
+
 	let caret = $state(0)
 	let selectedIndex = $state(0)
 	let dismissed = $state(false)

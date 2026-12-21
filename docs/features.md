@@ -1948,6 +1948,24 @@ prise du 12 mars, on programme « Sunny », et le jour venu on la jouera.
   setlists du groupe en signalant celles où il figure déjà. Une setlist et son premier morceau
   se créent dans la même transaction, comme pour une playlist
 
+### Bibliothèque et fiche
+
+- **`/setlists`** : une grille d'**affiches de concert** (`SetlistPoster.svelte`) — le groupe, le
+  nom, les quatre premiers titres — ou une liste, au choix (`ViewToggle.svelte`)
+- **Bandeau** (`SetlistSleeve.svelte`) : la scène où elle sera jouée, projecteurs et public
+  (`ConcertScene.svelte`, le même décor que l'affiche ; quatre éclairages, selon l'id). Le nombre
+  de morceaux et la durée s'y lisent en grand : c'est ce qu'on vérifie avant un concert
+- **Onglets** : Programme · n, Commentaires · n, Infos (auteur, dates, morceaux sans durée avec un
+  lien vers leur fiche, « Supprimer la setlist »). Les commentaires sont masqués et non démontés :
+  un brouillon survit au changement d'onglet. `#comment-<id>` et `#commenter` ouvrent leur onglet
+- **Programme** (`SetlistProgram.svelte`) : numéro, pochette, titre, puis tonalité, tempo et
+  compositeur **s'ils sont connus** — une colonne de tirets n'aiderait personne —, statut d'un
+  morceau pas encore au répertoire, liens vers la **feuille de répétition** et les **partitions
+  PDF** quand il y en a (`/songs/[id]#partitions` ouvre l'onglet), durée et, dessous, la **durée
+  jouée à la fin de ce morceau** (`runningTimes`, `src/lib/setlist-running-time.ts`). Elle prend
+  « ≈ » dès la première durée inconnue, et le garde ensuite
+- « Ajouter des morceaux au programme », en dernière ligne, ouvre l'édition et le choix
+
 ### Ordre et temps total
 
 - L'ordre se change **au glisser-déposer** et **aux flèches ↑ / ↓**. Les flèches ne

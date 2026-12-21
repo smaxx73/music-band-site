@@ -11,7 +11,7 @@
 	} = $props()
 </script>
 
-<SleeveBanner kicker="Playlist" title={name} compact={name.length > 24} {actions}>
+<SleeveBanner kicker="Playlist" title={name} {actions}>
 	{#snippet backdrop()}
 		<div class="blurred"><PlaylistCover {songs} /></div>
 		<div class="shade"></div>

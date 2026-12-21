@@ -253,7 +253,7 @@ dans docs/features.md.
 - Tests automatisés couvrant l'application : seuls quelques modules purs sont testés
   (`tests/` : éditeur ABC, ChordPro, chaîne d'amélioration du son, courbes et profil de son
   mode expert, reconnexion audio, coupe
-  d'un mp3, segments d'un fichier recadré, seuil d'une écoute),
+  d'un mp3, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist),
   lancés par `pnpm test`. Ni routes, ni composants, ni SQL
 - Autres outils d'amélioration audio (fondus, déclippage) : seules la découpe sur les
   blancs, la recopie d'un canal muet et l'amélioration du son d'une prise (loudness,

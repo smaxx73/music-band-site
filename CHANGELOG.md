@@ -16,6 +16,17 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.8.0] — 2026-12-21
+
+Aucune migration.
+
+- **Vos setlists s’affichent comme des concerts.** Une affiche par setlist, avec ses premiers
+  titres, et une scène en tête de sa page.
+- **Le programme dit où l’on en est.** Après chaque morceau, la durée déjà jouée ; à côté, la
+  feuille de répétition et les partitions quand le morceau en a. Un temps précédé de « ≈ » est un
+  minimum : il manque la durée d’un morceau, et l’onglet « Infos » dit lequel.
+- **Les commentaires d’une setlist ont leur onglet.**
+
 ## [3.7.0] — 2026-12-21
 
 Aucune migration.

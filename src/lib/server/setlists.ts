@@ -1,5 +1,5 @@
 import sql from './db'
-import type { Setlist, SetlistItemView } from '$lib/types'
+import type { Setlist, SetlistProgramItem } from '$lib/types'
 
 /**
  * Lecture des setlists du groupe. Le temps total ne se stocke pas : il se somme
@@ -14,13 +14,16 @@ export type SetlistRow = Setlist & {
 	missing_duration_count: number
 	/** Vrai si le morceau passé à `listSetlists` y est déjà programmé ; `false` sinon. */
 	contains_song: boolean
+	/** Les titres du programme, dans l'ordre : l'affiche de la setlist en montre les premiers. */
+	song_titles: string[]
 }
 
 /** Le nom de l'auteur est relu depuis `users` ; `created_by` n'est qu'un repli. */
 const DURATION_COLUMNS = sql`
 	COUNT(si.id)::int AS song_count,
 	COALESCE(SUM(so.reference_duration_s), 0)::int AS total_duration_s,
-	COUNT(si.id) FILTER (WHERE so.reference_duration_s IS NULL)::int AS missing_duration_count
+	COUNT(si.id) FILTER (WHERE so.reference_duration_s IS NULL)::int AS missing_duration_count,
+	COALESCE(ARRAY_AGG(so.title ORDER BY si.position) FILTER (WHERE so.id IS NOT NULL), ARRAY[]::TEXT[]) AS song_titles
 `
 
 /**
@@ -46,14 +49,13 @@ export function listSetlists(groupId: number, songId: number | null = null) {
 	`
 }
 
-/** Plusieurs setlists d'un coup, pour le fil, avec les titres du programme dans l'ordre. */
+/** Plusieurs setlists d'un coup, pour le fil. */
 export function listSetlistsByIds(ids: number[], groupId: number) {
 	if (ids.length === 0) return Promise.resolve([])
-	return sql<(SetlistRow & { song_titles: string[] })[]>`
+	return sql<SetlistRow[]>`
 		SELECT
 			s.*, COALESCE(MAX(u.display_name), s.created_by) AS created_by, ${DURATION_COLUMNS},
-			false AS contains_song,
-			COALESCE(ARRAY_AGG(so.title ORDER BY si.position) FILTER (WHERE so.id IS NOT NULL), ARRAY[]::TEXT[]) AS song_titles
+			false AS contains_song
 		FROM setlists s
 		LEFT JOIN users u ON u.id = s.created_by_user_id
 		LEFT JOIN setlist_items si ON si.setlist_id = s.id
@@ -78,16 +80,21 @@ export async function getSetlist(id: number, groupId: number): Promise<SetlistRo
 }
 
 export function setlistItems(setlistId: number) {
-	return sql<SetlistItemView[]>`
+	return sql<SetlistProgramItem[]>`
 		SELECT
 			si.id, si.setlist_id, si.song_id, si.position,
 			so.title    AS song_title,
 			so.composer AS song_composer,
 			so.key      AS song_key,
 			so.status   AS song_status,
-			so.reference_duration_s
+			so.reference_duration_s,
+			so.tempo_bpm,
+			floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version,
+			EXISTS (SELECT 1 FROM score_documents d WHERE d.song_id = so.id) AS has_sheet,
+			(SELECT COUNT(*)::int FROM song_attachments a WHERE a.song_id = so.id) AS attachment_count
 		FROM setlist_items si
 		JOIN songs so ON so.id = si.song_id
+		LEFT JOIN song_covers sc ON sc.song_id = so.id
 		WHERE si.setlist_id = ${setlistId}
 		ORDER BY si.position ASC
 	`

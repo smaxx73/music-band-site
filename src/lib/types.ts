@@ -407,6 +407,16 @@ export type SetlistItemView = SetlistItem & {
 	song_status: SongStatus
 	/** Durée de référence du morceau — `null` tant que personne ne l'a renseignée. */
 	reference_duration_s: number | null
+	/** Version de la pochette, quand la requête la lit (pages d'une setlist). */
+	cover_version?: number | null
+}
+
+/** Un morceau d'une setlist sur sa page : de quoi le jouer, pas seulement le nommer. */
+export type SetlistProgramItem = SetlistItemView & {
+	cover_version: number | null
+	tempo_bpm: number | null
+	has_sheet: boolean
+	attachment_count: number
 }
 
 /**

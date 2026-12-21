@@ -1,0 +1,43 @@
+<script lang="ts">
+	import { widestWordEm } from '$lib/display-title'
+	import ConcertScene from './ConcertScene.svelte'
+
+	// Une setlist en affiche de concert : le groupe, le nom, les premiers titres. Remplit
+	// son conteneur, en 3:4. Trop petite pour son texte (vue liste), elle garde le décor.
+	const TITLES_SHOWN = 4
+	let { id, name, groupName, songTitles }: { id: number; name: string; groupName: string | null; songTitles: string[] } = $props()
+</script>
+
+<span class="poster" aria-hidden="true">
+	<ConcertScene seed={id} />
+	<span class="shade"></span>
+	<span class="ink">
+		{#if groupName}<span class="group">{groupName}</span>{/if}
+		<span class="name" class:long={name.length > 22} style:--word={widestWordEm(name)}>{name}</span>
+		{#if songTitles.length}
+			<span class="titles">
+				{#each songTitles.slice(0, TITLES_SHOWN) as title}<span>{title}</span>{/each}
+				{#if songTitles.length > TITLES_SHOWN}<span class="more">+ {songTitles.length - TITLES_SHOWN}</span>{/if}
+			</span>
+		{/if}
+	</span>
+</span>
+
+<style>
+	.poster { display: block; position: relative; width: 100%; height: 100%; overflow: hidden; container-type: inline-size; background: var(--sleeve-bg); }
+	.shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(20 12 24 / .72), rgb(20 12 24 / .5) 55%, transparent 85%); }
+	.ink {
+		position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 4cqi; padding: 9cqi 8cqi;
+		color: var(--sleeve-text); text-align: center;
+	}
+	.group { font-size: max(.625rem, 5.4cqi); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--sleeve-kicker); }
+	.name {
+		font-size: min(var(--largest, 13cqi), calc(82cqi / var(--word))); font-weight: 800; line-height: 1.02; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere;
+		display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+	}
+	.name.long { --largest: 10cqi; }
+	.titles { display: flex; flex-direction: column; gap: .8cqi; max-width: 100%; font-size: max(.6875rem, 6cqi); }
+	.titles span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.titles .more { opacity: .8; }
+	@container (max-width: 90px) { .ink, .shade { display: none; } }
+</style>

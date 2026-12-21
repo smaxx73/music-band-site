@@ -164,13 +164,17 @@
 
 	// SvelteKit réutilise la page en passant d'un morceau à l'autre.
 	let displayedId: number | undefined
-	afterNavigate(() => {
-		if (displayedId === song.id) return
-		displayedId = song.id
-		tab = 'Prises'
-		bySession = true
-		opened = []
-		editing = false
+	afterNavigate(({ to }) => {
+		if (displayedId !== song.id) {
+			displayedId = song.id
+			tab = 'Prises'
+			bySession = true
+			opened = []
+			editing = false
+		}
+		// Un onglet s'ouvre par son ancre : le programme d'une setlist vise les partitions.
+		const hash = to?.url.hash.slice(1)
+		tab = tabs.find((name) => name.toLowerCase() === hash) ?? tab
 	})
 </script>
 

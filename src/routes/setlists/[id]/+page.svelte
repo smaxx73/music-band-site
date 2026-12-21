@@ -1,16 +1,18 @@
 <script lang="ts">
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
-	import { untrack } from 'svelte'
+	import { tick, untrack } from 'svelte'
 	import { afterNavigate, goto, invalidateAll } from '$app/navigation'
-	import { formatDateTimeFull } from '$lib/date'
+	import { formatDateOnly } from '$lib/date'
 	import {
 		canDeleteGroupContent,
 		formatSetlistDuration,
 		setlistDuration,
-		type SetlistItemView,
+		type SetlistProgramItem,
 		type SongStatus
 	} from '$lib/types'
+	import SetlistProgram from '$lib/components/SetlistProgram.svelte'
+	import SetlistSleeve from '$lib/components/SetlistSleeve.svelte'
 	import SetlistSongs from '$lib/components/SetlistSongs.svelte'
 	import CommentsPanel from '$lib/components/CommentsPanel.svelte'
 	import Modal from '$lib/components/Modal.svelte'
@@ -28,6 +30,7 @@
 		created_by: string
 		created_by_user_id: number | null
 		created_at: string
+		updated_at: string | null
 	}
 	type AvailableSong = {
 		id: number
@@ -36,12 +39,27 @@
 		key: string | null
 		status: SongStatus
 		reference_duration_s: number | null
+		tempo_bpm: number | null
+		cover_version: number | null
 		in_setlist: boolean
 	}
 
 	const setlist = $derived(data.setlist as unknown as Setlist)
-	let items = $state(untrack(() => data.items as unknown as SetlistItemView[]))
+	let items = $state(untrack(() => data.items as unknown as SetlistProgramItem[]))
 	let availableSongs = $state(untrack(() => data.availableSongs as unknown as AvailableSong[]))
+	// Hors édition, la page suit les données rechargées ; en édition, le brouillon prime.
+	$effect(() => {
+		const freshItems = data.items as unknown as SetlistProgramItem[]
+		const freshSongs = data.availableSongs as unknown as AvailableSong[]
+		if (untrack(() => editing)) return
+		items = freshItems
+		availableSongs = freshSongs
+	})
+	const groupName = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id)?.name ?? null)
+
+	const TABS = ['Programme', 'Commentaires', 'Infos'] as const
+	let tab = $state<(typeof TABS)[number]>('Programme')
+
 	// Dérivé, pas figé : une notification cliquée sur la page déjà ouverte recharge les
 	// données, et le commentaire qu'elle annonce doit y paraître.
 	let comments = $derived(data.comments as unknown as CommentWithReactions[])
@@ -70,7 +88,7 @@
 	let infoError = $state<string | null>(null)
 	// Le programme est un brouillon pendant l'édition : retirer ou déplacer un morceau ne
 	// touche la base qu'au clic sur « Enregistrer ».
-	let itemsBeforeEdit = $state<SetlistItemView[]>([])
+	let itemsBeforeEdit = $state<SetlistProgramItem[]>([])
 	let songsBeforeEdit = $state<AvailableSong[]>([])
 	let removedItemIds = $state<number[]>([])
 	let pendingSongIds = $state<number[]>([])
@@ -243,8 +261,12 @@
 			song_composer: song.composer,
 			song_key: song.key,
 			song_status: song.status,
-			reference_duration_s: song.reference_duration_s
-		} as SetlistItemView
+			reference_duration_s: song.reference_duration_s,
+			tempo_bpm: song.tempo_bpm,
+			cover_version: song.cover_version,
+			has_sheet: false,
+			attachment_count: 0
+		} as SetlistProgramItem
 		items = [...items, newItem]
 		pendingSongIds = [...pendingSongIds, song.id]
 		availableSongs = availableSongs.map((candidate) =>
@@ -260,7 +282,23 @@
 	// À chaque navigation, pas seulement au montage : une notification cliquée sur la
 	// setlist déjà ouverte y revient avec une autre ancre.
 	let highlightToken = 0
-	afterNavigate(() => {
+	let displayedId: number | undefined
+	afterNavigate(async () => {
+		if (displayedId !== setlist.id) {
+			displayedId = setlist.id
+			tab = 'Programme'
+			editing = false
+		}
+		if (!location.hash.startsWith('#comment')) return
+		// Les commentaires sont dans leur onglet : l'ouvrir avant d'y viser quoi que ce soit.
+		tab = 'Commentaires'
+		await tick()
+		if (location.hash === '#commenter') {
+			const form = document.getElementById('commenter')
+			form?.scrollIntoView({ block: 'center' })
+			form?.querySelector('textarea')?.focus()
+			return
+		}
 		const targeted = location.hash.match(/^#comment-(\d+)$/)
 		if (!targeted) return
 		highlightToken += 1
@@ -269,6 +307,8 @@
 
 	// ─── Suppression ───────────────────────────────────────────────────────
 	let deleting = $state(false)
+
+	const longDate = (d: string) => formatDateOnly(d, { day: 'numeric', month: 'long', year: 'numeric' })
 
 	async function deleteSetlist() {
 		deleting = true
@@ -304,13 +344,13 @@
 {#snippet durationHint()}
 	{#if total.missing > 0}
 		<p class="hint">
-			{total.missing} morceau{total.missing > 1 ? 'x' : ''} sans durée de référence :
-			le total est un minimum. La durée se renseigne dans <a href="/songs">Morceaux</a>.
+			{total.missing} morceau{total.missing > 1 ? 'x' : ''} sans durée de référence : les temps
+			précédés de « ≈ » sont des minimums. La durée se renseigne sur la fiche du morceau.
 		</p>
 	{/if}
 {/snippet}
 
-<main class="page">
+<main class="page page-wide">
 	<nav class="breadcrumb">
 		<a href="/setlists">Setlists</a> / <span>{setlist.name}</span>
 	</nav>
@@ -341,8 +381,6 @@
 				{:else}
 					<SetlistSongs
 						{items}
-						editable
-						surface="tray"
 						error={saveError}
 						{busy}
 						onReorder={reorder}
@@ -361,47 +399,67 @@
 			</div>
 		</form>
 	{:else}
-		<div class="setlist-header">
-			<div>
-				<h1>{setlist.name}</h1>
-				{#if setlist.description}<p class="desc">{setlist.description}</p>{/if}
-				<p class="meta">créée par {setlist.created_by} le {formatDateTimeFull(setlist.created_at)}</p>
-			</div>
-			<div class="setlist-actions">
-				<button class="btn btn-secondary btn-sm" onclick={startEdit}>Modifier</button>
-				{#if canDelete}
-					<button class="btn btn-danger btn-sm" disabled={deleting} onclick={() => (confirmDeleteOpen = true)}>
-						{deleting ? 'Suppression…' : 'Supprimer'}
-					</button>
-				{/if}
-			</div>
-		</div>
+		<SetlistSleeve
+			id={setlist.id}
+			name={setlist.name}
+			{groupName}
+			description={setlist.description}
+			songCount={items.length}
+			duration={items.length > 0 && total.total_s > 0 ? formatSetlistDuration(total) : null}
+		>
+			{#snippet actions()}
+				<button class="sleeve-btn" onclick={startEdit}><Icon name="pencil" size="0.9rem" /> Modifier</button>
+			{/snippet}
+		</SetlistSleeve>
 
-		<!-- Hors édition, la seule erreur possible vient de la suppression : elle se lit
-		     près du bouton qui l'a provoquée, pas au milieu du programme. -->
+		<!-- L'erreur possible hors édition vient de la suppression, dans « Infos ». -->
 		{#if saveError}<p class="message-error">{saveError}</p>{/if}
 
-		<div class="program">
-			<div class="program-head">
-				<h2>Programme</h2>
-				{@render programMeta()}
-			</div>
-			{@render durationHint()}
+		<nav class="page-tabs" aria-label="Rubriques de la setlist">
+			{#each TABS as name}
+				<button aria-pressed={tab === name} onclick={() => (tab = name)}>
+					{name}{#if name === 'Programme' && items.length}{' · '}{items.length}{/if}{#if name === 'Commentaires' && comments.length}{' · '}{comments.length}{/if}
+				</button>
+			{/each}
+		</nav>
+
+		{#if tab === 'Programme'}
 			{#if items.length === 0}
-				<EmptyState layout="row" icon="list" title="Cette setlist est vide" text="Choisis les morceaux dans l'ordre où vous les jouerez.">
+				<EmptyState icon="list" title="Cette setlist est vide" text="Choisis les morceaux dans l'ordre où vous les jouerez.">
 					<button type="button" class="btn btn-primary" onclick={() => { startEdit(); openAddModal() }}>
 						<Icon name="plus" /> Ajouter des morceaux
 					</button>
 				</EmptyState>
 			{:else}
-				<SetlistSongs {items} />
+				<SetlistProgram {items} />
+				<button type="button" class="list-add-row" onclick={() => { startEdit(); openAddModal() }}>
+					<span class="list-add-slot"><Icon name="plus" /></span> Ajouter des morceaux au programme
+				</button>
+				{@render durationHint()}
 			{/if}
-		</div>
+		{:else if tab === 'Infos'}
+			{#if setlist.description}<p class="description">{setlist.description}</p>{/if}
+			<dl class="facts-list">
+				<dt>Créée par</dt><dd>{setlist.created_by}</dd>
+				<dt>Créée le</dt><dd>{longDate(setlist.created_at)}</dd>
+				{#if setlist.updated_at}<dt>Modifiée le</dt><dd>{longDate(setlist.updated_at)}</dd>{/if}
+				<dt>Durée totale</dt><dd>{items.length ? formatSetlistDuration(total) : '—'}</dd>
+				{#if total.missing > 0}
+					<dt>Sans durée</dt>
+					<dd class="missing">{#each items.filter((i) => i.reference_duration_s === null) as item, i}{#if i > 0}{', '}{/if}<a href="/songs/{item.song_id}">{item.song_title}</a>{/each}</dd>
+				{/if}
+			</dl>
+			{#if canDelete}
+				<button class="btn btn-danger" disabled={deleting} onclick={() => (confirmDeleteOpen = true)}>
+					{deleting ? 'Suppression…' : 'Supprimer la setlist'}
+				</button>
+			{/if}
+		{/if}
 	{/if}
 
-	<!-- Les commentaires sont une autre discussion que le programme : le filet et la
-	     respiration disent où l'un finit et où l'autre commence. -->
-	<div class="comments">
+	<!-- Masqués plutôt que démontés : un commentaire entamé survit au changement d'onglet et
+	     au mode édition, et le nombre affiché suit le sondage. -->
+	<div hidden={editing || tab !== 'Commentaires'}>
 		<CommentsPanel
 			thread={{ kind: 'setlist', id: setlist.id }}
 			{comments}
@@ -463,13 +521,9 @@
 </main>
 
 <style>
-	.setlist-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
-	h1 { font-size: var(--text-xl); margin: 0 0 0.3rem; }
-	.desc { font-size: var(--text-sm); color: var(--color-text-secondary); margin: 0 0 0.3rem; }
-	.meta { font-size: var(--text-xs); color: var(--color-text-muted); margin: 0; }
-	.hint { font-size: var(--text-xs); color: var(--color-text-muted); margin: 0 0 0.6rem; }
-
-	.setlist-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; flex-shrink: 0; }
+	.hint { margin: .8rem 0; font-size: var(--text-xs); color: var(--color-text-muted); }
+	.description { white-space: pre-wrap; overflow-wrap: anywhere; }
+	.missing { font-weight: 400; }
 
 	/* En édition, le programme est un bloc de la boîte : le filet du haut le détache
 	   des champs sans lui donner un second cadre à l'intérieur du premier. */
@@ -480,8 +534,6 @@
 	.program-meta { font-size: var(--text-xs); color: var(--color-text-muted); }
 	/* Poussé à droite, l'ajout reste à hauteur du titre qu'il complète. */
 	.add-btn { margin-left: auto; }
-
-	.comments { margin-top: var(--space-8); padding-top: var(--space-5); border-top: 1px solid var(--color-border-light); }
 
 	.add-modal-content { padding: 0.9rem 1.25rem 1.25rem; }
 	.modal-hint, .modal-error { font-size: var(--text-sm); margin: 0 0 0.75rem; }
@@ -499,8 +551,6 @@
 	.song-option-meta { color: var(--color-text-muted); font-size: var(--text-xs); white-space: nowrap; }
 
 	@media (max-width: 640px) {
-		h1 { font-size: var(--text-lg); }
-		.setlist-header { align-items: stretch; flex-direction: column; }
 		/* Le bouton d'ajout prend sa propre ligne plutôt que de serrer le titre. */
 		.add-btn { margin-left: 0; width: 100%; }
 		.song-options button { align-items: flex-start; flex-direction: column; gap: 0.2rem; }

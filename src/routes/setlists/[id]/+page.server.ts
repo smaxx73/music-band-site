@@ -26,11 +26,13 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		// Un morceau abandonné ne se programme pas, comme il ne s'upload pas.
 		sql`
 			SELECT
-				so.id, so.title, so.composer, so.key, so.status, so.reference_duration_s,
+				so.id, so.title, so.composer, so.key, so.status, so.reference_duration_s, so.tempo_bpm,
+				floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version,
 				EXISTS (
 					SELECT 1 FROM setlist_items si WHERE si.setlist_id = ${id} AND si.song_id = so.id
 				) AS in_setlist
 			FROM songs so
+			LEFT JOIN song_covers sc ON sc.song_id = so.id
 			WHERE so.group_id = ${locals.user.current_group_id} AND so.status <> 'abandonne'
 			ORDER BY so.title ASC
 		`,

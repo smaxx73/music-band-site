@@ -130,7 +130,12 @@ src/
 │       ├── TrackRow.svelte        # socle de toute piste (prise, piste de playlist, morceau) :
 │       │                          #   grille, repli, survol, état « en cours », tiroir
 │       ├── TrackLead.svelte       # colonne de tête d'une piste : numéro, ▶ au survol, égaliseur
-│       ├── SetlistSongs.svelte    # programme d'une setlist : ordre (glisser + ↑↓), retrait
+│       ├── SetlistSongs.svelte    # programme en cours d'écriture (setlist, programme de travail) :
+│       │                          #   ordre (glisser + ↑↓), retrait
+│       ├── SetlistProgram.svelte  # programme d'une setlist, en lecture : durées et cumul
+│       ├── SetlistSleeve.svelte   # bandeau d'une setlist : la scène
+│       ├── SetlistPoster.svelte   # affiche d'une setlist (bibliothèque)
+│       ├── ConcertScene.svelte    # décor commun au bandeau et à l'affiche
 │       ├── AddToPlaylistButton.svelte # ajout d'une prise à une playlist (sélecteur + création)
 │       ├── AddToSetlistButton.svelte  # ajout d'un morceau à une setlist (listes et vue morceau)
 │       ├── MediaPlayer.svelte     # lecteur d'un enregistrement perso (audio et/ou vidéo ; barre du bas via `shared`, sinon son propre <audio>)
@@ -313,8 +318,9 @@ n'écrit dans son `<style>` que ce qui lui est propre.
   réservé à « + Ajouter » de la navigation et à la lecture (▶) : sur un bouton à texte
   blanc, il n'atteint pas le contraste requis
 - **Bandeau « Pochette »** : l'en-tête de la page d'un objet musical (session, morceau,
-  playlist). Toujours `SleeveBanner.svelte`, avec les tokens `--sleeve-*` ; un objet n'apporte
-  que son illustration, dont les couleurs propres restent dans son dessin
+  playlist, setlist). Toujours `SleeveBanner.svelte`, avec les tokens `--sleeve-*` ; un objet n'apporte
+  que son illustration, dont les couleurs propres restent dans son dessin. La taille du titre
+  dépend de son mot le plus long (`src/lib/display-title.ts`) : un titre ne se coupe pas dans un mot
 - **Bibliothèque** : une page qui rassemble des objets se dessine par `.library.grid` /
   `.library.list` et `LibraryCard.svelte`, avec le même visuel que sur la page de l'objet
 - **Focus clavier** : l'anneau orange est global (`:focus-visible`). Un composant ne le

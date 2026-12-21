@@ -56,8 +56,6 @@
 	{#if value.length > 0}
 		<SetlistSongs
 			items={value}
-			editable
-			surface="tray"
 			removeLabel="du programme"
 			showDuration={false}
 			onReorder={move}

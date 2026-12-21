@@ -2,20 +2,24 @@
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
 	import { formatSetlistDuration } from '$lib/types'
+	import { onMount } from 'svelte'
 	import Icon from '$lib/components/Icon.svelte'
+	import LibraryCard from '$lib/components/LibraryCard.svelte'
+	import SetlistPoster from '$lib/components/SetlistPoster.svelte'
+	import ViewToggle from '$lib/components/ViewToggle.svelte'
+	import { LibraryViewChoice } from '$lib/library-view.svelte'
 
 	let { data }: { data: PageData } = $props()
 
-	type SetlistRow = {
-		id: number
-		name: string
-		description: string | null
-		song_count: number
-		total_duration_s: number
-		missing_duration_count: number
-	}
+	const setlists = $derived(data.setlists)
+	const groupName = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id)?.name ?? null)
+	const choice = new LibraryViewChoice('setlists', 'grid')
+	onMount(() => choice.restore())
 
-	const setlists = $derived(data.setlists as unknown as SetlistRow[])
+	const facts = (s: (typeof setlists)[number]) => [
+		`${s.song_count} morceau${s.song_count > 1 ? 'x' : ''}`,
+		s.total_duration_s > 0 ? formatSetlistDuration({ total_s: s.total_duration_s, missing: s.missing_duration_count }) : null
+	].filter(Boolean).join(' · ')
 
 	let showForm = $state(false)
 	let name = $state('')
@@ -47,7 +51,7 @@
 	<title>Setlists</title>
 </svelte:head>
 
-<main class="page page-narrow">
+<main class="page page-wide">
 	<div class="page-header">
 		<h1>Setlists</h1>
 		{#if showForm}
@@ -81,40 +85,24 @@
 			text="Une setlist est un programme : les morceaux dans l'ordre où vous les jouerez."
 		/>
 	{:else}
-		<ul class="list">
-			{#each setlists as s}
-				<li>
-					<a href="/setlists/{s.id}" class="card">
-						<div class="name">{s.name}</div>
-						{#if s.description}<div class="desc">{s.description}</div>{/if}
-						<div class="meta">
-							{s.song_count} morceau{s.song_count > 1 ? 'x' : ''}
-							{#if s.song_count > 0}
-								· {formatSetlistDuration({ total_s: s.total_duration_s, missing: s.missing_duration_count })}
-							{/if}
-						</div>
-					</a>
-				</li>
+		<div class="list-head">
+			<span class="list-summary">{setlists.length} setlist{setlists.length > 1 ? 's' : ''}</span>
+			<ViewToggle {choice} />
+		</div>
+		<ul class="library {choice.view}">
+			{#each setlists as s (s.id)}
+				<LibraryCard href="/setlists/{s.id}" title={s.name} description={s.description} facts={facts(s)} poster>
+					{#snippet visual()}<SetlistPoster id={s.id} name={s.name} {groupName} songTitles={s.song_titles} />{/snippet}
+				</LibraryCard>
 			{/each}
 		</ul>
 	{/if}
 </main>
 
 <style>
-
-	.create-form { margin-bottom: 1.5rem; }
+	.create-form { max-width: 40rem; margin-bottom: 1.5rem; }
 
 	.req { color: var(--color-error); }
 
-	.list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-
-	.card {
-		display: block; border: 1px solid var(--color-border-light); border-radius: var(--radius-lg);
-		padding: 0.9rem 1rem; text-decoration: none; color: inherit; transition: border-color 0.15s;
-	}
-	.card:hover { border-color: var(--color-border); }
-
-	.name { font-weight: 700; font-size: var(--text-base); }
-	.desc { font-size: var(--text-sm); color: var(--color-text-secondary); margin-top: 0.15rem; }
-	.meta { font-size: var(--text-xs); color: var(--color-text-muted); margin-top: 0.3rem; }
+	.list-head { margin-bottom: 1rem; }
 </style>
