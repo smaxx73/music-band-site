@@ -153,13 +153,12 @@
 	].filter(Boolean).join(' · '))
 	let viewMenuOpen = $state(false)
 
-	// L'onde d'une ligne de morceau : la prise qui joue, sinon celle de référence, sinon la
-	// dernière. Celle qu'on réécouterait d'abord.
-	function waveTrack(group: Group): RecordingTrack | null {
+	// La prise qui représente un morceau replié : sa référence, sinon sa dernière. Son onde,
+	// et ce que lance le ▶ de la ligne.
+	function representative(group: Group): SessionRecording | null {
 		const audio = group.recordings.filter(r => r.file_path)
-		const r = audio.find(r => player.isRecording(r.id)) ?? audio.find(reference)
+		return audio.find(reference)
 			?? audio.reduce<SessionRecording | null>((last, r) => (!last || r.take > last.take ? r : last), null)
-		return r ? trackFor(group, r) : null
 	}
 
 
@@ -471,6 +470,7 @@
 			{:else}
 				{#each groups as group (group.song.id)}
 					{@const id = group.song.id}
+					{@const rep = representative(group)}
 					<TrackGroupRow
 						id="song-{id}"
 						open={opened.includes(id)}
@@ -478,13 +478,13 @@
 						active={group.recordings.some(r => player.isRecording(r.id))}
 						count={group.recordings.length}
 						countTitle={groupDurationS(group) ? formatDurationLong(groupDurationS(group)) : undefined}
-						wave={waveTrack(group)}
+						listen={rep ? trackFor(group, rep) : null}
+						listenLabel={rep ? `Écouter ${group.song.title}, prise ${rep.take}${reference(rep) ? ' (référence)' : ''}` : ''}
 						tracks={groupTracks(group)}
-						playLabel="Écouter les prises de {group.song.title} à la suite"
+						more={{ href: `/songs/${id}`, label: `Voir le morceau · ${songAlbumArtist(group.song, groupName)}` }}
 					>
 						{#snippet visual()}<SongCover songId={id} title={group.song.title} size={46} coverVersion={group.song.cover_version} />{/snippet}
 						{#snippet title()}{group.song.title}{#if group.recordings.some(reference)}<span class="star" title="Prise de référence">{' '}★</span>{/if}{/snippet}
-						<a class="artist" href="/songs/{id}">Voir le morceau · {songAlbumArtist(group.song, groupName)}</a>
 						{#each group.recordings as r (r.id)}
 							{@render take(group, r)}
 						{/each}
@@ -577,13 +577,11 @@
 	.pile:empty { display: none; }
 	.pile :global(.avatar + .avatar) { margin-left: -.55rem; box-shadow: 0 0 0 2px white; }
 	.grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-	small, .artist { display: block; font-size: var(--text-sm); font-weight: 400; color: var(--color-text-secondary); margin-top: .2rem; }
+	small { display: block; font-size: var(--text-sm); font-weight: 400; color: var(--color-text-secondary); margin-top: .2rem; }
 	.tools { flex-wrap: wrap; margin: 1rem 0; font-size: var(--text-sm); }
 	.draft { background: var(--color-bg); padding: .5rem 0; }
 	h2 { font-size: var(--text-lg); line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
 	.star { color: var(--color-accent-dark); }
-	.artist { margin: .1rem 0 .4rem calc(46px + clamp(.6rem, 2cqi, 1.1rem)); }
-	@container (max-width: 600px) { .artist { margin-left: 0; } }
 	.take { padding: .3rem .8rem; border-top: 1px solid var(--color-border-light); margin-top: .2rem; }
 	.current { background: var(--color-accent-light); border-radius: .7rem; }
 	.take-song { display: block; font-weight: 650; overflow-wrap: anywhere; }

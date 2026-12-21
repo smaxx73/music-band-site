@@ -813,11 +813,11 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
 
 - Prises groupées par morceau, triées par `take` ASC
 - Chaque morceau : toutes ses prises + qualité + nombre de commentaires
-- **Un morceau tient sur une ligne**, repliée à l'ouverture : pochette (`SongCover.svelte`),
-  titre, forme d'onde, nombre de prises (la durée cumulée au survol), et un ▶ cerclé qui
-  enchaîne ses prises (`PlayAllButton.svelte`, `quiet`). Toucher la ligne déplie les prises
-  dessous, précédées de « Voir le morceau » et de l'interprète — le **groupe**, suivi de
-  « reprise de … » pour une reprise (`songAlbumArtist`, `src/lib/songs.ts`). Une session
+- **Un morceau tient sur une ligne**, repliée à l'ouverture (`TrackGroupRow.svelte`) :
+  pochette (`SongCover.svelte`), titre, forme d'onde, nombre de prises (la durée cumulée au
+  survol), et un ▶ cerclé. Toucher la ligne déplie les prises dessous, précédées de « Voir
+  le morceau » et de l'interprète — le **groupe**, suivi de « reprise de … » pour une
+  reprise (`songAlbumArtist`, `src/lib/songs.ts`) —, et de « Écouter les N prises ». Une session
   de vingt prises se lit ainsi d'un écran, et l'on déplie le morceau qu'on veut comparer.
   Sans image déposée, la pochette est un disque
   dont l'étiquette prend une teinte tirée de l'id du morceau — la même d'une page à
@@ -832,9 +832,13 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
 - **Tous les morceaux sont repliés** à l'ouverture. Déplier un morceau, ou « Tout
   déplier », ne vaut que jusqu'à ce qu'on quitte la session. Un lien vers un morceau de la
   session (`#song-<id>`, depuis le tableau de bord) le déplie
-- **La forme d'onde d'une ligne de morceau** (`SongWave.svelte`) est celle de la prise qui
-  joue, sinon de la prise de référence, sinon de la dernière : celle qu'on réécouterait
-  d'abord. Un aperçu sans déplacement, orangé quand le morceau joue, avec l'avancement. Elle
+- **Une ligne repliée se représente par UNE prise** : sa référence, sinon sa dernière. Sa
+  forme d'onde (`SongWave.svelte`) est celle-là, et son ▶ fait écouter celle-là, rien
+  d'autre. Le ▶ enchaînait toutes les prises en partant de la première, et l'onde changeait
+  au lancement : on n'entendait pas ce qu'elle montrait. Enchaîner les prises du groupe se
+  demande une fois la ligne dépliée (« Écouter les 8 prises ») ; le bandeau enchaîne toute
+  la page. Une autre prise du groupe lancée depuis la liste dépliée : l'onde la suit, et le
+  ▶ de la ligne la met en pause (`follow` de `PlayAllButton.svelte`). Un aperçu sans déplacement, orangé quand le morceau joue, avec l'avancement. Elle
   ne se charge qu'à l'écran, et pas sur une ligne étroite (téléphone), où le titre passe
   avant. Les ondes se rapportent chacune à leur propre crête : une prise captée de loin ne
   tient pas en pointillés
@@ -1061,9 +1065,12 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
   tonalité, tempo, durée de référence) et propose de la modifier
 - **Les prises, par session et repliées** : une ligne par session (`TrackGroupRow.svelte`,
   la même que les morceaux d'une session) — feuillet de la session, son titre ou sa date,
-  « Répétition · lieu », forme d'onde, nombre de prises, ▶ qui enchaîne ses prises. Le ★
-  marque la session de la prise de référence. Dépliée, la session montre « Voir la session »
-  (à la section du morceau) et ses prises, titrées « Prise n », qui mènent au lecteur
+  « Répétition · lieu », forme d'onde, nombre de prises et ▶. Comme en vue session, la
+  ligne repliée se représente par **sa** prise de référence, sinon sa dernière : son onde,
+  et son ▶, qui ne joue qu'elle. D'une session à l'autre, on parcourt ainsi la meilleure
+  version de chaque répétition. Le ★ marque la session de la prise de référence. Dépliée,
+  la session montre « Voir la session » (à la section du morceau), « Écouter les N prises »
+  et ses prises, titrées « Prise n », qui mènent au lecteur
   ouvert depuis le morceau (`?depuis=morceau`, prop `fromSong`)
 - **Ligne de tête de la liste**, comme en vue session : « 11 sessions · 58 min » et le menu
   « Par session ▾ » — Par session, Toutes les prises, Tout déplier / replier. **Toutes les

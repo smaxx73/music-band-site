@@ -125,16 +125,14 @@
 		return [...byId.values()]
 	})
 
-	// La prise mise en avant : celle de référence, sinon la plus récente.
-	function pick(list: SongRecording[]): SongRecording | null {
+	// La prise qui représente un ensemble : sa référence, sinon sa dernière. Pour tout le
+	// morceau, c'est la carte sous le bandeau ; pour une session repliée, son onde et son ▶ —
+	// d'une session à l'autre, on parcourt ainsi la meilleure version de chaque répétition.
+	function representative(list: SongRecording[]): SongRecording | null {
 		const audio = list.filter((r) => r.file_path)
-		return audio.find((r) => player.isRecording(r.id)) ?? audio.find(reference)
-			?? audio.reduce<SongRecording | null>((last, r) => (!last || r.take > last.take ? r : last), null)
-	}
-	const featured = $derived.by(() => {
-		const audio = recordings.filter((r) => r.file_path)
 		return audio.find(reference) ?? audio.reduce<SongRecording | null>((last, r) => (!last || r.take > last.take ? r : last), null)
-	})
+	}
+	const featured = $derived(representative(recordings))
 
 	const totalDurationS = $derived(recordings.reduce((n, r) => n + (r.duration_s ?? 0), 0))
 	const durationOf = (list: SongRecording[]) => list.reduce((n, r) => n + (r.duration_s ?? 0), 0)
@@ -396,7 +394,7 @@
 
 			{#if bySession}
 				{#each sessions as group (group.id)}
-					{@const pickTake = pick(group.recordings)}
+					{@const rep = representative(group.recordings)}
 					<TrackGroupRow
 						id="session-{group.id}"
 						open={opened.includes(group.id)}
@@ -404,14 +402,14 @@
 						active={group.recordings.some((r) => player.isRecording(r.id))}
 						count={group.recordings.length}
 						countTitle={durationOf(group.recordings) ? formatDurationLong(durationOf(group.recordings)) : undefined}
-						wave={pickTake ? trackOf(pickTake) : null}
+						listen={rep ? trackOf(rep) : null}
+						listenLabel={rep ? `Écouter la prise ${rep.take} du ${formatDate(group.date)}${reference(rep) ? ' (référence)' : ''}` : ''}
 						tracks={group.recordings.filter((r) => r.file_path).map(trackOf)}
-						playLabel="Écouter les prises du {formatDate(group.date)} à la suite"
+						more={{ href: `/sessions/${group.id}#song-${song.id}`, label: 'Voir la session' }}
 					>
 						{#snippet visual()}<SessionCover date={group.date} type={group.type} />{/snippet}
 						{#snippet title()}{group.title ?? formatDate(group.date)}{#if group.recordings.some(reference)}<span class="star" title="Prise de référence">{' '}★</span>{/if}{/snippet}
 						{#snippet subtitle()}{sessionTypeLabel(group.type)}{#if group.location}{' · '}{group.location}{/if}{/snippet}
-						<a class="session-link" href="/sessions/{group.id}#song-{song.id}">Voir la session</a>
 						{#each group.recordings as r (r.id)}
 							<div class="take" class:current={player.isRecording(r.id)}>
 								<RecordingRow
@@ -513,11 +511,6 @@
 	.infos dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 
 	.star { color: var(--color-accent-dark); }
-	.session-link {
-		display: block; font-size: var(--text-sm); color: var(--color-text-secondary);
-		margin: .1rem 0 .4rem calc(46px + clamp(.6rem, 2cqi, 1.1rem));
-	}
-	@container (max-width: 600px) { .session-link { margin-left: 0; } }
 	.take { padding: .3rem .8rem; border-top: 1px solid var(--color-border-light); margin-top: .2rem; }
 	.current { background: var(--color-accent-light); border-radius: .7rem; }
 	@media (max-width: 640px) {

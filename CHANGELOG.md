@@ -16,6 +16,16 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.6.1] — 2026-12-21
+
+Aucune migration.
+
+- **▶ fait entendre ce que montre la ligne.** Sur une session ou un morceau replié, ▶ joue la
+  prise de référence, sinon la dernière : celle dont la forme d’onde est affichée. Sur la
+  page d’un morceau, on passe ainsi d’une répétition à l’autre en écoutant la meilleure
+  version de chacune. Pour enchaîner toutes les prises, dépliez la ligne : « Écouter les
+  N prises ».
+
 ## [3.6.0] — 2026-12-21
 
 Aucune migration.
