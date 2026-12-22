@@ -177,7 +177,7 @@
 		flex-shrink: 0;
 		border-radius: 50%;
 		object-fit: cover;
-		background: var(--color-ink);
+		background: var(--color-primary);
 	}
 
 	.initials {

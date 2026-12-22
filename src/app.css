@@ -23,8 +23,8 @@
   --color-red-dark:     #AC3E3E;  /* rouge lisible en texte, sur fond clair comme sur rouge pâle */
 
   /* Couleurs de base (mappées sur la palette chaude) */
-  --color-primary:        var(--color-ink);
-  --color-primary-hover:  #3F3E3A;
+  --color-primary:        var(--sleeve-bg);  /* aplat qui porte du blanc (bouton, choix actif) : le prune des bandeaux, jamais l'encre */
+  --color-primary-hover:  #4D2F51;
   --color-bg:             #FAFAF7;
   --color-bg-subtle:      var(--color-paper);
   --color-bg-muted:       #EEE9DF;
@@ -622,7 +622,7 @@ textarea:focus-visible {
   color: var(--color-text-secondary); font-family: inherit; font-size: var(--text-xs); text-decoration: none; cursor: pointer;
 }
 .filter-pill:hover { border-color: var(--color-border); }
-.filter-pill.active { background: var(--color-ink); border-color: var(--color-ink); color: #fff; }
+.filter-pill.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
 
 /* Statut d'un morceau : un point de couleur et son nom, sans badge. Il change rarement, il
    n'a pas à dominer une liste. */

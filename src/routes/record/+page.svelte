@@ -914,7 +914,7 @@
 	.segmented label + label { border-left: 1px solid var(--color-border-input); }
 	.segmented span { overflow-wrap: anywhere; }
 	.segmented input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
-	.segmented label:has(input:checked) { background: var(--color-ink); color: #fff; font-weight: 600; }
+	.segmented label:has(input:checked) { background: var(--color-primary); color: #fff; font-weight: 600; }
 	.segmented label:has(input:disabled) { opacity: var(--disabled-opacity); cursor: not-allowed; }
 	.segmented label:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 

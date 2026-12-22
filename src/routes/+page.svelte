@@ -984,7 +984,7 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-		border: 2px solid var(--color-ink);
+		border: 2px solid var(--color-primary);
 		position: absolute;
 		left: -20px;
 		top: 3px;

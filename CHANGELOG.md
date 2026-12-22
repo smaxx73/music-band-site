@@ -16,6 +16,13 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.18.1] — 2026-12-22
+
+Aucune migration.
+
+- **Boutons et filtres** — les boutons principaux et les choix actifs passent du noir au prune
+  des bandeaux.
+
 ## [3.18.0] — 2026-12-22
 
 Migration `065_setlist_photos.sql` à appliquer avant la mise à jour.

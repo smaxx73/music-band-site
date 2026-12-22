@@ -73,8 +73,8 @@
 	.current { color: var(--color-text); font-weight: 600; }
 
 	.current .mark {
-		background: var(--color-ink);
-		border-color: var(--color-ink);
+		background: var(--color-primary);
+		border-color: var(--color-primary);
 		color: #fff;
 	}
 

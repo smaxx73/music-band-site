@@ -265,7 +265,7 @@
 
 	.disk-fill {
 		height: 100%;
-		background: var(--color-ink);
+		background: var(--color-primary);
 		border-radius: var(--radius-md);
 		transition: width 0.4s;
 	}

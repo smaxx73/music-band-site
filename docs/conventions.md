@@ -295,7 +295,9 @@ n'écrit dans son `<style>` que ce qui lui est propre.
 - **Teinte d'un visuel sans image** (disque, tuile, cassette, arcs) : une des dix classes `.tint-n` de
   `src/app.css`, attribuée par `tintClass(id)` (`src/lib/songs.ts`), jamais un `hsl()` calculé
 - **Contraste** : 4,5:1 au moins pour tout texte. L'orange vif (`--color-accent`) n'est pas une couleur
-  de texte : en texte, `--color-accent-dark` ; plein sous du texte blanc, `--color-accent-strong`. Sur
+  de texte : en texte, `--color-accent-dark` ; plein sous du texte blanc, `--color-accent-strong`.
+  L'encre (`--color-ink`) est une couleur de texte : un aplat sombre (bouton principal, filtre ou
+  choix actif) prend `--color-primary`, le prune des bandeaux. Sur
   fond encre ou navigation (`--color-nav` : barres, onglets, mini-lecteur), le texte secondaire prend
   `--color-on-ink`, pas `--color-mid`
 - **Cibles tactiles** : 34 px de haut au moins sous 640 px. Un bouton qui ne peut pas grandir sans
