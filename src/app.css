@@ -539,11 +539,12 @@ textarea:focus-visible {
   display: flex; align-items: center; flex-wrap: wrap; gap: clamp(.55rem, 3vw, 2rem);
   border-bottom: 1px solid var(--color-border-light); margin: .4rem 0 1rem;
 }
-.page-tabs button {
+/* Des boutons quand les rubriques se montrent sur place, des liens quand chacune a son adresse (/fil). */
+.page-tabs :is(button, a) {
   background: transparent; border: 0; border-bottom: 2px solid transparent; cursor: pointer; color: inherit;
-  font: inherit; font-weight: 600; padding: .8rem 0;
+  font: inherit; font-weight: 600; padding: .8rem 0; text-decoration: none;
 }
-.page-tabs button[aria-pressed=true] { border-color: currentColor; color: var(--color-accent-dark); }
+.page-tabs :is(button[aria-pressed=true], a[aria-current=page]) { border-color: currentColor; color: var(--color-accent-dark); }
 .list-head {
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   margin: -.4rem 0 .2rem; font-size: var(--text-sm);
@@ -582,7 +583,7 @@ textarea:focus-visible {
     overflow-x: auto; scrollbar-width: none;
   }
   .page-tabs::-webkit-scrollbar { display: none; }
-  .page-tabs button { flex-shrink: 0; white-space: nowrap; }
+  .page-tabs :is(button, a) { flex-shrink: 0; white-space: nowrap; }
   .list-add-row { gap: .6rem; }
 }
 

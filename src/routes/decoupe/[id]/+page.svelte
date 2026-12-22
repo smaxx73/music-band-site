@@ -519,7 +519,7 @@
 
 <main class="page page-wide">
 	<nav class="breadcrumb">
-		<a href={backUrl}>{personal ? 'Mon espace perso' : 'Uploader une prise'}</a> /
+		<a href={backUrl}>{personal ? 'Mon espace perso' : 'Envoyer un fichier'}</a> /
 		<span>Découpe de {data.audioImport.file_name}</span>
 	</nav>
 	<div class="page-header">

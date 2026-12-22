@@ -127,7 +127,7 @@
 
 	<!-- Des liens, pas des boutons : chaque vue a son adresse. Ni défilement ni entrée
 	     d'historique : on bascule une vue, on ne change pas de page. -->
-	<nav class="view-switch" aria-label="Contenu du fil">
+	<nav class="page-tabs" aria-label="Contenu du fil">
 		{#each VIEWS as v (v.id)}
 			<a
 				href={viewHref(v.param)}
@@ -171,32 +171,6 @@
 </main>
 
 <style>
-	.view-switch {
-		display: inline-flex;
-		margin-bottom: var(--space-4);
-		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-pill);
-		overflow: hidden;
-	}
-
-	.view-switch a {
-		display: inline-flex;
-		align-items: center;
-		min-height: 32px;
-		padding: 0.25rem 0.85rem;
-		font-size: var(--text-sm);
-		color: var(--color-text-secondary);
-		text-decoration: none;
-	}
-
-	.view-switch a:hover { background: var(--color-bg-muted); }
-
-	.view-switch a[aria-current='page'] {
-		background: var(--color-accent-light);
-		color: var(--color-accent-dark);
-		font-weight: 600;
-	}
-
 	.feed { display: flex; flex-direction: column; gap: var(--space-4); }
 
 	.more { display: flex; justify-content: center; margin-top: var(--space-5); }

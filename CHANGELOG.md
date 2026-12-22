@@ -16,6 +16,19 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.17.0] — 2026-12-22
+
+Aucune migration.
+
+- **Envoyer un fichier** — l'écran prend la forme de celui de l'enregistrement : le
+  fichier d'abord, à choisir ou à glisser dans la zone de dépôt, puis le classement, avec
+  la session proposée résumée sur une ligne et la pochette du morceau. Le bouton d'envoi
+  dit ce qui manque encore.
+- **Fil d'actualité** — Tout, Nouveautés et Commentaires passent en onglets, comme sur
+  les autres pages.
+- **Nouveautés** — une carte par version, et celles sorties depuis votre dernière visite
+  sont soulignées.
+
 ## [3.16.1] — 2026-12-22
 
 - **Amélioration du son** — la mesure du volume fonctionne avec FFmpeg 5.1. En cas

@@ -30,6 +30,15 @@ recoupent **pas** les mots de l'écran.
 
 ## Upload d'une prise
 
+**L'écran** (`/upload`, « Envoyer un fichier ») suit celui de `/record` : un fil d'étapes (Fichier ·
+Classer · Découper s'il est choisi · Réécouter), puis deux cartes. D'abord la **source** — fichier
+audio ou vidéo YouTube —, avec une **zone de dépôt** : un clic ouvre le choix des fichiers, un fichier
+glissé dessus la remplit, et une fois choisi elle dit son nom, son poids et sa date. Le contenu
+(« Un seul morceau » ou « Découper et reconnaître les morceaux ») s'y choisit aussi. Ensuite
+**Classer** : la session proposée se résume en une ligne avec son feuillet (« Modifier » rouvre le
+sélecteur), le morceau porte sa pochette, et la barre d'envoi, collée en bas, dit ce qui manque.
+La source vient d'abord parce que c'est elle qui propose la session et le morceau.
+
 1. Sélection de la **session** (existante, activité planifiée ou création à la volée) et du **morceau**
    (liste depuis `songs` où `status != 'abandonne'`). Choisir un fichier propose la session
    tenue le jour de sa date (`lastModified`, celle de l'enregistrement sur un téléphone),
@@ -2212,7 +2221,8 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
 - **Trois vues**, en tête de page : **Tout** (par défaut), **Nouveautés**, **Commentaires**
   (`?vue=nouveautes`, `?vue=commentaires`). Dans l'URL : la vue est rendue par le serveur,
   se partage, et « Tous → » de la vue Commentaires du tableau de bord y mène. Basculer ne
-  fait ni défiler ni empiler l'historique. Une vue inconnue retombe sur Tout
+  fait ni défiler ni empiler l'historique. Une vue inconnue retombe sur Tout. Elles se
+  présentent en onglets, comme les rubriques d'une page (`.page-tabs`), mais ce sont des liens
 - **Strictement chronologique.** Un commentaire ne fait pas remonter sa cible : il est son
   propre élément, daté de son écriture. Un fil qui se réordonne se relit mal dans un petit
   groupe
@@ -2814,7 +2824,8 @@ Annoncer ce qui change dans la plateforme, sans écrire un message à part : le
   déploie et n'est pas montré. Les puces doivent donc être écrites pour les membres
   (`src/lib/changelog-parse.ts`, `src/lib/changelog.ts`). « [Non publié] » n'apparaît pas
 - **Page `/nouveautes`**, réservée aux comptes connectés : toutes les versions, la plus
-  récente d'abord, avec une marque « Nouveau » sur celles sorties depuis la dernière visite.
+  récente d'abord, une carte par version sur un fil, avec une marque « Nouveau » et un liseré
+  orangé sur celles sorties depuis la dernière visite.
   Entrée « Nouveautés » dans « Moi » (barre latérale, rail) et dans « Plus »
 - **Bandeau** sous la barre du haut (comme celui de la mise à jour) quand une version est
   sortie depuis la dernière visite de ce navigateur : « Du nouveau dans BandStash depuis la

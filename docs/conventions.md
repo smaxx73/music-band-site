@@ -334,7 +334,8 @@ n'écrit dans son `<style>` que ce qui lui est propre.
   que son illustration, dont les couleurs propres restent dans son dessin. La taille du titre
   dépend de son mot le plus long (`src/lib/display-title.ts`) : un titre ne se coupe pas dans un mot
 - **Rubriques d'une page** : `PageTabs.svelte`, jamais une rangée de boutons écrite à la main. Une
-  ancre ouvre son onglet (`tabFromHash`, `src/lib/page-tabs.ts`)
+  ancre ouvre son onglet (`tabFromHash`, `src/lib/page-tabs.ts`). Quand chaque rubrique a son adresse (vues du fil), des
+  liens `aria-current="page"` dans un `<nav class="page-tabs">`, même dessin
 - **Bibliothèque** : une page qui rassemble des objets se dessine par `.library.grid` /
   `.library.list` et `LibraryCard.svelte`, avec le même visuel que sur la page de l'objet
 - **Focus clavier** : l'anneau orange est global (`:focus-visible`). Un composant ne le

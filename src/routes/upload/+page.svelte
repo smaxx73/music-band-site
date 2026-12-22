@@ -1,15 +1,17 @@
 <script lang="ts">
-	import { SESSION_TYPES, sessionTypeLabel } from '$lib/types'
+	import { SESSION_TYPES, sessionTypeLabel, type SessionType } from '$lib/types'
 	import type { PageData } from './$types'
 	import { onDestroy } from 'svelte'
 	import { afterNavigate, goto, invalidateAll } from '$app/navigation'
 	import { backLinkFrom, type BackLink } from '$lib/back-link'
-	import { activityOfDay, formatDateOnly, localDateOnly } from '$lib/date'
+	import { activityOfDay, formatDateOnly, localDateOnly, nearDayLabel } from '$lib/date'
 	import SongDetails from '$lib/components/SongDetails.svelte'
 	import LocationInput from '$lib/components/LocationInput.svelte'
 	import type { Coords } from '$lib/places'
 	import YouTubePlayer from '$lib/components/YouTubePlayer.svelte'
 	import Icon from '$lib/components/Icon.svelte'
+	import SessionCover from '$lib/components/SessionCover.svelte'
+	import JourneySteps from '$lib/components/JourneySteps.svelte'
 	import TakeRecognition from '$lib/components/TakeRecognition.svelte'
 	import SongSelect from '$lib/components/SongSelect.svelte'
 	import PendingImports from '$lib/components/PendingImports.svelte'
@@ -38,7 +40,7 @@
 		'.mp3,.wav,.flac,.aac,.m4a,.ogg,.oga,.opus,.webm,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/flac,audio/x-flac,audio/aac,audio/mp4,audio/m4a,audio/x-m4a,audio/ogg,audio/opus,audio/webm,video/webm'
 
 	import { activityKey, activityLabel, type AudioActivity as SessionRow } from '$lib/activity'
-	type SongRow = { id: number; title: string; lyrics: string | null; music_notes: string | null }
+	type SongRow = { id: number; title: string; lyrics: string | null; music_notes: string | null; cover_version: number | null }
 
 	const sessions = $derived(data.sessions as unknown as SessionRow[])
 	// $derived inscriptible : un morceau créé depuis le sélecteur s'y ajoute sur place.
@@ -153,7 +155,7 @@
 
 	// Session proposée d'après la date du fichier : tant qu'on n'y a pas touché, un autre
 	// fichier peut la remplacer ; un choix fait à la main, lui, ne se défait pas.
-	let proposedSession = ''
+	let proposedSession = $state('')
 	// Même règle pour le morceau, deviné d'après le nom du fichier.
 	let proposedSong = $state('')
 	let completeness = $state('')
@@ -187,7 +189,39 @@
 		if (selectedSession === '' || selectedSession === proposedSession) {
 			const match = activityOfDay(sessions, recordedAt)
 			selectedSession = proposedSession = match && match !== 'ambiguous' ? activityKey(match) : ''
+			sessionEditing = false
 		}
+	}
+
+	// Une session déjà désignée (proposée d'après le fichier, ou venue de l'URL) se résume en
+	// une ligne, comme sur /record : le seul champ qui reste à remplir est le morceau.
+	// « Modifier » rouvre le sélecteur, et un choix fait à la main y reste ouvert.
+	let sessionEditing = $state(false)
+
+	function sessionLabel(s: SessionRow): string {
+		const date = nearDayLabel(s.date) ?? formatDate(s.date)
+		const detail = activityLabel(s)
+		return detail ? `${date} — ${detail}` : date
+	}
+
+	const sessionSummary = $derived.by(() => {
+		const session = sessions.find((s) => activityKey(s) === selectedSession)
+		return session ? sessionLabel(session) : ''
+	})
+
+	// Le feuillet de la session : à côté de la pochette du morceau, on ne confond pas les deux champs.
+	const sessionVisual = $derived.by(() => {
+		if (selectedSession === 'new') return newDate ? { date: newDate, type: newType as SessionType } : null
+		const session = sessions.find((s) => activityKey(s) === selectedSession)
+		return session ? { date: session.date, type: session.type as SessionType } : null
+	})
+
+	// Le repère du parcours : la découpe ne s'annonce que si on l'a choisie.
+	const journeySteps = $derived(['Fichier', 'Classer', ...(isSplit ? ['Découper'] : []), 'Réécouter'])
+	const journeyStep = $derived(sourceReady ? 1 : 0)
+
+	function fileSize(f: File) {
+		return `${(f.size / 1024 / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`
 	}
 
 	/**
@@ -383,7 +417,7 @@
 </script>
 
 <svelte:head>
-	<title>Uploader une prise</title>
+	<title>Envoyer un fichier</title>
 </svelte:head>
 
 <!-- Un onglet fermé coupe l'envoi en cours ; une navigation dans l'application, non. -->
@@ -401,71 +435,217 @@
 	/>
 {/if}
 
+<!-- Le champ fichier natif est invisible et couvre la zone : un clic l'ouvre, un fichier
+     lâché dessus le remplit. Son bouton (« Choose Files » dans un navigateur anglais)
+     n'a plus à s'afficher dans la langue du navigateur. -->
+{#snippet filePicker(multiple: boolean, compact: boolean)}
+	<label class="dropzone" class:compact class:filled={!!file || isBatch}>
+		<input
+			type="file"
+			accept={acceptedAudioFiles}
+			{multiple}
+			disabled={uploading}
+			onchange={(e) => pickFile(e.currentTarget as HTMLInputElement)}
+		/>
+		<span class="drop-icon" aria-hidden="true"><Icon name={file || isBatch ? 'check' : 'upload'} size="1.3rem" /></span>
+		<span class="drop-text">
+			{#if file}
+				<strong class="drop-name" title={file.name}>{file.name}</strong>
+				<span class="drop-meta">{fileSize(file)} · enregistré {formatDate(new Date(file.lastModified))} · <span class="drop-change">Changer</span></span>
+			{:else if isBatch}
+				<strong>{batch.length} fichiers choisis</strong>
+				<span class="drop-meta">Rangés par date d'enregistrement · <span class="drop-change">Changer</span></span>
+			{:else}
+				<strong>{multiple ? 'Choisir des fichiers audio' : 'Choisir un fichier audio'}</strong>
+				<span class="drop-meta">ou les glisser ici · mp3, wav, m4a, ogg… · 200 Mo au plus</span>
+			{/if}
+		</span>
+	</label>
+{/snippet}
+
+{#snippet sessionTile()}
+	{#if sessionVisual}
+		<span class="session-tile"><SessionCover date={sessionVisual.date} type={sessionVisual.type} /></span>
+	{:else}
+		<span class="session-tile empty" aria-hidden="true"><Icon name="calendar" size="1.4rem" /></span>
+	{/if}
+{/snippet}
+
 <main class="page page-narrow">
 	<nav class="breadcrumb">
 		<a href={back.href} onclick={(e) => { if (back.fromHistory) { e.preventDefault(); history.back() } }}>{back.label}</a> /
-		<span>Uploader une prise</span>
+		<span>Envoyer un fichier</span>
 	</nav>
-	<div class="page-header">
-		<h1>Uploader une prise</h1>
+	<div class="page-header title">
+		<h1>Envoyer un fichier</h1>
 	</div>
 
-	<a href="/record" class="record-link">
-		<Icon name="mic" /> Pas encore de fichier ? <strong>Enregistrer maintenant</strong>
-	</a>
+	<JourneySteps steps={journeySteps} current={journeyStep} />
 
 	{#if duplicate}
-		<div class="message-error" style="margin-bottom: 0.75rem;">
+		<div class="message-error notice">
 			{source === 'youtube'
 				? (file ? 'Ce fichier ou cette vidéo existe déjà' : 'Cette vidéo a déjà été ajoutée')
-				: 'Ce fichier a déjà été uploadé'} : <strong>{duplicate.song_title}</strong>,
+				: 'Ce fichier a déjà été envoyé'} : <strong>{duplicate.song_title}</strong>,
 			prise #{duplicate.take} ({formatDate(duplicate.session_date)}).
 			<a href="/recording/{duplicate.id}">Voir la prise</a>
 		</div>
 	{/if}
 
 	{#if error}
-		<p class="message-error" style="margin-bottom: 0.75rem;">{error}</p>
+		<p class="message-error notice">{error}</p>
 	{/if}
 
 	<form onsubmit={handleSubmit}>
-		<!-- Session -->
-		<fieldset>
-			<legend>Session</legend>
-			<label class="form-label">
-				Sélectionner une session
-				<!-- Des prises de la série y sont déjà : les suivantes les rejoignent. -->
-				<select class="form-input" bind:value={selectedSession} required disabled={uploading || batchDone > 0}>
-					<option value="" disabled>— Choisir —</option>
-					<option value="new">+ Nouvelle session</option>
-					{#each sessions as s}
-						<option value={activityKey(s)}>
-							{formatDate(s.date)} — {activityLabel(s)}
-						</option>
-					{/each}
-				</select>
-			</label>
+		<!-- La source d'abord : la date du fichier propose la session, son nom le morceau. -->
+		<section class="panel">
+			<div class="segmented" role="radiogroup" aria-label="Source de la prise">
+				<label>
+					<input type="radio" name="source" value="audio" bind:group={source} disabled={uploading} />
+					<span><Icon name="upload" /> Fichier audio</span>
+				</label>
+				<label>
+					<input type="radio" name="source" value="youtube" bind:group={source} disabled={uploading} />
+					<span><Icon name="video" /> Vidéo YouTube</span>
+				</label>
+			</div>
 
-			{#if selectedSession === 'new'}
-				<div class="new-session-fields">
-					<label class="form-label">
-						Type
-						<select class="form-input" bind:value={newType} disabled={uploading}>
-							{#each SESSION_TYPES as value}
-								<option {value}>{sessionTypeLabel(value)}</option>
+			{#if source === 'youtube'}
+				<label class="form-label">
+					Lien de la vidéo
+					<input
+						class="form-input"
+						type="text"
+						inputmode="url"
+						placeholder="https://www.youtube.com/watch?v=…"
+						bind:value={videoUrl}
+						disabled={uploading}
+					/>
+				</label>
+				{#if videoUrl.trim() && !videoId}
+					<p class="message-error">Lien YouTube non reconnu.</p>
+				{/if}
+				<p class="hint">
+					Une vidéo = un morceau. Rien n'est téléchargé : la vidéo reste sur YouTube et doit être
+					publique ou non répertoriée.
+				</p>
+				{#if videoId}
+					<!-- Aperçu : vérifier que c'est la bonne vidéo, et récupérer sa durée. -->
+					{#key videoId}
+						<YouTubePlayer
+							{videoId}
+							onStateChange={(state) => {
+								if (state.duration) videoDurationS = state.duration
+							}}
+						/>
+					{/key}
+				{/if}
+
+				<div class="field">
+					<span class="form-label">Piste audio <span class="hint">(facultatif)</span></span>
+					{@render filePicker(false, true)}
+					{#if file}
+						<button type="button" class="btn-link btn-link-muted link-remove" onclick={() => (file = null)} disabled={uploading}>Retirer la piste audio</button>
+					{/if}
+					<p class="hint">
+						Le son de la même vidéo, en fichier : la prise se lit alors aussi dans le lecteur audio
+						et peut entrer dans une playlist. Sans lui, la vidéo se regarde seulement sur sa page.
+					</p>
+				</div>
+			{:else}
+				{@render filePicker(!multiTake, false)}
+				{#if !multiTake}
+					<p class="hint">
+						{#if !file && !isBatch}Plusieurs fichiers d'un coup : chacun devient une prise de la session.{/if}
+						Les fichiers partent dès la sélection pour reconnaître les titres ; seule la validation crée les prises.
+					</p>
+				{/if}
+
+				{#if !isBatch}
+					<fieldset class="choice">
+						<legend class="form-label">Contenu</legend>
+						<div class="segmented">
+							<label>
+								<input type="radio" name="content" value={false} bind:group={multiTake} disabled={uploading} />
+								<span>Un seul morceau</span>
+							</label>
+							<label>
+								<input type="radio" name="content" value={true} bind:group={multiTake} disabled={uploading} />
+								<span>Découper et reconnaître les morceaux</span>
+							</label>
+						</div>
+						{#if multiTake}
+							<p class="hint">
+								Les passages musicaux sont comparés aux prises du groupe. Écoute les extraits et
+								ajuste les titres et les coupures avant de valider.
+							</p>
+						{/if}
+					</fieldset>
+				{/if}
+			{/if}
+		</section>
+
+		<section class="panel">
+			<h2>Classer</h2>
+
+			<!-- Des prises de la série y sont déjà : les suivantes les rejoignent. -->
+			{#if sessionSummary && (!sessionEditing || batchDone > 0)}
+				<div class="session-summary">
+					{@render sessionTile()}
+					<div class="session-text">
+						<span class="form-label">Session</span>
+						<span class="session-value">{sessionSummary}</span>
+						{#if file && selectedSession === proposedSession}
+							<span class="hint">Tenue le jour où le fichier a été enregistré.</span>
+						{/if}
+					</div>
+					{#if batchDone === 0}
+						<button type="button" class="btn btn-secondary btn-sm" onclick={() => (sessionEditing = true)} disabled={uploading}>Modifier</button>
+					{/if}
+				</div>
+			{:else}
+				<label class="form-label">
+					Session
+					<span class="session-picked">
+						{@render sessionTile()}
+						<select
+							class="form-input"
+							bind:value={() => selectedSession, (v) => { selectedSession = v; sessionEditing = true }}
+							required
+							disabled={uploading || batchDone > 0}
+						>
+							<option value="" disabled>— Choisir une activité —</option>
+							<option value="new">+ Nouvelle session</option>
+							{#each sessions as s}
+								<option value={activityKey(s)}>{sessionLabel(s)}</option>
 							{/each}
 						</select>
-					</label>
-					<label class="form-label">
-						Date <span class="required">*</span>
-						<input class="form-input" type="date" bind:value={newDate} required disabled={uploading} />
-					</label>
-					<label class="form-label" style="grid-column: 1 / -1">
-						Titre <span class="hint">(optionnel)</span>
-						<input class="form-input" type="text" bind:value={newTitle} placeholder="ex : Répète avant Ducasse" disabled={uploading} />
-					</label>
-					<LocationInput bind:value={newLocation} bind:coords={newCoords} disabled={uploading} />
-				</div>
+					</span>
+				</label>
+
+				{#if selectedSession === 'new'}
+					<div class="new-session-fields">
+						<label class="form-label">
+							Type
+							<select class="form-input" bind:value={newType} disabled={uploading}>
+								{#each SESSION_TYPES as value}
+									<option {value}>{sessionTypeLabel(value)}</option>
+								{/each}
+							</select>
+						</label>
+						<label class="form-label">
+							Date <span class="required">*</span>
+							<input class="form-input" type="date" bind:value={newDate} required disabled={uploading} />
+						</label>
+						<label class="form-label wide">
+							Titre <span class="hint">(optionnel)</span>
+							<input class="form-input" type="text" bind:value={newTitle} placeholder="ex : Répète avant Ducasse" disabled={uploading} />
+						</label>
+						<div class="wide">
+							<LocationInput bind:value={newLocation} bind:coords={newCoords} disabled={uploading} />
+						</div>
+					</div>
+				{/if}
 			{/if}
 			{#if canPublishInstead}
 				<p class="hint">
@@ -473,28 +653,40 @@
 					<button type="button" class="btn-link" onclick={openPublish} disabled={uploading}>Publier dans le groupe</button>
 				</p>
 			{/if}
-		</fieldset>
 
-		<!-- Morceau — en mode découpe, il se choisit segment par segment -->
-		<fieldset>
-			<legend>Morceau</legend>
+			<!-- Morceau — en découpe, il se choisit segment par segment ; en lot, fichier par fichier -->
 			{#if isSplit}
-				<p class="hint">
-					Chaque segment détecté recevra son propre morceau à l'écran suivant.
-				</p>
+				<p class="hint">Chaque segment détecté recevra son propre morceau à l'écran suivant.</p>
 			{:else if isBatch}
-				<p class="hint">
-					Chaque fichier reçoit son propre morceau, dans la liste des fichiers ci-dessous.
-				</p>
+				<UploadBatch
+					recognize
+					bind:items={batch}
+					{songs}
+					oncreate={(song) => (songs = sortedWithSong(songs, song))}
+					onremove={removeBatchItem}
+					disabled={uploading || naming}
+					covers
+				/>
+				{#if batchUnassigned > 0}
+					<div class="batch-unassigned">
+						<p class="hint">
+							{batchUnassigned} fichier{batchUnassigned > 1 ? 's' : ''} sans morceau — choisis-le ou retire le fichier.
+						</p>
+						<button type="button" class="btn btn-secondary btn-sm" onclick={nameBatchLater} disabled={naming || uploading}>
+							{naming ? 'Création…' : 'Nommer plus tard'}
+						</button>
+					</div>
+				{/if}
 			{:else}
 				<SongSelect
 					{songs}
 					bind:value={() => selectedSong, (id) => { selectedSong = id; manualSong = true }}
 					oncreate={(song) => (songs = sortedWithSong(songs, song))}
-					label="Sélectionner un morceau"
+					label="Morceau"
 					placeholderAt={file ? new Date(file.lastModified) : null}
 					required
 					disabled={uploading}
+					cover
 				/>
 				{#if file && source === 'audio'}
 					{#key file}
@@ -514,223 +706,132 @@
 					/>
 				{/if}
 			{/if}
-		</fieldset>
 
-		<!-- Source : fichier audio ou vidéo YouTube -->
-		<fieldset>
-			<legend>Source</legend>
-			<div class="source-choice" role="radiogroup" aria-label="Source de la prise">
-				<label class="check-label">
-					<input type="radio" name="source" value="audio" bind:group={source} disabled={uploading} />
-					<span>Fichier audio</span>
-				</label>
-				<label class="check-label">
-					<input type="radio" name="source" value="youtube" bind:group={source} disabled={uploading} />
-					<span>Vidéo YouTube</span>
-				</label>
-			</div>
-
-			{#if source === 'youtube'}
-			<label class="form-label">
-				Lien de la vidéo
-				<input
-					class="form-input"
-					type="text"
-					inputmode="url"
-					placeholder="https://www.youtube.com/watch?v=…"
-					bind:value={videoUrl}
-					disabled={uploading}
-				/>
-			</label>
-			{#if videoUrl.trim() && !videoId}
-				<p class="message-error">Lien YouTube non reconnu.</p>
-			{/if}
-			<p class="hint">
-				Une vidéo = un morceau. Rien n'est téléchargé : la vidéo reste sur YouTube et doit être
-				publique ou non répertoriée.
-			</p>
-			{#if videoId}
-				<!-- Aperçu : vérifier que c'est la bonne vidéo, et récupérer sa durée. -->
-				{#key videoId}
-					<YouTubePlayer
-						{videoId}
-						onStateChange={(state) => {
-							if (state.duration) videoDurationS = state.duration
-						}}
-					/>
-				{/key}
-			{/if}
-
-			<label class="form-label audio-track">
-				<span>Piste audio <span class="hint">(facultatif)</span></span>
-				<input
-					type="file"
-					accept={acceptedAudioFiles}
-					disabled={uploading}
-					onchange={(e) => pickFile(e.currentTarget as HTMLInputElement)}
-				/>
-			</label>
-			{#if file}
-				<p class="hint">
-					{file.name} — {(file.size / 1024 / 1024).toFixed(1)} Mo
-					<button type="button" class="btn-link btn-link-muted link-remove" onclick={() => (file = null)} disabled={uploading}>Retirer</button>
+			<!-- Progression -->
+			{#if uploading && file}
+				<div class="progress-bar">
+					<div class="progress-bar-fill" style="width: {progress}%"></div>
+				</div>
+				<p class="hint center">
+					{#if progress < 100}
+						Envoi en cours… {progress}%
+					{:else if isSplit}
+						Préparation du fichier avant analyse…
+					{:else}
+						Conversion audio en cours…
+					{/if}
 				</p>
 			{/if}
-			<p class="hint">
-				Le son de la même vidéo, en fichier : la prise se lit alors aussi dans le lecteur audio
-				et peut entrer dans une playlist. Sans lui, la vidéo se regarde seulement sur sa page.
-			</p>
-			{:else}
-			<label class="form-label">
-				Fichier (mp3, wav, m4a, ogg… — max 200 Mo)
-				<input
-					type="file"
-					accept={acceptedAudioFiles}
-					multiple={!multiTake}
-					disabled={uploading}
-					onchange={(e) => pickFile(e.currentTarget as HTMLInputElement)}
-				/>
-			</label>
-			{#if !multiTake}
-				<p class="hint">Les fichiers sont envoyés dès la sélection pour reconnaître les titres. Seule la validation crée les prises.</p>
-			{/if}
-			{#if file}
-				<p class="hint">{file.name} — {(file.size / 1024 / 1024).toFixed(1)} Mo</p>
-			{:else if !isBatch && !multiTake}
-				<p class="hint">Plusieurs fichiers d'un coup : chacun devient une prise de la session.</p>
+
+			{#if isBatch && batchSent && !uploading}
+				<p class="batch-summary" role="status">
+					{[
+						batchDone ? `${batchDone} prise${batchDone > 1 ? 's' : ''} ajoutée${batchDone > 1 ? 's' : ''}` : null,
+						batchDuplicates ? `${batchDuplicates} déjà présente${batchDuplicates > 1 ? 's' : ''}` : null,
+						batchFailed ? `${batchFailed} en échec` : null
+					].filter(Boolean).join(' · ')}.
+					{#if batchSessionId && batchDone > 0}<a href="/sessions/{batchSessionId}">Voir la session</a>{/if}
+				</p>
 			{/if}
 
-			{#if isBatch}
-				<UploadBatch
-					recognize
-					bind:items={batch}
-					{songs}
-					oncreate={(song) => (songs = sortedWithSong(songs, song))}
-					onremove={removeBatchItem}
-					disabled={uploading || naming}
-				/>
-				{#if batchUnassigned > 0}
-					<div class="batch-unassigned">
-						<p class="hint">
-							{batchUnassigned} fichier{batchUnassigned > 1 ? 's' : ''} sans morceau — choisis-le ou retire le fichier.
-						</p>
-						<button type="button" class="btn btn-secondary btn-sm" onclick={nameBatchLater} disabled={naming || uploading}>
-							{naming ? 'Création…' : 'Nommer plus tard'}
+			<div class="send-bar">
+				{#if isBatch && batchPending.length === 0}
+					{#if batchSessionId}
+						<a class="btn btn-primary btn-lg submit-btn" href="/sessions/{batchSessionId}">Voir la session</a>
+					{/if}
+				{:else}
+					<!-- Un bouton grisé sans motif laisse chercher ce qui manque. -->
+					{#if !uploading}
+						{#if !sourceReady}
+							<p class="hint" role="status">{source === 'youtube' ? 'Colle le lien de la vidéo pour l’ajouter.' : 'Choisis un fichier pour l’envoyer.'}</p>
+						{:else if !selectedSession}
+							<p class="hint" role="status">Choisis une session pour envoyer.</p>
+						{:else if isBatch && batchUnassigned > 0}
+							<p class="hint" role="status">Donne un morceau à chaque fichier pour envoyer.</p>
+						{:else if !isBatch && !isSplit && !selectedSong}
+							<p class="hint" role="status">Choisis le morceau de cette prise pour envoyer.</p>
+						{/if}
+					{/if}
+					{#if isBatch}
+						<button
+							type="submit"
+							class="btn btn-primary btn-lg submit-btn"
+							disabled={uploading || naming || !selectedSession || batchUnassigned > 0}
+						>
+							{#if uploading}
+								Envoi {batchRun.done + 1} / {batchRun.total}…
+							{:else if batchFailed > 0}
+								Réessayer {batchPending.length} fichier{batchPending.length > 1 ? 's' : ''}
+							{:else}
+								Envoyer {batchPending.length} fichier{batchPending.length > 1 ? 's' : ''}
+							{/if}
 						</button>
-					</div>
+					{:else}
+						<button
+							type="submit"
+							class="btn btn-primary btn-lg submit-btn"
+							disabled={uploading || !sourceReady || !selectedSession || (!isSplit && !selectedSong)}
+						>
+							{#if uploading}
+								{source === 'youtube' ? 'Ajout en cours…' : 'Envoi en cours…'}
+							{:else if source === 'youtube'}
+								Ajouter la vidéo
+							{:else if multiTake}
+								Envoyer et découper
+							{:else}
+								Envoyer la prise
+							{/if}
+						</button>
+					{/if}
 				{/if}
-			{:else}
-			<label class="check-label">
-				<input type="checkbox" bind:checked={multiTake} disabled={uploading} />
-				<span>
-					Découper et reconnaître les morceaux
-					<span class="hint block">
-						Les passages musicaux sont comparés aux prises du groupe.
-						Écoute les extraits et ajuste les titres et les coupures avant de valider.
-					</span>
-				</span>
-			</label>
-			{/if}
-			{/if}
-		</fieldset>
-
-		<!-- Progression -->
-		{#if uploading && file}
-			<div class="progress-bar">
-				<div class="progress-bar-fill" style="width: {progress}%"></div>
 			</div>
-			<p class="hint center">
-				{#if progress < 100}
-					Envoi en cours… {progress}%
-				{:else if isSplit}
-					Préparation du fichier avant analyse…
-				{:else}
-					Conversion audio en cours…
-				{/if}
-			</p>
-		{/if}
-
-		{#if isBatch && batchSent && !uploading}
-			<p class="batch-summary" role="status">
-				{[
-					batchDone ? `${batchDone} prise${batchDone > 1 ? 's' : ''} ajoutée${batchDone > 1 ? 's' : ''}` : null,
-					batchDuplicates ? `${batchDuplicates} déjà présente${batchDuplicates > 1 ? 's' : ''}` : null,
-					batchFailed ? `${batchFailed} en échec` : null
-				].filter(Boolean).join(' · ')}.
-				{#if batchSessionId && batchDone > 0}<a href="/sessions/{batchSessionId}">Voir la session</a>{/if}
-			</p>
-		{/if}
-
-		{#if isBatch && batchPending.length === 0}
-			{#if batchSessionId}
-				<a class="btn btn-primary btn-lg submit-btn" href="/sessions/{batchSessionId}">Voir la session</a>
-			{/if}
-		{:else if isBatch}
-			<button
-				type="submit"
-				class="btn btn-primary btn-lg submit-btn"
-				disabled={uploading || naming || !selectedSession || batchUnassigned > 0}
-			>
-				{#if uploading}
-					Envoi {batchRun.done + 1} / {batchRun.total}…
-				{:else if batchFailed > 0}
-					Réessayer {batchPending.length} fichier{batchPending.length > 1 ? 's' : ''}
-				{:else}
-					Uploader {batchPending.length} fichier{batchPending.length > 1 ? 's' : ''}
-				{/if}
-			</button>
-		{:else}
-		<button
-			type="submit"
-			class="btn btn-primary btn-lg submit-btn"
-			disabled={uploading || !sourceReady || !selectedSession || (!isSplit && !selectedSong)}
-		>
-			{#if uploading}
-				{source === 'youtube' ? 'Ajout en cours…' : 'Upload en cours…'}
-			{:else if source === 'youtube'}
-				Ajouter la vidéo
-			{:else if multiTake}
-				Analyser et découper
-			{:else}
-				Uploader
-			{/if}
-		</button>
-		{/if}
+		</section>
 	</form>
+
+	<a href="/record" class="record-link">
+		<Icon name="mic" /> Pas encore de fichier ? <strong>Enregistrer maintenant</strong>
+	</a>
 
 	<!-- Fichiers longs encore conservés : reprendre une découpe sans renvoyer l'original -->
 	<PendingImports imports={data.imports} disabled={uploading} />
 </main>
 
 <style>
+	h1 { font-size: var(--text-xl); margin: 0; }
 
-	h1 {
-		font-size: var(--text-xl);
+	h2 {
+		font-size: var(--text-sm);
+		font-weight: 700;
+		text-transform: uppercase;
+		color: var(--color-text-secondary);
 		margin: 0;
 	}
 
-
-	.record-link {
-		display: flex;
-		align-items: center;
-		gap: 0.45rem;
-		margin: -0.75rem 0 1.25rem;
-		font-size: var(--text-sm);
-		color: var(--color-text-secondary);
-		text-decoration: none;
+	/* Au téléphone, le fil d'Ariane et les étapes nomment déjà la page, comme sur /record. */
+	@media (max-width: 640px) {
+		.title {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
 	}
 
-	.record-link strong { color: var(--color-accent-dark); }
-	.record-link:hover strong { text-decoration: underline; }
+	.notice { margin: 1rem 0 0; }
 
 	form {
 		display: flex;
 		flex-direction: column;
-		gap: 1.25rem;
+		gap: 1rem;
+		margin-top: 1.25rem;
 	}
 
-	fieldset {
-		/* Un fieldset ne rétrécit pas de lui-même sous son contenu : un long titre de session dans le
+	.panel {
+		display: flex;
+		flex-direction: column;
+		gap: 0.9rem;
+		/* Ne rétrécit pas de lui-même sous son contenu : un long titre de session dans le
 		   sélecteur élargissait la page au téléphone. */
 		min-width: 0;
 		border: 1px solid var(--color-border-light);
@@ -738,29 +839,145 @@
 		padding: 1rem;
 	}
 
-	legend {
-		font-weight: 700;
+	/* Zone de dépôt : la cible est le champ fichier lui-même, étiré et invisible. */
+	.dropzone {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		min-width: 0;
+		padding: 1.4rem 1.1rem;
+		border: 1.5px dashed var(--color-border-input);
+		border-radius: var(--radius-card);
+		background: var(--color-bg-subtle);
+		cursor: pointer;
+		transition: border-color 0.15s, background-color 0.15s;
+	}
+
+	.dropzone.compact { padding: 0.8rem 0.9rem; }
+	.dropzone:hover, .dropzone:has(input:focus-visible) { border-color: var(--color-accent); background: var(--color-accent-light); }
+	.dropzone:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+	.dropzone.filled { border-style: solid; border-color: var(--color-border-light); background: var(--color-bg); }
+	.dropzone:has(input:disabled) { opacity: var(--disabled-opacity); cursor: not-allowed; }
+
+	.dropzone input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: inherit;
+	}
+
+	.drop-icon {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		background: var(--color-accent-light);
+		color: var(--color-accent-dark);
+	}
+
+	.compact .drop-icon { width: 36px; height: 36px; }
+	.filled .drop-icon { background: var(--color-success-bg); color: var(--color-success-text); }
+
+	.drop-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; font-size: var(--text-sm); }
+	.drop-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.drop-meta { font-size: var(--text-xs); color: var(--color-text-secondary); }
+	.drop-change { color: var(--color-accent-dark); font-weight: 600; }
+	.dropzone:hover .drop-change { text-decoration: underline; }
+
+	.field { display: flex; flex-direction: column; gap: 0.4rem; }
+	.link-remove { align-self: flex-start; }
+
+	/* Choix à deux branches, comme « Destination » et « Contenu » sur /record. */
+	.choice {
+		border: 0;
+		padding: 0;
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		min-width: 0;
+	}
+
+	.choice legend { padding: 0; margin-bottom: 0.25rem; }
+
+	.segmented {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		border: 1px solid var(--color-border-input);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+	}
+
+	.segmented label {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+		min-width: 0;
+		padding: 0.3rem 0.5rem;
 		font-size: var(--text-sm);
-		text-transform: uppercase;
-		color: var(--color-text-secondary);
-		padding: 0 0.25rem;
+		text-align: center;
+		cursor: pointer;
+	}
+
+	.segmented label + label { border-left: 1px solid var(--color-border-input); }
+	.segmented span { display: inline-flex; align-items: center; gap: 0.4rem; overflow-wrap: anywhere; }
+	.segmented input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
+	.segmented label:has(input:checked) { background: var(--color-ink); color: #fff; font-weight: 600; }
+	.segmented label:has(input:disabled) { opacity: var(--disabled-opacity); cursor: not-allowed; }
+	.segmented label:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+
+	.session-summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+
+	.session-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+	.session-value { margin-top: 0.15rem; font-size: var(--text-sm); }
+
+	.session-picked { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+	.session-picked select { flex: 1; min-width: 0; }
+
+	.session-tile {
+		flex: none;
+		display: block;
+		width: 48px;
+		height: 48px;
+		overflow: hidden;
+		border-radius: var(--radius-lg);
+	}
+
+	.session-tile.empty {
+		display: grid;
+		place-items: center;
+		border: 1px dashed var(--color-border-input);
+		color: var(--color-text-muted);
 	}
 
 	.new-session-fields {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 0.75rem;
-		margin-top: 0.75rem;
 	}
 
-	.hint { font-weight: 400; color: var(--color-text-muted); font-size: var(--text-xs); }
+	.new-session-fields .wide { grid-column: 1 / -1; }
 
 	.required { color: var(--color-error); }
 
 	.hint {
 		font-size: var(--text-xs);
-		color: var(--color-text-secondary);
-		margin: 0.4rem 0 0;
+		font-weight: 400;
+		color: var(--color-text-muted);
+		margin: 0;
 	}
 
 	.hint.center { text-align: center; }
@@ -778,30 +995,22 @@
 		transition: width 0.2s;
 	}
 
-	.check-label {
-		display: flex;
-		align-items: flex-start;
-		gap: 0.5rem;
-		margin-top: 0.9rem;
-		font-size: var(--text-sm);
-		cursor: pointer;
-	}
-
-	.check-label input { margin-top: 0.15rem; }
-
-	.source-choice { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-bottom: 0.9rem; }
-	.source-choice .check-label { margin-top: 0; }
-
-	.audio-track { margin-top: 0.9rem; }
-
-	.link-remove { margin-left: 0.4rem; }
-
-	.hint.block {
-		display: block;
-		margin-top: 0.15rem;
-	}
-
 	.submit-btn { align-self: flex-start; }
+
+	/* Le formulaire est plus haut qu'un écran de téléphone : l'envoi reste à portée. */
+	.send-bar {
+		position: sticky;
+		bottom: calc(var(--footer-actions-h) + var(--mini-player-h));
+		z-index: 5;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		margin: 0 -1rem -1rem;
+		padding: 0.6rem 1rem;
+		background: var(--color-bg);
+		border-top: 1px solid var(--color-border-light);
+		border-radius: 0 0 var(--radius-card) var(--radius-card);
+	}
 
 	.batch-unassigned {
 		display: flex;
@@ -809,14 +1018,30 @@
 		justify-content: space-between;
 		flex-wrap: wrap;
 		gap: 0.5rem;
-		margin-top: 0.6rem;
 	}
-
-	.batch-unassigned .hint { margin: 0; }
 
 	.batch-summary {
 		margin: 0;
 		font-size: var(--text-sm);
 		color: var(--color-text-secondary);
+	}
+
+	.record-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		margin: 1rem 0 0;
+		font-size: var(--text-sm);
+		color: var(--color-text-secondary);
+		text-decoration: none;
+	}
+
+	.record-link strong { color: var(--color-accent-dark); }
+	.record-link:hover strong { text-decoration: underline; }
+
+	@media (max-width: 640px) {
+		.submit-btn { align-self: stretch; }
+		.batch-unassigned .btn, .session-summary .btn { min-height: 44px; }
+		.new-session-fields { grid-template-columns: 1fr; }
 	}
 </style>

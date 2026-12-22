@@ -38,26 +38,29 @@
 	</div>
 	<p class="lead">L'évolution de BandStash, de la plus récente à la plus ancienne.</p>
 
-	{#each entries as entry (entry.version)}
-		<section class="release" aria-labelledby="v{entry.version}">
-			<h2 id="v{entry.version}">
-				Version {entry.version}
-				{#if previous && compareVersions(entry.version, previous) > 0}
-					<span class="badge-new">Nouveau</span>
-				{/if}
-			</h2>
-			<p class="date">{formatDate(entry.date)}</p>
-			<ul>
-				{#each entry.items as item}
-					<li>
-						{#each splitInline(item) as part}
-							{#if part.kind === 'bold'}<strong>{part.text}</strong>{:else if part.kind === 'code'}<code>{part.text}</code>{:else}{part.text}{/if}
-						{/each}
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/each}
+	<!-- Une carte par version, sur un fil : on lit d'un coup d'œil ce qui est arrivé depuis la
+	     dernière visite (liseré et marque orangés), puis on remonte le temps. -->
+	<ol class="timeline">
+		{#each entries as entry (entry.version)}
+			{@const fresh = !!previous && compareVersions(entry.version, previous) > 0}
+			<li class="release" class:fresh aria-labelledby="v{entry.version}">
+				<header>
+					<h2 id="v{entry.version}">Version {entry.version}</h2>
+					{#if fresh}<span class="badge-new">Nouveau</span>{/if}
+					<time datetime={entry.date}>{formatDate(entry.date)}</time>
+				</header>
+				<ul>
+					{#each entry.items as item}
+						<li>
+							{#each splitInline(item) as part}
+								{#if part.kind === 'bold'}<strong>{part.text}</strong>{:else if part.kind === 'code'}<code>{part.text}</code>{:else}{part.text}{/if}
+							{/each}
+						</li>
+					{/each}
+				</ul>
+			</li>
+		{/each}
+	</ol>
 </main>
 
 <style>
@@ -66,43 +69,97 @@
 		color: var(--color-text-muted);
 	}
 
-	.release {
-		margin-bottom: 2rem;
+	/* Le fil : un trait à gauche, une pastille par version. */
+	.timeline {
+		position: relative;
+		list-style: none;
+		margin: 0;
+		padding: 0 0 0 1.5rem;
 	}
 
-	.release h2 {
+	.timeline::before {
+		content: '';
+		position: absolute;
+		top: 0.6rem;
+		bottom: 0.6rem;
+		left: 0.4rem;
+		width: 2px;
+		background: var(--color-border-light);
+	}
+
+	.release {
+		position: relative;
+		margin-bottom: 1rem;
+		padding: 1rem 1.15rem 1.1rem;
+		border: 1px solid var(--color-border-light);
+		border-radius: var(--radius-card);
+		background: var(--color-bg);
+	}
+
+	.release::before {
+		content: '';
+		position: absolute;
+		top: 1.3rem;
+		left: calc(-1.1rem - 7px);
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: var(--color-bg);
+		border: 2px solid var(--color-border);
+	}
+
+	.release.fresh { border-color: var(--color-accent); box-shadow: inset 3px 0 0 var(--color-accent); }
+	.release.fresh::before { background: var(--color-accent); border-color: var(--color-accent); }
+
+	header {
 		display: flex;
-		align-items: center;
-		gap: 0.5rem;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.6rem;
+		margin-bottom: 0.6rem;
+	}
+
+	h2 {
 		margin: 0;
 		font-size: var(--text-lg);
 	}
 
-	.badge-new {
-		padding: 0.1rem 0.5rem;
-		border-radius: var(--radius-md);
-		background: var(--color-bg-subtle);
-		border: 1px solid var(--color-accent);
-		color: var(--color-text);
-		font-size: var(--text-2xs);
-		font-weight: 600;
-		text-transform: uppercase;
-	}
-
-	.date {
-		margin: 0.125rem 0 0.5rem;
+	time {
+		margin-left: auto;
 		color: var(--color-text-muted);
 		font-size: var(--text-sm);
+	}
+
+	.badge-new {
+		align-self: center;
+		padding: 0.1rem 0.5rem;
+		border-radius: var(--radius-pill);
+		background: var(--color-accent-light);
+		color: var(--color-accent-dark);
+		font-size: var(--text-2xs);
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
 	}
 
 	ul {
 		overflow-wrap: anywhere;
 		margin: 0;
-		padding-left: 1.25rem;
+		padding-left: 1.1rem;
 		line-height: 1.55;
 	}
 
-	li + li {
+	ul li::marker { color: var(--color-accent); }
+
+	ul li + li {
 		margin-top: 0.5rem;
+	}
+
+	@media (max-width: 640px) {
+		.timeline { padding-left: 1.1rem; }
+		.timeline::before { left: 0.25rem; }
+		.release { padding: 0.85rem 0.9rem 0.95rem; }
+		.release::before { left: calc(-0.85rem - 7px); }
+		time { margin-left: 0; flex-basis: 100%; }
 	}
 </style>
