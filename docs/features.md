@@ -800,7 +800,10 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
 ## Agenda : liste et calendrier
 
 Une répétition prévue et la session qui en garde les prises sont la même activité : elles ont
-une seule section, « Agenda », et deux vues en onglets (`AgendaTabs.svelte`).
+une seule section, « Agenda », et deux vues. Leur en-tête est le même
+(`AgendaHeader.svelte`), sur une ligne : « Agenda », la bascule Liste / Calendrier, « Nouvelle
+date ». Rien n'y change de place d'une vue à l'autre ; au téléphone, « Nouvelle date » se réduit
+à son icône.
 
 - **Liste** (`/sessions`, la vue d'arrivée) sert à retrouver et réécouter ; **Calendrier**
   (`/agenda`), à planifier : jours libres, indisponibilités, qui est pris. Deux adresses plutôt
@@ -835,17 +838,21 @@ une seule section, « Agenda », et deux vues en onglets (`AgendaTabs.svelte`).
 ## Liste des sessions (`/sessions`)
 
 - Deux sections. **À venir** (date du jour comprise, à l'heure de l'appareil) : **toutes les
-  activités du groupe, avec ou sans session**, la plus proche d'abord, chaque carte disant le
-  temps qui reste (« Demain », « Dans 5 jours ») plutôt que « 0 prise ». Sans session, la carte
+  activités du groupe, avec ou sans session**, la plus proche d'abord, chacune disant le
+  temps qui reste (« Demain », « Dans 5 jours ») plutôt que « 0 prise ». Sans session, elle
   mène à son jour dans le calendrier. **Passées** : la plus récente d'abord, **une ligne par
   session, regroupées par mois**. Une date passée restée sans session n'y est pas — il n'y a
   rien à y réécouter —, elle se voit dans le calendrier
-- **Une activité à venir se montre en carte** (`SessionCard.svelte`) : le bandeau d'une fiche session en
+- **La prochaine date se montre en carte** (`SessionCard.svelte`) : le bandeau d'une fiche session en
   réduction — type, temps qui reste, titre ou date, horaire, lieu —, pour reconnaître ce qu'on va
-  ouvrir. **La prochaine en grand**, les suivantes deux par rangée. Quand les présences sont
+  ouvrir. Quand les présences sont
   demandées, qui vient : la pile d'avatars (`AvatarStack.svelte`, la même qu'au tableau de bord et
   sur la fiche), le contour disant la réponse, et le décompte en toutes lettres. En fond, la photo
-  de la session ; seule la prochaine retombe sur celle du groupe, comme au tableau de bord
+  de la session, sinon celle du groupe, comme au tableau de bord
+- **Les suivantes, sous « Ensuite », tiennent en lignes** (`UpcomingRow.svelte`) : feuillet, titre,
+  temps qui reste, horaire et lieu, qui vient. En bandeaux, elles repoussaient les sessions passées
+  hors de l'écran. Dès 1200 px de fenêtre, « Ensuite » est une colonne à droite des passées, à la
+  largeur de celle du calendrier ; en dessous, elle vient avant elles
 - **Une session passée tient sur une ligne** (`SessionListRow.svelte`), pas en bandeau : un
   groupe qui répète deux fois par semaine en fait une centaine par an, et à 150 px le
   bandeau rendait la liste interminable. Un petit feuillet teinté du type (jour de la

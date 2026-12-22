@@ -113,7 +113,8 @@ src/
 │       ├── LibraryToolbar.svelte  # recherche, filtres en pastilles, tri et affichage d'une bibliothèque
 │       ├── PersonalSleeve.svelte  # bandeau de l'espace perso et d'un enregistrement : la cassette
 │       ├── Cassette.svelte        # visuel d'un enregistrement perso, à sa teinte ; tourne quand il joue
-│       ├── SessionCard.svelte     # une activité à venir (/sessions) : un bandeau de session, en réduction
+│       ├── SessionCard.svelte     # la prochaine date (/sessions, /group) : un bandeau de session, en réduction
+│       ├── UpcomingRow.svelte     # une date à venir après la prochaine, en une ligne (/sessions)
 │       ├── GroupSleeve.svelte     # bandeau du groupe (/group) : sa photo, ou le vinyle à son logo
 │       ├── MemberSleeve.svelte    # bandeau d'un membre : sa fiche, son profil
 │       ├── PageTabs.svelte        # rubriques d'une page, sous son bandeau (src/lib/page-tabs.ts)
@@ -131,7 +132,7 @@ src/
 │       ├── EventProgramField.svelte # programme de travail en saisie : ajout, ordre, retrait
 │       ├── GroupSwitcher.svelte   # groupe actif (logo, nom), changement de groupe, entrée « Mon espace perso »
 │       ├── AddMenu.svelte         # « + Ajouter » : enregistrer, envoyer, date, publier
-│       ├── AgendaTabs.svelte      # onglets Liste (/sessions) et Calendrier (/agenda)
+│       ├── AgendaHeader.svelte    # en-tête de l'agenda : Liste (/sessions) ou Calendrier (/agenda), « Nouvelle date »
 │       ├── NewDateForm.svelte     # « Nouvelle date » : le seul formulaire de création, en fenêtre ou
 │       │                          #   dans le panneau du jour (brouillon : src/lib/date-draft.ts)
 │       ├── DateFields.svelte      # ses champs, partagés avec « Modifier » dans le calendrier

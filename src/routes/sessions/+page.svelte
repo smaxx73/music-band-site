@@ -11,7 +11,8 @@
 	import Modal from '$lib/components/Modal.svelte'
 	import NewDateForm, { type CreatedDate } from '$lib/components/NewDateForm.svelte'
 	import LibraryToolbar from '$lib/components/LibraryToolbar.svelte'
-	import AgendaTabs from '$lib/components/AgendaTabs.svelte'
+	import AgendaHeader from '$lib/components/AgendaHeader.svelte'
+	import UpcomingRow from '$lib/components/UpcomingRow.svelte'
 	import { activityHref } from '$lib/next-activity'
 	import SessionCard from '$lib/components/SessionCard.svelte'
 	import SessionListRow from '$lib/components/SessionListRow.svelte'
@@ -53,6 +54,8 @@
 	// n'en a une qu'à sa première prise.
 	const sessionById = $derived(new Map(sessions.map((s) => [s.id, s])))
 	const upcoming = $derived(data.upcoming.filter((a) => a.date >= today))
+	const next = $derived(upcoming.at(0))
+	const later = $derived(upcoming.slice(1))
 	const pastSessions = $derived(sessions.filter((s) => toDateOnly(s.date) < today))
 
 	/** « Aujourd'hui », « Demain », « Dans 5 jours », « Dans 3 semaines ». */
@@ -318,13 +321,8 @@
 	<title>Agenda</title>
 </svelte:head>
 
-<main class="page page-wide">
-	<div class="page-header">
-		<h1>Agenda</h1>
-		<button class="btn btn-primary" onclick={openCreateModal} disabled={!data.dateForm}><Icon name="plus" /> Nouvelle date</button>
-	</div>
-
-	<AgendaTabs />
+<main class="page page-wide agenda-list">
+	<AgendaHeader oncreate={openCreateModal} disabled={!data.dateForm} />
 
 	{#if created}
 		<p class="message-success">
@@ -342,171 +340,189 @@
 			<a href="/upload" class="btn btn-secondary"><Icon name="upload" /> Envoyer une prise</a>
 		</EmptyState>
 	{:else}
-		{#if upcoming.length > 0}
-			<section class="period" aria-labelledby="upcoming-heading">
-				<h2 class="period-heading" id="upcoming-heading">
-					À venir
-					<span class="period-count">{upcoming.length}</span>
-				</h2>
-				<ul class="cards">
-					{#each upcoming as s, i (s.event_id)}
-						{@const session = s.session_id === null ? undefined : sessionById.get(s.session_id)}
-						<li class:featured={i === 0}>
-							<SessionCard
-								href={activityHref(s)}
-								date={s.date}
-								type={s.type}
-								title={s.title}
-								time={formatEventTime(s.start_time, s.duration_min)}
-								location={s.location}
-								until={untilLabel(s.date)}
-								stats={session && session.recording_count > 0 ? sessionStats(session) : null}
-								{groupName}
-								{groupLogo}
-								photo={s.photo}
-								members={s.members}
-								featured={i === 0}
-							/>
-						</li>
-					{/each}
-				</ul>
+		{#if next}
+			{@const session = next.session_id === null ? undefined : sessionById.get(next.session_id)}
+			<section class="next" aria-label="Prochaine date">
+				<SessionCard
+					href={activityHref(next)}
+					date={next.date}
+					type={next.type}
+					title={next.title}
+					time={formatEventTime(next.start_time, next.duration_min)}
+					location={next.location}
+					until={untilLabel(next.date)}
+					stats={session && session.recording_count > 0 ? sessionStats(session) : null}
+					{groupName}
+					{groupLogo}
+					photo={next.photo}
+					members={next.members}
+				/>
 			</section>
 		{/if}
 
-		<section class="period" aria-labelledby="past-heading">
-			<div class="period-bar">
-				<h2 class="period-heading" id="past-heading">
-					Passées
-					<span class="period-count">{pastSessions.length}</span>
-				</h2>
-				{#if pastSessions.length > 0}
-					<button
-						type="button"
-						class="btn btn-ghost btn-sm"
-						aria-expanded={searchOpen}
-						aria-controls="session-search"
-						onclick={() => (searchOpen ? closeSearch() : openSearch())}
-					>
-						<Icon name={searchOpen ? 'close' : 'search'} size="0.9rem" />
-						{searchOpen ? 'Fermer' : 'Rechercher'}
-					</button>
-				{/if}
-			</div>
+		<div class="columns" class:split={later.length > 0}>
+			{#if later.length > 0}
+				<section class="period later" aria-labelledby="later-heading">
+					<div class="period-bar">
+						<h2 class="period-heading" id="later-heading">
+							Ensuite
+							<span class="period-count">{later.length}</span>
+						</h2>
+					</div>
+					<ul class="later-rows">
+						{#each later as s (s.event_id)}
+							<li>
+								<UpcomingRow
+									href={activityHref(s)}
+									date={s.date}
+									type={s.type}
+									title={s.title}
+									time={formatEventTime(s.start_time, s.duration_min)}
+									location={s.location}
+									until={untilLabel(s.date)}
+									members={s.members}
+								/>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
 
-			{#if pastSessions.length === 0}
-				<p class="empty">Aucune session passée pour l'instant.</p>
-			{:else}
-				{#if searchOpen}
-					<div id="session-search">
-						<LibraryToolbar
-							bind:query
-							bind:filter={typeFilter}
-							bind:input={searchInput}
-							{filters}
-							placeholder="Morceau joué, lieu, présent, titre, mois…"
-							searchLabel="Rechercher une session passée"
-							onEscape={closeSearch}
-						/>
+			<section class="period past" aria-labelledby="past-heading">
+				<div class="period-bar">
+					<h2 class="period-heading" id="past-heading">
+						Passées
+						<span class="period-count">{pastSessions.length}</span>
+					</h2>
+					{#if pastSessions.length > 0}
+						<button
+							type="button"
+							class="btn btn-ghost btn-sm"
+							aria-expanded={searchOpen}
+							aria-controls="session-search"
+							onclick={() => (searchOpen ? closeSearch() : openSearch())}
+						>
+							<Icon name={searchOpen ? 'close' : 'search'} size="0.9rem" />
+							{searchOpen ? 'Fermer' : 'Rechercher'}
+						</button>
+					{/if}
+				</div>
+
+				{#if pastSessions.length === 0}
+					<p class="empty">Aucune session passée pour l'instant.</p>
+				{:else}
+					{#if searchOpen}
+						<div id="session-search">
+							<LibraryToolbar
+								bind:query
+								bind:filter={typeFilter}
+								bind:input={searchInput}
+								{filters}
+								placeholder="Morceau joué, lieu, présent, titre, mois…"
+								searchLabel="Rechercher une session passée"
+								onEscape={closeSearch}
+							/>
+						</div>
+					{/if}
+
+					{#if terms.length > 0 || typeFilter !== 'all'}
+						<p class="results" aria-live="polite">
+							{#if filteredSessions.length === 0}
+								Aucune session passée ne correspond.
+							{:else}
+								{filteredSessions.length} session{filteredSessions.length > 1 ? 's' : ''}
+								trouvée{filteredSessions.length > 1 ? 's' : ''}.
+							{/if}
+							<button type="button" class="btn-link" onclick={clearSearch}>Tout afficher</button>
+						</p>
+					{/if}
+
+					{#if sessionsByMonth.length > 1}
+						<nav
+							class="month-nav"
+							aria-label="Aller à un mois"
+							bind:this={monthNav}
+							bind:offsetHeight={monthNavHeight}
+						>
+							{#if years.length > 1}
+								<Menu bind:open={yearMenuOpen} --menu-min-width="9rem">
+									{#snippet trigger(menu)}
+										<button {...menu} type="button" class="year-button" aria-label="Année {activeYear}, changer d'année">
+											{activeYear}
+											<Icon name="chevron-down" size="0.9rem" />
+										</button>
+									{/snippet}
+									{#each years as y (y.year)}
+										<button
+											type="button"
+											class="menu-item"
+											role="menuitem"
+											aria-current={y.year === activeYear ? 'true' : undefined}
+											onclick={() => jumpToMonth(y.firstKey)}
+										>
+											<span class="year-option">{y.year}</span>
+											<span class="year-option-count">
+												{y.count} session{y.count > 1 ? 's' : ''}
+											</span>
+										</button>
+									{/each}
+								</Menu>
+							{:else}
+								<span class="year-label">{activeYear}</span>
+							{/if}
+							<span class="month-nav-sep" aria-hidden="true"></span>
+							<!-- Le mois seul : « nov. 7 » se lisait « 7 novembre ». Le nombre de
+							     sessions est dans l'intitulé du mois, et au survol. -->
+							<div class="month-chips" bind:this={monthChips}>
+								{#each monthsOfActiveYear as m (m.key)}
+									<a
+										href="#mois-{m.key}"
+										class="filter-pill"
+										class:active={m.key === activeMonth?.key}
+										aria-current={m.key === activeMonth?.key ? 'true' : undefined}
+										data-chip={m.key}
+										title="{m.label} · {monthSummary(m)}"
+										onclick={(e) => {
+											e.preventDefault()
+											jumpToMonth(m.key)
+										}}
+									>{m.short}</a>
+								{/each}
+							</div>
+						</nav>
+					{/if}
+
+					<div class="months" style="--month-nav-h: {monthNavHeight}px">
+						{#each sessionsByMonth as m (m.key)}
+							<section class="month-group" id="mois-{m.key}" data-month={m.key} aria-labelledby="titre-mois-{m.key}">
+								<h3 class="month-heading" id="titre-mois-{m.key}">
+									<span>{m.label}</span>
+									<span class="month-summary">{monthSummary(m)}</span>
+								</h3>
+
+								<ul class="session-rows">
+									{#each m.sessions as s (s.id)}
+										<li>
+											<SessionListRow
+												id={s.id}
+												date={s.date} time={formatEventTime(s.start_time, s.duration_min)}
+												type={s.type ?? 'repetition'}
+												title={s.title}
+												location={s.location}
+												recordingCount={s.recording_count}
+												durationS={s.total_duration_s}
+												songTitles={s.song_titles ?? []}
+												highlighted={matchedSongs(s)}
+											/>
+										</li>
+									{/each}
+								</ul>
+							</section>
+						{/each}
 					</div>
 				{/if}
-
-				{#if terms.length > 0 || typeFilter !== 'all'}
-					<p class="results" aria-live="polite">
-						{#if filteredSessions.length === 0}
-							Aucune session passée ne correspond.
-						{:else}
-							{filteredSessions.length} session{filteredSessions.length > 1 ? 's' : ''}
-							trouvée{filteredSessions.length > 1 ? 's' : ''}.
-						{/if}
-						<button type="button" class="btn-link" onclick={clearSearch}>Tout afficher</button>
-					</p>
-				{/if}
-
-				{#if sessionsByMonth.length > 1}
-					<nav
-						class="month-nav"
-						aria-label="Aller à un mois"
-						bind:this={monthNav}
-						bind:offsetHeight={monthNavHeight}
-					>
-						{#if years.length > 1}
-							<Menu bind:open={yearMenuOpen} --menu-min-width="9rem">
-								{#snippet trigger(menu)}
-									<button {...menu} type="button" class="year-button" aria-label="Année {activeYear}, changer d'année">
-										{activeYear}
-										<Icon name="chevron-down" size="0.9rem" />
-									</button>
-								{/snippet}
-								{#each years as y (y.year)}
-									<button
-										type="button"
-										class="menu-item"
-										role="menuitem"
-										aria-current={y.year === activeYear ? 'true' : undefined}
-										onclick={() => jumpToMonth(y.firstKey)}
-									>
-										<span class="year-option">{y.year}</span>
-										<span class="year-option-count">
-											{y.count} session{y.count > 1 ? 's' : ''}
-										</span>
-									</button>
-								{/each}
-							</Menu>
-						{:else}
-							<span class="year-label">{activeYear}</span>
-						{/if}
-						<span class="month-nav-sep" aria-hidden="true"></span>
-						<!-- Le mois seul : « nov. 7 » se lisait « 7 novembre ». Le nombre de
-						     sessions est dans l'intitulé du mois, et au survol. -->
-						<div class="month-chips" bind:this={monthChips}>
-							{#each monthsOfActiveYear as m (m.key)}
-								<a
-									href="#mois-{m.key}"
-									class="filter-pill"
-									class:active={m.key === activeMonth?.key}
-									aria-current={m.key === activeMonth?.key ? 'true' : undefined}
-									data-chip={m.key}
-									title="{m.label} · {monthSummary(m)}"
-									onclick={(e) => {
-										e.preventDefault()
-										jumpToMonth(m.key)
-									}}
-								>{m.short}</a>
-							{/each}
-						</div>
-					</nav>
-				{/if}
-
-				<div class="months" style="--month-nav-h: {monthNavHeight}px">
-					{#each sessionsByMonth as m (m.key)}
-						<section class="month-group" id="mois-{m.key}" data-month={m.key} aria-labelledby="titre-mois-{m.key}">
-							<h3 class="month-heading" id="titre-mois-{m.key}">
-								<span>{m.label}</span>
-								<span class="month-summary">{monthSummary(m)}</span>
-							</h3>
-
-							<ul class="session-rows">
-								{#each m.sessions as s (s.id)}
-									<li>
-										<SessionListRow
-											id={s.id}
-											date={s.date} time={formatEventTime(s.start_time, s.duration_min)}
-											type={s.type ?? 'repetition'}
-											title={s.title}
-											location={s.location}
-											recordingCount={s.recording_count}
-											durationS={s.total_duration_s}
-											songTitles={s.song_titles ?? []}
-											highlighted={matchedSongs(s)}
-										/>
-									</li>
-								{/each}
-							</ul>
-						</section>
-					{/each}
-				</div>
-			{/if}
-		</section>
+			</section>
+		</div>
 	{/if}
 </main>
 
@@ -538,9 +554,11 @@
 
 	.period-bar {
 		display: flex;
-		align-items: baseline;
+		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
+		/* Avec ou sans bouton, les deux intitulés côte à côte restent à la même hauteur. */
+		min-height: 36px;
 		margin-bottom: 0.9rem;
 	}
 
@@ -674,8 +692,16 @@
 		container: session-rows / inline-size;
 	}
 
-	/* La prochaine session en grand, les suivantes deux par rangée. */
-	.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
-	.cards .featured, .cards li:nth-child(even):last-child { grid-column: 1 / -1; }
-	@media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
+	.next { margin-bottom: 2rem; }
+
+	.later-rows { list-style: none; margin: 0; padding: 0; }
+
+	/* Même largeur et même colonne de droite que le calendrier : rien ne se décale d'une vue
+	   à l'autre, et les dates suivantes ne repoussent plus les sessions passées. */
+	@media (min-width: 1200px) {
+		.agenda-list { max-width: var(--page-split); }
+		.split { display: grid; grid-template-columns: minmax(0, 1fr) 380px; column-gap: 1.5rem; align-items: start; }
+		.later { grid-column: 2; grid-row: 1; }
+		.past { grid-column: 1; grid-row: 1; }
+	}
 </style>

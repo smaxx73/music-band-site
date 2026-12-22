@@ -26,10 +26,11 @@
 {/if}
 
 <style>
-	/* Le contour prend la couleur du fond où la pile est posée (`--stack-ring`). */
+	/* Le contour prend la couleur du fond où la pile est posée (`--stack-ring`). De petites
+	   pastilles se recouvrent moins (`--stack-overlap`), sans quoi leurs initiales sont rognées. */
 	.stack { display: inline-flex; align-items: center; flex-shrink: 0; }
 	.person { position: relative; display: inline-flex; border-radius: 50%; text-shadow: none; box-shadow: 0 0 0 2px var(--stack-ring, var(--color-bg)); }
-	.person + .person { margin-left: -.4rem; }
+	.person + .person { margin-left: calc(-1 * var(--stack-overlap, .4rem)); }
 	.plain:nth-child(3n + 2) { --avatar-bg: var(--color-green-light); --avatar-fg: var(--color-repertoire-text); }
 	.plain:nth-child(3n) { --avatar-bg: var(--color-purple-light); --avatar-fg: var(--color-purple); }
 	.maybe, .pending { box-shadow: none; outline: 2px dashed color-mix(in srgb, currentColor 70%, transparent); outline-offset: -1px; }

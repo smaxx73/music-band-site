@@ -19,10 +19,10 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 Aucune migration.
 
 - **Agenda** — les sessions et l'agenda ne font plus qu'une section, « Agenda », avec deux
-  onglets : la liste pour retrouver et réécouter, le calendrier pour planifier. Au téléphone,
+  vues : la liste pour retrouver et réécouter, le calendrier pour planifier. Au téléphone,
   l'agenda a son onglet en bas, à la place de l'icône du haut. Les anciens liens marchent toujours.
 - **À venir** — la liste montre toutes les dates prévues, y compris celles posées dans le
-  calendrier qui n'ont pas encore de prise.
+  calendrier qui n'ont pas encore de prise. La prochaine s'affiche en grand, les suivantes en lignes.
 - **Nouvelle date** — un seul formulaire pour ajouter une répétition, un concert ou une
   indisponibilité, depuis la liste, le calendrier ou « + Ajouter ». Le programme de travail s'y
   choisit partout.

@@ -7,9 +7,9 @@
 	import Icon from './Icon.svelte'
 	import SleeveBackdrop from './SleeveBackdrop.svelte'
 
-	// Une session à venir dans la liste : le bandeau de sa fiche, en réduction. On reconnaît
-	// ce qu'on va ouvrir. Toute la carte mène à la session. La prochaine se voit en grand.
-	let { href, date, type, title, time, location, until, stats, groupName, groupLogo = null, photo, members, featured = false }: {
+	// La prochaine activité (/sessions, /group) : le bandeau de sa fiche, en réduction. On
+	// reconnaît ce qu'on va ouvrir, et toute la carte y mène.
+	let { href, date, type, title, time, location, until, stats, groupName, groupLogo = null, photo, members }: {
 		href: string; date: string; type: SessionType; title: string | null
 		time: string | null; location: string | null
 		/** « Demain », « Dans 5 jours ». */
@@ -21,7 +21,6 @@
 		photo: { url: string; veil: number } | null
 		/** Qui vient, si la question a été posée. */
 		members: (AttendanceMember & { avatar_version: number | null })[]
-		featured?: boolean
 	} = $props()
 
 	const day = $derived(formatDateOnly(date, { weekday: 'long', day: 'numeric', month: 'long' }))
@@ -31,7 +30,7 @@
 	)
 </script>
 
-<article class="sleeve-banner card" class:featured class:photo>
+<article class="sleeve-banner card" class:photo>
 	<!-- Une carte porte plus de texte sur moins de place que la fiche : le voile y est plus dense. -->
 	<SleeveBackdrop photoUrl={photo?.url ?? null} veil={Math.max(photo?.veil ?? SESSION_PHOTO_VEIL.default, 80)} {groupName} {groupLogo} {type} />
 	<div class="top">
@@ -47,17 +46,14 @@
 	</p>
 	{#if people.length}
 		<div class="people">
-			<AvatarStack {people} max={featured ? 8 : 6} />
+			<AvatarStack {people} max={8} />
 			<span>{summarizeAttendance(members)}</span>
 		</div>
 	{/if}
 </article>
 
 <style>
-	.card { display: flex; flex-direction: column; height: 100%; padding: 1.1rem 1.25rem; --stack-ring: var(--sleeve-text); }
-	/* En petit, le vinyle recule : il décore, le titre passe devant. */
-	.card:not(.featured) :global(.disc) { right: -22%; }
-	.card:not(.featured) :global(.disc.has-logo) { right: -5rem; }
+	.card { display: flex; flex-direction: column; height: 100%; padding: clamp(1.15rem, 3vw, 1.75rem); --stack-ring: var(--sleeve-text); }
 	.photo { text-shadow: 0 1px 5px var(--sleeve-ink); }
 	/* À gauche tous les deux : à droite, la pastille couvrirait le logo du vinyle. */
 	.top { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
@@ -66,9 +62,7 @@
 		font-size: var(--text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; text-shadow: none;
 	}
 	.until { padding: .15rem .65rem; border-radius: var(--radius-pill); background: var(--sleeve-glass); font-size: var(--text-sm); font-weight: 700; }
-	h3 { margin: .8rem 0 .4rem; max-width: 78%; font-size: var(--text-xl); line-height: 1.12; letter-spacing: -.025em; text-wrap: balance; }
-	.featured { padding: clamp(1.15rem, 3vw, 1.75rem); }
-	.featured h3 { font-size: clamp(1.6rem, 4vw, 2.3rem); max-width: 68%; }
+	h3 { margin: .8rem 0 .4rem; max-width: 68%; font-size: clamp(1.6rem, 4vw, 2.3rem); line-height: 1.12; letter-spacing: -.025em; text-wrap: balance; }
 	h3 a { color: inherit; text-decoration: none; }
 	h3 a::after { content: ''; position: absolute; inset: 0; border-radius: 1rem; }
 	h3 a:focus-visible { outline: none; }
@@ -80,7 +74,6 @@
 	.people { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .8rem; margin-top: auto; padding-top: .9rem; font-size: var(--text-sm); }
 	@media (hover: hover) { .card:hover h3 a { text-decoration: underline; text-decoration-thickness: 2px; } }
 	@media (max-width: 640px) {
-		h3, .featured h3 { max-width: 78%; }
-		.card:not(.featured) :global(.disc.has-logo) { right: -3.6rem; }
+		h3 { max-width: 78%; }
 	}
 </style>

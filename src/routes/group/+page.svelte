@@ -176,7 +176,6 @@
 						groupLogo={data.group.logo_version ? groupLogoThumbnailUrl(data.group.id, data.group.logo_version) : null}
 						photo={data.next.photo}
 						members={data.next.members}
-						featured
 					/>
 				</section>
 			{/if}

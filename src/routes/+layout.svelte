@@ -162,7 +162,7 @@
 	const groupNav: NavItem[] = [
 		{ href: '/', label: 'Tableau de bord', short: 'Accueil', icon: 'home' },
 		{ href: '/fil', label: "Fil d'actualité", short: 'Fil', icon: 'feed' },
-		// Deux vues, liste et calendrier (AgendaTabs.svelte), une seule entrée.
+		// Deux vues, liste et calendrier (AgendaHeader.svelte), une seule entrée.
 		{ href: '/sessions', label: 'Agenda', short: 'Agenda', icon: 'agenda', section: ['/sessions', '/agenda'] },
 		{ href: '/songs', label: 'Morceaux', short: 'Morceaux', icon: 'music' },
 		{ href: '/playlists', label: 'Playlists', short: 'Playlists', icon: 'playlist' },

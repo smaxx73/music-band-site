@@ -5,7 +5,7 @@
 	import { tick, untrack } from 'svelte'
 	import { goto, invalidateAll } from '$app/navigation'
 	import Icon from '$lib/components/Icon.svelte'
-	import AgendaTabs from '$lib/components/AgendaTabs.svelte'
+	import AgendaHeader from '$lib/components/AgendaHeader.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import Modal from '$lib/components/Modal.svelte'
 	import DateFields from '$lib/components/DateFields.svelte'
@@ -442,11 +442,7 @@
 
 <main class="page page-wide agenda">
 	<div class="agenda-top">
-		<div class="page-header">
-			<h1>Agenda</h1>
-			<button class="btn btn-primary" onclick={() => (createOpen = true)} disabled={!data.dateForm}><Icon name="plus" /> Nouvelle date</button>
-		</div>
-		<AgendaTabs />
+		<AgendaHeader oncreate={() => (createOpen = true)} disabled={!data.dateForm} />
 	</div>
 
 	<div class="header" bind:this={header}>
@@ -804,7 +800,7 @@
 	}
 
 	.month-title {
-		font-size: var(--text-xl);
+		font-size: var(--text-lg);
 		margin: 0;
 		text-transform: capitalize;
 		flex: 1;
@@ -1318,10 +1314,6 @@
 	}
 
 	@media (max-width: 600px) {
-		main {
-			padding: 0 0.5rem;
-		}
-
 		.day-cell {
 			min-height: 58px;
 			padding: 0.15rem;
