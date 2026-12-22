@@ -16,6 +16,7 @@
 	import { afterNavigate } from '$app/navigation'
 	import { formatEventTime } from '$lib/event-time'
 	import { activityHref } from '$lib/next-activity'
+	import { sessionPhotoUrl } from '$lib/session-photo'
 	import { tabFromHash } from '$lib/page-tabs'
 	import { relativeDayLabel } from '$lib/date'
 	import Icon from '$lib/components/Icon.svelte'
@@ -62,7 +63,7 @@
 	].join(' · ') : '')
 	type SessionRow = {
 		id: number; date: string; start_time: string | null; duration_min: number | null; type: SessionType
-		title: string | null; location: string | null; recording_count: number; total_duration_s: number; song_titles: string[]
+		title: string | null; location: string | null; recording_count: number; total_duration_s: number; photo_version: number | null; song_titles: string[]
 	}
 	const lastSessions = $derived(data.lastSessions as unknown as SessionRow[])
 	const figures = $derived(data.group ? [
@@ -190,6 +191,7 @@
 									id={s.id} date={s.date} time={formatEventTime(s.start_time, s.duration_min)} type={s.type}
 									title={s.title} location={s.location} recordingCount={s.recording_count}
 									durationS={s.total_duration_s} songTitles={s.song_titles}
+									photoUrl={s.photo_version === null ? null : sessionPhotoUrl(s.id, s.photo_version)}
 								/>
 							</li>
 						{/each}

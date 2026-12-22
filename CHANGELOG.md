@@ -23,6 +23,8 @@ Aucune migration.
   l'agenda a son onglet en bas, à la place de l'icône du haut. Les anciens liens marchent toujours.
 - **À venir** — la liste montre toutes les dates prévues, y compris celles posées dans le
   calendrier qui n'ont pas encore de prise. La prochaine s'affiche en grand, les suivantes en lignes.
+- **Photos des sessions** — la photo de bandeau d'une session se voit aussi dans la liste, en
+  vignette.
 - **Nouvelle date** — un seul formulaire pour ajouter une répétition, un concert ou une
   indisponibilité, depuis la liste, le calendrier ou « + Ajouter ». Le programme de travail s'y
   choisit partout.

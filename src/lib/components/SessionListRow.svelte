@@ -18,7 +18,8 @@
 		recordingCount,
 		durationS,
 		songTitles,
-		highlighted = []
+		highlighted = [],
+		photoUrl = null
 	}: {
 		id: number
 		date: string
@@ -31,6 +32,8 @@
 		songTitles: string[]
 		/** Morceaux désignés par la recherche : mis en tête et en gras. */
 		highlighted?: string[]
+		/** Sa photo de bandeau, si un membre en a posé une. */
+		photoUrl?: string | null
 	} = $props()
 
 	const day = $derived(formatDateOnly(date, { day: 'numeric' }))
@@ -83,7 +86,7 @@
 	)
 </script>
 
-<a href="/sessions/{id}" class="session-row">
+<a href="/sessions/{id}" class="session-row" class:with-photo={photoUrl}>
 	<span class="cover session-type-{type}" role="img" aria-label={coverLabel}>
 		<span class="weekday">{weekday}</span>
 		<span class="day">{day}</span>
@@ -107,16 +110,17 @@
 			<span class="track">{#each highlighted as song, i}{#if i > 0}{' · '}{/if}<strong>{song}</strong>{/each}{#if highlighted.length > 0 && others.length > 0}{' · '}{/if}{others.join(' · ')}</span>
 		{/if}
 	</span>
+	{#if photoUrl}<img class="photo" src={photoUrl} alt="" loading="lazy" decoding="async" />{/if}
 	{#if stats}<span class="stats">{stats}</span>{/if}
 </a>
 
 <style>
 	.session-row {
 		display: grid;
-		grid-template-columns: 48px minmax(0, 1fr) auto;
+		grid-template-columns: 48px minmax(0, 1fr) auto auto;
 		grid-template-areas:
-			'cover title stats'
-			'cover songs stats';
+			'cover title photo stats'
+			'cover songs photo stats';
 		column-gap: 0.875rem;
 		row-gap: 0.2rem;
 		align-items: center;
@@ -142,6 +146,15 @@
 		color: #fff;
 		/* Couleurs du type (`.session-type-*`, src/app.css), comme le grand feuillet. */
 		background: linear-gradient(135deg, var(--type-from), var(--type-to));
+	}
+
+	.photo {
+		grid-area: photo;
+		width: 72px;
+		height: 48px;
+		border-radius: var(--radius-lg);
+		object-fit: cover;
+		background: var(--color-bg-subtle);
 	}
 
 	.weekday {
@@ -230,6 +243,9 @@
 
 	.stats {
 		grid-area: stats;
+		/* Une largeur commune : les photos s'alignent d'une ligne à l'autre. */
+		min-width: 8.5rem;
+		text-align: right;
 		font-size: var(--text-sm);
 		color: var(--color-text-muted);
 		font-variant-numeric: tabular-nums;
@@ -247,11 +263,23 @@
 			column-gap: 0.75rem;
 		}
 
-		.cover { width: 44px; height: 44px; }
+		/* Avec une photo, les chiffres descendent près des morceaux : le titre serait coupé. */
+		.with-photo {
+			grid-template-columns: 44px minmax(0, 1fr) auto auto;
+			grid-template-areas:
+				'cover title title photo'
+				'cover songs stats photo';
+		}
+
+		.cover,
+		.photo { width: 44px; height: 44px; }
 
 		.stats {
 			align-self: end;
+			min-width: 0;
 			font-size: var(--text-xs);
 		}
+
+		.with-photo .stats { align-self: start; line-height: calc(var(--text-sm) * 1.5); }
 	}
 </style>

@@ -3,6 +3,7 @@ import { redirect } from '@sveltejs/kit'
 import { audioActivities, listSessions } from '$lib/server/activities'
 import { listAttendance } from '$lib/server/attendance'
 import { activityPhoto } from '$lib/server/session-photos'
+import { SESSION_PHOTO_VEIL, sessionPhotoUrl } from '$lib/session-photo'
 import { toDateOnly } from '$lib/date'
 import { dateFormOptions } from '$lib/server/date-form'
 import type { SessionType } from '$lib/types'
@@ -28,9 +29,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const attendance = await listAttendance(groupId, ahead.map((a) => a.event_id))
 	const versions = new Map(dateForm.members.map((m) => [m.user_id, m.avatar_version]))
 	const today = toDateOnly(new Date())
-	// Seule la prochaine a son bandeau, donc sa photo ; les suivantes tiennent sur une ligne.
+	// Seule la prochaine retombe sur la photo du groupe : répétée sur chaque ligne, elle ne
+	// distinguerait plus rien.
 	const next = ahead.find((a) => a.date >= today)
 	const nextPhoto = next ? await activityPhoto(groupId, next.id) : null
+
+	const ownPhotos = new Map(sessions.filter((s) => s.photo_version !== null)
+		.map((s) => [s.id, { url: sessionPhotoUrl(s.id, s.photo_version), veil: s.photo_veil ?? SESSION_PHOTO_VEIL.default }]))
 
 	const upcoming = ahead.map((a) => {
 		const answers = attendance.get(a.event_id)
@@ -45,7 +50,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			start_time: a.start_time,
 			duration_min: a.duration_min,
 			members: asked ? answers.members.map((m) => ({ ...m, avatar_version: versions.get(m.user_id) ?? null })) : [],
-			photo: a === next ? nextPhoto : null
+			photo: a === next ? nextPhoto : (ownPhotos.get(a.id) ?? null)
 		}
 	})
 

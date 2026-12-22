@@ -850,7 +850,7 @@ date ». Rien n'y change de place d'une vue à l'autre ; au téléphone, « Nouv
   sur la fiche), le contour disant la réponse, et le décompte en toutes lettres. En fond, la photo
   de la session, sinon celle du groupe, comme au tableau de bord
 - **Les suivantes, sous « Ensuite », tiennent en lignes** (`UpcomingRow.svelte`) : feuillet, titre,
-  temps qui reste, horaire et lieu, qui vient. En bandeaux, elles repoussaient les sessions passées
+  temps qui reste, horaire et lieu, qui vient, et sa propre photo en vignette. En bandeaux, elles repoussaient les sessions passées
   hors de l'écran. Dès 1200 px de fenêtre, « Ensuite » est une colonne à droite des passées, à la
   largeur de celle du calendrier ; en dessous, elle vient avant elles
 - **Une session passée tient sur une ligne** (`SessionListRow.svelte`), pas en bandeau : un
@@ -859,7 +859,8 @@ date ». Rien n'y change de place d'une vue à l'autre ; au téléphone, « Nouv
   semaine, quantième), le titre — le type s'il n'y en a pas — et le lieu, puis les
   **morceaux joués** sur la seconde ligne, et à droite le nombre de prises et la durée. Les
   morceaux remplacent les présents : c'est ce qui distingue une répétition d'une autre. La
-  photo de bandeau ne s'y voit pas
+  photo de bandeau, s'il y en a une, s'y voit en vignette, avant les chiffres ; elle n'agrandit pas
+  la ligne
 - **Morceaux qui dépassent la ligne** : à la souris, ils défilent au survol (et au focus
   clavier), aller-retour, une pause à chaque bout, à vitesse de lecture ; au repos, une
   ellipse. Au doigt, la ligne se fait glisser de côté, un fondu au bord droit disant qu'il

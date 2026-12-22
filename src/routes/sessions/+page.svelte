@@ -14,6 +14,7 @@
 	import AgendaHeader from '$lib/components/AgendaHeader.svelte'
 	import UpcomingRow from '$lib/components/UpcomingRow.svelte'
 	import { activityHref } from '$lib/next-activity'
+	import { sessionPhotoUrl } from '$lib/session-photo'
 	import SessionCard from '$lib/components/SessionCard.svelte'
 	import SessionListRow from '$lib/components/SessionListRow.svelte'
 	import Menu from '$lib/components/Menu.svelte'
@@ -381,6 +382,7 @@
 									location={s.location}
 									until={untilLabel(s.date)}
 									members={s.members}
+									photoUrl={s.photo?.url}
 								/>
 							</li>
 						{/each}
@@ -513,6 +515,7 @@
 												durationS={s.total_duration_s}
 												songTitles={s.song_titles ?? []}
 												highlighted={matchedSongs(s)}
+												photoUrl={s.photo_version === null ? null : sessionPhotoUrl(s.id, s.photo_version)}
 											/>
 										</li>
 									{/each}
