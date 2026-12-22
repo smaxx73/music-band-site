@@ -36,8 +36,8 @@
 			<input class="form-input" type="date" bind:value={draft.date} required {disabled} />
 		</label>
 	</div>
-	{#if !personal}
-		<ActivityTimeFields bind:start={draft.start} bind:end={draft.end} {disabled} />
+	{#if draft.type !== 'indisponibilite'}
+		<ActivityTimeFields bind:start={draft.start} bind:end={draft.end} usual={options.usualTimes[draft.type]} {disabled} />
 		<label class="form-label">
 			Titre
 			<input class="form-input" type="text" placeholder="ex : Répète avant Ducasse" bind:value={draft.title} {disabled} />

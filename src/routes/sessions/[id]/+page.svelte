@@ -344,6 +344,7 @@
 			program={data.program}
 			songs={data.songs}
 			setlists={data.setlists}
+			usualTimes={data.usualTimes}
 			responses={attendance?.members ?? []}
 			session={session}
 			groupMembers={data.groupMembers}

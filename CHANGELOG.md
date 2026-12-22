@@ -32,6 +32,8 @@ Aucune migration.
 - **Nouvelle date** — un seul formulaire pour ajouter une répétition, un concert ou une
   indisponibilité, depuis la liste, le calendrier ou « + Ajouter ». Le programme de travail s'y
   choisit partout.
+- **Horaires** — les horaires habituels du groupe se posent d'un toucher, ou la fin se choisit par
+  la durée (« 2 h », « 2 h 30 »).
 - **Session d'une date à venir** — elle se crée à la première prise, plus à l'ajout de la date.
   Pour l'ouvrir avant, par exemple pour y mettre une photo, « Nouvelle date » sur ce jour
   propose « Utiliser l'activité prévue ».

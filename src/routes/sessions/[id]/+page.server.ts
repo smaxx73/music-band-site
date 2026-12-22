@@ -6,6 +6,7 @@ import { groupParticipants } from '$lib/server/participants'
 import { getSessionPhotoInfo } from '$lib/server/session-photos'
 import { findGroupPlace } from '$lib/server/places'
 import { listAttendance } from '$lib/server/attendance'
+import { groupUsualTimes } from '$lib/server/date-form'
 import { sessionProgram, programmableSongs, programSetlists } from '$lib/server/event-program'
 import { loginRedirect } from '$lib/redirect'
 
@@ -37,7 +38,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 	// timestamp et risquerait un décalage d'un jour selon le fuseau.
 	// Requêtes indépendantes les unes des autres : lancées ensemble, une fois la session
 	// vérifiée dans le groupe actif.
-	const [[prevSession], [nextSession], rows, groupMembers, photo, place, program, attendance, songs, setlists] = await Promise.all([
+	const [[prevSession], [nextSession], rows, groupMembers, photo, place, program, attendance, songs, setlists, usualTimes] = await Promise.all([
 		sql`
 			SELECT id, date, title, type FROM sessions
 			WHERE group_id = ${locals.user.current_group_id}
@@ -85,7 +86,8 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		sessionProgram(id, locals.user.current_group_id),
 		listAttendance(locals.user.current_group_id, [session.event_id]),
 		programmableSongs(locals.user.current_group_id),
-		programSetlists(locals.user.current_group_id)
+		programSetlists(locals.user.current_group_id),
+		groupUsualTimes(locals.user.current_group_id)
 	])
 
 	// Grouper par morceau côté serveur
@@ -148,7 +150,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 	return {
 		session,
 		attendance: attendance.get(session.event_id) ?? null,
-		songs, setlists,
+		songs, setlists, usualTimes,
 		groupMembers,
 		photo,
 		place,

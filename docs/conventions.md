@@ -48,7 +48,7 @@ src/
 │   │   │                  #   le partage d'un groupe, versions d'un lot de comptes (fil)
 │   │   ├── attendance.ts  # présences à un événement de groupe : question, réponses, relance, date déplacée
 │   │   ├── create-activity.ts # création d'une activité : événement, session s'il en faut une, notification
-│   │   ├── date-form.ts   # ce que propose « Nouvelle date » : morceaux, setlists, membres, dates prévues
+│   │   ├── date-form.ts   # ce que propose « Nouvelle date » : morceaux, setlists, membres, dates prévues, horaires habituels
 │   │   ├── event-program.ts # programme de travail d'un événement : lecture, validation, réécriture
 │   │   ├── places.ts      # lieux du groupe (/group) : liste, ajout, modification (renommage propagé), retrait
 │   │   ├── addresses.ts   # Base Adresse Nationale : recherche d'une adresse pour un lieu

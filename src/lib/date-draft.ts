@@ -1,9 +1,12 @@
 import type { AudioActivity } from './activity'
 import type { GroupParticipant, Participant } from './participants'
+import type { TimeSlot } from './event-time'
 import type { Coords } from './places'
 import type { EventProgramSong, ProgramSetlist, SessionType } from './types'
 
 export type DateType = 'indisponibilite' | SessionType
+
+export type UsualTimes = Partial<Record<SessionType, TimeSlot>>
 
 export type DateFormOptions = {
 	songs: EventProgramSong[]
@@ -11,6 +14,8 @@ export type DateFormOptions = {
 	members: GroupParticipant[]
 	/** Dates déjà posées, encore sans session. */
 	planned: AudioActivity[]
+	/** Horaires habituels du groupe, par type de date. */
+	usualTimes: UsualTimes
 }
 
 /** Une date en cours de saisie, à la création comme à la modification. */

@@ -15,6 +15,7 @@
 	import { type Coords, type GroupPlace } from '$lib/places'
 	import { SESSION_PHOTO_VEIL, sessionPhotoUrl, type SessionPhoto } from '$lib/session-photo'
 	import { invalidateAll } from '$app/navigation'
+	import type { UsualTimes } from '$lib/date-draft'
 	import type { Snippet } from 'svelte'
 	import { SESSION_TYPES, sessionTypeLabel, type SessionType } from '$lib/types'
 
@@ -58,6 +59,7 @@
 		photo = null,
 		place = null,
 		editing = $bindable(false),
+		usualTimes = {},
 		groupName,
 		groupLogo = null,
 		participantDraft,
@@ -72,6 +74,8 @@
 		songs: EventProgramSong[]
 		setlists: ProgramSetlist[]
 		responses: AttendanceMember[]
+		/** Horaires habituels du groupe, par type de date. */
+		usualTimes?: UsualTimes
 		/** Membres du groupe actif, proposés comme participants. */
 		groupMembers?: GroupParticipant[]
 		saving?: boolean
@@ -303,7 +307,7 @@
 				<p class="hint">Changer la date effacera les réponses de présence. Pour aujourd’hui ou une date future, le groupe sera sollicité à nouveau.
 					{#if editDate > localDateOnly() && session.participants.length}Les présences réelles seront à confirmer.{/if}</p>
 			{/if}
-			<ActivityTimeFields bind:start={editStart} bind:end={editEnd} disabled={busy} />
+			<ActivityTimeFields bind:start={editStart} bind:end={editEnd} usual={usualTimes[editType]} disabled={busy} />
 			<label class="form-label">
 				Titre <span class="hint">(optionnel)</span>
 				<input class="form-input" type="text" placeholder="ex : Répète avant Ducasse" bind:value={editTitle} disabled={busy} />

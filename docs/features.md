@@ -2478,7 +2478,14 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
   (`calendar_events.start_time`, `duration_min`, migration 052) : une fin après minuit
   n'est pas un cas particulier. Une fin sans début est refusée (`400`)
 - Saisie à la création (« Nouvelle date ») et à la modification, dans l'agenda ou sur la session.
-  La fiche session, son aperçu et les listes affichent la plage horaire quand elle est connue.
+  Deux raccourcis sous les champs, pour ne pas régler deux sélecteurs au téléphone
+  (`ActivityTimeFields.svelte`), rien n'étant rempli d'office :
+  - **Horaires habituels** du type de date (« 19:30 – 22:00 ») : les plus fréquents des dix
+    dernières dates de ce type qui ont un début et une fin, dates prévues comprises
+    (`groupUsualTimes`). Rien tant qu'il n'y en a pas
+  - **Durée** (1 h 30, 2 h, 2 h 30, 3 h), une fois le début saisi : pose l'heure de fin
+  - Retoucher une pastille allumée efface ce qu'elle a posé
+- La fiche session, son aperçu et les listes affichent la plage horaire quand elle est connue.
 - Elle se lit dans la case du jour (masquée sous 600 px), le panneau du jour, la carte et
   les lignes « À venir » du tableau de bord, et la demande de présence
 - Changer l'heure garde les réponses et ne notifie personne

@@ -55,3 +55,39 @@ export function formatEventTime(startTime: string | null, durationMin: number | 
 	const end = eventEndTime(startTime, durationMin)
 	return end ? `${startTime.slice(0, 5)} – ${end}` : startTime.slice(0, 5)
 }
+
+export type TimeSlot = { start: string; end: string }
+
+/** Durées proposées pour poser la fin d'un geste, une fois le début saisi. */
+export const END_SHORTCUTS_MIN = [90, 120, 150, 180]
+
+/** « 2 h », « 1 h 30 ». */
+export function formatDurationMin(minutes: number): string {
+	const rest = minutes % 60
+	return `${Math.floor(minutes / 60)} h${rest ? ` ${String(rest).padStart(2, '0')}` : ''}`
+}
+
+/**
+ * Horaires habituels de chaque type de date : les plus fréquents parmi les dates reçues, de la
+ * plus récente à la plus ancienne. À égalité, les plus récents. Sans heure de fin, une date
+ * ne compte pas : elle ne remplirait qu'un des deux champs.
+ */
+export function usualTimes<T extends string>(
+	dates: { type: T; start_time: string | null; duration_min: number | null }[]
+): Partial<Record<T, TimeSlot>> {
+	const counts = new Map<T, Map<string, { slot: TimeSlot; count: number }>>()
+	for (const { type, start_time, duration_min } of dates) {
+		const end = eventEndTime(start_time, duration_min)
+		if (!start_time || !end) continue
+		const slot = { start: start_time.slice(0, 5), end }
+		const slots = counts.get(type) ?? new Map<string, { slot: TimeSlot; count: number }>()
+		counts.set(type, slots)
+		const key = `${slot.start}-${slot.end}`
+		slots.set(key, { slot, count: (slots.get(key)?.count ?? 0) + 1 })
+	}
+	const usual: Partial<Record<T, TimeSlot>> = {}
+	for (const [type, slots] of counts) {
+		usual[type] = [...slots.values()].reduce((best, item) => (item.count > best.count ? item : best)).slot
+	}
+	return usual
+}
