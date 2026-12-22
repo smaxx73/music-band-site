@@ -166,7 +166,7 @@
 
 	.people { --stack-ring: var(--sleeve-text); display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .9rem; margin-top: 1.1rem; }
 	.summary { display: flex; flex-direction: column; font-size: var(--text-sm); }
-	.absents { color: #ffd3c4; }
+	.absents { color: var(--sleeve-alert); }
 
 	.program { margin-top: 1.1rem; font-size: var(--text-sm); max-width: 38rem; }
 	.program strong { display: block; font-size: var(--text-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--sleeve-kicker); }
@@ -182,7 +182,7 @@
 	.answer { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .6rem; font-size: var(--text-sm); font-weight: 600; color: var(--color-text); }
 	.answer > span { color: var(--sleeve-text); }
 	.answer :global(.attendance-buttons button) { min-height: 38px; padding-inline: .8rem; }
-	.answer :global(.attendance-error) { color: #ffd3c4; }
+	.answer :global(.attendance-error) { color: var(--sleeve-alert); }
 
 	@media (max-width: 640px) {
 		h2 { max-width: none; }

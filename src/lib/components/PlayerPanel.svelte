@@ -80,7 +80,7 @@
 	.veil { position: fixed; inset: 0 0 var(--mini-player-h) 0; border: 0; background: transparent; cursor: default; }
 	.panel {
 		position: absolute; right: 1rem; bottom: calc(100% + .5rem); width: 22rem; max-height: min(60vh, 32rem); overflow-y: auto;
-		padding: .8rem; border: 1px solid rgb(255 255 255 / .1); border-radius: 1rem; background: var(--color-ink); color: #fff;
+		padding: .8rem; border: 1px solid rgb(255 255 255 / .1); border-radius: 1rem; background: var(--color-nav); color: #fff;
 		box-shadow: 0 12px 40px rgb(0 0 0 / .4); --color-text-muted: var(--color-on-ink);
 	}
 	.panel:focus { outline: none; }
@@ -110,7 +110,7 @@
 		.panel {
 			position: fixed; inset: 0; z-index: 130; width: auto; max-height: none; border: 0; border-radius: 0;
 			padding: max(.6rem, env(safe-area-inset-top)) 1.2rem max(1.2rem, env(safe-area-inset-bottom));
-			background: linear-gradient(180deg, var(--sleeve-bg), var(--color-ink) 65%); overscroll-behavior: contain;
+			background: linear-gradient(180deg, var(--sleeve-bg), var(--color-nav) 65%); overscroll-behavior: contain;
 		}
 		h2 { visibility: hidden; }
 		.now { display: flex; flex-direction: column; gap: 1.1rem; }

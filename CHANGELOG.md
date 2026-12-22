@@ -27,6 +27,8 @@ Migration `065_setlist_photos.sql` à appliquer avant la mise à jour.
 - **Vinyle des sessions** — il prend la couleur du type : orange pour une répétition, vert
   pour un concert, prune pour un studio, beige pour le reste. Le logo du groupe, s'il en a
   un, prend place au centre du disque.
+- **Navigation** — les barres, les onglets et le mini-lecteur prennent une légère teinte prune,
+  assortie aux bandeaux.
 - **Lisibilité** — la date des feuillets de session et l'initiale des disques ressortent
   mieux, et les arcs du bandeau d'un membre n'ont plus de bord net.
 

@@ -296,7 +296,8 @@ n'écrit dans son `<style>` que ce qui lui est propre.
   `src/app.css`, attribuée par `tintClass(id)` (`src/lib/songs.ts`), jamais un `hsl()` calculé
 - **Contraste** : 4,5:1 au moins pour tout texte. L'orange vif (`--color-accent`) n'est pas une couleur
   de texte : en texte, `--color-accent-dark` ; plein sous du texte blanc, `--color-accent-strong`. Sur
-  fond encre (navigation, mini-lecteur), le texte secondaire prend `--color-on-ink`, pas `--color-mid`
+  fond encre ou navigation (`--color-nav` : barres, onglets, mini-lecteur), le texte secondaire prend
+  `--color-on-ink`, pas `--color-mid`
 - **Cibles tactiles** : 34 px de haut au moins sous 640 px. Un bouton qui ne peut pas grandir sans
   écarter le texte (`.btn-link`, actions d'un commentaire) garde sa taille et déborde par un `::after`
 - **Cartes et encarts** : `--radius-card`, bordure `--color-border-light`

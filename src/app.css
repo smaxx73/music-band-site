@@ -4,7 +4,9 @@
   --color-ink:          #2C2B28;
   --color-paper:        #F5F3EE;
   --color-mid:          #9B9489;
-  --color-on-ink:       #B0A99D;  /* texte secondaire sur fond encre (navigation, mini-lecteur) */
+  --color-nav:          #30262F;  /* navigation et mini-lecteur : l'encre, tirée vers le prune des bandeaux */
+  --color-on-ink:       #B0A99D;  /* texte secondaire sur fond encre ou navigation */
+  --color-on-ink-hover: #D8D4CC;  /* le même, survolé */
   --color-accent:       #E25E36;
   --color-accent-light: #F9E3DC;
   --color-accent-dark:  #B03C1A;  /* orange lisible en texte, sur fond clair comme sur orange pâle */
@@ -77,6 +79,7 @@
   --sleeve-bg-deep:      #2A1830;
   --sleeve-text:         #FFF6EA;
   --sleeve-kicker:       #FFDAB7;
+  --sleeve-alert:        #FFD3C4;  /* absents, erreur : un rouge lisible sur le fond nuit */
   --sleeve-ink:          #1D0F1B;  /* ombre portée du texte */
   --sleeve-glass:        rgb(33 21 35 / 0.6);  /* bouton-icône posé sur l'illustration */
   --sleeve-glass-hover:  #211523;
@@ -1258,7 +1261,7 @@ html:has(.modal-backdrop) {
   top: 0;
   flex-shrink: 0;
   height: var(--top-bar-h);
-  background: var(--color-ink);
+  background: var(--color-nav);
   display: flex;
   align-items: center;
   padding: 0 1rem;
@@ -1278,7 +1281,7 @@ html:has(.modal-backdrop) {
   height: calc(100vh - var(--top-bar-h) - var(--mini-player-h));
   width: 188px;
   flex-shrink: 0;
-  background: var(--color-ink);
+  background: var(--color-nav);
   display: flex;
   flex-direction: column;
   padding: 12px 10px;

@@ -572,7 +572,7 @@
 
 	.sidebar-link:hover {
 		background: rgba(255,255,255,0.07);
-		color: #d8d4cc;
+		color: var(--color-on-ink-hover);
 	}
 
 	/* Teinté plutôt que plein : du blanc sur l'orange plein se lit mal, et l'orange plein
@@ -851,7 +851,7 @@
 			grid-template-columns: repeat(5, minmax(0, 1fr));
 			align-items: center;
 			padding: 0 0.25rem;
-			background: var(--color-ink);
+			background: var(--color-nav);
 			border-top: 1px solid rgba(255,255,255,0.08);
 		}
 

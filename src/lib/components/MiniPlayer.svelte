@@ -181,7 +181,7 @@
 		align-items: center;
 		gap: 0.75rem;
 		padding: 0.5rem 1rem;
-		background: var(--color-ink);
+		background: var(--color-nav);
 		border-top: 1px solid rgba(255, 255, 255, 0.08);
 		z-index: 95;
 	}

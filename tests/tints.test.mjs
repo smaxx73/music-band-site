@@ -30,3 +30,15 @@ test('le bout clair des feuillets de session porte du blanc', () => {
 		assert.ok(contrastWithWhite(token(`type-${type}-from`)) >= 4.5, type)
 	}
 })
+
+test('le texte secondaire se lit sur la navigation, et les présences sur leur fond', () => {
+	const token = (name) => {
+		const value = css.match(new RegExp(`--${name}:\\s*([^;]+);`))[1]
+		return value.startsWith('var(--') ? token(value.slice(6, -1)) : value
+	}
+	// Rapport de deux contrastes avec le blanc = contraste entre les deux couleurs.
+	const contrast = (dark, light) => contrastWithWhite(token(dark)) / contrastWithWhite(token(light))
+	assert.ok(contrast('color-nav', 'color-on-ink') >= 4.5)
+	assert.ok(contrast('color-repertoire-text', 'color-green-light') >= 4.5)
+	assert.ok(contrast('color-red-dark', 'color-red-light') >= 4.5)
+})

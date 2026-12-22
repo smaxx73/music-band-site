@@ -99,8 +99,8 @@
 	small { display: block; color: var(--color-text-muted); }
 	.identity { flex: 1; font-weight: 600; }
 	.reply { width: 23%; }
-	.row select.present { background: #e4f3e8; color: #23583b; }
-	.row select.absent { background: #fbe8e4; color: #922f26; }
+	.row select.present { background: var(--color-green-light); color: var(--color-repertoire-text); }
+	.row select.absent { background: var(--color-red-light); color: var(--color-red-dark); }
 	@media (max-width: 520px) {
 		.row { flex-wrap: wrap; }
 		label.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .1rem .5rem; }
