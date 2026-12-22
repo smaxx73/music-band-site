@@ -7,6 +7,7 @@
 	import Icon from '$lib/components/Icon.svelte'
 	import AgendaTabs from '$lib/components/AgendaTabs.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
+	import Modal from '$lib/components/Modal.svelte'
 	import DateFields from '$lib/components/DateFields.svelte'
 	import NewDateForm, { type CreatedDate } from '$lib/components/NewDateForm.svelte'
 	import { draftBody, emptyDraft } from '$lib/date-draft'
@@ -199,6 +200,8 @@
 	// Le formulaire d'ajout est replié derrière un bouton : on ouvre un jour bien plus
 	// souvent pour voir qui vient que pour ajouter.
 	let formOpen = $state(false)
+	// « Nouvelle date » de l'en-tête : la même fenêtre que dans la liste.
+	let createOpen = $state(false)
 
 	const PHONE_QUERY = '(max-width: 640px)'
 	let header: HTMLElement | undefined = $state()
@@ -268,6 +271,7 @@
 
 	/** Replié, le formulaire laisse voir la date qu'on vient d'ajouter, au besoin dans un autre mois. */
 	async function dateCreated({ date }: CreatedDate) {
+		createOpen = false
 		openDayPanel(Number(date.slice(8)), false)
 		if (date.slice(0, 7) === data.month) await invalidateAll()
 		else await goto(`/agenda?date=${date}`, { noScroll: true })
@@ -438,7 +442,10 @@
 
 <main class="page page-wide agenda">
 	<div class="agenda-top">
-		<div class="page-header"><h1>Agenda</h1></div>
+		<div class="page-header">
+			<h1>Agenda</h1>
+			<button class="btn btn-primary" onclick={() => (createOpen = true)} disabled={!data.dateForm}><Icon name="plus" /> Nouvelle date</button>
+		</div>
 		<AgendaTabs />
 	</div>
 
@@ -690,7 +697,7 @@
 						class="btn btn-secondary btn-sm form-toggle"
 						onclick={() => { formOpen = true; tick().then(() => dayPanel?.querySelector<HTMLSelectElement>('.panel-form select')?.focus()) }}
 					>
-						<Icon name="plus" /> Nouvelle date
+						<Icon name="plus" /> Ajouter à ce jour
 					</button>
 				{:else if data.dateForm && editingEvent}
 					{@const target = editingEvent}
@@ -713,7 +720,7 @@
 						</div>
 					</form>
 				{:else if data.dateForm}
-					<h3 class="form-subtitle">Nouvelle date</h3>
+					<h3 class="form-subtitle">Ajouter à ce jour</h3>
 					{#key dateStr(selectedDay)}
 						<NewDateForm
 							date={dateStr(selectedDay)}
@@ -748,6 +755,19 @@
 			{/if}
 			<p class="overview-hint">Choisis un jour pour voir son détail ou y ajouter un événement.</p>
 		</div>
+	{/if}
+
+	{#if createOpen && data.dateForm}
+		<Modal title="Nouvelle date" onClose={() => (createOpen = false)}>
+			<NewDateForm
+				modal
+				date={selectedDay === null ? today : dateStr(selectedDay)}
+				type="repetition"
+				options={data.dateForm}
+				oncreated={dateCreated}
+				oncancel={() => (createOpen = false)}
+			/>
+		</Modal>
 	{/if}
 
 	<ConfirmDialog

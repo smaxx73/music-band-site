@@ -808,10 +808,12 @@ une seule section, « Agenda », et deux vues en onglets (`AgendaTabs.svelte`).
 
 ### Nouvelle date
 
-- **Un seul formulaire** (`NewDateForm.svelte`) : en fenêtre depuis la liste et « + Ajouter »
-  (`/sessions?nouvelle`), dans le panneau du jour depuis le calendrier. Type (indisponibilité
+- **Un seul formulaire** (`NewDateForm.svelte`) : en fenêtre par « Nouvelle date », au
+  même endroit dans les deux vues, et par « + Ajouter » (`/sessions?nouvelle`) ; dans le panneau
+  du jour du calendrier par « Ajouter à ce jour ». Depuis le calendrier, la fenêtre part du jour
+  choisi, sinon d'aujourd'hui. Type (indisponibilité
   comprise), date, horaires, titre, lieu, programme de travail, notes. Seul le type de départ
-  change : répétition depuis la liste, indisponibilité depuis le calendrier. Ses champs
+  change : répétition dans la fenêtre, indisponibilité dans le panneau du jour. Ses champs
   (`DateFields.svelte`) sont aussi ceux de « Modifier » dans le calendrier
 - Le programme ne se propose que pour une date du jour ou à venir ; les **présences réelles**, pour
   une date du jour ou passée
@@ -2409,7 +2411,7 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
   charge par `?date=` —, « Tout le mois » ou la croix du panneau rouvrent la grille. Pas
   d'animation de repli. Changer de mois referme le jour. Sur ordinateur et tablette, rien
   ne change : la place ne manque pas
-- **Formulaire d'ajout replié**, derrière « + Nouvelle date » (voir plus haut) : on ouvre un jour bien
+- **Formulaire d'ajout replié**, derrière « + Ajouter à ce jour » (voir « Nouvelle date ») : on ouvre un jour bien
   plus souvent pour voir qui vient que pour ajouter. Un jour **sans événement** s'ouvre
   formulaire déplié — on l'a touché pour y ajouter —, et il se replie après un ajout pour
   laisser voir l'événement créé. « Annuler » le replie et efface la saisie
