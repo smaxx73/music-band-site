@@ -53,8 +53,9 @@ appartenir à plusieurs groupes ; tout le contenu collectif est rattaché au gro
 
 ### Agenda partagé
 
+- Une seule section pour les dates et les sessions, en liste ou en calendrier, avec un formulaire de création commun
 - Vue mensuelle des répétitions, concerts et indisponibilités
-- Événements avec lieu et notes ; répétitions et concerts liés à une session si besoin
+- Événements avec lieu et notes ; la session naît à la première prise
 - Indisponibilités personnelles, visibles par les membres des groupes concernés
 
 ### Espace personnel et fil du groupe

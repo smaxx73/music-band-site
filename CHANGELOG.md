@@ -16,6 +16,20 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Aucune migration.
+
+- **Agenda** — les sessions et l'agenda ne font plus qu'une section, « Agenda », avec deux
+  onglets : la liste pour retrouver et réécouter, le calendrier pour planifier. Au téléphone,
+  l'agenda a son onglet en bas, à la place de l'icône du haut. Les anciens liens marchent toujours.
+- **À venir** — la liste montre toutes les dates prévues, y compris celles posées dans le
+  calendrier qui n'ont pas encore de prise.
+- **Nouvelle date** — un seul formulaire pour ajouter une répétition, un concert ou une
+  indisponibilité, depuis la liste, le calendrier ou « + Ajouter ». Le programme de travail s'y
+  choisit partout.
+- **Session d'une date à venir** — elle se crée à la première prise, plus à l'ajout de la date.
+  Pour l'ouvrir avant, par exemple pour y mettre une photo, « Nouvelle date » sur ce jour
+  propose « Utiliser l'activité prévue ».
+
 ## [3.18.2] — 2026-12-22
 
 Aucune migration.

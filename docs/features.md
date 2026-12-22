@@ -797,13 +797,48 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
 - Les lieux partent avec le groupe (`ON DELETE CASCADE`). Ils n'entrent pas dans l'archive
   JSON d'un groupe
 
+## Agenda : liste et calendrier
+
+Une répétition prévue et la session qui en garde les prises sont la même activité : elles ont
+une seule section, « Agenda », et deux vues en onglets (`AgendaTabs.svelte`).
+
+- **Liste** (`/sessions`, la vue d'arrivée) sert à retrouver et réécouter ; **Calendrier**
+  (`/agenda`), à planifier : jours libres, indisponibilités, qui est pris. Deux adresses plutôt
+  qu'une page à bascule : liens et notifications déjà envoyés restent valables
+
+### Nouvelle date
+
+- **Un seul formulaire** (`NewDateForm.svelte`) : en fenêtre depuis la liste et « + Ajouter »
+  (`/sessions?nouvelle`), dans le panneau du jour depuis le calendrier. Type (indisponibilité
+  comprise), date, horaires, titre, lieu, programme de travail, notes. Seul le type de départ
+  change : répétition depuis la liste, indisponibilité depuis le calendrier. Ses champs
+  (`DateFields.svelte`) sont aussi ceux de « Modifier » dans le calendrier
+- Le programme ne se propose que pour une date du jour ou à venir ; les **présences réelles**, pour
+  une date du jour ou passée
+- **Une date à venir se prépare, une date passée se constate** (`POST /api/agenda`) :
+
+  | Date ajoutée | Session | « Tu viens ? » |
+  |---|---|---|
+  | à venir, ou aujourd'hui | à la première prise | demandé |
+  | aujourd'hui, avec des présences déjà saisies | tout de suite | non |
+  | passée | tout de suite | non |
+
+- **« Utiliser l'activité prévue »** paraît quand une date sans session existe déjà ce jour-là :
+  crée sa session et l'ouvre, au lieu d'un doublon. C'est aussi le moyen d'avoir la fiche d'une
+  date à venir avant sa première prise, pour y poser une photo de bandeau
+- Une session créée pendant un envoi ou un enregistrement (`POST /api/sessions`) garde sa règle :
+  session tout de suite, présences demandées à partir du lendemain seulement. Les deux routes
+  écrivent par `createActivity` (`src/lib/server/create-activity.ts`)
+
 ## Liste des sessions (`/sessions`)
 
-- Liste des sessions du groupe actif en deux sections. **À venir** (date du jour comprise,
-  à l'heure de l'appareil) : la plus proche d'abord, chaque carte disant le temps qui
-  reste (« Demain », « Dans 5 jours ») plutôt que « 0 prise ». **Passées** : la plus
-  récente d'abord, **une ligne par session, regroupées par mois**
-- **Une session à venir se montre en carte** (`SessionCard.svelte`) : le bandeau de sa fiche en
+- Deux sections. **À venir** (date du jour comprise, à l'heure de l'appareil) : **toutes les
+  activités du groupe, avec ou sans session**, la plus proche d'abord, chaque carte disant le
+  temps qui reste (« Demain », « Dans 5 jours ») plutôt que « 0 prise ». Sans session, la carte
+  mène à son jour dans le calendrier. **Passées** : la plus récente d'abord, **une ligne par
+  session, regroupées par mois**. Une date passée restée sans session n'y est pas — il n'y a
+  rien à y réécouter —, elle se voit dans le calendrier
+- **Une activité à venir se montre en carte** (`SessionCard.svelte`) : le bandeau d'une fiche session en
   réduction — type, temps qui reste, titre ou date, horaire, lieu —, pour reconnaître ce qu'on va
   ouvrir. **La prochaine en grand**, les suivantes deux par rangée. Quand les présences sont
   demandées, qui vient : la pile d'avatars (`AvatarStack.svelte`, la même qu'au tableau de bord et
@@ -841,8 +876,7 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
   mois et la barre suivent les résultats. Les filtres par
   type s'y ajoutent. Tout se fait côté client, la liste étant chargée en entier, et la
   recherche est rétablie au retour d'une session (`snapshot` SvelteKit)
-- Bouton [+ Nouvelle session] → modale de création (type, date, horaires, titre, lieu, membres, notes)
-- La création passe par `POST /api/sessions` et propose de reprendre une activité déjà prévue ce jour-là
+- « Nouvelle date » ouvre le formulaire commun — voir « Nouvelle date »
 - La liste des **présences réelles** est vide par défaut. Dès le jour de l’activité, chaque
   membre peut être marqué présent, absent ou non renseigné. Les invités sont saisis librement.
   Les homonymes sont distingués par leur pseudo. Les réponses positives ou le bouton de groupe
@@ -1402,7 +1436,7 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
 - **Colonne étroite** (requête de conteneur) : sous 600 px de barre, l'autre page s'efface —
   le titre de l'en-tête mène au morceau, la date de la ligne de métadonnées à la session ;
   sous 440 px, précédent / suivant se réduisent à leur chevron, en cibles de 44 px
-- L'onglet allumé suit l'origine : « Morceaux » depuis le morceau, « Sessions » sinon
+- L'onglet allumé suit l'origine : « Morceaux » depuis le morceau, « Agenda » sinon
 
 - WaveSurfer.js initialisé dans `onMount`, importé dynamiquement
 - URL audio : `/audio/{recording_id}.mp3`, servie par Node, qui vérifie la session et le
@@ -1465,7 +1499,7 @@ Trois mises en page, toutes dans `src/routes/+layout.svelte` :
 |---|---|
 | ≥ 1024 px (ordinateur) | barre latérale complète, en sections « Groupe » et « Moi » |
 | 641–1023 px (tablette) | **rail** d'icônes à court libellé (76 px) ; compte, admin et pages légales sous « Plus » |
-| ≤ 640 px (téléphone) | **barre d'onglets** en bas : Accueil · Sessions · **+** · Morceaux · Plus |
+| ≤ 640 px (téléphone) | **barre d'onglets** en bas : Accueil · Agenda · **+** · Morceaux · Plus |
 
 - **Groupe actif** (`GroupSwitcher.svelte`) : en tête de la barre latérale (pastille seule
   dans le rail), à gauche de la barre du haut au téléphone. Logo et nom ; un menu pour
@@ -1485,7 +1519,7 @@ Trois mises en page, toutes dans `src/routes/+layout.svelte` :
   ramène à la liste de sa section (`/songs/7` → `/songs`), une page hors groupe (espace perso,
   profil, admin) reste telle quelle. Avant, on revenait toujours au tableau de bord
 - **+ Ajouter** (`AddMenu.svelte`) rassemble les créations : Enregistrer (`/record`), Envoyer
-  un fichier (`/upload`), Nouvelle session (`/sessions?nouvelle`, modale ouverte), Publier
+  un fichier (`/upload`), Nouvelle date (`/sessions?nouvelle`, modale ouverte), Publier
   dans le groupe (`/fil?publier`). Bouton plein sous le groupe sur ordinateur, « + » dans le
   rail, rond central de la barre d'onglets au téléphone, où le panneau monte du bas. Sans
   groupe actif, ne restent qu'Enregistrer et le dépôt dans l'espace perso. **Sur la page
@@ -1497,22 +1531,21 @@ Trois mises en page, toutes dans `src/routes/+layout.svelte` :
   Setlists, puis « Membres, lieux et réseaux » (`/group`) —, ensuite « Changer de groupe »
   avec les **autres** groupes seulement, enfin espace perso, profil, admin, déconnexion,
   pages légales et version. Ni le groupe actif, ni l'agenda, ni le tableau de bord n'y sont
-  répétés : la barre du haut porte les deux premiers, l'onglet « Accueil » mène au dernier. Avec un seul
+  répétés : la barre du haut porte le premier, les onglets « Agenda » et « Accueil » les deux autres. Avec un seul
   groupe, la section « Changer de groupe » disparaît. L'onglet s'allume aussi sur chacune
   de ces pages
-- Un onglet s'allume sur les pages qu'il contient : une prise est sous « Sessions », ou sous
+- Un onglet s'allume sur les pages qu'il contient : une prise est sous « Agenda », ou sous
   « Morceaux » ouverte depuis son morceau (voir « Revenir à la session ou au morceau »). Le lien
   actif porte `aria-current` (`page` sur la page même, `true` dans sa section)
 - La cloche des notifications reste dans la barre du haut à toutes les largeurs ; le
   logo BandStash mène au tableau de bord
-- **Agenda au téléphone** : une icône dans la barre du haut, à gauche de la cloche (avec un
-  groupe actif). On y vient hors répétition, voir le mois ou poser une indisponibilité : il
-  ne prend pas un des cinq onglets, gardés pour ce qu'on ouvre en répétition. C'est le seul
-  raccourci de navigation de cette barre, qui sinon ne porte que du contexte
+- **« Agenda »** est une seule entrée pour la liste et le calendrier (voir « Agenda : liste et
+  calendrier ») ; elle s'allume sur les deux. Au téléphone c'est un onglet, sans raccourci dans la
+  barre du haut, qui ne porte que du contexte
 - **Fil d'Ariane** : un seul chemin par page. La page d'une prise n'en a pas : elle a deux
   pages d'origine, que dit sa barre de contexte (voir « Revenir à la session ou au
   morceau »). Au téléphone, il se réduit à
-  la page parente, « ‹ Sessions » (`.breadcrumb`, `src/app.css`) : tronqué, le chemin
+  la page parente, « ‹ Agenda » (`.breadcrumb`, `src/app.css`) : tronqué, le chemin
   complet ne disait plus rien
 - Les pages de passage (`/upload`, `/record`) nomment la page d'où l'on vient
   (« Session », « Morceaux »…, `src/lib/back-link.ts`) et y reviennent par l'historique,
@@ -2342,6 +2375,8 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
 
 ## Agenda partagé (`/agenda`)
 
+La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
+
 - Vue mensuelle en grille 7 colonnes (lundi → dimanche), navigation mois par mois
 - Chaque membre peut ajouter sur n'importe quel jour un événement :
 - `indisponibilite` — indisponibilité personnelle, liée à `user_id` et sans `group_id`
@@ -2374,11 +2409,11 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
   charge par `?date=` —, « Tout le mois » ou la croix du panneau rouvrent la grille. Pas
   d'animation de repli. Changer de mois referme le jour. Sur ordinateur et tablette, rien
   ne change : la place ne manque pas
-- **Formulaire d'ajout replié**, derrière « + Ajouter un événement » : on ouvre un jour bien
+- **Formulaire d'ajout replié**, derrière « + Nouvelle date » (voir plus haut) : on ouvre un jour bien
   plus souvent pour voir qui vient que pour ajouter. Un jour **sans événement** s'ouvre
   formulaire déplié — on l'a touché pour y ajouter —, et il se replie après un ajout pour
   laisser voir l'événement créé. « Annuler » le replie et efface la saisie
-- **« Modifier » sur chaque événement** ouvre le même formulaire, prérempli, à la place des
+- **« Modifier » sur chaque événement** ouvre les mêmes champs, préremplis, à la place des
   fiches du jour, à toutes les largeurs : date, titre, type, heure, programme, lieu et notes.
   Plus besoin de supprimer une date pour la corriger, ce qui perdait ses présences : elles
   restent tant que la date ne change pas, et rien n'est notifié (une notification déjà envoyée
@@ -2409,7 +2444,7 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
   fin** (« 19:30 – 22:00 »). On saisit la fin, on stocke une durée
   (`calendar_events.start_time`, `duration_min`, migration 052) : une fin après minuit
   n'est pas un cas particulier. Une fin sans début est refusée (`400`)
-- Saisie à la création et à la modification dans l'agenda ou dans les sessions.
+- Saisie à la création (« Nouvelle date ») et à la modification, dans l'agenda ou sur la session.
   La fiche session, son aperçu et les listes affichent la plage horaire quand elle est connue.
 - Elle se lit dans la case du jour (masquée sous 600 px), le panneau du jour, la carte et
   les lignes « À venir » du tableau de bord, et la demande de présence
@@ -2429,7 +2464,7 @@ les bons morceaux.
   morceau : les notes de l'événement portent ce qui s'écrit. Pas une setlist non plus, objet
   durable, nommé et commenté : un programme ne vaut que pour sa date, et n'a pas à remplir
   `/setlists`
-- **Se choisit à l'ajout** dans le panneau du jour, ou après coup par « Modifier » sur
+- **Se choisit à l'ajout** (« Nouvelle date »), ou après coup par « Modifier » sur
   l'événement (ajouter, retirer, ↑ ↓ et glisser, comme une setlist) — tout membre, comme le
   reste de l'événement. Rien n'est appliqué avant « Enregistrer ». Sur une date passée, un
   programme existant reste modifiable, mais on ne propose plus d'en ajouter un
@@ -2457,10 +2492,10 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
   `src/lib/server/attendance.ts`
 - **Trois réponses** : Présent, Peut-être, Absent, et un mot facultatif (« j'arrive à
   20 h », 140 caractères). On change d'avis tant que la date n'est pas passée
-- **Quand la question se pose** : un événement ajouté dans l'agenda le jour même ou plus
-  tard (« ce soir »), une session créée pour **un jour à venir**. Pas une session du jour :
-  elle se crée presque toujours pendant la répétition (`/record`, `/upload`), et la question
-  n'aurait plus d'objet. Les dates déjà prévues avant la migration la posent aussi, sans
+- **Quand la question se pose** : une date ajoutée pour le jour même (« ce soir »)
+  ou plus tard, sauf si l'on y saisit déjà les présences réelles. Pas une session du jour créée
+  par un envoi ou un enregistrement (`/record`, `/upload`) : la répétition a presque toujours
+  commencé, et la question n'aurait plus d'objet. Les dates déjà prévues avant la migration la posent aussi, sans
   notification
 - **Notification `attendance`**, à chaque membre sauf l'auteur, **non désactivable** —
   comme une mention, elle attend une réponse. Elle remplace la notification de création

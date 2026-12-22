@@ -143,6 +143,10 @@ NODE_ENV=production
 - Le programme de travail d'une date (`event_program_songs`) est porté par l'événement d'agenda,
   comme les présences, et passe par `src/lib/server/event-program.ts`. Reprendre une setlist le
   copie, sans lien gardé. Voir « Programme de travail » dans docs/features.md
+- Une activité se crée par `createActivity` (`src/lib/server/create-activity.ts`), que partagent
+  `POST /api/agenda` et `POST /api/sessions`, et à l'écran par `NewDateForm.svelte`, jamais par un
+  second formulaire. Une date à venir n'a pas de session avant sa première prise, une date passée
+  l'a tout de suite. Voir « Agenda : liste et calendrier » dans docs/features.md
 - Une écoute de prise se compte dans le navigateur (`ListenMeter`, `src/lib/listen-meter.ts`,
   branché sur le lecteur partagé), jamais dans `/audio/` : les requêtes par plages et le
   préchargement n'y disent rien de ce qui a été entendu. Une ligne par membre, prise et jour,
@@ -188,7 +192,8 @@ affiché, saisie du nom exigée, puis cascade complète (contenu + fichiers audi
 /                   tableau de bord : prochaine activité en grand (action selon le moment),
                     dernière session à réécouter, ce qui attend le membre, 3 lignes d'activité
 /fil                fil d'actualité complet du groupe actif, par pages
-/sessions           liste des sessions + création
+/sessions           agenda, vue Liste : activités à venir, sessions passées ; `?nouvelle` ouvre
+                    le formulaire « Nouvelle date »
 /sessions/[id]      détail session → morceaux groupés → prises
 /songs              liste + gestion du référentiel de morceaux (tout membre du groupe actif)
 /songs/[id]         historique d'un morceau toutes sessions confondues + modification de sa fiche, partitions PDF
@@ -217,7 +222,7 @@ affiché, saisie du nom exigée, puis cascade complète (contenu + fichiers audi
 /admin/groups       gestion des groupes et membres
 /admin/settings     formats audio acceptés à l'import (admin global)
 /admin/partition    laboratoire des feuilles de répétition (superadmin, prototype)
-/agenda             agenda partagé du groupe (indisponibilités + toutes les sessions)
+/agenda             agenda, vue Calendrier : le mois du groupe, indisponibilités comprises
 /perso              espace personnel : enregistrements à soi, non partagés + publication
                     (un enregistrement s'y classe après coup en prise d'une session)
 /perso/[id]         un enregistrement perso : lecteur, titre, note, publications

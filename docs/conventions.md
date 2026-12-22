@@ -47,6 +47,8 @@ src/
 │   │   ├── avatars.ts     # photo de profil : dépôt (recadrage ffmpeg), retrait, lecture selon
 │   │   │                  #   le partage d'un groupe, versions d'un lot de comptes (fil)
 │   │   ├── attendance.ts  # présences à un événement de groupe : question, réponses, relance, date déplacée
+│   │   ├── create-activity.ts # création d'une activité : événement, session s'il en faut une, notification
+│   │   ├── date-form.ts   # ce que propose « Nouvelle date » : morceaux, setlists, membres, dates prévues
 │   │   ├── event-program.ts # programme de travail d'un événement : lecture, validation, réécriture
 │   │   ├── places.ts      # lieux du groupe (/group) : liste, ajout, modification (renommage propagé), retrait
 │   │   ├── addresses.ts   # Base Adresse Nationale : recherche d'une adresse pour un lieu
@@ -111,7 +113,7 @@ src/
 │       ├── LibraryToolbar.svelte  # recherche, filtres en pastilles, tri et affichage d'une bibliothèque
 │       ├── PersonalSleeve.svelte  # bandeau de l'espace perso et d'un enregistrement : la cassette
 │       ├── Cassette.svelte        # visuel d'un enregistrement perso, à sa teinte ; tourne quand il joue
-│       ├── SessionCard.svelte     # une session à venir (/sessions) : son bandeau, en réduction
+│       ├── SessionCard.svelte     # une activité à venir (/sessions) : un bandeau de session, en réduction
 │       ├── GroupSleeve.svelte     # bandeau du groupe (/group) : sa photo, ou le vinyle à son logo
 │       ├── MemberSleeve.svelte    # bandeau d'un membre : sa fiche, son profil
 │       ├── PageTabs.svelte        # rubriques d'une page, sous son bandeau (src/lib/page-tabs.ts)
@@ -128,7 +130,11 @@ src/
 │       ├── EventProgram.svelte    # programme de travail d'un événement, en lecture (agenda, session)
 │       ├── EventProgramField.svelte # programme de travail en saisie : ajout, ordre, retrait
 │       ├── GroupSwitcher.svelte   # groupe actif (logo, nom), changement de groupe, entrée « Mon espace perso »
-│       ├── AddMenu.svelte         # « + Ajouter » : enregistrer, envoyer, session, publier
+│       ├── AddMenu.svelte         # « + Ajouter » : enregistrer, envoyer, date, publier
+│       ├── AgendaTabs.svelte      # onglets Liste (/sessions) et Calendrier (/agenda)
+│       ├── NewDateForm.svelte     # « Nouvelle date » : le seul formulaire de création, en fenêtre ou
+│       │                          #   dans le panneau du jour (brouillon : src/lib/date-draft.ts)
+│       ├── DateFields.svelte      # ses champs, partagés avec « Modifier » dans le calendrier
 │       ├── PlaylistQueue.svelte   # mode édition d'une playlist : ordre (glisser), retrait
 │       ├── PlaylistTrackRow.svelte # une piste de playlist, en lecture
 │       ├── SongListRow.svelte     # un morceau du référentiel, en lecture (/songs)
@@ -328,7 +334,7 @@ n'écrit dans son `<style>` que ce qui lui est propre.
   liste, et l'action sur place (`block`, `row` ou `compact`). Un vide qui n'appelle rien
   (« Aucun membre ») reste une ligne `.empty`. Un **chargement** n'est pas un vide :
   `.loading` avec `.spinner`, et `role="status"`
-- **Créer** (nouvelle session, publier, ajouter une prise…) : `<Icon name="plus" />` suivi
+- **Créer** (nouvelle date, publier, ajouter une prise…) : `<Icon name="plus" />` suivi
   du verbe, jamais un « + » tapé — un glyphe ne s'aligne pas sur les icônes voisines.
   L'action principale d'une page est un `btn-primary` de taille normale (`btn-sm` reste aux
   commandes d'une ligne ou d'un tiroir), une seule par écran. Le bouton qui referme le

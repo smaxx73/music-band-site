@@ -318,7 +318,11 @@ Depuis la migration 060, `sessions` est une vue de lecture. Les champs communs s
 `calendar_events`, les membres réels et le créateur de la session dans `session_details`.
 `POST /api/sessions` avec `link_event_id` réutilise l'activité du groupe sans réécrire ses
 champs. La création est idempotente (201, puis 200). Sans cet identifiant, la création
-insère les deux lignes dans une transaction. `GET /api/sessions?activities` sert les sélecteurs audio.
+insère les deux lignes dans une transaction. `POST /api/agenda` crée une date depuis le
+formulaire « Nouvelle date » : sans session si elle est à venir ou du jour, avec si elle est passée
+ou si `participants` n'est pas vide (`400` pour une date future) ; il rend l'événement et
+`session_id` (`null` sans session). Les deux passent par `createActivity`
+(`src/lib/server/create-activity.ts`). `GET /api/sessions?activities` sert les sélecteurs audio.
 Les deux PATCH passent par `activityPatch` pour la date, le type, le titre, le lieu, les notes,
 les horaires et le programme. La date seule déclenche la remise à zéro des présences.
 Une indisponibilité reste personnelle et ne peut pas recevoir de session.
@@ -333,7 +337,7 @@ Les **présences** (`api/agenda/[id]/attendance`) portent sur un événement de 
 groupe actif (une indisponibilité répond `404`). `POST /api/agenda` et `PATCH /api/agenda/[id]`
 acceptent `start_time` / `end_time` (« HH:MM », `parseEventTime`, `src/lib/event-time.ts` ;
 `400` pour une fin sans début). La question se pose à la création d'une date à venir —
-`POST /api/agenda` dès le jour même, `POST /api/sessions` à partir du lendemain — et la
+`POST /api/agenda` dès le jour même (sauf avec `participants`), `POST /api/sessions` à partir du lendemain — et la
 notification `attendance` remplace alors celle de la création. `POST .../attendance`
 (`{ response: 'present' | 'maybe' | 'absent', note? }`, `note` absente = gardée) répond pour
 le membre connecté, `409` si la question n'est pas posée ou la date passée ; il rend
