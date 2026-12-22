@@ -16,6 +16,13 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.21.0] — 2026-12-23
+
+Aucune migration.
+
+- **Morceaux** — on en ajoute un depuis la première case en pointillés, comme pour les playlists et
+  les setlists, à la place du bouton du haut.
+
 ## [3.20.0] — 2026-12-22
 
 Aucune migration.
