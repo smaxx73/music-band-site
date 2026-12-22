@@ -276,7 +276,10 @@
 			openDayPanel(day, data.openForm || undefined)
 			const event = eventsForDay(day).find((e) => e.id === data.editEventId)
 			if (event && canEdit(event)) startEdit(event)
-			tick().then(() => dayPanel?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
+			// Au téléphone, le panneau suit la semaine repliée : défiler jusqu'à lui la ferait
+			// sortir de l'écran.
+			if (window.matchMedia(PHONE_QUERY).matches) revealWeek()
+			else tick().then(() => dayPanel?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
 		})
 	})
 
@@ -284,6 +287,12 @@
 	async function dateCreated({ date }: CreatedDate) {
 		createOpen = false
 		await showWritten(date)
+	}
+
+	/** Une zone de texte qui prend le focus ignore sa marge de défilement : elle resterait sous
+	    les boutons collés en bas du formulaire. */
+	function revealField(event: FocusEvent) {
+		if (event.target instanceof HTMLTextAreaElement) event.target.scrollIntoView({ block: 'nearest' })
 	}
 
 	let editingEvent = $state<CalendarEventRow | null>(null)
@@ -546,7 +555,7 @@
 		{@const dayUnavails = unavailsForDay(selectedDay)}
 		{@const dayBusy = busyForDay(selectedDay)}
 
-		<div class="day-panel" class:overlay class:left={overlayLeft} class:adding={formOpen} class:editing={editingEvent !== null} bind:this={dayPanel}>
+		<div class="day-panel" class:overlay class:left={overlayLeft} class:adding={formOpen} bind:this={dayPanel}>
 			<div class="panel-header">
 				<!-- La teinte du feuillet est celle de la première date du jour ; neutre s'il n'y en a pas. -->
 				<span class="cover" aria-hidden="true">
@@ -718,7 +727,7 @@
 				{/if}
 			</div>
 
-			<div class="panel-form">
+			<div class="panel-form" onfocusin={revealField}>
 				{#if !formOpen}
 					<button
 						class="btn btn-secondary btn-sm form-toggle"
@@ -960,7 +969,9 @@
 		margin-top: 1.25rem;
 		border: 1px solid var(--color-border-light);
 		border-radius: var(--radius-card);
-		overflow: hidden;
+		/* `clip` et non `hidden`, qui ferait du panneau le cadre des boutons collés. */
+		overflow: clip;
+		--form-actions-bottom: calc(var(--footer-actions-h) + var(--mini-player-h));
 	}
 
 	.panel-header {
@@ -1132,8 +1143,8 @@
 	.event-section :global(.event-attendance) { margin-top: 0; }
 
 	/* À toutes les largeurs : sous la grille, le formulaire serait sinon sous les fiches. */
-	.day-panel.editing .panel-events { display: none; }
-	.day-panel.editing .panel-form { border-top: none; }
+	.day-panel.adding .panel-events { display: none; }
+	.day-panel.adding .panel-form { border-top: none; }
 
 	.delete-btn {
 		flex-shrink: 0;
@@ -1172,9 +1183,8 @@
 	.overlay .panel-header, .overlay .panel-form { flex-shrink: 0; }
 
 	/* La saisie prend la hauteur : les suggestions du lieu ont ainsi la place de s'ouvrir. */
-	.overlay.adding { height: var(--overlay-h); }
-	.overlay.adding .panel-events { display: none; }
-	.overlay.adding .panel-form { flex: 1; min-height: 0; overflow-y: auto; border-top: none; }
+	.overlay.adding { height: var(--overlay-h); --form-actions-bottom: -0.75rem; }
+	.overlay.adding .panel-form { flex: 1; min-height: 0; overflow-y: auto; }
 
 	@media (min-width: 641px) and (max-width: 1199px) {
 		/* Après le rail ou la barre latérale. */
@@ -1241,14 +1251,12 @@
 
 		/* La colonne ne montre qu'une chose à la fois : le jour, ou le formulaire d'ajout,
 		   sur toute sa hauteur — les suggestions du lieu ont ainsi la place de s'ouvrir. */
-		.day-panel.adding { height: var(--side-h); }
-		.day-panel.adding .panel-events { display: none; }
+		.day-panel.adding { height: var(--side-h); --form-actions-bottom: -0.75rem; }
 
 		.day-panel.adding .panel-form {
 			flex: 1;
 			min-height: 0;
 			overflow-y: auto;
-			border-top: none;
 		}
 
 		.month-overview {
@@ -1328,6 +1336,7 @@
 		.panel-header .btn,
 		.event-actions .btn,
 		.form-actions .btn,
+		.panel-form :global(form > .actions .btn),
 		.form-toggle { min-height: 40px; }
 
 		.panel-header .btn,
@@ -1371,6 +1380,26 @@
 		display: flex;
 		justify-content: flex-end;
 		gap: 0.5rem;
+	}
+
+	/* « Annuler » et la validation restent à l'écran, que le formulaire défile sur lui-même
+	   (superposé, en colonne) ou avec la page. */
+	.form-actions,
+	.panel-form :global(form > .actions) {
+		position: sticky;
+		bottom: var(--form-actions-bottom);
+		z-index: 1;
+		margin: 0 -1rem -0.75rem;
+		padding: 0.6rem 1rem;
+		border-top: 1px solid var(--color-border-light);
+		background: var(--color-bg-subtle);
+	}
+
+	.panel-form :global(form > .actions) { margin-top: 0.75rem; }
+
+	/* Un champ atteint au clavier ne s'arrête pas sous ces boutons. */
+	.panel-form :global(:is(input, select, textarea)) {
+		scroll-margin-bottom: calc(max(var(--form-actions-bottom), 0px) + 4.5rem);
 	}
 
 	@media (max-width: 600px) {

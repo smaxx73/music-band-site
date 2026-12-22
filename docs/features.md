@@ -2418,10 +2418,11 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
   l'écran au téléphone. Le calendrier reste utilisable derrière ; la croix ou Échap la ferme (Échap
   jamais pendant une saisie). En vue jour, le panneau tient à côté de la grille dès 800 px ; plus
   étroit, il est dessous et seule la saisie se superpose
+- Pendant une saisie, « Annuler » et « Enregistrer » restent collés en bas du panneau
 - **Au téléphone** (≤ 640 px), la grille du mois remplit l'écran et le panneau s'ouvrait
   dessous, hors de vue. Choisir un jour **replie le mois sur sa semaine** : il ne reste que
   cette rangée, le panneau juste dessous, et l'on remonte au titre du mois si l'on avait
-  défilé. ‹ › passent à la semaine précédente ou suivante, au même jour — un autre mois se
+  défilé. Un lien vers une date (`?date=`) s'ouvre de même, semaine visible. ‹ › passent à la semaine précédente ou suivante, au même jour — un autre mois se
   charge par `?date=` —, « Tout le mois » ou la croix du panneau rouvrent la grille. Pas
   d'animation de repli. Changer de mois referme le jour. Sur ordinateur et tablette, rien
   ne change : la place ne manque pas
