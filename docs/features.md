@@ -2365,6 +2365,9 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
     tempo s'ils sont connus, statut, nombre de prises et **dernière session** où il a été joué
   - **Grille** (`LibraryCard.svelte`) : la pochette bord à bord, ou des arcs dans la teinte du
     morceau (`SongTile.svelte`)
+- **« Nouveau morceau »** est la première case, vide et en pointillés, comme dans les autres
+  bibliothèques. Elle s'efface dès qu'une recherche ou un filtre est actif, pour ne pas se lire comme
+  un résultat, et en mode édition ; quand rien ne correspond, l'ajout se propose sous le message
 - **▶ fait écouter le morceau** sans ouvrir sa page : sa prise de référence, sinon la dernière —
   la même règle que sur sa page
 - Le **statut** est un point de couleur et son nom, sans badge : il change rarement, il n'a pas à

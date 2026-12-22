@@ -9,6 +9,7 @@
 	import { createSubmitConfirm } from '$lib/confirm-submit.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import AddToSetlistButton from '$lib/components/AddToSetlistButton.svelte'
+	import LibraryAddCard from '$lib/components/LibraryAddCard.svelte'
 	import LibraryCard from '$lib/components/LibraryCard.svelte'
 	import LibraryToolbar from '$lib/components/LibraryToolbar.svelte'
 	import SongTile from '$lib/components/SongTile.svelte'
@@ -224,9 +225,6 @@
 					<Icon name={editMode ? 'check' : 'pencil'} size="0.9rem" /> <span>{editMode ? 'Terminer' : 'Modifier'}</span>
 				</button>
 			{/if}
-			{#if !editMode}
-				<button class="btn btn-primary" onclick={openCreateModal}><Icon name="plus" /> Nouveau morceau</button>
-			{/if}
 		</div>
 	</div>
 
@@ -244,7 +242,9 @@
 				icon="music"
 				title="Aucun morceau pour l'instant"
 				text="Le référentiel rassemble les morceaux du groupe, compositions et reprises. Chaque prise s'y rattache."
-			/>
+			>
+				<button type="button" class="btn btn-primary" onclick={openCreateModal}><Icon name="plus" /> Nouveau morceau</button>
+			</EmptyState>
 		{:else}
 			<LibraryToolbar
 				bind:query={search}
@@ -295,9 +295,14 @@
 					Aucun morceau ne correspond.
 					<button class="btn-link" onclick={resetFilters}>Réinitialiser les filtres</button>
 				</p>
+				{#if !editMode}
+					<button type="button" class="btn btn-secondary" onclick={openCreateModal}><Icon name="plus" /> Nouveau morceau</button>
+				{/if}
 			{:else if !editMode}
 				{#if choice.view === 'grid'}
 					<ul class="library grid">
+						<!-- Pas parmi des résultats : la case s'y lirait comme l'un d'eux. -->
+						{#if !isFiltered}<LibraryAddCard label="Nouveau morceau" onclick={openCreateModal} />{/if}
 						{#each visibleSongs as song (song.id)}
 							{@const track = trackOf(song)}
 							<LibraryCard
@@ -315,6 +320,11 @@
 					</ul>
 				{:else}
 					<div class="song-list">
+						{#if !isFiltered}
+							<button type="button" class="list-add-row add-song" onclick={openCreateModal}>
+								<span class="list-add-slot"><Icon name="plus" /></span> Nouveau morceau
+							</button>
+						{/if}
 						{#each visibleSongs as song (song.id)}
 							<SongListRow {song} track={trackOf(song)} statusLabel={SONG_STATUS_LABELS[song.status] ?? song.status} />
 						{/each}
@@ -508,6 +518,10 @@
 {/if}
 
 <style>
+	/* Calée sur les lignes de morceaux (`TrackRow`) : même retrait, même taille que le disque. */
+	.add-song { gap: .75rem; margin: 0 0 2px; padding: .4rem .3rem; }
+	.add-song .list-add-slot { width: 48px; height: 48px; }
+
 	.sort { display: flex; align-items: center; gap: .2rem; }
 	.sort select { width: auto; min-height: 42px; padding-block: .25rem; font-size: var(--text-sm); }
 	/* Au téléphone, « Modifier » se réduit à son crayon : le titre et les actions tiennent sur une ligne. */
