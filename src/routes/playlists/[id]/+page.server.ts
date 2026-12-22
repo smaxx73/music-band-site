@@ -30,7 +30,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			r.id         AS recording_id,
 			r.take,
 			r.duration_s,
-			r.status     AS recording_status,
+			r.completeness_auto, r.completeness_manual, r.coverage_pct, r.status AS recording_status,
 			r.file_path,
 			s.id         AS song_id,
 			s.title      AS song_title,
@@ -51,7 +51,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		ORDER BY pi.position ASC
 	`, sql`
 		SELECT
-			r.id AS recording_id, r.take, r.duration_s, r.status AS recording_status, r.file_path,
+			r.id AS recording_id, r.take, r.duration_s, r.completeness_auto, r.completeness_manual, r.coverage_pct, r.status AS recording_status, r.file_path,
 			s.id AS song_id, s.title AS song_title, s.status AS song_status, s.composer AS song_composer,
 			floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version,
 			s.lyrics AS song_lyrics, s.music_notes AS song_music_notes,

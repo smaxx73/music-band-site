@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TakeLabel from '$lib/components/TakeLabel.svelte'
 	import AddToPlaylistButton from '$lib/components/AddToPlaylistButton.svelte'
 	import RecordingComments from '$lib/components/RecordingComments.svelte'
 	import RecordingPlaybackActions from '$lib/components/RecordingPlaybackActions.svelte'
@@ -283,6 +284,7 @@
 
 {#snippet tags()}
 	<div class="row-tags">
+		<TakeLabel take={recording} />
 		{#if editableQuality && editingQuality}
 			<span class="quality-edit">
 				<select

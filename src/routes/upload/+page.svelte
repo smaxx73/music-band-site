@@ -156,6 +156,7 @@
 	let proposedSession = ''
 	// Même règle pour le morceau, deviné d'après le nom du fichier.
 	let proposedSong = $state('')
+	let completeness = $state('')
 	let manualSong = $state(false)
 	let fromAudio = $state(false)
 
@@ -169,6 +170,7 @@
 		if (picked.length > 1) { pickBatch(picked); return }
 		batch = []
 		batchSessionId = null
+		completeness = ''
 		file = picked[0] ?? null
 		if (!file) return
 		proposeSession(new Date(file.lastModified))
@@ -212,6 +214,7 @@
 		if (batch.length === 1 && !batchSent) {
 			const [last] = batch
 			file = last.file
+			completeness = last.completeness ?? ''
 			selectedSong = last.songId
 			proposedSong = last.proposedSong
 			manualSong = !!last.manual
@@ -301,7 +304,7 @@
 				return
 			}
 
-			const result = await sendFile<{ id: number }>('/api/upload', sessionId, selectedSong)
+			const result = await sendFile<{ id: number }>('/api/upload', sessionId, selectedSong, { completeness_manual: completeness })
 			// Juste après l'ajout, c'est le moment de commenter la prise : on ouvre le lecteur.
 			await goto(`/recording/${result.id}`)
 		} catch (err) {
@@ -495,7 +498,7 @@
 				/>
 				{#if file && source === 'audio'}
 					{#key file}
-						<TakeRecognition {file} {songs} preview disabled={uploading} value={selectedSong}
+						<TakeRecognition bind:completeness {file} {songs} preview disabled={uploading} value={selectedSong}
 							automatic={!manualSong && (!selectedSong || selectedSong === proposedSong)}
 							apply={(id) => { selectedSong = proposedSong = id; fromAudio = true }} />
 					{/key}

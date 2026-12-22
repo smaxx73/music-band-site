@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { labelOf, labels } from '$lib/completeness'
+	let completenessFilter = $state('')
 	import type { Participant } from '$lib/participants'
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
@@ -50,7 +52,9 @@
 	// $derived inscriptible : les mises à jour optimistes locales sont écrasées
 	// dès que `data` est rechargé (navigation, invalidation).
 	let session = $derived(data.session as unknown as SessionData)
-	let groups = $derived(data.groups as unknown as Group[])
+	let allGroups = $derived(data.groups as unknown as Group[])
+	const groups = $derived(allGroups.map(g => ({ ...g, recordings: g.recordings.filter(r =>
+		!completenessFilter || labelOf(r) === completenessFilter) })).filter(g => g.recordings.length))
 	let attendance = $derived(data.attendance)
 	const allowPublicShare = $derived(
 		!!data.user?.current_group_id && canSharePublicly(data.user, { groupId: data.user.current_group_id })
@@ -203,7 +207,7 @@
 	// La ligne enregistre elle-même la qualité ; la page n'a qu'à refléter le résultat
 	// dans sa copie locale, que `data` réécrasera à la prochaine invalidation.
 	function applyQuality(id: number, status: string | null) {
-		groups = groups.map((g) => ({
+		allGroups = allGroups.map((g) => ({
 			...g,
 			recordings: g.recordings.map((r) => (r.id === id ? { ...r, status } : r))
 		}))
@@ -240,7 +244,7 @@
 	}
 
 	const sessionShareCount = $derived(
-		groups.reduce((n, g) => n + g.recordings.reduce((m, r) => m + r.share_count, 0), 0)
+		allGroups.reduce((n, g) => n + g.recordings.reduce((m, r) => m + r.share_count, 0), 0)
 	)
 
 	const deleteDialog = $derived.by(() => {
@@ -275,7 +279,7 @@
 			const res = await fetch(`/api/recordings/${id}`, { method: 'DELETE' })
 			const json = await res.json()
 			if (!res.ok) { deleteError = json.error ?? 'Erreur.'; return }
-			groups = groups
+			allGroups = allGroups
 				.map((g) => ({ ...g, recordings: g.recordings.filter((r) => r.id !== id) }))
 				.filter((g) => g.recordings.length > 0)
 		} catch {
@@ -419,7 +423,7 @@
 	{:else}
 		<!-- Avant la liste, pas après : sous une session de vingt prises, il fallait tout faire
 		     défiler pour le trouver. Même place et même poids que sur la page d'un morceau. -->
-		{#if groups.length === 0}
+		{#if allGroups.length === 0}
 			<!-- L'enregistreur classe dans la session du jour : il ne se propose que le jour même. -->
 			{@const today = String(session.date).slice(0, 10) === localDateOnly()}
 			<EmptyState
@@ -433,6 +437,13 @@
 				{#if today}<a href="/record?session_id={session.id}" class="btn btn-secondary"><Icon name="mic" /> Enregistrer</a>{/if}
 			</EmptyState>
 		{:else}
+			<label class="hint">Filtrer les prises
+				<select class="form-input" style="width:auto" bind:value={completenessFilter}>
+					<option value="">Toutes les prises</option>
+					{#each Object.entries(labels) as [key, name]}<option value={key}>{name}</option>{/each}
+				</select>
+			</label>
+			{#if !groups.length}<p>Aucune prise avec cette étiquette.</p>{/if}
 			<!-- L'affichage se règle rarement : un menu sur la ligne de la liste, plutôt que
 			     trois commandes de même poids entre les onglets et les morceaux. -->
 			<div class="list-head">

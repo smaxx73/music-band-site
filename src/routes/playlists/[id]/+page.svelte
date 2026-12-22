@@ -21,6 +21,8 @@
 	type Item = {
 		id: number; position: number; note: string | null
 		recording_id: number; take: number; duration_s: number | null
+		completeness_manual?: import('$lib/completeness').Completeness | null
+		completeness_auto?: import('$lib/completeness').Completeness | null
 		recording_status: string | null; file_path: string
 		song_id: number; song_title: string; song_status: string | null; song_composer: string | null
 		cover_version: number | null
@@ -34,6 +36,8 @@
 	}
 	type AvailableRecording = {
 		recording_id: number; take: number; duration_s: number | null
+		completeness_manual?: import('$lib/completeness').Completeness | null
+		completeness_auto?: import('$lib/completeness').Completeness | null
 		recording_status: string | null; file_path: string
 		song_id: number; song_title: string; song_status: string | null; song_composer: string | null
 		cover_version: number | null
@@ -142,6 +146,7 @@
 				take: recording.take,
 				duration_s: recording.duration_s,
 				recording_status: recording.recording_status,
+				completeness_auto: recording.completeness_auto, completeness_manual: recording.completeness_manual,
 				file_path: recording.file_path,
 				song_id: recording.song_id,
 				song_title: recording.song_title,

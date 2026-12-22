@@ -1,4 +1,6 @@
 <script lang="ts">
+	import TakeChoice from '$lib/components/TakeChoice.svelte'
+	import TakeLabel from '$lib/components/TakeLabel.svelte'
 	import type { PageData } from './$types'
 	import { onMount, tick, untrack } from 'svelte'
 	import { page } from '$app/state'
@@ -34,7 +36,7 @@
 
 	let { data }: { data: PageData } = $props()
 
-	type Recording = {
+	type Recording = import('$lib/completeness').TakeInfo & {
 		id: number; take: number; status: string | null; notes: string | null
 		duration_s: number | null; uploaded_by: string; session_id: number; song_id: number
 		file_path: string | null; source_file_name: string | null; enhanced_at: string | null
@@ -51,6 +53,43 @@
 	// reprend la main à la prochaine navigation.
 	let recording = $derived(data.recording as unknown as Recording)
 	// Une prise a une piste audio, une vidéo YouTube, ou les deux.
+	// L'analyse des prises nouvellement créées peut finir après l'ouverture du lecteur.
+	$effect(() => {
+		const id = recording.id
+		if (recording.completeness_auto != null) return
+		let active = true
+		const timer = setInterval(async () => {
+			try {
+				const response = await fetch(`/api/recordings/${id}`, { cache: 'no-store' })
+				if (!response.ok) return
+				const result = await response.json()
+				if (active && result.completeness_auto && recording.id === id)
+					recording = { ...recording, completeness_auto: result.completeness_auto, coverage_pct: result.coverage_pct }
+			} catch { /* La lecture continue même hors ligne. */ }
+		}, 10_000)
+		return () => { active = false; clearInterval(timer) }
+	})
+	let savingLabel = $state(false)
+	let labelError = $state('')
+	async function saveLabel(value: string) {
+		const id = recording.id
+		savingLabel = true
+		labelError = ''
+		try {
+			const res = await fetch(`/api/recordings/${id}`, {
+				method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ completeness_manual: value || null })
+			})
+			if (!res.ok) throw new Error()
+			const updated = await res.json()
+			if (recording.id === id) recording = { ...recording, completeness_manual: updated.completeness_manual,
+				completeness_auto: updated.completeness_auto, coverage_pct: updated.coverage_pct }
+		} catch {
+			labelError = 'Étiquette non enregistrée.'
+		} finally {
+			savingLabel = false
+		}
+	}
 	const hasAudio = $derived(!!recording.file_path)
 	// Avec les deux, l'audio s'affiche d'abord : c'est lui que jouent la barre du bas et les
 	// playlists. $derived inscriptible : l'onglet revient à l'audio en changeant de prise.
@@ -583,9 +622,13 @@
 				<h1>
 					<a href="/songs/{recording.song_id}" class="song-link">{recording.song_title}</a>
 					<span class="take-chip">Prise {recording.take}</span>
+					<TakeLabel take={recording} />
 					{#if recording.song_key}<span class="key">{recording.song_key}</span>{/if}
 					{#if recording.status}<span class="badge badge-quality-{qualityClass(recording.status)}" title="Qualité : se règle sur la page de la session">{recording.status}</span>{/if}
 				</h1>
+				<TakeChoice bind:value={() => recording.completeness_manual ?? '', (value) => void saveLabel(value)}
+					auto={recording.completeness_auto} coverage={recording.coverage_pct} disabled={savingLabel} />
+				{#if labelError}<span role="alert">{labelError}</span>{/if}
 				<div class="meta">
 					<span class="meta-text">
 						<a href={sessionHref(context)} class="session-link" title={sessionContextLabel(context.session)}>{shortSessionDate(String(recording.session_date))}</a>{#if recording.session_location}<span class="meta-wide">{` · ${recording.session_location}`}</span>{/if}{` · ${recording.uploaded_by}`}

@@ -2874,3 +2874,25 @@ du membre : avoir renseigné son nom ne l'oblige pas à l'afficher.
   doit y être reporté
 - Pas de bandeau cookies : seuls des cookies strictement nécessaires sont posés
   (`band_session`, `band_group`, `band_group_switched`)
+
+## Complétude des prises
+
+La qualité et la complétude sont indépendantes. Le sélecteur du lecteur permet de
+choisir Complète, Partielle, Passage travaillé ou Indéterminée. Automatique reprend
+l’estimation, sans perdre le résultat calculé lors d’une correction. La session et la
+fiche morceau se filtrent par étiquette. Les playlists affichent aussi ce repère.
+
+L’analyse compare chaque prise aux autres interprétations du même morceau, en
+excluant son identifiant et ses doublons. Elle croise la durée de référence de la
+fiche, la durée habituelle du groupe et les extrémités de l’alignement. La couverture
+mesure la portion de la référence couverte par cet alignement, sans certifier que
+chaque note a été jouée. Une durée seule peut signaler une prise courte mais ne
+suffit pas à établir qu’un morceau est complet. Une référence insuffisante ou
+contradictoire peut donner Indéterminée. Les choix manuels ont priorité.
+
+Lors de la découpe uniquement, un alignement fort couvrant au moins 85 % de la
+référence peut resserrer les bornes. Le moteur cherche un creux sonore autour d’une
+marge de deux secondes. On peut écouter, rétablir ou déplacer les bornes, modifier
+l’étiquette et ne garder que les prises complètes avant de valider. Les modifications
+de durée, de fichier ou de morceau relancent l’estimation sans effacer les corrections.
+Les prises existantes et les imports entiers ne sont jamais recoupés par ce traitement.

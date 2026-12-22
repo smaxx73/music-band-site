@@ -1,3 +1,4 @@
+import { validLabel } from '$lib/completeness'
 import type { RequestHandler } from './$types'
 import { json } from '@sveltejs/kit'
 import { copyFile, unlink } from 'fs/promises'
@@ -12,7 +13,7 @@ import { createPersonalFromSlices, normalizeTitle } from '$lib/server/personal'
 import { MIN_SEGMENT_LENGTH_S, type AudioImport, type Recording } from '$lib/types'
 
 /** Un segment retenu : prise d'un morceau (import de groupe) ou titre (import perso). */
-type SegmentInput = { start_s: number; end_s: number; song_id: number | null; title: string | null }
+type SegmentInput = { completeness_manual?: string | null; start_s: number; end_s: number; song_id: number | null; title: string | null }
 
 type PreparedSlice = {
 	tmpPath: string
@@ -71,7 +72,9 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 			if (!Number.isInteger(songId) || songId <= 0) {
 				return json({ error: 'Chaque segment doit être rattaché à un morceau.' }, { status: 400 })
 			}
-			segments.push({ start_s: start, end_s: end, song_id: songId, title: null })
+			const manual = raw.completeness_manual ?? null
+			if (manual !== null && !validLabel(manual)) return json({ error: 'Étiquette invalide.' }, { status: 400 })
+			segments.push({ start_s: start, end_s: end, song_id: songId, title: null, completeness_manual: manual })
 		}
 	}
 	segments.sort((a, b) => a.start_s - b.start_s)
@@ -219,9 +222,9 @@ async function createTakes(
 			// viennent réellement du même enregistrement, et c'est ce que l'on cherche
 			// à retrouver plus tard — pas le numéro du segment, que le take donne déjà.
 			const [row] = await tx<Recording[]>`
-				INSERT INTO recordings (session_id, song_id, take, file_path, source_file_name, duration_s, uploaded_by, uploaded_by_user_id, file_hash)
+				INSERT INTO recordings (session_id, song_id, take, file_path, source_file_name, duration_s, uploaded_by, uploaded_by_user_id, file_hash, completeness_manual)
 				VALUES (${sessionId}, ${songId}, ${take}, ${'pending'}, ${audioImport.file_name},
-				        ${slice.durationS}, ${author}, ${userId}, ${slice.hash})
+				        ${slice.durationS}, ${author}, ${userId}, ${slice.hash}, ${slice.segment.completeness_manual ?? null})
 				RETURNING *
 			`
 			rows.push({ ...row, song_title: titles.get(songId) ?? '' })

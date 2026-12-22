@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TakeChoice from '$lib/components/TakeChoice.svelte'
 	import type { PageData } from './$types'
 	import { onMount, untrack } from 'svelte'
 	import { goto } from '$app/navigation'
@@ -22,7 +23,7 @@
 	 * Segment enrichi des choix de l'utilisateur : morceau visé (import de groupe) ou titre
 	 * (import perso), ou mise à l'écart.
 	 */
-	type EditableSegment = AudioSegment & { song_id: string; title: string; kept: boolean }
+	type EditableSegment = AudioSegment & { completeness: string; song_id: string; title: string; kept: boolean }
 
 	type Edge = 'start' | 'end'
 
@@ -140,9 +141,10 @@
 		// Ce qu'un recadrage a écarté se propose, écarté : il n'y a qu'à le rétablir.
 		return list.map((s) => ({
 			...s,
+			completeness: '',
 			song_id: s.match?.strong ? String(s.match.song_id) : '',
 			title: '',
-			kept: !s.outside_trim && (!musical || s.end_s - s.start_s >= 45)
+			kept: !s.outside_trim && (!musical || (s.original_end_s ?? s.end_s) - (s.original_start_s ?? s.start_s) >= 45)
 		}))
 	}
 
@@ -191,6 +193,14 @@
 	let musicRequest = $state<AbortController | null>(null)
 	let notice = $state('')
 	let showDropped = $state(false)
+	function onlyComplete() {
+		stopPreview()
+		for (const segment of segments) {
+			const auto = segment.song_id === String(segment.match?.song_id) ? segment.match?.completeness : null
+			if ((segment.completeness || auto) !== 'complete') segment.kept = false
+		}
+		showDropped = kept.length === 0
+	}
 
 	onMount(() => {
 		if (!personal) void recognize()
@@ -358,6 +368,10 @@
 			if (lowest > max) return
 			segment.end_s = round2(Math.min(Math.max(segment.end_s + delta, lowest), max))
 		}
+		if (segment.match) {
+			delete segment.match.coverage_pct
+			delete segment.match.completeness
+		}
 	}
 
 	function canSplitAt(index: number): boolean {
@@ -378,8 +392,8 @@
 		segments.splice(
 			index,
 			1,
-			{ ...segment, end_s: at },
-			{ ...segment, start_s: at, song_id: '', title: '', match: undefined }
+			{ ...segment, end_s: at, match: undefined, original_start_s: undefined, original_end_s: undefined, completeness: '' },
+			{ ...segment, start_s: at, song_id: '', title: '', match: undefined, original_start_s: undefined, original_end_s: undefined, completeness: '' }
 		)
 		stopPreview()
 		editingIndex = null
@@ -390,6 +404,9 @@
 		if (index >= segments.length - 1) return
 		segments[index].end_s = segments[index + 1].end_s
 		segments[index].match = undefined
+		segments[index].original_start_s = undefined
+		segments[index].original_end_s = undefined
+		segments[index].completeness = ''
 		segments.splice(index + 1, 1)
 		stopPreview()
 		editingIndex = null
@@ -443,7 +460,7 @@
 				segments: kept.map((s) => ({
 					start_s: s.start_s,
 					end_s: s.end_s,
-					song_id: Number(s.song_id)
+					song_id: Number(s.song_id), completeness_manual: s.completeness || null
 				}))
 			}
 
@@ -549,6 +566,9 @@
 			{:else if musical}
 				<p role="status">{references ? `${references} prise${references > 1 ? 's' : ''} de référence analysée${references > 1 ? 's' : ''}.` : 'Aucune prise de référence disponible.'}
 					Les titres proposés restent modifiables. Les passages de moins de 45 s sont écartés au départ.</p>
+				<button type="button" class="btn btn-secondary btn-sm" onclick={onlyComplete} disabled={creating || naming}>
+					Ne garder que les prises complètes
+				</button>
 				{#if kept.length < segments.length}
 					<button type="button" class="btn btn-secondary btn-sm" onclick={() => (showDropped = !showDropped)}>
 						{showDropped ? 'Masquer' : 'Afficher'} les passages écartés ({segments.length - kept.length})
@@ -787,6 +807,23 @@
 									placeholderAt={importedAt}
 									disabled={!segment.kept || creating || naming}
 								/>
+								{@const prediction = segment.song_id === String(segment.match?.song_id) ? segment.match : undefined}
+								<TakeChoice bind:value={segment.completeness} auto={prediction?.completeness}
+									coverage={prediction?.coverage_pct} disabled={!segment.kept || creating} />
+								{#if segment.original_start_s != null && segment.original_end_s != null}
+									<button type="button" class="btn-link" disabled={creating}
+										onclick={() => {
+											stopPreview()
+											const bounds = limitsFor(i)
+											segment.start_s = Math.max(bounds.min, segment.original_start_s!)
+											segment.end_s = Math.min(bounds.max, segment.original_end_s!)
+											segment.original_start_s = segment.original_end_s = undefined
+											if (segment.match) {
+												delete segment.match.coverage_pct
+												delete segment.match.completeness
+											}
+										}}>Bornes affinées · rétablir {formatTime(segment.original_start_s)} – {formatTime(segment.original_end_s)}</button>
+								{/if}
 								{#if segment.match && segment.song_id === String(segment.match.song_id)}
 									<span class="hint">{segment.match.strong ? 'Titre reconnu · à confirmer' : 'Suggestion retenue'}</span>
 								{:else if segment.match && !segment.song_id && segment.kept}

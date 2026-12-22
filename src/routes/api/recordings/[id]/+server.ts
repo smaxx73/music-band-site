@@ -1,3 +1,4 @@
+import { validLabel } from '$lib/completeness'
 import type { RequestHandler } from './$types'
 import { json } from '@sveltejs/kit'
 import sql from '$lib/server/db'
@@ -49,7 +50,7 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 		if (!Number.isInteger(songId) || songId <= 0) {
 			return json({ error: 'Morceau invalide.' }, { status: 400 })
 		}
-		if (body.status !== undefined || 'notes' in body) {
+		if (body.status !== undefined || 'notes' in body || 'completeness_manual' in body) {
 			return json({ error: 'Changer de morceau se fait seul, sans autre champ.' }, { status: 400 })
 		}
 		return moveToSong(id, songId, locals.user.current_group_id)
@@ -64,6 +65,11 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 	}
 
 	const updates: Record<string, unknown> = {}
+	if ('completeness_manual' in body) {
+		if (body.completeness_manual !== null && !validLabel(body.completeness_manual))
+			return json({ error: 'Étiquette invalide.' }, { status: 400 })
+		updates.completeness_manual = body.completeness_manual
+	}
 	if (body.status !== undefined) updates.status = body.status === null ? null : body.status.trim()
 	if ('notes' in body)
 		updates.notes =

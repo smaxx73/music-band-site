@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TakeLabel from '$lib/components/TakeLabel.svelte'
 	import { formatDateOnly } from '$lib/date'
 	import { qualityClass } from '$lib/quality'
 	import { player, type RecordingTrack } from '$lib/player.svelte'
@@ -9,7 +10,7 @@
 	import TrackLead from '$lib/components/TrackLead.svelte'
 	import TrackRow from '$lib/components/TrackRow.svelte'
 
-	type Item = {
+	type Item = import('$lib/completeness').TakeInfo & {
 		recording_id: number
 		take: number
 		duration_s: number | null
@@ -65,6 +66,7 @@
 {#snippet wave()}<SongWave {track} />{/snippet}
 
 {#snippet tags()}
+	<TakeLabel take={item} />
 	{#if item.recording_status}
 		<span class="badge badge-quality-{qualityClass(item.recording_status)}">{item.recording_status}</span>
 	{/if}

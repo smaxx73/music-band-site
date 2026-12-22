@@ -28,7 +28,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 
 	const recordings = await sql`
 		SELECT
-			r.id, r.take, r.status, r.notes, r.duration_s, COALESCE(MAX(u.display_name), r.uploaded_by) AS uploaded_by, r.created_at,
+			r.id, r.take, r.completeness_auto, r.completeness_manual, r.coverage_pct, r.status, r.notes, r.duration_s, COALESCE(MAX(u.display_name), r.uploaded_by) AS uploaded_by, r.created_at,
 			r.file_path, r.source_file_name, r.youtube_video_id, r.youtube_title,
 			ses.id       AS session_id,
 			ses.date     AS session_date,

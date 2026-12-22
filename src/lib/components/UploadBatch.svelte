@@ -101,7 +101,7 @@
 					cover={covers}
 				/>
 				{#if recognize}
-					<TakeRecognition file={item.file} {songs} {disabled} value={item.songId} preview={!item.previewUrl}
+					<TakeRecognition bind:completeness={() => item.completeness ?? '', (v) => item.completeness = v} file={item.file} {songs} {disabled} value={item.songId} preview={!item.previewUrl}
 						automatic={!item.manual && (!item.songId || item.songId === item.proposedSong)}
 						apply={(id) => { item.songId = item.proposedSong = id; item.proposedFrom = 'audio' }} />
 				{/if}

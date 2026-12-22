@@ -117,3 +117,26 @@ Pour les prises entières, le dépôt temporaire et sa validation passent par le
 même processus Node. Garder une seule instance ou prévoir une affinité de session.
 Les fichiers non validés expirent après 30 minutes, avec un plafond de 1 Gio par
 membre. Une validation après expiration renvoie le fichier depuis le navigateur.
+
+## Complétude des prises (3.16.0)
+
+Avant le redémarrage de l’application, en développement et en production, appliquer
+une fois la migration avec PostgreSQL 16.
+
+```bash
+docker compose exec -T db psql -U band -d bandapp -v ON_ERROR_STOP=1 < migrations/064_take_completeness.sql
+```
+
+En production, toutes les 30 secondes le serveur vérifie les prises en attente.
+Le traitement utilise la même file que l’analyse des imports. Une seule instance
+du classement peut écrire à la fois (verrou consultatif PostgreSQL).
+Pour simuler le reclassement du catalogue puis l’appliquer, sans toucher aux choix
+manuels ni au son, utiliser les commandes ci-dessous.
+
+```bash
+docker compose exec -T app node scripts/music/classify.mjs --all --dry-run
+docker compose exec -T app node scripts/music/classify.mjs --all
+```
+
+En développement hors Docker, lancer `node --env-file=.env scripts/music/classify.mjs`
+pour traiter les prises en attente. Le lancement périodique est désactivé en mode dev.

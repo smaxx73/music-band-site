@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { labelOf, labels } from '$lib/completeness'
+	let completenessFilter = $state('')
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
 	import { formatDateOnly, formatModifiedAt } from '$lib/date'
@@ -76,7 +78,8 @@
 	}
 
 	const song = $derived(data.song as unknown as Song)
-	const recordings = $derived(data.recordings as unknown as SongRecording[])
+	const allRecordings = $derived(data.recordings as unknown as SongRecording[])
+	const recordings = $derived(allRecordings.filter(r => !completenessFilter || labelOf(r) === completenessFilter))
 	// Le morceau est du groupe actif (le chargement filtre dessus) : c'est lui l'interprète.
 	const groupName = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id)?.name ?? null)
 	const credit = $derived(songCredit(song, groupName))
@@ -261,7 +264,7 @@
 				</button>
 				<!-- Le formulaire de suppression est à part (pas de formulaires imbriqués) : ce
 				     bouton le désigne par son id. Mêmes règles que le tableau de /songs. -->
-				{#if recordings.length === 0}
+				{#if allRecordings.length === 0}
 					<button type="submit" form="song-delete" class="btn btn-danger delete-song" disabled={saving}>
 						Supprimer le morceau
 					</button>
@@ -272,7 +275,7 @@
 				{/if}
 			</div>
 		</form>
-		{#if recordings.length === 0}
+		{#if allRecordings.length === 0}
 			<form
 				id="song-delete"
 				method="POST"
@@ -315,7 +318,7 @@
 			</div>
 		{/if}
 
-		<PageTabs label="Rubriques du morceau" bind:value={tab} tabs={[{ name: 'Prises', count: recordings.length }, { name: 'Paroles' }, { name: 'Partitions', count: data.attachments.length }, { name: 'Infos' }]} />
+		<PageTabs label="Rubriques du morceau" bind:value={tab} tabs={[{ name: 'Prises', count: allRecordings.length }, { name: 'Paroles' }, { name: 'Partitions', count: data.attachments.length }, { name: 'Infos' }]} />
 
 		{#if tab === 'Paroles'}
 			<a class="sheet-link" href="/songs/{song.id}/partition">
@@ -356,7 +359,7 @@
 				<dt>Durée de référence</dt><dd>{formatDuration(song.reference_duration_s)}</dd>
 			</dl>
 			<button class="btn btn-secondary" onclick={startEditing}><Icon name="pencil" size="0.9rem" /> Modifier la fiche</button>
-		{:else if recordings.length === 0}
+		{:else if allRecordings.length === 0}
 			<EmptyState
 				icon="waveform"
 				title="Aucune prise de ce morceau"
@@ -365,6 +368,13 @@
 				<a href="/upload?song_id={song.id}" class="btn btn-primary"><Icon name="plus" /> Ajouter une prise</a>
 			</EmptyState>
 		{:else}
+			<label class="hint">Filtrer les prises
+				<select class="form-input" style="width:auto" bind:value={completenessFilter}>
+					<option value="">Toutes les prises</option>
+					{#each Object.entries(labels) as [key, name]}<option value={key}>{name}</option>{/each}
+				</select>
+			</label>
+			{#if !recordings.length}<p>Aucune prise avec cette étiquette.</p>{/if}
 			<!-- Même ligne de tête que la vue session : l'affichage se règle rarement. -->
 			<div class="list-head">
 				<span class="list-summary">{listSummary}</span>

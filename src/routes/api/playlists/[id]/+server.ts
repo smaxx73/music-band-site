@@ -24,7 +24,7 @@ export const GET: RequestHandler = async ({ locals, params }) => {
 			r.id         AS recording_id,
 			r.take,
 			r.duration_s,
-			r.status     AS recording_status,
+			r.completeness_auto, r.completeness_manual, r.coverage_pct, r.status AS recording_status,
 			r.file_path,
 			s.id         AS song_id,
 			s.title      AS song_title,

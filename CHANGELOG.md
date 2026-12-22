@@ -16,6 +16,16 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.16.0] — 2026-12-22
+
+Migration `064_take_completeness.sql` à appliquer avant la mise à jour.
+
+- **Coupures affinées** — la comparaison avec les prises du groupe aide à écarter
+  les préparatifs et les échanges après le morceau. On peut rétablir les bornes initiales.
+- **Complétude** — les prises nouvelles et existantes portent une étiquette distincte
+  de la qualité. Le choix manuel prime sur l’estimation et reste réversible.
+  Les listes des sessions et des morceaux se filtrent par étiquette.
+
 ## [3.15.0] — 2026-12-22
 
 Aucune migration.

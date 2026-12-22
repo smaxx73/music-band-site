@@ -1,3 +1,4 @@
+import { classifyPending } from '$lib/server/music'
 import type { Handle, ServerInit } from '@sveltejs/kit'
 import { building, dev } from '$app/environment'
 import { verifyCookie } from '$lib/server/auth'
@@ -12,6 +13,7 @@ const BACKFILL_DELAY_MS = 60_000
 
 export const init: ServerInit = () => {
 	// Pas en dev : chaque rechargement du serveur relancerait le rattrapage.
+	if (!building && !dev) setInterval(classifyPending, 30_000).unref()
 	if (building || dev) return
 	setTimeout(() => {
 		measurePendingRecordings().catch((err) => console.error('[enhance] mesure d’avance', err))

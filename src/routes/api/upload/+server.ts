@@ -1,3 +1,4 @@
+import { validLabel } from '$lib/completeness'
 import type { RequestHandler } from './$types'
 import { json } from '@sveltejs/kit'
 import { copyFile, unlink } from 'fs/promises'
@@ -47,6 +48,11 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	const sourceFileName = cleanSourceFileName(fileName)
 	const mp3TmpPath = rawTmpPath + '.mp3'
 
+	const manual = fields.completeness_manual || null
+	if (manual && !validLabel(manual)) {
+		await unlink(rawTmpPath).catch(() => {})
+		return json({ error: 'Étiquette invalide.' }, { status: 400 })
+	}
 	const sessionId = parseInt(fields.session_id ?? '')
 	const songId = parseInt(fields.song_id ?? '')
 
@@ -120,8 +126,8 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 				WHERE song_id = ${songId}
 			`
 			const [rec] = await tx<Recording[]>`
-				INSERT INTO recordings (session_id, song_id, take, file_path, source_file_name, duration_s, uploaded_by, uploaded_by_user_id, file_hash, youtube_video_id, youtube_title)
-				VALUES (${sessionId}, ${songId}, ${take}, ${'pending'}, ${sourceFileName}, ${duration}, ${user}, ${userId}, ${fileHash}, ${video?.videoId ?? null}, ${video?.title ?? null})
+				INSERT INTO recordings (session_id, song_id, take, file_path, source_file_name, duration_s, uploaded_by, uploaded_by_user_id, file_hash, youtube_video_id, youtube_title, completeness_manual)
+				VALUES (${sessionId}, ${songId}, ${take}, ${'pending'}, ${sourceFileName}, ${duration}, ${user}, ${userId}, ${fileHash}, ${video?.videoId ?? null}, ${video?.title ?? null}, ${manual})
 				RETURNING *
 			`
 			return { ...rec, song_title: song.title }

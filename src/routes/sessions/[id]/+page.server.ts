@@ -54,7 +54,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		`,
 		sql`
 			SELECT
-				r.id, r.take, r.status, r.notes, r.duration_s, COALESCE(MAX(u.display_name), r.uploaded_by) AS uploaded_by,
+				r.id, r.take, r.completeness_auto, r.completeness_manual, r.coverage_pct, r.status, r.notes, r.duration_s, COALESCE(MAX(u.display_name), r.uploaded_by) AS uploaded_by,
 				r.uploaded_by_user_id, r.created_at, r.file_path, r.source_file_name,
 				r.youtube_video_id, r.youtube_title,
 				s.id       AS song_id,
@@ -99,6 +99,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			cover_version: number | null
 		}
 		recordings: {
+			completeness_manual: string | null; completeness_auto: string | null; coverage_pct: number | null
 			id: number; depositedAt: number | null; take: number; status: string | null; notes: string | null
 			duration_s: number | null; uploaded_by: string; uploaded_by_user_id: number | null
 			comment_count: number; share_count: number; listener_count: number; file_path: string | null; source_file_name: string | null
@@ -125,6 +126,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			id: row.id,
 			depositedAt: row.created_at?.getTime() ?? null,
 			take: row.take,
+			completeness_manual: row.completeness_manual, completeness_auto: row.completeness_auto, coverage_pct: row.coverage_pct,
 			status: row.status,
 			notes: row.notes,
 			duration_s: row.duration_s,

@@ -77,6 +77,7 @@
 	let multiTake = $state(false)
 	let selectedSong = $state('')
 	let recognize = $state(false)
+	let completeness = $state('')
 
 	// Où va l'enregistrement. Le groupe d'abord — c'est la répétition qu'on capte le plus
 	// souvent —, mais une idée jouée seul n'a rien à y faire tant qu'on ne l'a pas décidé :
@@ -150,6 +151,7 @@
 			key: take.id,
 			file: take.file,
 			songId: songId ?? previous,
+			completeness: songId === undefined ? '' : completeness,
 			proposedSong: songId === undefined ? previous : '',
 			proposedFrom: 'previous',
 			label: `Enregistrée à ${timeLabel(take.file)}`,
@@ -263,6 +265,7 @@
 	function onRecorded(recorded: File | null, durationS: number) {
 		recordedDurationS = durationS
 		file = recorded
+		completeness = ''
 		audioTrim = null
 		duplicate = null
 		if (!recorded) {
@@ -406,7 +409,7 @@
 			const result = await sendAudioFile<{ id: number }>(
 				'/api/upload',
 				file,
-				{ session_id: String(sessionId), song_id: selectedSong, ...trimFields(audioTrim) },
+				{ session_id: String(sessionId), song_id: selectedSong, completeness_manual: completeness, ...trimFields(audioTrim) },
 				onProgress
 			)
 			await deleteTakes([sentTake]).catch(() => {})
@@ -702,7 +705,7 @@
 				{@render recognitionChoice()}
 				{#if recognize}
 					{#key file}
-						<TakeRecognition {file} {songs} disabled={uploading} value={selectedSong}
+						<TakeRecognition bind:completeness {file} {songs} disabled={uploading} value={selectedSong}
 							automatic={!selectedSong} apply={(id) => (selectedSong = id)} />
 					{/key}
 				{/if}

@@ -258,7 +258,7 @@ export type Recording = {
  * colonnes différentes autour (auteur du contenu, date de session) : elles étendent ce
  * socle, que `RecordingRow.svelte` suffit à rendre.
  */
-export type RecordingListItem = Pick<
+export type RecordingListItem = import('./completeness').TakeInfo & Pick<
 	Recording,
 	| 'id'
 	| 'take'
@@ -740,7 +740,9 @@ export const MIN_SEGMENT_LENGTH_S = 1
 
 /** Passage sonore repéré entre deux silences, en secondes depuis le début du fichier. */
 export type AudioSegment = {
-	match?: { song_id: number; strong: boolean }
+	match?: { song_id: number; strong: boolean; completeness?: import('./completeness').Completeness; coverage_pct?: number }
+	original_start_s?: number
+	original_end_s?: number
 	start_s: number
 	end_s: number
 	/** Écarté par le recadrage fait avant l'envoi : proposé, mais pas retenu d'office. */

@@ -42,4 +42,25 @@ class MusicTest(unittest.TestCase):
                 patch.object(analyze, 'reference_features', return_value=features(c)):
             result = analyze.analyze(dict(path='take', whole=True, cache=cache, refs=[dict(song_id=5)]))
         self.assertEqual(len(result['segments']), 1)
-        self.assertEqual(result['segments'][0]['match'], dict(song_id=5, strong=True))
+        self.assertEqual(result['segments'][0]['match']['completeness'], 'complete')
+
+    def test_completeness(self):
+        from analyze import estimate
+        refs = [dict(duration_s=200, manual='complete')]
+        for seconds, left, right, expected in [(195, 4, 391, 'complete'), (90, 150, 330, 'partial'),
+                                                (40, 240, 320, 'passage')]:
+            hit = [(refs[0], (36, 0, seconds * 2, left, right), 400)]
+            self.assertEqual(estimate(seconds, refs, 210, hit)['completeness'], expected)
+        self.assertEqual(estimate(60, [], 240, [])['completeness'], 'passage')
+        self.assertEqual(estimate(240, [], 240, [])['completeness'], 'unknown')
+        self.assertEqual(estimate(40, [], None, [])['completeness'], 'unknown')
+
+    def test_refine_preserves_original_and_ignores_short_matches(self):
+        from analyze import refine
+        row = dict(start_s=10, end_s=280)
+        raw = np.ones((600, 12))
+        refine(row, dict(coverage_pct=30, aligned=[50, 240]), raw)
+        self.assertNotIn('original_start_s', row)
+        refine(row, dict(coverage_pct=94, aligned=[50, 240]), raw)
+        self.assertEqual((row['original_start_s'], row['original_end_s']), (10, 280))
+        self.assertTrue(10 < row['start_s'] < 60 and 250 < row['end_s'] < 280)

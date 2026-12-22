@@ -128,6 +128,7 @@ export type BatchItem = {
 	/** D'où vient la proposition : le nom du fichier, ou la prise d'avant dans une série. */
 	proposedFrom?: 'file' | 'previous' | 'audio'
 	manual?: boolean
+	completeness?: string
 	/** Pour une prise enregistrée sur place, à la place du nom de fichier généré. */
 	label?: string
 	durationS?: number
@@ -165,7 +166,7 @@ export async function sendBatchItems(
 			const created = await sendAudioFile<{ id: number; take: number }>(
 				'/api/upload',
 				item.file,
-				{ session_id: String(sessionId), song_id: item.songId, ...trimFields(item.trim ?? null) },
+				{ session_id: String(sessionId), song_id: item.songId, completeness_manual: item.completeness ?? '', ...trimFields(item.trim ?? null) },
 				(p) => {
 					item.progress = p
 					if (p >= 100) item.status = 'converting'

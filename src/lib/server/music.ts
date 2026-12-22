@@ -1,3 +1,4 @@
+import { audioDir, databaseUrl } from './config'
 import { execFile } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -13,7 +14,8 @@ let queue = Promise.resolve()
 
 async function analyze(groupId: number, path: string, trim: number[], whole: boolean): Promise<Result> {
 	const refs = await sql<{ id: number; song_id: number }[]>`
-		SELECT r.id, r.song_id FROM recordings r
+		SELECT r.id, r.song_id, r.duration_s, r.status AS quality, r.completeness_manual AS manual,
+			r.completeness_auto AS auto, s.reference_duration_s AS official FROM recordings r
 		JOIN songs s ON s.id = r.song_id
 		WHERE s.group_id = ${groupId} AND s.status != 'abandonne'
 		  AND r.file_path IS NOT NULL
@@ -72,4 +74,30 @@ export function recognizeWhole(groupId: number, path: string, active: () => bool
 	})
 	queue = task.then(() => {}, () => {})
 	return task
+}
+
+// Les prises ajoutées, déplacées ou recadrées repassent par le même calcul que le catalogue.
+let scheduled = false
+export async function classifyPending() {
+	if (scheduled) return
+	scheduled = true
+	try {
+		const pending = await sql`SELECT 1 FROM recordings WHERE completeness_auto IS NULL
+			AND file_path IS DISTINCT FROM 'pending' AND song_id IS NOT NULL LIMIT 1`
+		if (!pending.length) return
+		queue = queue.then(() => new Promise<void>((done) => {
+			execFile(process.execPath, ['scripts/music/classify.mjs'], {
+				env: { PATH: process.env.PATH, DATABASE_URL: databaseUrl(), AUDIO_DIR: audioDir() }
+			}, (err, stdout) => {
+				if (err) console.error('[completeness]', err.message)
+				else if (stdout) console.log('[completeness]', stdout.trim())
+				done()
+			})
+		}))
+		await queue
+	} catch (error) {
+		console.error('[completeness]', error)
+	} finally {
+		scheduled = false
+	}
 }

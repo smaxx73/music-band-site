@@ -1,9 +1,10 @@
 <script lang="ts">
+	import TakeChoice from '$lib/components/TakeChoice.svelte'
 	import { onMount } from 'svelte'
 	import { identify, forget } from '$lib/take-recognition'
 	import type { AudioSegment } from '$lib/types'
 
-	let { file, songs, disabled, value, automatic, apply, preview = false }: {
+	let { file, songs, disabled, value, automatic, apply, preview = false, completeness = $bindable('') }: {
 		file: File
 		songs: { id: number; title: string }[]
 		disabled: boolean
@@ -11,6 +12,7 @@
 		automatic: boolean
 		apply: (song: string) => void
 		preview?: boolean
+		completeness?: string
 	} = $props()
 
 	let status = $state('Reconnaissance en attente…')
@@ -61,6 +63,9 @@
 			{status}
 		{/if}
 	</p>
+	<TakeChoice bind:value={completeness}
+		auto={value === String(match?.song_id) ? match?.completeness : null}
+		coverage={value === String(match?.song_id) ? match?.coverage_pct : null} />
 {/if}
 
 <style>
