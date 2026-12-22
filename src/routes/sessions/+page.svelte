@@ -6,7 +6,7 @@
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData, Snapshot } from './$types'
 	import { invalidateAll, goto } from '$app/navigation'
-	import { tick, untrack, type ComponentProps } from 'svelte'
+	import { tick, untrack } from 'svelte'
 	import { page } from '$app/state'
 	import { formatDateOnly, localDateOnly, relativeDayLabel, toDateOnly } from '$lib/date'
 	import { searchKey, searchTerms } from '$lib/search'
@@ -16,6 +16,8 @@
 	import MembersInput from '$lib/components/MembersInput.svelte'
 	import LocationInput from '$lib/components/LocationInput.svelte'
 	import LibraryToolbar from '$lib/components/LibraryToolbar.svelte'
+	import AgendaTabs from '$lib/components/AgendaTabs.svelte'
+	import { activityHref } from '$lib/next-activity'
 	import SessionCard from '$lib/components/SessionCard.svelte'
 	import SessionListRow from '$lib/components/SessionListRow.svelte'
 	import Menu from '$lib/components/Menu.svelte'
@@ -48,16 +50,16 @@
 	const activeGroup = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id) ?? null)
 	const groupName = $derived(activeGroup?.name ?? null)
 	const groupLogo = $derived(activeGroup?.logo_version ? groupLogoThumbnailUrl(activeGroup.id, activeGroup.logo_version) : null)
-	const cards = $derived(data.upcoming as Record<number, Pick<ComponentProps<typeof SessionCard>, 'members' | 'photo'>>)
 
 	// ─── À venir / passées ───
 	// Jour civil de l'appareil : une session datée d'aujourd'hui est encore à venir —
 	// c'est celle qu'on s'apprête à jouer, ou qu'on joue.
 	const today = localDateOnly()
 
-	// À venir : la plus proche d'abord, c'est la prochaine qu'on cherche. Les sessions
-	// arrivent triées par date décroissante, d'où l'inversion.
-	const upcomingSessions = $derived(sessions.filter((s) => toDateOnly(s.date) >= today).reverse())
+	// À venir : la plus proche d'abord, avec ou sans session — une date posée au calendrier
+	// n'en a une qu'à sa première prise.
+	const sessionById = $derived(new Map(sessions.map((s) => [s.id, s])))
+	const upcoming = $derived(data.upcoming.filter((a) => a.date >= today))
 	const pastSessions = $derived(sessions.filter((s) => toDateOnly(s.date) < today))
 
 	/** « Aujourd'hui », « Demain », « Dans 5 jours », « Dans 3 semaines ». */
@@ -392,20 +394,22 @@
 </script>
 
 <svelte:head>
-	<title>Sessions</title>
+	<title>Agenda</title>
 </svelte:head>
 
 <main class="page page-wide">
 	<div class="page-header">
-		<h1>Sessions</h1>
+		<h1>Agenda</h1>
 		<button class="btn btn-primary" onclick={openCreateModal}><Icon name="plus" /> Nouvelle session</button>
 	</div>
+
+	<AgendaTabs />
 
 	{#if createSuccess}
 		<p class="message-success">Session « {createSuccess} » créée.</p>
 	{/if}
 
-	{#if sessions.length === 0}
+	{#if sessions.length === 0 && upcoming.length === 0}
 		<EmptyState
 			icon="calendar"
 			title="Aucune session pour l'instant"
@@ -414,28 +418,29 @@
 			<a href="/upload" class="btn btn-secondary"><Icon name="upload" /> Envoyer une prise</a>
 		</EmptyState>
 	{:else}
-		{#if upcomingSessions.length > 0}
+		{#if upcoming.length > 0}
 			<section class="period" aria-labelledby="upcoming-heading">
 				<h2 class="period-heading" id="upcoming-heading">
 					À venir
-					<span class="period-count">{upcomingSessions.length}</span>
+					<span class="period-count">{upcoming.length}</span>
 				</h2>
 				<ul class="cards">
-					{#each upcomingSessions as s, i (s.id)}
+					{#each upcoming as s, i (s.event_id)}
+						{@const session = s.session_id === null ? undefined : sessionById.get(s.session_id)}
 						<li class:featured={i === 0}>
 							<SessionCard
-								href="/sessions/{s.id}"
+								href={activityHref(s)}
 								date={s.date}
-								type={s.type ?? 'repetition'}
+								type={s.type}
 								title={s.title}
 								time={formatEventTime(s.start_time, s.duration_min)}
 								location={s.location}
 								until={untilLabel(s.date)}
-								stats={s.recording_count > 0 ? sessionStats(s) : null}
+								stats={session && session.recording_count > 0 ? sessionStats(session) : null}
 								{groupName}
 								{groupLogo}
-								photo={cards[s.id]?.photo ?? null}
-								members={cards[s.id]?.members ?? []}
+								photo={s.photo}
+								members={s.members}
 								featured={i === 0}
 							/>
 						</li>

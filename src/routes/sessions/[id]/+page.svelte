@@ -314,7 +314,7 @@
 <main class="page page-wide">
 	<div class="breadcrumb-row">
 		<nav class="breadcrumb">
-			<a href="/sessions">Sessions</a> /
+			<a href="/sessions">Agenda</a> /
 			<span>{formatDate(session.date)}</span>
 		</nav>
 		<div class="session-nav">

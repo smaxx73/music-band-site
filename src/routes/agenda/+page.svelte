@@ -5,6 +5,7 @@
 	import { tick, untrack } from 'svelte'
 	import { goto, invalidateAll } from '$app/navigation'
 	import Icon from '$lib/components/Icon.svelte'
+	import AgendaTabs from '$lib/components/AgendaTabs.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import LocationInput from '$lib/components/LocationInput.svelte'
 	import { findPlace, locationDetails, type Coords, type GroupPlace } from '$lib/places'
@@ -514,9 +515,14 @@
 </svelte:head>
 
 <main class="page page-wide agenda">
+	<div class="agenda-top">
+		<div class="page-header"><h1>Agenda</h1></div>
+		<AgendaTabs />
+	</div>
+
 	<div class="header" bind:this={header}>
 		<button class="btn btn-ghost nav-arrow" onclick={prevMonth} aria-label="Mois précédent" title="Mois précédent"><Icon name="chevron-left" /></button>
-		<h1 class="month-title">{monthLabel}</h1>
+		<h2 class="month-title">{monthLabel}</h2>
 		{#if !isCurrentMonth}
 			<button class="btn btn-secondary btn-sm" onclick={goToday}>Aujourd'hui</button>
 		{/if}
@@ -1284,10 +1290,12 @@
 			grid-template-columns: minmax(0, 1fr) 380px;
 			/* Une colonne plus haute que le mois ne doit pas faire descendre sa grille : seule
 			   la rangée de celle-ci absorbe l'écart. */
-			grid-template-rows: auto 1fr;
+			grid-template-rows: auto auto 1fr;
 			column-gap: 1.5rem;
 			align-items: start;
 		}
+
+		.agenda-top { grid-column: 1 / -1; }
 
 		.header,
 		.calendar { grid-column: 1; }
@@ -1295,7 +1303,7 @@
 		.day-panel,
 		.month-overview {
 			grid-column: 2;
-			grid-row: 1 / span 2;
+			grid-row: 2 / span 2;
 			position: sticky;
 			top: var(--side-top);
 			max-height: var(--side-h);

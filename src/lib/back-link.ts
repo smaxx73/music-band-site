@@ -13,7 +13,7 @@ export type BackLink = {
 const PAGE_LABELS: [RegExp, string][] = [
 	[/^\/$/, 'Tableau de bord'],
 	[/^\/fil$/, "Fil d'actualité"],
-	[/^\/sessions$/, 'Sessions'],
+	[/^\/sessions$/, 'Agenda'],
 	[/^\/sessions\/\d+$/, 'Session'],
 	[/^\/recording\/\d+$/, 'Prise'],
 	[/^\/songs$/, 'Morceaux'],
