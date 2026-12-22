@@ -5,6 +5,7 @@
   --color-paper:        #F5F3EE;
   --color-mid:          #9B9489;
   --color-nav:          #30262F;  /* navigation et mini-lecteur : l'encre, tirée vers le prune des bandeaux */
+  --color-nav-active:   var(--sleeve-action);  /* icône de la page ouverte : l'orange vif se perd sur sa pastille orangée */
   --color-on-ink:       #B0A99D;  /* texte secondaire sur fond encre ou navigation */
   --color-on-ink-hover: #D8D4CC;  /* le même, survolé */
   --color-accent:       #E25E36;

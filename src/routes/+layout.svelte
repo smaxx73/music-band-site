@@ -581,7 +581,7 @@
 		background: rgba(226, 94, 54, 0.22);
 		color: #fff;
 	}
-	.sidebar-link.active :global(.nav-icon) { color: var(--color-accent); opacity: 1; }
+	.sidebar-link.active :global(.nav-icon) { color: var(--color-nav-active); opacity: 1; }
 
 	/* L'icône est rendue par Icon.svelte : le style scopé ne l'atteint qu'en passant
 	   par `:global`, gardé sous `.sidebar-link` pour ne pas devenir une règle globale. */
@@ -880,7 +880,7 @@
 		.tab[aria-current] { color: #fff; font-weight: 600; }
 		.tab[aria-current] .tab-pill {
 			background: rgba(226, 94, 54, 0.28);
-			color: var(--color-accent);
+			color: var(--color-nav-active);
 		}
 
 		.tab-add { display: flex; justify-content: center; }

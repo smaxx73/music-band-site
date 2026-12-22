@@ -16,6 +16,10 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Aucune migration.
+
+- **Navigation** — l'icône de la page ouverte ressort mieux sur sa pastille.
+
 ## [3.18.1] — 2026-12-22
 
 Aucune migration.
