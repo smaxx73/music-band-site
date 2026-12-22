@@ -14,6 +14,9 @@
 	import SetlistProgram from '$lib/components/SetlistProgram.svelte'
 	import SetlistSleeve from '$lib/components/SetlistSleeve.svelte'
 	import SetlistSongs from '$lib/components/SetlistSongs.svelte'
+	import BannerPhotoAdd from '$lib/components/BannerPhotoAdd.svelte'
+	import BannerPhotoField from '$lib/components/BannerPhotoField.svelte'
+	import { SESSION_PHOTO_VEIL, setlistPhotoUrl } from '$lib/session-photo'
 	import CommentsPanel from '$lib/components/CommentsPanel.svelte'
 	import Modal from '$lib/components/Modal.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
@@ -32,6 +35,8 @@
 		created_by_user_id: number | null
 		created_at: string
 		updated_at: string | null
+		photo_version: number | null
+		photo_veil: number | null
 	}
 	type AvailableSong = {
 		id: number
@@ -95,6 +100,63 @@
 	let confirmCancelOpen = $state(false)
 	let confirmDeleteOpen = $state(false)
 
+	// ─── Photo ─────────────────────────────────────────────────────────────
+	const photoEndpoint = $derived(`/api/setlists/${setlist.id}/photo`)
+	const savedPhotoUrl = $derived(setlist.photo_version !== null ? setlistPhotoUrl(setlist.id, setlist.photo_version) : null)
+	const savedVeil = $derived(setlist.photo_veil ?? SESSION_PHOTO_VEIL.default)
+	let photoFile = $state<File | null>(null)
+	let photoRemoved = $state(false)
+	let veilDraft = $state<number>(SESSION_PHOTO_VEIL.default)
+	let photoAddError = $state<string | null>(null)
+
+	// Aperçu d'une photo choisie mais pas encore envoyée.
+	let pendingPhotoUrl = $state<string | null>(null)
+	$effect(() => {
+		if (!photoFile) return
+		const url = URL.createObjectURL(photoFile)
+		pendingPhotoUrl = url
+		return () => {
+			URL.revokeObjectURL(url)
+			pendingPhotoUrl = null
+		}
+	})
+
+	function resetPhotoDraft() {
+		photoFile = null
+		photoRemoved = false
+		veilDraft = savedVeil
+	}
+
+	async function savePhoto(): Promise<boolean> {
+		let init: RequestInit | null = null
+		if (photoFile) {
+			const body = new FormData()
+			body.append('photo', photoFile)
+			body.append('veil', String(veilDraft))
+			init = { method: 'POST', body }
+		} else if (photoRemoved && savedPhotoUrl) {
+			init = { method: 'DELETE' }
+		} else if (savedPhotoUrl && veilDraft !== savedVeil) {
+			init = {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ veil: veilDraft })
+			}
+		}
+		if (!init) return true
+		const res = await fetch(photoEndpoint, init)
+		if (!res.ok) {
+			infoError = ((await res.json().catch(() => ({}))) as { error?: string }).error ?? `Erreur ${res.status}.`
+			return false
+		}
+		// Relue tout de suite : si la suite échoue, l'aperçu montre ce qui est en base, et un
+		// second « Enregistrer » ne renvoie pas le fichier.
+		await invalidateAll()
+		photoFile = null
+		photoRemoved = false
+		return true
+	}
+
 	function startEdit() {
 		nameDraft = setlist.name
 		descDraft = setlist.description ?? ''
@@ -104,6 +166,8 @@
 		songsBeforeEdit = [...availableSongs]
 		removedItemIds = []
 		pendingSongIds = []
+		resetPhotoDraft()
+		photoAddError = null
 		editing = true
 	}
 
@@ -116,6 +180,7 @@
 		availableSongs = songsBeforeEdit
 		removedItemIds = []
 		pendingSongIds = []
+		resetPhotoDraft()
 		infoError = null
 		saveError = null
 		editing = false
@@ -128,6 +193,7 @@
 		savingInfo = true
 		infoError = null
 		try {
+			if (!await savePhoto()) return
 			const res = await fetch(`/api/setlists/${setlist.id}`, {
 				method: 'PATCH',
 				headers: { 'Content-Type': 'application/json' },
@@ -356,6 +422,19 @@
 	</nav>
 
 	{#if editing}
+		<!-- Le bandeau tel qu'il sera enregistré : nom, description, photo et voile. -->
+		<div class="preview">
+			<SetlistSleeve
+				id={setlist.id}
+				name={nameDraft.trim() || setlist.name}
+				{groupName}
+				description={descDraft.trim() || null}
+				songCount={items.length}
+				duration={items.length > 0 && total.total_s > 0 ? formatSetlistDuration(total) : null}
+				photoUrl={pendingPhotoUrl ?? (photoRemoved ? null : savedPhotoUrl)}
+				veil={veilDraft}
+			/>
+		</div>
 		<form class="form-section editor" onsubmit={saveInfo}>
 			{#if infoError}<p class="message-error">{infoError}</p>{/if}
 			<label class="form-label">
@@ -366,6 +445,14 @@
 				Description
 				<input class="form-input" type="text" bind:value={descDraft} disabled={savingInfo} />
 			</label>
+			<BannerPhotoField
+				hasPhoto={savedPhotoUrl !== null}
+				bind:file={photoFile}
+				bind:removed={photoRemoved}
+				bind:veil={veilDraft}
+				disabled={savingInfo}
+				hint="La photo est recadrée au centre, en large pour le bandeau et en hauteur pour l'affiche."
+			/>
 
 			<div class="program">
 				<div class="program-head">
@@ -406,12 +493,16 @@
 			description={setlist.description}
 			songCount={items.length}
 			duration={items.length > 0 && total.total_s > 0 ? formatSetlistDuration(total) : null}
+			photoUrl={savedPhotoUrl}
+			veil={savedVeil}
 		>
 			{#snippet actions()}
 				<button class="sleeve-btn" onclick={startEdit}><Icon name="pencil" size="0.9rem" /> Modifier</button>
+				{#if !savedPhotoUrl}<BannerPhotoAdd endpoint={photoEndpoint} onError={(m) => (photoAddError = m)} />{/if}
 			{/snippet}
 		</SetlistSleeve>
 
+		{#if photoAddError}<p class="message-error" role="alert">{photoAddError}</p>{/if}
 		<!-- L'erreur possible hors édition vient de la suppression, dans « Infos ». -->
 		{#if saveError}<p class="message-error">{saveError}</p>{/if}
 
@@ -515,6 +606,7 @@
 </main>
 
 <style>
+	.preview { margin-bottom: 1rem; }
 	.hint { margin: .8rem 0; font-size: var(--text-xs); color: var(--color-text-muted); }
 	.description { white-space: pre-wrap; overflow-wrap: anywhere; }
 	.missing { font-weight: 400; }

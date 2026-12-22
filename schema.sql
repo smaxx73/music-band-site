@@ -262,6 +262,20 @@ CREATE TABLE setlist_items (
     UNIQUE (setlist_id, song_id)             -- un morceau ne se programme qu'une fois
 );
 
+-- Photo d'une setlist, déposée par un membre (migration 065). Comme session_photos : en base,
+-- l'original n'est pas gardé. Deux cadrages, le bandeau est large et l'affiche haute. Sans
+-- photo, la scène dessinée (ConcertScene).
+CREATE TABLE setlist_photos (
+    setlist_id          INTEGER PRIMARY KEY REFERENCES setlists(id) ON DELETE CASCADE,
+    image               BYTEA NOT NULL,         -- JPEG 1600 × 600 (bandeau)
+    thumbnail           BYTEA NOT NULL,         -- JPEG 480 × 640 (affiche, fil)
+    veil                SMALLINT NOT NULL DEFAULT 75 CHECK (veil BETWEEN 20 AND 95),
+                                                -- opacité (%) du voile sombre sous le titre du bandeau
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+                                                -- sert aussi de version dans l'URL, pour le cache
+    updated_by_user_id  INTEGER REFERENCES users(id) ON DELETE SET NULL
+);
+
 -- Espace perso : à un utilisateur, jamais à un groupe (migration 031).
 CREATE TABLE personal_recordings (
     id          SERIAL PRIMARY KEY,

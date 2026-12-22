@@ -30,8 +30,8 @@
 	.stack { display: inline-flex; align-items: center; flex-shrink: 0; }
 	.person { position: relative; display: inline-flex; border-radius: 50%; text-shadow: none; box-shadow: 0 0 0 2px var(--stack-ring, var(--color-bg)); }
 	.person + .person { margin-left: -.4rem; }
-	.plain:nth-child(3n + 2) { --avatar-bg: #cce9dd; --avatar-fg: #23583b; }
-	.plain:nth-child(3n) { --avatar-bg: #e6d6ee; --avatar-fg: #653a75; }
+	.plain:nth-child(3n + 2) { --avatar-bg: var(--color-green-light); --avatar-fg: var(--color-repertoire-text); }
+	.plain:nth-child(3n) { --avatar-bg: var(--color-purple-light); --avatar-fg: var(--color-purple); }
 	.maybe, .pending { box-shadow: none; outline: 2px dashed color-mix(in srgb, currentColor 70%, transparent); outline-offset: -1px; }
 	.maybe :global(.avatar) { opacity: .75; }
 	.pending { --avatar-bg: transparent; --avatar-fg: currentColor; }

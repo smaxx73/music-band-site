@@ -5,6 +5,7 @@
 	import { onMount } from 'svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import LibraryCard from '$lib/components/LibraryCard.svelte'
+	import { setlistPhotoUrl } from '$lib/session-photo'
 	import SetlistPoster from '$lib/components/SetlistPoster.svelte'
 	import ViewToggle from '$lib/components/ViewToggle.svelte'
 	import { LibraryViewChoice } from '$lib/library-view.svelte'
@@ -92,7 +93,8 @@
 		<ul class="library {choice.view}">
 			{#each setlists as s (s.id)}
 				<LibraryCard href="/setlists/{s.id}" title={s.name} description={s.description} facts={facts(s)} poster>
-					{#snippet visual()}<SetlistPoster id={s.id} name={s.name} {groupName} songTitles={s.song_titles} />{/snippet}
+					{#snippet visual()}<SetlistPoster id={s.id} name={s.name} {groupName} songTitles={s.song_titles}
+						photoUrl={s.photo_version !== null ? setlistPhotoUrl(s.id, s.photo_version, 'thumb') : null} />{/snippet}
 				</LibraryCard>
 			{/each}
 		</ul>

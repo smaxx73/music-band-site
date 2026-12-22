@@ -9,8 +9,8 @@
 	import MembersInput from '$lib/components/MembersInput.svelte'
 	import SessionSleeve from '$lib/components/SessionSleeve.svelte'
 	import Icon from '$lib/components/Icon.svelte'
-	import SessionPhotoAdd from '$lib/components/SessionPhotoAdd.svelte'
-	import SessionPhotoField from '$lib/components/SessionPhotoField.svelte'
+	import BannerPhotoAdd from '$lib/components/BannerPhotoAdd.svelte'
+	import BannerPhotoField from '$lib/components/BannerPhotoField.svelte'
 	import LocationInput from '$lib/components/LocationInput.svelte'
 	import { type Coords, type GroupPlace } from '$lib/places'
 	import { SESSION_PHOTO_VEIL, sessionPhotoUrl, type SessionPhoto } from '$lib/session-photo'
@@ -59,12 +59,14 @@
 		place = null,
 		editing = $bindable(false),
 		groupName,
+		groupLogo = null,
 		participantDraft,
 		actions: outerActions,
 		dangerActions
 	}: {
 		session: SessionData
 		groupName: string | null
+		groupLogo?: string | null
 		participantDraft: boolean
 		program: EventProgramSong[]
 		songs: EventProgramSong[]
@@ -249,7 +251,7 @@
 <!-- Le même bandeau sert à la lecture et, en édition, d'aperçu fidèle : titre, type et
      voile s'y voient changer avant d'être enregistrés. -->
 {#snippet banner(b: Banner, actions?: Snippet)}
-	<SessionSleeve {groupName} time={editing ? [editStart, editEnd].filter(Boolean).join(' – ') : formatEventTime(session.start_time, session.duration_min)} {...b} {actions} />
+	<SessionSleeve {groupName} {groupLogo} time={editing ? [editStart, editEnd].filter(Boolean).join(' – ') : formatEventTime(session.start_time, session.duration_min)} {...b} {actions} />
 {/snippet}
 
 {#snippet viewActions()}
@@ -260,7 +262,7 @@
 	</button>
 	<!-- Une photo déjà posée ne se change qu'en édition : ici, seulement l'ajout. -->
 	{#if !photo}
-		<SessionPhotoAdd sessionId={session.id} onError={(m) => (photoAddError = m)} />
+		<BannerPhotoAdd endpoint={`/api/sessions/${session.id}/photo`} onError={(m) => (photoAddError = m)} />
 	{/if}
 	{@render outerActions?.()}
 {/snippet}
@@ -326,7 +328,7 @@
 				Programme
 				<EventProgramField {songs} {setlists} bind:value={editProgram} />
 			</div>
-			<SessionPhotoField
+			<BannerPhotoField
 				hasPhoto={photo !== null}
 				bind:file={photoFile}
 				bind:removed={photoRemoved}

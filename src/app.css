@@ -11,6 +11,7 @@
   --color-accent-strong: #C94A24; /* orange plein qui porte du texte blanc (« + Ajouter ») */
   --color-green:        #5A9E6F;
   --color-green-light:  #D8EFE0;
+  --color-amber:        #CF8A2E;  /* repère « partiel » : un point, jamais du texte */
   --color-blue:         #4A7DB5;
   --color-blue-light:   #D5E6F5;
   --color-purple:       #7E4688;  /* prune : un violet de la famille chaude */
@@ -49,14 +50,14 @@
 
   /* Types de session et d'événement d'agenda : une famille de couleur par type,
      reprise par les badges, l'agenda et le feuillet d'une session (dégradé foncé, qui
-     porte du blanc). */
+     porte du blanc : 4,5:1 dès son bout clair). */
   --type-repetition-bg:       var(--color-accent-light);
   --type-repetition-text:     var(--color-learning-text);
-  --type-repetition-from:     var(--color-accent);
+  --type-repetition-from:     var(--color-accent-strong);
   --type-repetition-to:       #A93A1A;
   --type-concert-bg:          var(--color-green-light);
   --type-concert-text:        var(--color-repertoire-text);
-  --type-concert-from:        var(--color-green);
+  --type-concert-from:        #40805A;
   --type-concert-to:          #2F6B42;
   --type-studio-bg:           var(--color-purple-light);
   --type-studio-text:         var(--color-purple);
@@ -64,7 +65,7 @@
   --type-studio-to:           #5E2E66;
   --type-autre-bg:            var(--color-bg-muted);
   --type-autre-text:          var(--color-text-secondary);
-  --type-autre-from:          #8C857A;
+  --type-autre-from:          #777065;
   --type-autre-to:            #5A554D;
   --type-indisponibilite-bg:  var(--color-red-light);
   --type-indisponibilite-text: var(--color-red-dark);
@@ -523,6 +524,22 @@ textarea:focus-visible {
   --type-bg: var(--type-indisponibilite-bg);
   --type-text: var(--type-indisponibilite-text);
 }
+
+/* Teintes des visuels sans image : disque et tuile d'un morceau, cassette, arcs d'un membre.
+   Une palette choisie plutôt que tout le cercle chromatique, pour rester dans la famille
+   du bandeau. `tintClass(id)` (src/lib/songs.ts) attribue la classe. `--tint` porte du
+   blanc (4,5:1), `--tint-deep` termine les dégradés, `--tint-light` éclaire les arcs.
+   Deux voisines dans la liste s'opposent : les ids se suivent, leurs teintes non. */
+.tint-0 { --tint: #4A6A8C; --tint-deep: #243A54; --tint-light: #93AECB; }  /* ardoise */
+.tint-1 { --tint: #B4532F; --tint-deep: #6A2A1C; --tint-light: #E3A083; }  /* terracotta */
+.tint-2 { --tint: #4C7A5E; --tint-deep: #26463A; --tint-light: #9DC2A6; }  /* sauge */
+.tint-3 { --tint: #87508A; --tint-deep: #472A50; --tint-light: #C69BC4; }  /* prune */
+.tint-4 { --tint: #94692A; --tint-deep: #553718; --tint-light: #DDBB7C; }  /* ocre */
+.tint-5 { --tint: #2F7579; --tint-deep: #1A4249; --tint-light: #86BCBA; }  /* pétrole */
+.tint-6 { --tint: #AC4660; --tint-deep: #5E2239; --tint-light: #E09DAC; }  /* framboise */
+.tint-7 { --tint: #6F7236; --tint-deep: #3D4020; --tint-light: #BDBD80; }  /* olive */
+.tint-8 { --tint: #645FA0; --tint-deep: #343060; --tint-light: #A9A3D2; }  /* iris */
+.tint-9 { --tint: #8C6150; --tint-deep: #4C2F2B; --tint-light: #CBA591; }  /* cacao */
 
 /* Bandeau « Pochette ». L'en-tête d'une page passe par SleeveBanner.svelte ; la prochaine
    activité du tableau de bord, qui a sa propre mise en page, n'en prend que le cadre. */

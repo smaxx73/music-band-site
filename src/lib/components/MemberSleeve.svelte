@@ -42,7 +42,8 @@
 <style>
 	.blurred, .arcs, .shade { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
 	.blurred { object-fit: cover; filter: blur(34px) saturate(1.2); transform: scale(1.3); }
-	.arcs { left: auto; width: 60%; opacity: .55; }
+	/* Fondus vers la gauche : sans cela, leur bord se lit comme une coupure. */
+	.arcs { left: auto; width: 60%; opacity: .55; mask-image: linear-gradient(90deg, transparent, #000 55%); }
 	.shade {
 		z-index: -1;
 		background: linear-gradient(90deg, var(--sleeve-bg-deep) 25%, color-mix(in srgb, var(--sleeve-bg-deep) 72%, transparent) 60%, color-mix(in srgb, var(--sleeve-bg-deep) 40%, transparent));

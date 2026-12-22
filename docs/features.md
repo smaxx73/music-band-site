@@ -893,7 +893,9 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
   prise, elle, s'écrit dans le lecteur — voir « Note d'une prise »
 - **Bandeau « Pochette »** (`SessionSleeve.svelte`, sur `SleeveBanner.svelte`) : type et groupe en
   surtitre, titre ou date en grand, date, horaire et lieu ; en fond, la photo de la session ou le
-  vinyle du groupe. Ailleurs, une session se reconnaît à son **feuillet d'éphéméride**
+  vinyle du groupe, dont l'étiquette et les anneaux prennent la couleur du type (orange, vert,
+  prune, beige), sur un fond nuit commun. Le logo du groupe, s'il en a un, tient au centre de
+  l'étiquette, à la place du nom. Ailleurs, une session se reconnaît à son **feuillet d'éphéméride**
   (`SessionCover.svelte` : mois, jour, jour de la semaine, et l'année hors de l'année en cours),
   teinté comme son type ; il annonce la date en entier aux lecteurs d'écran (`role="img"`)
 - Le bandeau d'une session ne porte plus de chiffres : le nombre de prises est dans
@@ -965,14 +967,14 @@ rapide d'une session dans `/upload`, `/record` et au classement d'un enregistrem
 
 ### Photo de bandeau d'une session
 
-Le bandeau d'une session prend la teinte de son type. Tout membre du groupe peut y poser
+Sans photo, le vinyle du bandeau prend la couleur du type de la session. Tout membre du groupe peut y poser
 une photo — la salle, la scène, le groupe en répétition —, comme il modifie le titre ou le lieu.
 
 - **Tant qu'il n'y a pas de photo**, « Photo » dans les actions de l'en-tête
-  (`SessionPhotoAdd.svelte`) ouvre directement le choix du fichier, qui part aussitôt
+  (`BannerPhotoAdd.svelte`) ouvre directement le choix du fichier, qui part aussitôt
 - **Une photo posée ne se change qu'en mode édition** (« Modifier ») : le bouton de l'en-tête
   disparaît, pour qu'un clic égaré ne remplace pas le bandeau. Le formulaire porte
-  « Photo du bandeau » (`SessionPhotoField.svelte`) : remplacer, retirer, régler le voile
+  « Photo du bandeau » (`BannerPhotoField.svelte`) : remplacer, retirer, régler le voile
 - En édition, le **bandeau s'affiche en aperçu** au-dessus du formulaire, tel qu'il sera
   enregistré : titre, type, lieu, présents, photo choisie et voile y changent en direct
 - Rien n'est appliqué avant « Enregistrer » — photo choisie, retrait, voile —, et « Annuler »
@@ -1123,7 +1125,7 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
 ## Pochette d'un morceau
 
 Sans pochette, un morceau est un **disque** : un vinyle, l'étiquette au centre dans sa
-teinte (`songHue`) avec son initiale. Tout membre du groupe peut lui donner une vraie image,
+teinte (`tintClass`, l'une des dix de la palette) avec son initiale. Tout membre du groupe peut lui donner une vraie image,
 comme il gère le reste du référentiel : elle devient une **pochette carrée d'où dépasse le
 disque**, comme un album.
 
@@ -1622,7 +1624,7 @@ membre. C'est la **seule** porte de l'application qui s'ouvre sans connexion.
   écoute en ligne uniquement, contenu protégé par le droit d'auteur et les droits voisins,
   écoute personnelle depuis le site, tout autre usage interdit sans autorisation écrite
 - **Bandeau « Pochette »** compact, soudé au lecteur : « Brume · écoute privée » en surtitre,
-  le titre, le contexte, sur le vinyle du groupe. Son visuel est le **logo du groupe**, déjà
+  le titre, le contexte, sur le vinyle du groupe, son **logo** au centre, déjà
   public, ou une cassette pour un enregistrement perso. Jamais la pochette d'un morceau,
   réservée aux membres
 - **Écoute seule par défaut, téléchargement en option** : la case « Autoriser aussi le
@@ -2012,6 +2014,21 @@ prise du 12 mars, on programme « Sunny », et le jour venu on la jouera.
   « ≈ » dès la première durée inconnue, et le garde ensuite
 - « Ajouter des morceaux au programme », en dernière ligne, ouvre l'édition et le choix
 
+### Photo d'une setlist
+
+La scène dessinée peut laisser la place à une image : la salle, l'affiche du concert.
+
+- Mêmes gestes et mêmes règles que la photo de bandeau d'une session (voir plus haut) : « Photo »
+  dans le bandeau tant qu'il n'y en a pas, puis remplacer, retirer et régler le voile en mode édition,
+  le bandeau en aperçu et rien d'appliqué avant « Enregistrer ». Tout membre, **8 Mo** au plus
+- **Deux cadrages**, chacun taillé au centre de l'original, qui n'est pas gardé : 1600 × 600 pour le
+  bandeau, 480 × 640 pour l'affiche de `/setlists` et la carte du fil. Sur l'affiche, le nom et les
+  titres restent écrits par-dessus, sous un voile fixe
+- En base (`setlist_photos`, migration 065) : elle suit la setlist dans `pg_dump` et part avec elle.
+  Pas dans l'archive JSON d'un groupe, pas de notification, pas de reprise dans un programme de travail
+- Servie par `GET /api/setlists/[id]/photo` aux **seuls membres du groupe**. Passer par
+  `src/lib/server/setlist-photos.ts`
+
 ### Ordre et temps total
 
 - L'ordre se change **au glisser-déposer** et **aux flèches ↑ / ↓**. Les flèches ne
@@ -2059,7 +2076,7 @@ travaillée seul, une vidéo repérée. Rien n'y est partagé tant qu'on ne le p
 - **Personnel, pas groupe-scopé** : `/perso` montre les enregistrements de l'utilisateur
   connecté, quel que soit le groupe actif, et à lui seul. Aucun admin — global compris —
   ne voit l'espace d'un autre. Un enregistrement d'autrui répond `404`
-- **Son visuel est une cassette** (`Cassette.svelte`), dans une teinte tirée de son id : ni le disque
+- **Son visuel est une cassette** (`Cassette.svelte`), dans une teinte de la même palette que les morceaux, tirée de son id : ni le disque
   d'un morceau, ni le feuillet d'une session, pour ne pas le prendre pour une prise du groupe. Ses
   bobines tournent pendant qu'il joue. Le bandeau de `/perso` et celui de `/perso/[id]`
   (`PersonalSleeve.svelte`) la portent en grand, avec leurs commandes ; le surtitre dit qui y a accès

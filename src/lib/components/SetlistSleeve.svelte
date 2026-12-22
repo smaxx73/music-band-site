@@ -1,20 +1,27 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte'
+	import { SESSION_PHOTO_VEIL } from '$lib/session-photo'
 	import ConcertScene from './ConcertScene.svelte'
+	import SleeveBackdrop from './SleeveBackdrop.svelte'
 	import SleeveBanner from './SleeveBanner.svelte'
 
-	// Bandeau d'une setlist : la scène où elle sera jouée. Le nombre de morceaux et la durée
+	// Bandeau d'une setlist : la scène où elle sera jouée, ou sa photo. Le nombre de morceaux et la durée
 	// s'y lisent en grand — c'est ce qu'on vient vérifier avant un concert.
-	let { id, name, groupName, description, songCount, duration, actions }: {
+	let { id, name, groupName, description, songCount, duration, photoUrl = null, veil = SESSION_PHOTO_VEIL.default, actions }: {
 		id: number; name: string; groupName: string | null; description: string | null
 		songCount: number; duration: string | null; actions?: Snippet
+		photoUrl?: string | null; veil?: number
 	} = $props()
 </script>
 
-<SleeveBanner kicker={['Setlist', groupName].filter(Boolean).join(' · ')} title={name} {actions}>
+<SleeveBanner kicker={['Setlist', groupName].filter(Boolean).join(' · ')} title={name} shadow={!!photoUrl} {actions}>
 	{#snippet backdrop()}
-		<div class="scene"><ConcertScene seed={id} wide /></div>
-		<div class="shade"></div>
+		{#if photoUrl}
+			<SleeveBackdrop {photoUrl} {veil} {groupName} />
+		{:else}
+			<div class="scene"><ConcertScene seed={id} wide /></div>
+			<div class="shade"></div>
+		{/if}
 	{/snippet}
 	{#snippet meta()}
 		{#if description}<span class="description">{description}</span>{/if}

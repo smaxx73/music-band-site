@@ -2,23 +2,26 @@
 	import Icon from '$lib/components/Icon.svelte'
 	import { SESSION_PHOTO_ACCEPT, SESSION_PHOTO_MAX_BYTES, SESSION_PHOTO_VEIL } from '$lib/session-photo'
 
-	// Photo de bandeau dans le formulaire d'édition d'une session. Rien ne part d'ici :
+	// Photo de bandeau dans le formulaire d'édition d'une session ou d'une setlist. Rien ne part d'ici :
 	// le fichier choisi, le retrait et le voile attendent « Enregistrer », et « Annuler »
 	// les abandonne comme le reste du formulaire. L'aperçu est le bandeau lui-même,
-	// rendu au-dessus du formulaire par `SessionEditor`.
+	// rendu au-dessus du formulaire par l'appelant.
 	let {
 		hasPhoto,
 		file = $bindable(null),
 		removed = $bindable(false),
 		veil = $bindable(SESSION_PHOTO_VEIL.default),
-		disabled = false
+		disabled = false,
+		hint = 'La photo est recadrée au centre au format du bandeau.'
 	}: {
-		/** La session a une photo en base. */
+		/** Une photo est déjà en base. */
 		hasPhoto: boolean
 		file?: File | null
 		removed?: boolean
 		veil?: number
 		disabled?: boolean
+		/** Ce que devient l'image une fois déposée. */
+		hint?: string
 	} = $props()
 
 	let error = $state<string | null>(null)
@@ -89,7 +92,7 @@
 		</div>
 	{/if}
 	<p class="hint">
-		PNG, JPEG, WebP ou GIF, 8 Mo au plus. La photo est recadrée au centre au format du bandeau.
+		PNG, JPEG, WebP ou GIF, 8 Mo au plus. {hint}
 	</p>
 	{#if error}<p class="message-error" role="alert">{error}</p>{/if}
 </fieldset>

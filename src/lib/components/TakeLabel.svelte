@@ -13,8 +13,8 @@
 <style>
 	.take-label { display:inline-flex; align-items:center; gap:.3em; font-size:var(--text-xs); font-weight:600;
 		white-space:nowrap; padding:.15rem .48rem; border-radius:1rem; background:var(--color-bg-muted); color:var(--color-text); }
-	.take-label::before { content:''; width:.5em; height:.5em; border-radius:50%; background:#87909a; }
-	[data-kind="complete"]::before { background:#149362; }
-	[data-kind="partial"]::before { background:#e28923; }
-	[data-kind="passage"]::before { background:#3987d9; }
+	.take-label::before { content:''; width:.5em; height:.5em; border-radius:50%; background:var(--color-mid); }
+	[data-kind="complete"]::before { background:var(--color-green); }
+	[data-kind="partial"]::before { background:var(--color-amber); }
+	[data-kind="passage"]::before { background:var(--color-blue); }
 </style>

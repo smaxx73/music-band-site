@@ -57,13 +57,16 @@ export function isPlaceholderSongTitle(title: string): boolean {
 /** Ce qu'il faut d'un morceau pour dessiner sa vignette. */
 export type CoverSong = { id: number; title: string; cover_version: number | null }
 
+/** Nombre de classes `.tint-n` de src/app.css. */
+const TINT_COUNT = 10
+
 /**
- * Teinte d'un morceau (0–360), pour sa pochette générée et l'en-tête de sa page. Tirée
- * de l'id seul, pas du titre : un morceau garde sa couleur d'une page à l'autre, et
- * renommer un morceau « À nommer » ne le repeint pas.
+ * Classe de teinte d'un visuel sans image (`.tint-n`, src/app.css) : disque ou tuile d'un
+ * morceau, cassette d'un enregistrement perso. Tirée de l'id seul, pas du titre : un morceau
+ * garde sa couleur d'une page à l'autre, et renommer un morceau « À nommer » ne le repeint pas.
  */
-export function songHue(songId: number): number {
-	return (songId * 137) % 360
+export function tintClass(id: number): string {
+	return `tint-${id % TINT_COUNT}`
 }
 
 /**

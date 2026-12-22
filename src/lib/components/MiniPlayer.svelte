@@ -277,7 +277,7 @@
 
 	.mini-title a:hover { text-decoration: underline; }
 
-	.mini-take { color: #b9b2a6; overflow: hidden; text-overflow: ellipsis; }
+	.mini-take { color: var(--color-on-ink); overflow: hidden; text-overflow: ellipsis; }
 
 	.mini-progress {
 		display: flex;
@@ -287,7 +287,7 @@
 
 	.mini-time {
 		font-size: var(--text-2xs);
-		color: #b9b2a6;
+		color: var(--color-on-ink);
 		font-variant-numeric: tabular-nums;
 		flex-shrink: 0;
 	}

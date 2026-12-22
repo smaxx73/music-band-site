@@ -1,4 +1,4 @@
-// Photo de bandeau d'une session : règles partagées par l'écran et le serveur.
+// Photo de bandeau d'une session ou d'une setlist : règles partagées par l'écran et le serveur.
 
 /**
  * Intensité du voile sombre posé sur la photo, en pourcentage d'opacité au bord gauche
@@ -17,6 +17,11 @@ export function parseSessionPhotoVeil(value: unknown): number | null {
 	if (typeof n !== 'number' || !Number.isInteger(n)) return null
 	if (n < SESSION_PHOTO_VEIL.min || n > SESSION_PHOTO_VEIL.max) return null
 	return n
+}
+
+/** Photo d'une setlist : le bandeau en `full`, l'affiche 3:4 en `thumb`. */
+export function setlistPhotoUrl(setlistId: number, version: number, size: 'full' | 'thumb' = 'full'): string {
+	return `/api/setlists/${setlistId}/photo?v=${version}${size === 'thumb' ? '&size=thumb' : ''}`
 }
 
 export function sessionPhotoUrl(sessionId: number, version: number): string {

@@ -188,7 +188,7 @@ export async function loadFeed(
 					setlist: {
 						id: s.id, name: s.name, description: s.description, song_count: s.song_count,
 						total_duration_s: s.total_duration_s, missing_duration_count: s.missing_duration_count,
-						song_titles: s.song_titles
+						song_titles: s.song_titles, photo_version: s.photo_version
 					},
 					comments: commentsBySetlist.get(s.id) ?? []
 				})

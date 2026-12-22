@@ -15,7 +15,7 @@
 
 	type Member = AttendanceMember & { avatar_version: number | null }
 
-	let { activity, userId, groupName, onanswer }: {
+	let { activity, userId, groupName, groupLogo = null, onanswer }: {
 		activity: Omit<ActivityMoment, 'program_count'> & {
 			title: string | null; location: string | null
 			start_time: string | null; duration_min: number | null
@@ -30,6 +30,7 @@
 		}
 		userId: number
 		groupName: string | null
+		groupLogo?: string | null
 		onanswer?: () => void
 	} = $props()
 
@@ -71,6 +72,8 @@
 		photoUrl={activity.photo?.url ?? null}
 		veil={Math.max(activity.photo?.veil ?? SESSION_PHOTO_VEIL.default, MIN_VEIL)}
 		{groupName}
+		{groupLogo}
+		type={activity.type}
 	/>
 
 	<div class="top">
@@ -136,7 +139,8 @@
 	.next { margin-bottom: 1.75rem; }
 	.photo { text-shadow: 0 1px 5px #140d0d; }
 
-	.top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+	/* À gauche tous les deux : à droite, la pastille couvrirait le logo du vinyle. */
+	.top { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 	.type {
 		padding: .2rem .6rem; border-radius: var(--radius-pill); background: var(--type-bg); color: var(--type-text);
 		font-size: var(--text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; text-shadow: none;
@@ -182,6 +186,7 @@
 
 	@media (max-width: 640px) {
 		h2 { max-width: none; }
+		.next:not(.photo) h2 { max-width: 78%; }
 		.btn { min-height: 44px; flex: 1 1 auto; }
 		.answer { flex: 1 0 100%; }
 		.answer :global(.attendance-buttons button) { min-height: 42px; }

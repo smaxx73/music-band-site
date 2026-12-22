@@ -60,6 +60,7 @@ api/playlists/[id]/items/+server.ts
 api/playlists/[id]/items/[itemId]/+server.ts
 api/setlists/+server.ts
 api/setlists/[id]/+server.ts
+api/setlists/[id]/photo/+server.ts
 api/setlists/[id]/items/+server.ts
 api/setlists/[id]/items/[itemId]/+server.ts
 api/personal/+server.ts
@@ -230,6 +231,10 @@ la retire (`DELETE`) ; `PATCH` (`{ veil }`) règle l'intensité du voile sombre,
 95 (`parseSessionPhotoVeil`, `src/lib/session-photo.ts`), sans changer la version de l'image ;
 `GET` la sert aux mêmes membres (`?v=` pour un cache long). Une session d'un autre groupe
 répond `404`. Passer par `src/lib/server/session-photos.ts`.
+
+La **photo d'une setlist** (`api/setlists/[id]/photo`) suit exactement les mêmes règles (réponse
+`{ setlist_id, photo_version, veil }`) ; `GET` accepte en plus `?size=thumb`, l'affiche 480 × 640.
+Passer par `src/lib/server/setlist-photos.ts`.
 
 La **photo de profil** (`GET /api/users/[id]/avatar`) n'est pas groupe-scopée : un compte
 appartient à plusieurs groupes. La voient le compte lui-même, ceux qui partagent un de ses

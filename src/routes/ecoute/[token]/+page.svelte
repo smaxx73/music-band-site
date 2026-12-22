@@ -59,21 +59,20 @@
 		BandStash
 	</a>
 
-	<!-- Le bandeau des pages du groupe : le vinyle à son nom, son logo ; la cassette pour un
+	<!-- Le bandeau des pages du groupe : le vinyle à son logo, ou à son nom ; la cassette pour un
 	     enregistrement perso. Rien de plus que le titre et le contexte déjà montrés. -->
 	<SleeveBanner
 		compact
 		kicker={data.personal ? 'Enregistrement · écoute privée' : data.group_name ? `${data.group_name} · écoute privée` : 'Écoute privée'}
 		title={data.title}
-		artShape={data.personal ? 'free' : 'round'}
-		art={data.personal || data.logo_url ? art : undefined}
+		artShape="free"
+		art={data.personal ? art : undefined}
 	>
-		{#snippet backdrop()}<SleeveBackdrop photoUrl={null} veil={75} groupName={data.personal ? null : data.group_name} />{/snippet}
+		{#snippet backdrop()}<SleeveBackdrop photoUrl={null} veil={75} groupName={data.personal ? null : data.group_name} groupLogo={data.personal ? null : data.logo_url} />{/snippet}
 		{#snippet meta()}{context}{/snippet}
 	</SleeveBanner>
 	{#snippet art()}
-		{#if data.personal}<div class="tape"><Cassette {seed} title={data.title} /></div>
-		{:else if data.logo_url}<img class="logo" src={data.logo_url} alt="Logo de {data.group_name}" />{/if}
+		<div class="tape"><Cassette {seed} title={data.title} /></div>
 	{/snippet}
 
 	<section class="card">
@@ -137,7 +136,6 @@
 		padding: 1.25rem;
 	}
 
-	.logo { display: block; width: 100%; height: 100%; object-fit: cover; background: #fff; }
 	.tape { display: grid; align-items: center; height: 100%; transform: rotate(-5deg); filter: drop-shadow(0 12px 18px rgb(0 0 0 / .45)); }
 
 	.player { margin-bottom: 1rem; }

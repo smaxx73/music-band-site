@@ -16,6 +16,20 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Migration `065_setlist_photos.sql` à appliquer avant la mise à jour.
+
+- **Photo d'une setlist** — la salle ou l'affiche du concert remplace la scène dessinée, dans
+  le bandeau et dans la bibliothèque. Tout membre peut la déposer, la changer ou la retirer,
+  et régler le voile sombre, comme pour une session.
+- **Couleurs des morceaux et des cassettes** — sans image, un morceau ou un enregistrement
+  perso prend désormais l'une de dix teintes assorties aux bandeaux, la même sur son disque
+  et dans une mosaïque. Les couleurs changent donc une fois.
+- **Vinyle des sessions** — il prend la couleur du type : orange pour une répétition, vert
+  pour un concert, prune pour un studio, beige pour le reste. Le logo du groupe, s'il en a
+  un, prend place au centre du disque.
+- **Lisibilité** — la date des feuillets de session et l'initiale des disques ressortent
+  mieux, et les arcs du bandeau d'un membre n'ont plus de bord net.
+
 ## [3.17.1] — 2026-12-22
 
 Aucune migration.

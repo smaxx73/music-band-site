@@ -19,7 +19,7 @@
 	import SessionCard from '$lib/components/SessionCard.svelte'
 	import SessionListRow from '$lib/components/SessionListRow.svelte'
 	import Menu from '$lib/components/Menu.svelte'
-	import { SESSION_TYPES, formatDurationLong, sessionTypeLabel, type SessionType } from '$lib/types'
+	import { groupLogoThumbnailUrl, SESSION_TYPES, formatDurationLong, sessionTypeLabel, type SessionType } from '$lib/types'
 	import type { Coords } from '$lib/places'
 
 	let { data }: { data: PageData } = $props()
@@ -45,7 +45,9 @@
 
 	const sessions = $derived(data.sessions as unknown as SessionRow[])
 	const groupMembers = $derived(data.groupMembers)
-	const groupName = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id)?.name ?? null)
+	const activeGroup = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id) ?? null)
+	const groupName = $derived(activeGroup?.name ?? null)
+	const groupLogo = $derived(activeGroup?.logo_version ? groupLogoThumbnailUrl(activeGroup.id, activeGroup.logo_version) : null)
 	const cards = $derived(data.upcoming as Record<number, Pick<ComponentProps<typeof SessionCard>, 'members' | 'photo'>>)
 
 	// ─── À venir / passées ───
@@ -431,6 +433,7 @@
 								until={untilLabel(s.date)}
 								stats={s.recording_count > 0 ? sessionStats(s) : null}
 								{groupName}
+								{groupLogo}
 								photo={cards[s.id]?.photo ?? null}
 								members={cards[s.id]?.members ?? []}
 								featured={i === 0}

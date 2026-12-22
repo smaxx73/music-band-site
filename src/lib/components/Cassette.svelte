@@ -1,13 +1,14 @@
 <script lang="ts">
+	import { tintClass } from '$lib/songs'
+
 	// Un enregistrement perso se dessine en cassette : une bande à soi, pas un disque du
 	// groupe. La couleur vient de son id, l'étiquette porte son titre quand la place le
 	// permet, et les bobines tournent pendant qu'il joue.
 	let { seed, title = '', playing = false }: { seed: number; title?: string; playing?: boolean } = $props()
-	const hue = $derived((seed * 137) % 360)
 	const label = $derived(title.length > 21 ? `${title.slice(0, 20).trimEnd()}…` : title)
 </script>
 
-<svg viewBox="0 0 200 128" class:playing style:--hue={hue} aria-hidden="true">
+<svg viewBox="0 0 200 128" class={tintClass(seed)} class:playing aria-hidden="true">
 	<rect class="shell" x="1.5" y="1.5" width="197" height="125" rx="10" />
 	<rect class="paper" x="13" y="11" width="174" height="82" rx="5" />
 	<rect class="stripe" x="13" y="32" width="174" height="41" />
@@ -32,7 +33,7 @@
 	svg { display: block; width: 100%; height: auto; }
 	.shell { fill: #2b2733; stroke: #4a4356; stroke-width: 3; }
 	.paper { fill: #fbf1de; }
-	.stripe { fill: hsl(var(--hue) 58% 52%); }
+	.stripe { fill: var(--tint); }
 	.lines { stroke: #cdbfa6; stroke-width: 1.4; }
 	.window { fill: #1c1922; }
 	.tape { fill: #4b3a35; }

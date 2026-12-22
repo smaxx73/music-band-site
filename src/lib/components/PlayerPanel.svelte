@@ -81,7 +81,7 @@
 	.panel {
 		position: absolute; right: 1rem; bottom: calc(100% + .5rem); width: 22rem; max-height: min(60vh, 32rem); overflow-y: auto;
 		padding: .8rem; border: 1px solid rgb(255 255 255 / .1); border-radius: 1rem; background: var(--color-ink); color: #fff;
-		box-shadow: 0 12px 40px rgb(0 0 0 / .4); --color-text-muted: #b9b2a6;
+		box-shadow: 0 12px 40px rgb(0 0 0 / .4); --color-text-muted: var(--color-on-ink);
 	}
 	.panel:focus { outline: none; }
 	header { display: flex; align-items: center; justify-content: space-between; }
@@ -93,7 +93,7 @@
 	}
 	.round:hover:not(:disabled) { background: rgb(255 255 255 / .1); }
 	.round:disabled { opacity: .3; }
-	.up-next { margin: .2rem .4rem .4rem; font-size: var(--text-sm); color: #b9b2a6; }
+	.up-next { margin: .2rem .4rem .4rem; font-size: var(--text-sm); color: var(--color-on-ink); }
 	ol { list-style: none; margin: 0; padding: 0; }
 	li button {
 		display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 50px; padding: .3rem .4rem; border: 0;
@@ -102,7 +102,7 @@
 	li button:hover { background: rgb(255 255 255 / .08); }
 	.item { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: var(--text-sm); }
 	.item strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.item span, .length { font-size: var(--text-xs); color: #b9b2a6; }
+	.item span, .length { font-size: var(--text-xs); color: var(--color-on-ink); }
 	.dot { display: grid; place-items: center; width: 38px; height: 38px; }
 
 	@media (max-width: 640px) {
@@ -118,7 +118,7 @@
 		.personal { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 1rem; background: rgb(255 255 255 / .1); }
 		.names { display: flex; flex-direction: column; text-align: center; }
 		.title { color: #fff; font-size: var(--text-xl); font-weight: 700; line-height: 1.2; text-decoration: none; overflow-wrap: anywhere; }
-		.place, .times { color: #b9b2a6; font-size: var(--text-sm); }
+		.place, .times { color: var(--color-on-ink); font-size: var(--text-sm); }
 		.wave { min-height: 3.6rem; }
 		.wave input { width: 100%; accent-color: var(--color-accent); }
 		.times { display: flex; justify-content: space-between; margin-top: .3rem; font-variant-numeric: tabular-nums; }

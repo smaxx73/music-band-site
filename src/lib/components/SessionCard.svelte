@@ -9,7 +9,7 @@
 
 	// Une session à venir dans la liste : le bandeau de sa fiche, en réduction. On reconnaît
 	// ce qu'on va ouvrir. Toute la carte mène à la session. La prochaine se voit en grand.
-	let { href, date, type, title, time, location, until, stats, groupName, photo, members, featured = false }: {
+	let { href, date, type, title, time, location, until, stats, groupName, groupLogo = null, photo, members, featured = false }: {
 		href: string; date: string; type: SessionType; title: string | null
 		time: string | null; location: string | null
 		/** « Demain », « Dans 5 jours ». */
@@ -17,6 +17,7 @@
 		/** Ses prises, si le jour même en a déjà. */
 		stats: string | null
 		groupName: string | null
+		groupLogo?: string | null
 		photo: { url: string; veil: number } | null
 		/** Qui vient, si la question a été posée. */
 		members: (AttendanceMember & { avatar_version: number | null })[]
@@ -32,7 +33,7 @@
 
 <article class="sleeve-banner card" class:featured class:photo>
 	<!-- Une carte porte plus de texte sur moins de place que la fiche : le voile y est plus dense. -->
-	<SleeveBackdrop photoUrl={photo?.url ?? null} veil={Math.max(photo?.veil ?? SESSION_PHOTO_VEIL.default, 80)} {groupName} />
+	<SleeveBackdrop photoUrl={photo?.url ?? null} veil={Math.max(photo?.veil ?? SESSION_PHOTO_VEIL.default, 80)} {groupName} {groupLogo} {type} />
 	<div class="top">
 		<span class="type session-type-{type}">{sessionTypeLabel(type)}</span>
 		<span class="until">{until}</span>
@@ -56,8 +57,10 @@
 	.card { display: flex; flex-direction: column; height: 100%; padding: 1.1rem 1.25rem; --stack-ring: var(--sleeve-text); }
 	/* En petit, le vinyle recule : il décore, le titre passe devant. */
 	.card:not(.featured) :global(.disc) { right: -22%; }
+	.card:not(.featured) :global(.disc.has-logo) { right: -5rem; }
 	.photo { text-shadow: 0 1px 5px var(--sleeve-ink); }
-	.top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+	/* À gauche tous les deux : à droite, la pastille couvrirait le logo du vinyle. */
+	.top { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 	.type {
 		padding: .15rem .55rem; border-radius: var(--radius-pill); background: var(--type-bg); color: var(--type-text);
 		font-size: var(--text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; text-shadow: none;
@@ -76,5 +79,8 @@
 	.meta span { gap: .35rem; min-width: 0; text-shadow: 0 1px 4px var(--sleeve-ink); }
 	.people { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .8rem; margin-top: auto; padding-top: .9rem; font-size: var(--text-sm); }
 	@media (hover: hover) { .card:hover h3 a { text-decoration: underline; text-decoration-thickness: 2px; } }
-	@media (max-width: 640px) { h3, .featured h3 { max-width: 85%; } }
+	@media (max-width: 640px) {
+		h3, .featured h3 { max-width: 78%; }
+		.card:not(.featured) :global(.disc.has-logo) { right: -3.6rem; }
+	}
 </style>

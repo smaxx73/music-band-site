@@ -3,7 +3,7 @@ import { error } from '@sveltejs/kit'
 import { loadPeaks } from '$lib/server/peaks'
 import { loadPersonalPeaks } from '$lib/server/personal'
 import { isPreviewBot, markShareAccessed, resolveShareToken } from '$lib/server/share-links'
-import { DEFAULT_SHARE_IMAGE, groupLogoThumbnailUrl, groupLogoUrl } from '$lib/types'
+import { DEFAULT_SHARE_IMAGE, groupLogoThumbnailUrl } from '$lib/types'
 
 // Page publique : ouverte sans compte (voir PUBLIC_PATHS dans +layout.server.ts). Elle ne
 // reçoit que ce que `resolveShareToken` accepte d'exposer — jamais l'id de la prise, ni
@@ -42,8 +42,8 @@ export const load: PageServerLoad = async ({ params, setHeaders, isDataRequest, 
 		: await loadPersonalPeaks(shared.target.id)
 
 	return {
-		// Le logo est public (c'est déjà l'image d'aperçu) : le bandeau le montre en grand.
-		logo_url: shared.group_id !== null && shared.logo_version !== null ? groupLogoUrl(shared.group_id, shared.logo_version) : null,
+		// Le logo est public (c'est déjà l'image d'aperçu) : le vinyle du bandeau le porte.
+		logo_url: shared.group_id !== null && shared.logo_version !== null ? groupLogoThumbnailUrl(shared.group_id, shared.logo_version) : null,
 		personal: shared.target.kind === 'personal',
 		title: shared.title,
 		group_name: shared.group_name,

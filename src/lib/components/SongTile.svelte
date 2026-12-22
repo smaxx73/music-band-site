@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { songHue, type CoverSong } from '$lib/songs'
+	import { tintClass, type CoverSong } from '$lib/songs'
 
 	// Un morceau en tuile carrée, à fleur de bord : pour composer un visuel de plusieurs
 	// morceaux (pochette de playlist). Seul, un morceau se dessine en disque (`SongCover`).
@@ -18,16 +18,14 @@
 	)
 </script>
 
-<span class="tile" style:--hue={songHue(song.id)} style:--corner={corner}>
+<span class="tile {tintClass(song.id)}" style:--corner={corner}>
 	{#if src}<img {src} alt="" loading="lazy" decoding="async" onerror={() => (failed = true)} />{/if}
 </span>
 
 <style>
 	.tile {
 		display: block; position: relative; width: 100%; height: 100%; overflow: hidden; min-width: 0; min-height: 0;
-		--ink: hsl(var(--hue) 32% 25%);
-		--light: hsl(calc(var(--hue) + 25) 40% 66%);
-		background: repeating-radial-gradient(circle at var(--corner), var(--ink) 0 9%, var(--light) 9.6% 18%, var(--ink) 18.6%);
+		background: repeating-radial-gradient(circle at var(--corner), var(--tint-deep) 0 9%, var(--tint-light) 9.6% 18%, var(--tint-deep) 18.6%);
 	}
 	img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 </style>

@@ -42,6 +42,7 @@ src/
 │   │   ├── song-attachments.ts # partitions PDF d'un morceau : dépôt (plusieurs à la fois), lecture, retrait
 │   │   ├── score-documents.ts # feuilles de répétition : validation, accès, droit de suppression
 │   │   ├── session-photos.ts # photo de bandeau d'une session : dépôt (recadrage ffmpeg), lecture, retrait
+│   │   ├── setlist-photos.ts # photo d'une setlist : bandeau et affiche, dépôt, lecture, retrait
 │   │   ├── members.ts     # page d'un membre : fiche dans le groupe actif, activité récente
 │   │   ├── avatars.ts     # photo de profil : dépôt (recadrage ffmpeg), retrait, lecture selon
 │   │   │                  #   le partage d'un groupe, versions d'un lot de comptes (fil)
@@ -166,8 +167,8 @@ src/
 │       ├── AddressField.svelte    # adresse d'un lieu du groupe (Base Adresse Nationale), dans /group
 │       ├── GroupPlaces.svelte     # section « Lieux » de /group : liste, gestion par l'admin du groupe
 │       ├── SuggestInput.svelte    # champ libre avec suggestions (combobox ARIA), générique
-│       ├── SessionPhotoAdd.svelte   # ajouter une photo de bandeau depuis l'en-tête (session sans photo)
-│       ├── SessionPhotoField.svelte # photo de bandeau en édition de session : remplacer, retirer, voile
+│       ├── BannerPhotoAdd.svelte   # ajouter une photo de bandeau depuis l'en-tête (session ou setlist sans photo)
+│       ├── BannerPhotoField.svelte # photo de bandeau en édition (session, setlist) : remplacer, retirer, voile
 │       ├── SongChartPrototype.svelte # feuille de répétition : lecture, et atelier de blocs
 │       │                          #   ChordPro / ABC en édition
 │       ├── Metronome.svelte       # clic au tempo du morceau et son témoin (feuille de
@@ -291,6 +292,8 @@ n'écrit dans son `<style>` que ce qui lui est propre.
 - **Couleurs, tailles, rayons, ombres** : toujours un token (`var(--color-…)`, `--text-…`,
   `--radius-…`, `--shadow-popover` / `--shadow-modal`), jamais une valeur en dur. Un besoin
   nouveau (une teinte d'avertissement, un rouge de danger) devient un token, pas un hexadécimal
+- **Teinte d'un visuel sans image** (disque, tuile, cassette, arcs) : une des dix classes `.tint-n` de
+  `src/app.css`, attribuée par `tintClass(id)` (`src/lib/songs.ts`), jamais un `hsl()` calculé
 - **Contraste** : 4,5:1 au moins pour tout texte. L'orange vif (`--color-accent`) n'est pas une couleur
   de texte : en texte, `--color-accent-dark` ; plein sous du texte blanc, `--color-accent-strong`. Sur
   fond encre (navigation, mini-lecteur), le texte secondaire prend `--color-on-ink`, pas `--color-mid`

@@ -16,14 +16,19 @@ export type SetlistRow = Setlist & {
 	contains_song: boolean
 	/** Les titres du programme, dans l'ordre : l'affiche de la setlist en montre les premiers. */
 	song_titles: string[]
+	/** Photo déposée (`setlist_photos`) ; `null` : la scène dessinée. */
+	photo_version: number | null
+	photo_veil: number | null
 }
 
 /** Le nom de l'auteur est relu depuis `users` ; `created_by` n'est qu'un repli. */
-const DURATION_COLUMNS = sql`
+const SUMMARY_COLUMNS = sql`
 	COUNT(si.id)::int AS song_count,
 	COALESCE(SUM(so.reference_duration_s), 0)::int AS total_duration_s,
 	COUNT(si.id) FILTER (WHERE so.reference_duration_s IS NULL)::int AS missing_duration_count,
-	COALESCE(ARRAY_AGG(so.title ORDER BY si.position) FILTER (WHERE so.id IS NOT NULL), ARRAY[]::TEXT[]) AS song_titles
+	COALESCE(ARRAY_AGG(so.title ORDER BY si.position) FILTER (WHERE so.id IS NOT NULL), ARRAY[]::TEXT[]) AS song_titles,
+	(SELECT floor(EXTRACT(EPOCH FROM sp.updated_at) * 1000)::float8 FROM setlist_photos sp WHERE sp.setlist_id = s.id) AS photo_version,
+	(SELECT sp.veil FROM setlist_photos sp WHERE sp.setlist_id = s.id) AS photo_veil
 `
 
 /**
@@ -34,7 +39,7 @@ const DURATION_COLUMNS = sql`
 export function listSetlists(groupId: number, songId: number | null = null) {
 	return sql<SetlistRow[]>`
 		SELECT
-			s.*, COALESCE(MAX(u.display_name), s.created_by) AS created_by, ${DURATION_COLUMNS},
+			s.*, COALESCE(MAX(u.display_name), s.created_by) AS created_by, ${SUMMARY_COLUMNS},
 			${songId === null ? false : sql`EXISTS (
 				SELECT 1 FROM setlist_items membership
 				WHERE membership.setlist_id = s.id AND membership.song_id = ${songId}
@@ -54,7 +59,7 @@ export function listSetlistsByIds(ids: number[], groupId: number) {
 	if (ids.length === 0) return Promise.resolve([])
 	return sql<SetlistRow[]>`
 		SELECT
-			s.*, COALESCE(MAX(u.display_name), s.created_by) AS created_by, ${DURATION_COLUMNS},
+			s.*, COALESCE(MAX(u.display_name), s.created_by) AS created_by, ${SUMMARY_COLUMNS},
 			false AS contains_song
 		FROM setlists s
 		LEFT JOIN users u ON u.id = s.created_by_user_id
@@ -68,7 +73,7 @@ export function listSetlistsByIds(ids: number[], groupId: number) {
 /** Une setlist du groupe actif, ou `null` — le 404 appartient à l'appelant. */
 export async function getSetlist(id: number, groupId: number): Promise<SetlistRow | null> {
 	const [setlist] = await sql<SetlistRow[]>`
-		SELECT s.*, COALESCE(MAX(u.display_name), s.created_by) AS created_by, ${DURATION_COLUMNS}, false AS contains_song
+		SELECT s.*, COALESCE(MAX(u.display_name), s.created_by) AS created_by, ${SUMMARY_COLUMNS}, false AS contains_song
 		FROM setlists s
 		LEFT JOIN users u ON u.id = s.created_by_user_id
 		LEFT JOIN setlist_items si ON si.setlist_id = s.id

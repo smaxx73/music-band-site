@@ -8,6 +8,7 @@
 	import Icon from '$lib/components/Icon.svelte'
 	import Avatar from '$lib/components/Avatar.svelte'
 	import Cassette from '$lib/components/Cassette.svelte'
+	import { setlistPhotoUrl } from '$lib/session-photo'
 	import ConcertScene from '$lib/components/ConcertScene.svelte'
 	import PlaylistCover from '$lib/components/PlaylistCover.svelte'
 	import SessionCover from '$lib/components/SessionCover.svelte'
@@ -239,7 +240,10 @@
 	{:else if item.kind === 'setlist'}
 		{@const setlist = item.setlist}
 		<a class="block-link" href="/setlists/{setlist.id}">
-			<span class="visual"><ConcertScene seed={setlist.id} /></span>
+			<span class="visual">
+				{#if setlist.photo_version !== null}<img src={setlistPhotoUrl(setlist.id, setlist.photo_version, 'thumb')} alt="" loading="lazy" />
+				{:else}<ConcertScene seed={setlist.id} />{/if}
+			</span>
 			<span class="block-text">
 				<span class="block-title">{setlist.name}</span>
 				<span class="muted small">
@@ -363,6 +367,7 @@
 	.block-link:hover { border-color: var(--color-accent); background: var(--color-paper); }
 	/* Le visuel de l'objet, celui de sa page : on le reconnaît avant de lire. */
 	.visual { flex-shrink: 0; width: 56px; height: 56px; border-radius: var(--radius-lg); overflow: hidden; }
+	.visual > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 	.visual > :global(svg) { display: block; width: 100%; height: 100%; }
 	.block-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
 	.block-title { font-weight: 600; overflow-wrap: anywhere; }

@@ -855,6 +855,7 @@ export type FeedItem =
 				total_duration_s: number
 				missing_duration_count: number
 				song_titles: string[]
+				photo_version: number | null
 			}
 			comments: CommentWithReactions[]
 	  })

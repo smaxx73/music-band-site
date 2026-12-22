@@ -35,7 +35,7 @@
 		<strong>Contenus que vous déposez</strong> : enregistrements audio (et nom du fichier
 		d'origine), liens vers des vidéos YouTube, commentaires, réactions, publications, notes,
 		sessions (présences et absences renseignées, noms des invités), morceaux, playlists, setlists, images
-		(logo et photo du groupe, pochettes de morceaux, photos de session). Pochettes, photos de groupe, de session
+		(logo et photo du groupe, pochettes de morceaux, photos de session et de setlist). Pochettes, photos de groupe, de session, de setlist
 		et de profil sont réencodées à l'envoi : leurs métadonnées (EXIF, dont la position GPS d'une photo) ne
 		sont pas conservées. Un enregistrement recadré à l'envoi garde son passage écarté, pour que
 		le recadrage puisse être défait : ce passage n'est pas écoutable

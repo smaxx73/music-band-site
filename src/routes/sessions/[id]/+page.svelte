@@ -19,7 +19,7 @@
 	import TakeWave from '$lib/components/TakeWave.svelte'
 	import TrackGroupRow from '$lib/components/TrackGroupRow.svelte'
 	import { qualityClass } from '$lib/quality'
-	import { sessionTypeLabel } from '$lib/types'
+	import { groupLogoThumbnailUrl, sessionTypeLabel } from '$lib/types'
 	import { player, type RecordingTrack } from '$lib/player.svelte'
 	import { canDeleteGroupContent, canSharePublicly, formatDurationLong } from '$lib/types'
 	import type { RecordingListItem, SessionType } from '$lib/types'
@@ -31,7 +31,9 @@
 	let { data }: { data: PageData } = $props()
 
 	// La session est du groupe actif : c'est lui l'interprète de chaque morceau.
-	const groupName = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id)?.name ?? null)
+	const activeGroup = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id) ?? null)
+	const groupName = $derived(activeGroup?.name ?? null)
+	const groupLogo = $derived(activeGroup?.logo_version ? groupLogoThumbnailUrl(activeGroup.id, activeGroup.logo_version) : null)
 
 	type Song = {
 		id: number; title: string; composer: string | null; original_artist: string | null
@@ -337,6 +339,7 @@
 		<SessionEditor
 			bind:this={editor}
 			{groupName}
+			{groupLogo}
 			participantDraft={draft !== null}
 			program={data.program}
 			songs={data.songs}

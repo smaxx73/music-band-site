@@ -3,14 +3,16 @@
 	import ConcertScene from './ConcertScene.svelte'
 
 	// Une setlist en affiche de concert : le groupe, le nom, les premiers titres. Remplit
-	// son conteneur, en 3:4. Trop petite pour son texte (vue liste), elle garde le décor.
+	// son conteneur, en 3:4. Sa photo, si elle en a une, remplace la scène dessinée. Trop petite pour son texte (vue liste), elle garde le décor.
 	const TITLES_SHOWN = 4
-	let { id, name, groupName, songTitles }: { id: number; name: string; groupName: string | null; songTitles: string[] } = $props()
+	let { id, name, groupName, songTitles, photoUrl = null }: {
+		id: number; name: string; groupName: string | null; songTitles: string[]; photoUrl?: string | null
+	} = $props()
 </script>
 
 <span class="poster" aria-hidden="true">
-	<ConcertScene seed={id} />
-	<span class="shade"></span>
+	{#if photoUrl}<img src={photoUrl} alt="" loading="lazy" />{:else}<ConcertScene seed={id} />{/if}
+	<span class="shade" class:photo={photoUrl}></span>
 	<span class="ink">
 		{#if groupName}<span class="group">{groupName}</span>{/if}
 		<span class="name" class:long={name.length > 22} style:--word={widestWordEm(name)}>{name}</span>
@@ -26,6 +28,9 @@
 <style>
 	.poster { display: block; position: relative; width: 100%; height: 100%; overflow: hidden; container-type: inline-size; background: var(--sleeve-bg); }
 	.shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(20 12 24 / .72), rgb(20 12 24 / .5) 55%, transparent 85%); }
+	/* Une photo n'a pas de ton garanti : le voile y est plus dense sous le texte. */
+	.shade.photo { background: linear-gradient(180deg, rgb(20 12 24 / .8), rgb(20 12 24 / .66) 60%, rgb(20 12 24 / .25)); }
+	img { display: block; width: 100%; height: 100%; object-fit: cover; }
 	.ink {
 		position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 4cqi; padding: 9cqi 8cqi;
 		color: var(--sleeve-text); text-align: center;

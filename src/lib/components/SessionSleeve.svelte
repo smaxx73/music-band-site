@@ -7,8 +7,8 @@
 	import SleeveBackdrop from './SleeveBackdrop.svelte'
 	import SleeveBanner from './SleeveBanner.svelte'
 
-	let { date, time, type, title, groupName, location, place, coords, photoUrl, veil, actions }: {
-		date: string; time: string | null; type: SessionType; title: string | null; groupName: string | null
+	let { date, time, type, title, groupName, groupLogo = null, location, place, coords, photoUrl, veil, actions }: {
+		date: string; time: string | null; type: SessionType; title: string | null; groupName: string | null; groupLogo?: string | null
 		location: string | null; place: GroupPlace | null; coords: Coords | null
 		photoUrl: string | null; veil: number; actions?: Snippet
 	} = $props()
@@ -23,7 +23,7 @@
 	title={title || day || sessionTypeLabel(type)}
 	{actions}
 >
-	{#snippet backdrop()}<SleeveBackdrop {photoUrl} {veil} {groupName} />{/snippet}
+	{#snippet backdrop()}<SleeveBackdrop {photoUrl} {veil} {groupName} {groupLogo} {type} />{/snippet}
 	{#snippet meta()}
 		<span class="facts">
 			{#if title && day}<span><Icon name="calendar" /> {day}</span>{/if}
@@ -42,5 +42,7 @@
 <style>
 	.facts, .facts span { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem 1rem; }
 	.facts span { gap: .35rem; min-width: 0; text-shadow: 0 1px 4px var(--sleeve-ink), 0 0 8px var(--sleeve-ink); }
+	/* S'arrête avant l'étiquette du vinyle, où se lit le logo. */
+	@media (min-width: 641px) { .facts { max-width: 64%; } }
 	.facts a { color: inherit; text-decoration: underline dotted; }
 </style>

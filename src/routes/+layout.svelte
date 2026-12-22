@@ -518,7 +518,7 @@
 	.user-avatar:hover,
 	.user-avatar.active {
 		filter: brightness(1.08);
-		box-shadow: 0 0 0 2px rgba(224, 123, 58, 0.35);
+		box-shadow: 0 0 0 2px rgba(226, 94, 54, 0.35);
 	}
 
 	/* ─── Barre latérale ─────────────────────────── */

@@ -1039,8 +1039,8 @@
 	.header :focus-visible { outline-color: var(--sleeve-focus); }
 	.backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; }
 	/* Les arcs du morceau à droite, ou sa pochette floutée sur tout le fond. */
-	.backdrop :global(.tile) { position: absolute; inset: -40% 0 auto auto; width: 24rem; height: 24rem; opacity: .75; }
-	.has-cover .backdrop :global(.tile) { inset: -30%; width: auto; height: auto; opacity: 1; filter: blur(30px) saturate(1.2); }
+	.backdrop :global(.tile) { position: absolute; inset: -40% 0 auto auto; width: 24rem; height: 24rem; opacity: .75; mask-image: linear-gradient(90deg, transparent, #000 55%); }
+	.has-cover .backdrop :global(.tile) { inset: -30%; width: auto; height: auto; opacity: 1; mask-image: none; filter: blur(30px) saturate(1.2); }
 	.backdrop::after {
 		content: ''; position: absolute; inset: 0;
 		background: linear-gradient(90deg, var(--sleeve-bg) 35%, color-mix(in srgb, var(--sleeve-bg) 72%, transparent));

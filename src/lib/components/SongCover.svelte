@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { isPlaceholderSongTitle, songHue } from '$lib/songs'
+	import { isPlaceholderSongTitle, tintClass } from '$lib/songs'
 
 	// Un morceau se dessine en disque, une session en feuillet carré : côte à côte (page
 	// d'une prise, classement, cartes de suite), ils ne se confondent plus, même à 22 px.
@@ -24,7 +24,7 @@
 		coverVersion?: number | null
 	} = $props()
 
-	const hue = $derived(songHue(songId))
+	const tint = $derived(tintClass(songId))
 
 	// Une vignette légère pour les listes, l'image entière pour un en-tête.
 	const coverUrl = $derived(
@@ -53,11 +53,11 @@
 </script>
 
 <span
-	class="song-cover"
+	class="song-cover {tint}"
 	class:fill={size === null}
 	class:sleeve
 	class:disc={!sleeve}
-	style="--hue: {hue}; {size === null ? '' : `--size: ${size}px`}"
+	style:--size={size === null ? undefined : `${size}px`}
 	aria-hidden="true"
 >
 	<span class="record"><span class="label"><span class="initial">{sleeve ? '' : initial}</span></span></span>
@@ -120,8 +120,8 @@
 		top: 11cqmin;
 	}
 
-	/* L'étiquette, dans la teinte du morceau. Luminosités basses : le blanc de l'initiale
-	   doit rester lisible sur toutes les teintes, jaunes compris. */
+	/* L'étiquette, dans la teinte du morceau. Le blanc de l'initiale se lit sur toutes
+	   celles de la palette, ocre compris. */
 	.label {
 		display: grid;
 		place-items: center;
@@ -130,8 +130,8 @@
 		border-radius: 50%;
 		background: linear-gradient(
 			135deg,
-			hsl(var(--hue) 45% 48%),
-			hsl(calc(var(--hue) + 35) 50% 30%)
+			var(--tint),
+			var(--tint-deep)
 		);
 	}
 
@@ -153,8 +153,8 @@
 		border-radius: 6cqmin;
 		background: linear-gradient(
 			135deg,
-			hsl(var(--hue) 45% 48%),
-			hsl(calc(var(--hue) + 35) 50% 30%)
+			var(--tint),
+			var(--tint-deep)
 		);
 		box-shadow: 1px 0 3px rgba(0, 0, 0, 0.3);
 	}

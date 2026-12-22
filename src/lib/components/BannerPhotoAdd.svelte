@@ -3,14 +3,15 @@
 	import Icon from '$lib/components/Icon.svelte'
 	import { SESSION_PHOTO_ACCEPT, SESSION_PHOTO_MAX_BYTES } from '$lib/session-photo'
 
-	// Raccourci de l'en-tête tant que la session n'a pas de photo : choisir un fichier
+	// Raccourci de l'en-tête tant qu'une session ou une setlist n'a pas de photo : choisir un fichier
 	// suffit, il part aussitôt. Remplacer, retirer ou régler le voile se fait en mode
-	// édition (`SessionPhotoField`), pour qu'un clic égaré ne change pas le bandeau.
+	// édition (`BannerPhotoField`), pour qu'un clic égaré ne change pas le bandeau.
 	let {
-		sessionId,
+		endpoint,
 		onError
 	}: {
-		sessionId: number
+		/** Route de la photo : `/api/sessions/4/photo`, `/api/setlists/5/photo`. */
+		endpoint: string
 		/** Message à afficher sous l'en-tête ; `null` l'efface. */
 		onError: (message: string | null) => void
 	} = $props()
@@ -33,7 +34,7 @@
 		try {
 			const body = new FormData()
 			body.append('photo', file)
-			const res = await fetch(`/api/sessions/${sessionId}/photo`, { method: 'POST', body })
+			const res = await fetch(endpoint, { method: 'POST', body })
 			if (!res.ok) {
 				onError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `Erreur ${res.status}.`)
 				return
