@@ -16,6 +16,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.19.0] — 2026-12-22
+
 Aucune migration.
 
 - **Agenda** — les sessions et l'agenda ne font plus qu'une section, « Agenda », avec deux
@@ -32,8 +34,8 @@ Aucune migration.
 - **Nouvelle date** — un seul formulaire pour ajouter une répétition, un concert ou une
   indisponibilité, depuis la liste, le calendrier ou « + Ajouter ». Le programme de travail s'y
   choisit partout.
-- **Horaires** — l'heure se tape directement, « 1930 » suffit. Les horaires habituels du groupe se posent d'un toucher, ou la fin se choisit par
-  la durée (« 2 h », « 2 h 30 »).
+- **Horaires** — l'heure se tape directement, « 1930 » suffit. Les horaires habituels du groupe
+  se posent d'un toucher, et la fin peut se choisir par la durée (« 2 h », « 2 h 30 »).
 - **Session d'une date à venir** — elle se crée à la première prise, plus à l'ajout de la date.
   Pour l'ouvrir avant, par exemple pour y mettre une photo, « Nouvelle date » sur ce jour
   propose « Utiliser l'activité prévue ».
