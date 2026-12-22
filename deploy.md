@@ -112,3 +112,8 @@ par groupe et invalidées par changement de date ou de taille du MP3. Recréer l
 conteneur vide ce cache. Un calcul dure au maximum 15 minutes. Si le moteur ne
 démarre pas, consulter les journaux de l’application (préfixe `[music]`).
 La détection par volume reste accessible.
+
+Pour les prises entières, le dépôt temporaire et sa validation passent par le
+même processus Node. Garder une seule instance ou prévoir une affinité de session.
+Les fichiers non validés expirent après 30 minutes, avec un plafond de 1 Gio par
+membre. Une validation après expiration renvoie le fichier depuis le navigateur.

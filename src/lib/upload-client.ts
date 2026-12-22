@@ -1,3 +1,4 @@
+import { takeToken } from '$lib/take-recognition'
 import type { AudioTrim } from '$lib/types'
 import { createSong, placeholderSongTitle, type CreatedSong } from '$lib/songs'
 
@@ -25,12 +26,25 @@ export class DuplicateError extends Error {
  * XMLHttpRequest plutôt que fetch : c'est le seul moyen de suivre la progression
  * de l'envoi, qui dure sur un fichier de plusieurs dizaines de Mo.
  */
-export function sendAudioFile<T>(
+export async function sendAudioFile<T>(
 	url: string,
 	file: File,
 	fields: Record<string, string>,
 	onProgress?: (percent: number) => void
 ): Promise<T> {
+	const token = url === '/api/upload' && !fields.youtube_url ? await takeToken(file) : undefined
+	if (token) {
+		const response = await fetch(url + '?' + new URLSearchParams(fields), {
+			method: 'POST', headers: { 'x-pending-take': token }
+		})
+		if (response.status !== 410) {
+			const data = await response.json()
+			if (response.status === 409 && data.duplicate) throw new DuplicateError(data.duplicate)
+			if (!response.ok) throw new Error(data.error ?? 'Envoi impossible.')
+			onProgress?.(100)
+			return data
+		}
+	}
 	return new Promise((resolve, reject) => {
 		const formData = new FormData()
 		for (const [name, value] of Object.entries(fields)) formData.append(name, value)
@@ -112,7 +126,8 @@ export type BatchItem = {
 	/** Morceau proposé : l'écran le dit tant qu'on n'y touche pas. */
 	proposedSong: string
 	/** D'où vient la proposition : le nom du fichier, ou la prise d'avant dans une série. */
-	proposedFrom?: 'file' | 'previous'
+	proposedFrom?: 'file' | 'previous' | 'audio'
+	manual?: boolean
 	/** Pour une prise enregistrée sur place, à la place du nom de fichier généré. */
 	label?: string
 	durationS?: number

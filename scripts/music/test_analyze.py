@@ -31,3 +31,15 @@ class MusicTest(unittest.TestCase):
         x = features(np.random.default_rng(42).random((400, 12)).astype('f'))
         best = suggestion({1: compare(x[30:130], x), 2: compare(x[30:130], x[220:])})
         self.assertEqual(best, dict(song_id=1, strong=True))
+
+    def test_whole_take_skips_segmentation(self):
+        from unittest.mock import patch
+        from tempfile import TemporaryDirectory
+        import analyze
+        c = np.random.default_rng(42).random((400, 12)).astype('f')
+        with TemporaryDirectory() as cache, patch.object(analyze, 'detect', side_effect=AssertionError), \
+                patch.object(analyze, 'chroma', return_value=c), \
+                patch.object(analyze, 'reference_features', return_value=features(c)):
+            result = analyze.analyze(dict(path='take', whole=True, cache=cache, refs=[dict(song_id=5)]))
+        self.assertEqual(len(result['segments']), 1)
+        self.assertEqual(result['segments'][0]['match'], dict(song_id=5, strong=True))

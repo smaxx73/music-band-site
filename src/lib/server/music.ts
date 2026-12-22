@@ -11,18 +11,17 @@ type Job = { result?: Result; failed?: boolean }
 const jobs = new Map<string, Job>()
 let queue = Promise.resolve()
 
-async function analyze(row: AudioImport): Promise<Result> {
+async function analyze(groupId: number, path: string, trim: number[], whole: boolean): Promise<Result> {
 	const refs = await sql<{ id: number; song_id: number }[]>`
 		SELECT r.id, r.song_id FROM recordings r
 		JOIN songs s ON s.id = r.song_id
-		WHERE s.group_id = ${row.group_id} AND s.status != 'abandonne'
+		WHERE s.group_id = ${groupId} AND s.status != 'abandonne'
 		  AND r.file_path IS NOT NULL
 	`
 	const dir = resolve('scripts/music')
 	const input = {
-		path: proxyPath(row.id),
-		cache: join(tmpdir(), 'band-music-v1', String(row.group_id)),
-		trim: row.trim_start_s !== null && row.trim_end_s !== null ? [row.trim_start_s, row.trim_end_s] : [],
+		path, whole, trim,
+		cache: join(tmpdir(), 'band-music-v1', String(groupId)),
 		refs: refs.map((r) => ({ ...r, path: audioPath(r.id) }))
 	}
 	return new Promise((resolve, reject) => {
@@ -52,7 +51,8 @@ export function musicJob(row: AudioImport): Job {
 	jobs.set(row.id, job)
 	queue = queue.then(async () => {
 		try {
-			job.result = await analyze(row)
+			const trim = row.trim_start_s !== null && row.trim_end_s !== null ? [row.trim_start_s, row.trim_end_s] : []
+			job.result = await analyze(row.group_id!, proxyPath(row.id), trim, false)
 		} catch (error) {
 			console.error('[music]', error)
 			job.failed = true
@@ -61,4 +61,15 @@ export function musicJob(row: AudioImport): Job {
 		}
 	})
 	return job
+}
+
+// Même file de calcul pour les prises entières et les répétitions à découper.
+export function recognizeWhole(groupId: number, path: string, active: () => boolean) {
+	const task = queue.then(async () => {
+		if (!active()) return null
+		const result = await analyze(groupId, path, [], true)
+		return result.segments[0]?.match ?? null
+	})
+	queue = task.then(() => {}, () => {})
+	return task
 }

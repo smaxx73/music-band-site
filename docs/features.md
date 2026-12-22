@@ -42,12 +42,19 @@ recoupent **pas** les mots de l'écran.
    « Sunny ») ; deux morceaux aussi plausibles, ou un titre de moins de 3 lettres, et rien
    n'est proposé. Les morceaux « À nommer » ne se devinent pas. Une ligne sous le
    sélecteur dit que le choix vient du nom du fichier
-2. Réception multipart : fichier audio + `session_id`, `song_id`
+2. En groupe, chaque fichier sélectionné hors découpe est envoyé temporairement à
+   `/api/upload/recognize`. Le serveur compare l’empreinte de toute la prise aux morceaux
+   du groupe, sans segmentation. Une correspondance solide remplace une proposition
+   automatique, jamais un choix manuel. Le lecteur utilise le fichier du navigateur.
+   La validation sur `/api/upload` reprend le fichier avec un jeton à usage unique lié à
+   l’utilisateur et au groupe, avec `session_id` et `song_id`. Après 30 minutes ou si
+   le dépôt échoue, l’envoi multipart classique reste disponible. La limite des fichiers
+   temporaires en attente est de 1 Gio par membre.
 3. Validation : MIME audio autorisé via `audio_formats`, taille < 200 Mo, session et morceau dans le groupe actif
    (réception multipart commune à l'upload et aux imports : `src/lib/server/upload-stream.ts`)
 4. Streaming du fichier brut vers un fichier temporaire et calcul SHA-256 sans charger l'audio en mémoire
 5. Détection de doublon dans le groupe actif via `recordings.file_hash` ; retour `409` avec les informations de la prise existante si doublon
-6. Conversion ffmpeg → mp3 192 kbps + suppression silence début/fin, et recopie d'un canal
+6. Conversion ffmpeg → mp3 192 kbps en conservant la durée des prises audio, et recopie d’un canal
    muet sur l'autre — voir « Son d'un seul côté »
 7. Extraction durée via ffprobe
 8. Calcul du `take` dans une transaction :
@@ -67,7 +74,7 @@ verser un par un, formulaire compris, décourage de les verser tous.
 
 - Le champ fichier de `/upload` en accepte **plusieurs d'un coup**. Chacun devient une
   prise de la même session ; le formulaire liste alors les fichiers
-  (`UploadBatch.svelte`), chacun avec **son morceau**, deviné d'après son nom comme pour
+  (`UploadBatch.svelte`), chacun avec **son morceau**, proposé par empreinte ou par nom comme pour
   un fichier seul, et « + Nouveau morceau… » sur place
 - **Rangés par date d'enregistrement** (`lastModified`), et envoyés dans cet ordre : deux
   fichiers du même morceau se numérotent dans l'ordre où ils ont été joués. La session
@@ -77,7 +84,7 @@ verser un par un, formulaire compris, décourage de les verser tous.
   pour tous
 - **Un fichier après l'autre**, chacun par `POST /api/upload` comme un envoi seul :
   conversion, doublon, notification — que chaque prise prolonge, pour qu'une série n'en
-  fasse qu'une (voir « Prises déposées d'affilée »). **Rien de neuf côté serveur.** La conversion est la
+  fasse qu'une (voir « Prises déposées d'affilée »). La conversion est la
   partie coûteuse : le serveur ne gagnerait rien à en mener plusieurs de front
 - Un échec n'arrête pas la série : le fichier le dit, et « Réessayer » ne renvoie que ceux
   qui ont échoué, dans la même session — une session créée à la volée n'est créée qu'une
@@ -523,10 +530,11 @@ rouvrir le micro, rechoisir l'entrée et attendre la conversion cassait le rythm
 - La dernière prise terminée fait partie de la série dès qu'elle s'affiche : on l'envoie
   avec les autres sans en enregistrer une de plus. Son recadrage suit la série ; celui
   des précédentes est figé quand on passe à la suivante
-- **Rien ne part avant « Envoyer »**, absent tant qu'une prise s'enregistre, ou que l'écran de fin n'a pas été conclu par « Classer et envoyer » : tout va
+- Par défaut, rien ne part avant « Envoyer ». Activer la reconnaissance autorise le dépôt
+  temporaire des prises à analyser. Le bouton de validation reste absent tant qu'une prise s'enregistre, ou que l'écran de fin n'a pas été conclu par « Classer et envoyer ». Tout va
   dans la même session, une prise après l'autre par `POST /api/upload`, comme un envoi par
   lots — échecs à réessayer, doublons signalés, session verrouillée dès qu'une prise y est,
-  puis direction la session. **Rien de neuf côté serveur.** Envoyer au fil de l'eau a été
+  puis direction la session. Envoyer au fil de l'eau a été
   écarté : au téléphone, l'envoi disputerait réseau et batterie à la captation
 - Retirer une prise de la série demande confirmation (`warning`) : elle n'existe encore
   que dans ce navigateur. Celle qu'affiche l'enregistreur passe par son « Jeter et recommencer »

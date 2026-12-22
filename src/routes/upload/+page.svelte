@@ -10,6 +10,7 @@
 	import type { Coords } from '$lib/places'
 	import YouTubePlayer from '$lib/components/YouTubePlayer.svelte'
 	import Icon from '$lib/components/Icon.svelte'
+	import TakeRecognition from '$lib/components/TakeRecognition.svelte'
 	import SongSelect from '$lib/components/SongSelect.svelte'
 	import PendingImports from '$lib/components/PendingImports.svelte'
 	import UploadBatch from '$lib/components/UploadBatch.svelte'
@@ -155,6 +156,8 @@
 	let proposedSession = ''
 	// Même règle pour le morceau, deviné d'après le nom du fichier.
 	let proposedSong = $state('')
+	let manualSong = $state(false)
+	let fromAudio = $state(false)
 
 	/**
 	 * Un fichier enregistré le jour d'une session en est presque toujours une prise :
@@ -169,7 +172,9 @@
 		file = picked[0] ?? null
 		if (!file) return
 		proposeSession(new Date(file.lastModified))
-		if (selectedSong === '' || selectedSong === proposedSong) {
+		if (selectedSong === '' || (!manualSong && selectedSong === proposedSong)) {
+			manualSong = false
+			fromAudio = false
 			const named = songFromFileName(file.name, songs)
 			selectedSong = proposedSong = named ? String(named.id) : ''
 		}
@@ -209,6 +214,8 @@
 			file = last.file
 			selectedSong = last.songId
 			proposedSong = last.proposedSong
+			manualSong = !!last.manual
+			fromAudio = last.proposedFrom === 'audio'
 			batch = []
 		}
 	}
@@ -479,14 +486,21 @@
 			{:else}
 				<SongSelect
 					{songs}
-					bind:value={selectedSong}
+					bind:value={() => selectedSong, (id) => { selectedSong = id; manualSong = true }}
 					oncreate={(song) => (songs = sortedWithSong(songs, song))}
 					label="Sélectionner un morceau"
 					placeholderAt={file ? new Date(file.lastModified) : null}
 					required
 					disabled={uploading}
 				/>
-				{#if file && proposedSong !== '' && selectedSong === proposedSong}
+				{#if file && source === 'audio'}
+					{#key file}
+						<TakeRecognition {file} {songs} preview disabled={uploading} value={selectedSong}
+							automatic={!manualSong && (!selectedSong || selectedSong === proposedSong)}
+							apply={(id) => { selectedSong = proposedSong = id; fromAudio = true }} />
+					{/key}
+				{/if}
+				{#if file && !fromAudio && proposedSong !== '' && selectedSong === proposedSong}
 					<p class="hint">Proposé d'après le nom du fichier.</p>
 				{/if}
 				{#if selectedSongData}
@@ -574,6 +588,9 @@
 					onchange={(e) => pickFile(e.currentTarget as HTMLInputElement)}
 				/>
 			</label>
+			{#if !multiTake}
+				<p class="hint">Les fichiers sont envoyés dès la sélection pour reconnaître les titres. Seule la validation crée les prises.</p>
+			{/if}
 			{#if file}
 				<p class="hint">{file.name} — {(file.size / 1024 / 1024).toFixed(1)} Mo</p>
 			{:else if !isBatch && !multiTake}
@@ -582,6 +599,7 @@
 
 			{#if isBatch}
 				<UploadBatch
+					recognize
 					bind:items={batch}
 					{songs}
 					oncreate={(song) => (songs = sortedWithSong(songs, song))}

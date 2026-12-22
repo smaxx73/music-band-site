@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends { id: number; title: string; cover_version?: number | null }">
+	import TakeRecognition from './TakeRecognition.svelte'
 	import SongSelect from '$lib/components/SongSelect.svelte'
 	import { formatDateOnly } from '$lib/date'
 	import type { CreatedSong } from '$lib/songs'
@@ -15,6 +16,7 @@
 		oncreate,
 		onremove,
 		disabled = false,
+		recognize = false,
 		covers = false
 	}: {
 		items: BatchItem[]
@@ -23,6 +25,7 @@
 		onremove: (key: number) => void
 		disabled?: boolean
 		/** Pochette du morceau choisi sur chaque ligne. */
+		recognize?: boolean
 		covers?: boolean
 	} = $props()
 
@@ -89,7 +92,7 @@
 			{:else}
 				<SongSelect
 					{songs}
-					bind:value={item.songId}
+					bind:value={() => item.songId, (id) => { item.songId = id; item.manual = true }}
 					{oncreate}
 					ariaLabel="Morceau de {item.label ?? item.file.name}"
 					placeholderAt={new Date(item.file.lastModified)}
@@ -97,6 +100,11 @@
 					disabled={disabled}
 					cover={covers}
 				/>
+				{#if recognize}
+					<TakeRecognition file={item.file} {songs} {disabled} value={item.songId} preview={!item.previewUrl}
+						automatic={!item.manual && (!item.songId || item.songId === item.proposedSong)}
+						apply={(id) => { item.songId = item.proposedSong = id; item.proposedFrom = 'audio' }} />
+				{/if}
 				{#if item.status === 'sending' || item.status === 'converting'}
 					<div class="progress-bar" aria-hidden="true">
 						<div class="progress-bar-fill" style="width: {item.progress}%"></div>
@@ -106,7 +114,7 @@
 					</p>
 				{:else if item.status === 'error'}
 					<p class="message-error">{item.error}</p>
-				{:else if item.proposedSong !== '' && item.songId === item.proposedSong}
+				{:else if item.proposedFrom !== 'audio' && item.proposedSong !== '' && item.songId === item.proposedSong}
 					<p class="hint">
 						{item.proposedFrom === 'previous' ? 'Même morceau que la prise précédente.' : "Proposé d'après le nom du fichier."}
 					</p>

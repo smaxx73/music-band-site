@@ -20,6 +20,7 @@ import {
 } from '$lib/server/upload-stream'
 import { notifyRecordings } from '$lib/server/notifications'
 import { resolveYouTubeVideo } from '$lib/server/youtube'
+import { claim } from '$lib/server/pending-takes'
 import type { Recording } from '$lib/types'
 
 export const POST: RequestHandler = async ({ locals, request }) => {
@@ -30,11 +31,17 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	const user = locals.user.display_name
 	const userId = locals.user.id
 
-	const received = await receiveMultipartAudio(request, {
+	const token = request.headers.get('x-pending-take')
+	const received = token ? claim(token, userId, groupId) : await receiveMultipartAudio(request, {
 		allowedMime: await allowedAudioMime(),
 		maxSize: MAX_UPLOAD_SIZE
 	})
+	if (!received) return json({ error: 'Fichier expiré.' }, { status: 410 })
 	if (!received.ok) return json({ error: received.error }, { status: received.status })
+	if (token) {
+		const fields = new URL(request.url).searchParams
+		received.fields = Object.fromEntries(fields)
+	}
 
 	const { tmpPath: rawTmpPath, hash: sourceHash, fileName, fields } = received
 	const sourceFileName = cleanSourceFileName(fileName)
@@ -89,7 +96,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 
 		// Conversion ffmpeg : disk → disk, jamais en mémoire Node
 		const cut = trim ? await convertWithCut(rawTmpPath, mp3TmpPath, trim) : null
-		if (!trim) await convertToMp3(rawTmpPath, mp3TmpPath)
+		if (!trim) await convertToMp3(rawTmpPath, mp3TmpPath, { keepSilence: !video })
 		await assertTrimmedAudio(mp3TmpPath, trim)
 		await unlink(rawTmpPath).catch(() => {})
 

@@ -16,6 +16,16 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.15.0] — 2026-12-22
+
+Aucune migration.
+
+- **Import sans découpage** — le site propose un morceau pour chaque fichier, seul ou
+  en lot. Écoutez les prises et corrigez les titres avant validation. Les fichiers
+  audio du groupe conservent leurs silences de début et de fin.
+- **Enregistrement au micro** — activez la reconnaissance pour une prise ou une série
+  si vous souhaitez les envoyer pour analyse avant validation.
+
 ## [3.14.0] — 2026-12-21
 
 Aucune migration.

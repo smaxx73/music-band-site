@@ -163,14 +163,23 @@ def reference_features(ref, cache):
 
 
 def analyze(job):
-    scores, duration = detect(job['path'])
-    rows = segments(scores, duration, job['trim'])
+    if job.get('whole'):
+        # Une seule empreinte et une seule décision, sans segmentation YAMNet.
+        if not job['refs']:
+            return dict(segments=[], duration_s=0, references=0)
+        query = features(chroma(job['path']))
+        duration = len(query) / 2
+        rows = [dict(start_s=0, end_s=duration)]
+    else:
+        scores, duration = detect(job['path'])
+        rows = segments(scores, duration, job['trim'])
     result = dict(segments=rows, duration_s=round(duration, 2), references=0)
     if not rows or not job['refs']:
         return result
     cache = Path(job['cache'])
     cache.mkdir(mode=0o700, parents=True, exist_ok=True)
-    query = features(chroma(job['path']))
+    if not job.get('whole'):
+        query = features(chroma(job['path']))
     rankings = [{} for _ in rows]
     for ref in job['refs']:
         try:

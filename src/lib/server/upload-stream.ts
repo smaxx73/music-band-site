@@ -126,6 +126,11 @@ export function receiveMultipartAudio(
 				stream.on('error', rej)
 			})
 
+			// Une sélection remplacée peut interrompre le flux avant le finish de busboy.
+			// Écouter le rejet immédiatement, même si finish ne se produit jamais.
+			void writePromise.catch(() => {})
+			bb.once('error', () => ws.destroy())
+
 			// Streaming vers le disque — jamais en mémoire Node
 			stream.pipe(hashTransform).pipe(ws)
 		})
@@ -167,6 +172,7 @@ export function receiveMultipartAudio(
 
 		// Connexion Web ReadableStream → busboy (Node.js stream)
 		const nodeStream = Readable.fromWeb(request.body as Parameters<typeof Readable.fromWeb>[0])
+		nodeStream.once('error', (err) => bb.destroy(err))
 		nodeStream.pipe(bb)
 	})
 }

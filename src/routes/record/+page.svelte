@@ -9,6 +9,7 @@
 	import SessionCover from '$lib/components/SessionCover.svelte'
 	import TrimNotice from '$lib/components/TrimNotice.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
+	import TakeRecognition from '$lib/components/TakeRecognition.svelte'
 	import SongSelect from '$lib/components/SongSelect.svelte'
 	import JourneySteps from '$lib/components/JourneySteps.svelte'
 	import UploadBatch from '$lib/components/UploadBatch.svelte'
@@ -75,6 +76,7 @@
 
 	let multiTake = $state(false)
 	let selectedSong = $state('')
+	let recognize = $state(false)
 
 	// Où va l'enregistrement. Le groupe d'abord — c'est la répétition qu'on capte le plus
 	// souvent —, mais une idée jouée seul n'a rien à y faire tant qu'on ne l'a pas décidé :
@@ -524,13 +526,20 @@
 		{/if}
 	{/snippet}
 
+	{#snippet recognitionChoice()}
+		<label class="form-label">
+			<span><input type="checkbox" bind:checked={recognize} disabled={uploading || naming} />
+				Reconnaître les titres de cette séance</span>
+			<span class="hint">Les prises sont envoyées temporairement pour analyse. Seule la validation les ajoute au groupe.</span>
+		</label>
+	{/snippet}
 	{#if series.length}
 		<!-- Visible pendant l'enregistrement de la suivante : on nomme les prises entre deux morceaux. -->
 		<form onsubmit={submitSeries}>
 			<h2>Série — {series.length} prise{series.length > 1 ? 's' : ''}</h2>
 			<p class="hint">
 				Chaque prise devient une prise de la session dans « {data.currentGroup?.name} », avec son
-				propre morceau. Rien ne part avant « Envoyer ».
+				propre morceau.
 			</p>
 
 			{#if error}
@@ -540,7 +549,9 @@
 			<!-- Des prises de la série y sont déjà : les suivantes les rejoignent. -->
 			{@render sessionFields(seriesDone > 0)}
 
+			{@render recognitionChoice()}
 			<UploadBatch
+				{recognize}
 				bind:items={series}
 				{songs}
 				oncreate={(song) => (songs = sortedWithSong(songs, song))}
@@ -688,6 +699,13 @@
 					disabled={uploading}
 					cover
 				/>
+				{@render recognitionChoice()}
+				{#if recognize}
+					{#key file}
+						<TakeRecognition {file} {songs} disabled={uploading} value={selectedSong}
+							automatic={!selectedSong} apply={(id) => (selectedSong = id)} />
+					{/key}
+				{/if}
 			{/if}
 
 			{@render contentChoice()}
