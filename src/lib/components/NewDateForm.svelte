@@ -15,9 +15,11 @@
 
 	// Le seul formulaire qui crée une date : en fenêtre depuis la liste, dans le panneau du
 	// jour depuis le calendrier.
-	let { date, type, options, modal = false, oncreated, oncancel }: {
+	let { date, start = '', type, options, modal = false, oncreated, oncancel }: {
 		/** Date et type de départ. */
 		date: string
+		/** Heure de début, quand on est parti d'un créneau. */
+		start?: string
 		type: DateType
 		options: DateFormOptions
 		/** Dans une `Modal`, dont le corps défile et le pied reste. */
@@ -27,7 +29,7 @@
 	} = $props()
 
 	const today = localDateOnly()
-	let draft = $state(untrack(() => emptyDraft(date, type)))
+	let draft = $state(untrack(() => ({ ...emptyDraft(date, type), start })))
 	let saving = $state(false)
 	let error = $state('')
 

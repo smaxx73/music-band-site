@@ -133,6 +133,8 @@ src/
 │       ├── GroupSwitcher.svelte   # groupe actif (logo, nom), changement de groupe, entrée « Mon espace perso »
 │       ├── AddMenu.svelte         # « + Ajouter » : enregistrer, envoyer, date, publier
 │       ├── AgendaHeader.svelte    # en-tête de l'agenda : Liste (/sessions) ou Calendrier (/agenda), « Nouvelle date »
+│       ├── CalendarViewSwitch.svelte # Mois / Semaine / Jour du calendrier (src/lib/calendar-period.ts)
+│       ├── TimeGrid.svelte        # grille horaire d'une semaine ou d'un jour (/agenda)
 │       ├── NewDateForm.svelte     # « Nouvelle date » : le seul formulaire de création, en fenêtre ou
 │       │                          #   dans le panneau du jour (brouillon : src/lib/date-draft.ts)
 │       ├── DateFields.svelte      # ses champs, partagés avec « Modifier » dans le calendrier

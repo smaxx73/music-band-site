@@ -9,22 +9,20 @@ import { listAttendance, listBusyDays } from '$lib/server/attendance'
 import type { EventAttendance } from '$lib/attendance'
 import { listEventPrograms } from '$lib/server/event-program'
 import type { EventProgramSong } from '$lib/types'
-
-function currentMonth(): string {
-	const now = new Date()
-	return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-}
+import { isDay, parseCalendarView, periodRange } from '$lib/calendar-period'
+import { localDateOnly } from '$lib/date'
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!locals.user) redirect(302, loginRedirect(url))
 
-	// `?date=YYYY-MM-DD` (liens du tableau de bord) ouvre le mois de ce jour, panneau
-	// du jour déplié ; il l'emporte sur `?month=`.
+	// `?vue=semaine|jour` montre la période de `?date=`. En vue mois, `?date=YYYY-MM-DD` (liens
+	// du tableau de bord) ouvre le mois de ce jour, panneau déplié ; il l'emporte sur `?month=`.
+	const view = parseCalendarView(url.searchParams.get('vue'))
 	const dateParam = url.searchParams.get('date')
-	const openDate = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : null
-	const monthParam = openDate?.slice(0, 7) ?? url.searchParams.get('month')
-	const month = monthParam && /^\d{4}-\d{2}$/.test(monthParam) ? monthParam : currentMonth()
-	const openDay = openDate ? Number(openDate.slice(8, 10)) : null
+	const asked = isDay(dateParam) ? dateParam : null
+	const monthParam = `${url.searchParams.get('month')}-01`
+	const date = asked ?? (view === 'mois' && isDay(monthParam) ? monthParam : localDateOnly())
+	const openDate = view === 'mois' ? asked : null
 	// `&ajouter` : le panneau du jour s'ouvre sur le formulaire d'ajout, replié sinon.
 	const openForm = openDate !== null && url.searchParams.has('ajouter')
 
@@ -33,14 +31,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	const groupId = locals.user.current_group_id
 	if (!groupId) {
-		return { events: [], busyDays: [], places: [], attendance: {}, programs: {}, dateForm: null, month, openDay, openForm, editEventId, userName: locals.user.display_name }
+		return { events: [], busyDays: [], places: [], attendance: {}, programs: {}, dateForm: null, view, date, openDate, openForm, editEventId, userName: locals.user.display_name }
 	}
 
-	const [y, m] = month.split('-').map(Number)
-	const start = `${y}-${String(m).padStart(2, '0')}-01`
-	const nextY = m === 12 ? y + 1 : y
-	const nextM = m === 12 ? 1 : m + 1
-	const end = `${nextY}-${String(nextM).padStart(2, '0')}-01`
+	const { from, to } = periodRange(view, date)
 
 	const [events, busyDays, places, dateForm] = await Promise.all([
 		sql`
@@ -52,8 +46,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			FROM calendar_events e
 			LEFT JOIN session_details s ON s.event_id = e.id
 			LEFT JOIN users u ON u.id = e.user_id
-			WHERE e.date >= ${start}::date
-				AND e.date < ${end}::date
+			WHERE e.date >= ${from}::date
+				AND e.date < ${to}::date
 				AND (
 					(e.group_id = ${groupId} AND e.type <> 'indisponibilite')
 					OR
@@ -64,7 +58,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			ORDER BY e.date, e.start_time NULLS LAST, e.type, e.created_at
 		`,
 		// Pris ce jour-là par un autre groupe : se lit comme une indisponibilité.
-		listBusyDays(groupId, { from: start, to: end, viewerId: locals.user.id }),
+		listBusyDays(groupId, { from, to, viewerId: locals.user.id }),
 		// Pour relire l'adresse d'un lieu d'événement, désigné par son étiquette.
 		listGroupPlaces(groupId),
 		audioActivities(groupId).then((activities) => dateFormOptions(groupId, activities))
@@ -79,5 +73,5 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const attendance: Record<number, EventAttendance> = Object.fromEntries(attendanceByEvent)
 	const programs: Record<number, EventProgramSong[]> = Object.fromEntries(programByEvent)
 
-	return { events, busyDays, places, attendance, programs, dateForm, month, openDay, openForm, editEventId, userName: locals.user.display_name, userId: locals.user.id }
+	return { events, busyDays, places, attendance, programs, dateForm, view, date, openDate, openForm, editEventId, userName: locals.user.display_name, userId: locals.user.id }
 }

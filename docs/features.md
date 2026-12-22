@@ -2387,7 +2387,7 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
 
 La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
 
-- Vue mensuelle en grille 7 colonnes (lundi → dimanche), navigation mois par mois. Ni cadre ni
+- Vue mensuelle, la vue d'arrivée, en grille 7 colonnes (lundi → dimanche), navigation mois par mois. Ni cadre ni
   colonnes tracées, un filet par semaine : ce sont les dates qui ressortent. Le jour choisi est en
   prune, aujourd'hui en orange pâle
 - Chaque membre peut ajouter sur n'importe quel jour un événement :
@@ -2446,6 +2446,18 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
 - Badges colorés : rouge = indisponible, orange = répétition, vert = concert, violet = studio, gris = autre
   (mêmes teintes que le visuel d'une session, `SessionCover.svelte`). Pleins pour une date du groupe,
   pâles pour une absence
+- **Mois, Semaine, Jour** (`CalendarViewSwitch.svelte`), dans l'adresse : `?vue=semaine&date=`,
+  `?vue=jour&date=`, le mois sans `vue`. Les flèches avancent d'une période de la vue, et changer
+  de vue garde le jour choisi, sinon aujourd'hui, sinon le début de la période. Périodes et
+  placement des dates : `src/lib/calendar-period.ts` (testé)
+  - Semaine et jour se lisent sur une **grille horaire** (`TimeGrid.svelte`), qui défile sur
+    elle-même et s'ouvre une heure avant sa première date (8 h s'il n'y en a pas). Dates sans
+    heure et absences sont dans la bande du haut ; un trait marque l'heure qu'il est
+  - Des dates qui se chevauchent se partagent la largeur. Sans heure de fin, une date occupe une
+    heure à l'écran ; une fin après minuit s'arrête au bas de son jour
+  - **Toucher un créneau vide** ouvre « Nouvelle date » avec le jour et l'heure de début, à la
+    demi-heure. Toucher une date l'amène dans le panneau du jour, ou ouvre sa session si elle en a une
+  - En vue jour, le panneau reste ouvert, à côté de la grille ou dessous
 - Le panneau du jour s'ouvre sur son **feuillet**, à la couleur de sa première date (neutre sans
   date), avec le temps qui l'en sépare. Les dates du mois, dans la colonne de droite, se lisent comme
   « Ensuite » dans la liste

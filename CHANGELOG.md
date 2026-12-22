@@ -26,6 +26,8 @@ Aucune migration.
 - **Photos des sessions** — la photo de bandeau d'une session se voit aussi dans la liste, en
   vignette.
 - **Calendrier** — une grille plus légère, où les dates prennent les couleurs de la liste.
+- **Semaine et jour** — le calendrier s'affiche aussi par semaine ou par jour, heure par heure.
+  Toucher un créneau vide y ajoute une date.
 - **Nouvelle date** — un seul formulaire pour ajouter une répétition, un concert ou une
   indisponibilité, depuis la liste, le calendrier ou « + Ajouter ». Le programme de travail s'y
   choisit partout.

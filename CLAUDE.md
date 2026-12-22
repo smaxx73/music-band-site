@@ -222,7 +222,8 @@ affiché, saisie du nom exigée, puis cascade complète (contenu + fichiers audi
 /admin/groups       gestion des groupes et membres
 /admin/settings     formats audio acceptés à l'import (admin global)
 /admin/partition    laboratoire des feuilles de répétition (superadmin, prototype)
-/agenda             agenda, vue Calendrier : le mois du groupe, indisponibilités comprises
+/agenda             agenda, vue Calendrier : le mois du groupe, indisponibilités comprises ;
+                    `?vue=semaine` ou `?vue=jour` (avec `&date=`) pour la grille horaire
 /perso              espace personnel : enregistrements à soi, non partagés + publication
                     (un enregistrement s'y classe après coup en prise d'une session)
 /perso/[id]         un enregistrement perso : lecteur, titre, note, publications
@@ -258,7 +259,7 @@ dans docs/features.md.
 - Tests automatisés couvrant l'application : seuls quelques modules purs sont testés
   (`tests/` : éditeur ABC, ChordPro, chaîne d'amélioration du son, courbes et profil de son
   mode expert, reconnexion audio, coupe
-  d'un mp3, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist),
+  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist),
   lancés par `pnpm test`. Ni routes, ni composants, ni SQL
 - Autres outils d'amélioration audio (fondus, déclippage) : seules la découpe sur les
   blancs, la recopie d'un canal muet et l'amélioration du son d'une prise (loudness,

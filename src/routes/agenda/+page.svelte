@@ -16,6 +16,9 @@
 	import type { BusyDay, EventAttendance as EventAttendanceData } from '$lib/attendance'
 	import { eventEndTime, formatEventTime } from '$lib/event-time'
 	import SessionCover from '$lib/components/SessionCover.svelte'
+	import TimeGrid from '$lib/components/TimeGrid.svelte'
+	import CalendarViewSwitch from '$lib/components/CalendarViewSwitch.svelte'
+	import { addDays, daysBetween, periodLabel, periodRange, shiftPeriod, type CalendarView } from '$lib/calendar-period'
 	import EventProgram from '$lib/components/EventProgram.svelte'
 	import type { EventProgramSong } from '$lib/types'
 
@@ -76,57 +79,35 @@
 
 	const programs = $derived(data.programs as Record<number, EventProgramSong[]>)
 
-	const calYear = $derived(Number(data.month.split('-')[0]))
-	const calMonth = $derived(Number(data.month.split('-')[1]))
+	const view = $derived(data.view)
+	const range = $derived(periodRange(view, data.date))
+	const inPeriod = (day: string) => day >= range.from && day < range.to
+	const days = $derived(daysBetween(range.from, range.to))
 
-	const monthLabel = $derived(
-		new Date(calYear, calMonth - 1, 1).toLocaleDateString('fr-FR', {
-			month: 'long',
-			year: 'numeric'
-		})
-	)
+	// Le mois en semaines entières, les cases hors du mois vides.
+	const calDays = $derived.by((): (string | null)[] => {
+		const before = daysBetween(periodRange('semaine', range.from).from, range.from).map(() => null)
+		const cells = [...before, ...days]
+		return [...cells, ...Array(-cells.length % 7 + 7).fill(null)].slice(0, Math.ceil(cells.length / 7) * 7)
+	})
 
-	const calDays = $derived(buildCalendarDays(calYear, calMonth))
+	const eventsForDay = (day: string) => events.filter((e) => e.date === day)
+	const groupEventsForDay = (day: string) => eventsForDay(day).filter((e) => e.type !== 'indisponibilite')
 
-	function buildCalendarDays(y: number, m: number): (number | null)[] {
-		const firstDay = new Date(y, m - 1, 1)
-		const daysInMonth = new Date(y, m, 0).getDate()
-		let startDow = firstDay.getDay() - 1
-		if (startDow < 0) startDow = 6
-		const cells: (number | null)[] = []
-		for (let i = 0; i < startDow; i++) cells.push(null)
-		for (let d = 1; d <= daysInMonth; d++) cells.push(d)
-		while (cells.length % 7 !== 0) cells.push(null)
-		return cells
-	}
+	const groupEvents = $derived(events.filter((e) => e.type !== 'indisponibilite'))
 
-	function dateStr(day: number) {
-		return `${calYear}-${String(calMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-	}
-
-	function eventsForDay(day: number) {
-		const d = dateStr(day)
-		return events.filter((e) => e.date === d)
-	}
-
-	function groupEventsForDay(day: number) {
-		const d = dateStr(day)
-		return events.filter((e) => e.date === d && e.type !== 'indisponibilite')
-	}
-
-	const monthGroupEvents = $derived(events.filter((e) => e.type !== 'indisponibilite'))
-
-	function unavailsForDay(day: number) {
-		const d = dateStr(day)
-		return events.filter((e) => e.date === d && e.type === 'indisponibilite')
-	}
+	const unavailsForDay = (day: string) => eventsForDay(day).filter((e) => e.type === 'indisponibilite')
 
 	// Membres pris ce jour-là par un autre groupe. Un jour qu'on a levé ne revient qu'à soi,
 	// pour pouvoir le rétablir : il ne compte pas comme une indisponibilité dans la grille.
-	function busyForDay(day: number) {
-		const d = dateStr(day)
-		return (data.busyDays as BusyDay[]).filter((b) => b.date === d)
-	}
+	const busyForDay = (day: string) => (data.busyDays as BusyDay[]).filter((b) => b.date === day)
+
+	/** Les absences de la période, pour la grille horaire. */
+	const absences = $derived([
+		...events.filter((e) => e.type === 'indisponibilite').map((e) => ({ date: e.date, name: e.author })),
+		...(data.busyDays as BusyDay[]).filter((b) => !b.lifted)
+			.map((b) => ({ date: b.date, name: b.name, title: `${b.name} : pris ce jour-là` }))
+	])
 
 	let busySaving = $state(false)
 	let busyError = $state<{ date: string; message: string } | null>(null)
@@ -156,44 +137,27 @@
 	// resterait sur la veille jusqu'à 1 h ou 2 h du matin.
 	const today = localDateOnly()
 
-	const isCurrentMonth = $derived(
-		data.month ===
-			(() => {
-				const now = new Date()
-				return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-			})()
-	)
+	const calendarUrl = (target: CalendarView, day: string) =>
+		target === 'mois' ? `/agenda?month=${day.slice(0, 7)}` : `/agenda?vue=${target}&date=${day}`
 
-	function prevMonth() {
-		let y = calYear,
-			m = calMonth - 1
-		if (m < 1) {
-			y--
-			m = 12
-		}
+	/** Changer de vue garde le jour qu'on regarde : celui choisi, aujourd'hui, sinon le premier. */
+	const viewUrl = (target: CalendarView) =>
+		calendarUrl(target, selectedDay ?? (inPeriod(today) ? today : range.from))
+
+	function showPeriod(day: string) {
 		selectedDay = null
-		goto(`/agenda?month=${y}-${String(m).padStart(2, '0')}`)
+		goto(calendarUrl(view, day), { noScroll: true, keepFocus: true })
 	}
 
-	function nextMonth() {
-		let y = calYear,
-			m = calMonth + 1
-		if (m > 12) {
-			y++
-			m = 1
-		}
-		selectedDay = null
-		goto(`/agenda?month=${y}-${String(m).padStart(2, '0')}`)
-	}
-
-	function goToday() {
-		const now = new Date()
-		selectedDay = null
-		goto(`/agenda?month=${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`)
+	/** Une date qu'on vient d'écrire, au besoin dans une autre période de la même vue. */
+	async function showWritten(day: string) {
+		openDayPanel(day, false)
+		if (inPeriod(day)) await invalidateAll()
+		else await goto(view === 'mois' ? `/agenda?date=${day}` : calendarUrl(view, day), { noScroll: true })
 	}
 
 	// Form state
-	let selectedDay: number | null = $state(null)
+	let selectedDay: string | null = $state(null)
 	// L'événement qu'on modifie, en brouillon : rien n'est appliqué avant « Enregistrer ».
 	let draft = $state(emptyDraft('', 'repetition'))
 	let submitting = $state(false)
@@ -203,11 +167,28 @@
 	let formOpen = $state(false)
 	// « Nouvelle date » de l'en-tête : la même fenêtre que dans la liste.
 	let createOpen = $state(false)
+	// Le créneau touché sur la grille horaire, dont part cette fenêtre.
+	let slot = $state<{ date: string; start: string } | null>(null)
+
+	function openCreate(from: typeof slot = null) {
+		slot = from
+		createOpen = true
+	}
+
+	/** Depuis la grille horaire : le jour, et la date touchée amenée à l'écran. */
+	function selectFromGrid(day: string, event?: CalendarEventRow) {
+		if (!event && selectedDay === day && view === 'semaine') {
+			selectedDay = null
+			return
+		}
+		openDayPanel(day, event ? false : undefined)
+		tick().then(() => (event ? document.getElementById(`date-${event.id}`) : dayPanel)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
+	}
 
 	const PHONE_QUERY = '(max-width: 640px)'
 	let header: HTMLElement | undefined = $state()
 
-	function selectDay(day: number) {
+	function selectDay(day: string) {
 		if (selectedDay === day) {
 			selectedDay = null
 		} else {
@@ -237,16 +218,13 @@
 	/** Semaine précédente ou suivante, au même jour de la semaine ; un autre mois se recharge. */
 	function shiftWeek(direction: -1 | 1) {
 		if (selectedDay === null) return
-		const target = new Date(calYear, calMonth - 1, selectedDay + 7 * direction)
-		if (target.getMonth() === calMonth - 1) {
-			openDayPanel(target.getDate())
-			return
-		}
-		goto(`/agenda?date=${localDateOnly(target)}`, { noScroll: true })
+		const target = addDays(selectedDay, 7 * direction)
+		if (inPeriod(target)) openDayPanel(target)
+		else goto(`/agenda?date=${target}`, { noScroll: true })
 	}
 
 	/** Un jour sans événement s'ouvre sur le formulaire : on l'a touché pour y ajouter. */
-	function openDayPanel(day: number, form = eventsForDay(day).length === 0 && busyForDay(day).length === 0) {
+	function openDayPanel(day: string, form = eventsForDay(day).length === 0 && busyForDay(day).length === 0) {
 		selectedDay = day
 		formOpen = form
 		formError = ''
@@ -257,25 +235,33 @@
 	// sur téléphone, il est sous toute la grille du mois. Suivi par valeur, pour qu'un
 	// rechargement des données après un ajout ne rouvre pas un jour refermé.
 	// `&ajouter` (« Ajouter une date » du tableau de bord) l'ouvre sur le formulaire.
-	const openDay = $derived(data.openDay)
+	// La vue jour, elle, garde toujours son panneau.
+	const opening = $derived([view, data.date, data.openDate, data.openForm, data.editEventId].join())
 	let dayPanel: HTMLElement | undefined = $state()
 	$effect(() => {
-		if (!openDay) return
+		void opening
 		// Ni les événements ni le reste des données ne doivent relancer l'ouverture.
 		untrack(() => {
-			openDayPanel(openDay, data.openForm || undefined)
-			const event = eventsForDay(openDay).find((e) => e.id === data.editEventId)
+			if (view === 'jour') {
+				openDayPanel(data.date, false)
+				return
+			}
+			const day = data.openDate
+			if (!day) {
+				if (selectedDay && !inPeriod(selectedDay)) selectedDay = null
+				return
+			}
+			openDayPanel(day, data.openForm || undefined)
+			const event = eventsForDay(day).find((e) => e.id === data.editEventId)
 			if (event && canEdit(event)) startEdit(event)
+			tick().then(() => dayPanel?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
 		})
-		tick().then(() => dayPanel?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
 	})
 
 	/** Replié, le formulaire laisse voir la date qu'on vient d'ajouter, au besoin dans un autre mois. */
 	async function dateCreated({ date }: CreatedDate) {
 		createOpen = false
-		openDayPanel(Number(date.slice(8)), false)
-		if (date.slice(0, 7) === data.month) await invalidateAll()
-		else await goto(`/agenda?date=${date}`, { noScroll: true })
+		await showWritten(date)
 	}
 
 	let editingEvent = $state<CalendarEventRow | null>(null)
@@ -347,7 +333,7 @@
 
 	/** Rien de changé : rien à confirmer, le formulaire se referme comme sur « Annuler ». */
 	function requestSave(event: CalendarEventRow) {
-		if (changedFields(event).length === 0) openDayPanel(Number(event.date.slice(8)), false)
+		if (changedFields(event).length === 0) openDayPanel(event.date, false)
 		else pendingEdit = event
 	}
 
@@ -372,9 +358,7 @@
 				return
 			}
 			// Le panneau suit l'événement à sa nouvelle date, au besoin dans un autre mois.
-			openDayPanel(Number(newDate.slice(8)), false)
-			if (newDate.slice(0, 7) === data.month) await invalidateAll()
-			else await goto(`/agenda?date=${newDate}`, { noScroll: true })
+			await showWritten(newDate)
 		} catch {
 			formError = 'Erreur réseau.'
 		} finally {
@@ -408,6 +392,12 @@
 		return event.type !== 'indisponibilite' || event.user_id === userId
 	}
 
+	const PERIOD_LABELS: Record<CalendarView, { previous: string; next: string }> = {
+		mois: { previous: 'Mois précédent', next: 'Mois suivant' },
+		semaine: { previous: 'Semaine précédente', next: 'Semaine suivante' },
+		jour: { previous: 'Jour précédent', next: 'Jour suivant' }
+	}
+
 	// Les 4 types de groupe reflètent sessions.type
 	const TYPE_LABELS: Record<string, string> = {
 		indisponibilite: 'Indisponible',
@@ -419,7 +409,7 @@
 
 	const selectedDayLabel = $derived(
 		selectedDay
-			? new Date(`${dateStr(selectedDay)}T00:00:00`).toLocaleDateString('fr-FR', {
+			? new Date(`${selectedDay}T00:00:00`).toLocaleDateString('fr-FR', {
 					weekday: 'long',
 					day: 'numeric',
 					month: 'long'
@@ -438,18 +428,22 @@
 
 <main class="page page-wide agenda">
 	<div class="agenda-top">
-		<AgendaHeader oncreate={() => (createOpen = true)} disabled={!data.dateForm} />
+		<AgendaHeader oncreate={() => openCreate()} disabled={!data.dateForm} />
 	</div>
 
 	<div class="header" bind:this={header}>
-		<h2 class="month-title">{monthLabel}</h2>
-		{#if !isCurrentMonth}
-			<button class="btn btn-secondary btn-sm" onclick={goToday}>Aujourd'hui</button>
+		<h2 class="month-title">{periodLabel(view, data.date)}</h2>
+		{#if !inPeriod(today)}
+			<button class="btn btn-secondary btn-sm" onclick={() => showPeriod(today)}>Aujourd'hui</button>
 		{/if}
-		<button class="btn btn-ghost nav-arrow" onclick={prevMonth} aria-label="Mois précédent" title="Mois précédent"><Icon name="chevron-left" /></button>
-		<button class="btn btn-ghost nav-arrow" onclick={nextMonth} aria-label="Mois suivant" title="Mois suivant"><Icon name="chevron-right" /></button>
+		<div class="arrows">
+			<button class="btn btn-ghost nav-arrow" onclick={() => showPeriod(shiftPeriod(view, data.date, -1))} aria-label={PERIOD_LABELS[view].previous} title={PERIOD_LABELS[view].previous}><Icon name="chevron-left" /></button>
+			<button class="btn btn-ghost nav-arrow" onclick={() => showPeriod(shiftPeriod(view, data.date, 1))} aria-label={PERIOD_LABELS[view].next} title={PERIOD_LABELS[view].next}><Icon name="chevron-right" /></button>
+		</div>
+		<div class="view-switch"><CalendarViewSwitch {view} href={viewUrl} /></div>
 	</div>
 
+	{#if view === 'mois'}
 	<div class="calendar" class:week-only={selectedDay !== null}>
 		{#each ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as dow}
 			<div class="dow-header">{dow}</div>
@@ -461,7 +455,7 @@
 				class:out-of-week={selectedWeek !== null && Math.floor(index / 7) !== selectedWeek}
 				class:day-clickable={day !== null}
 				class:day-empty={day === null}
-				class:day-today={day !== null && dateStr(day) === today}
+				class:day-today={day === today}
 				class:day-selected={day !== null && selectedDay === day}
 			>
 				{#if day !== null}
@@ -469,7 +463,7 @@
 						class="day-number"
 						aria-pressed={selectedDay === day}
 						onclick={() => selectDay(day)}
-					>{day}</button>
+					>{Number(day.slice(8))}</button>
 					<div class="day-events">
 						{#each groupEventsForDay(day) as event}
 							{#if event.session_id}
@@ -504,7 +498,13 @@
 		{/each}
 	</div>
 
-	{#if selectedDay !== null}
+	{:else}
+		<div class="hourly">
+			<TimeGrid {days} events={groupEvents} {absences} {today} selected={selectedDay} onselect={selectFromGrid} onslot={(date, start) => openCreate({ date, start })} />
+		</div>
+	{/if}
+
+	{#if selectedDay !== null && view === 'mois'}
 		<!-- Au téléphone seulement : la grille n'y montre plus que la semaine du jour. -->
 		<div class="week-nav">
 			<button class="btn btn-ghost btn-sm" onclick={() => shiftWeek(-1)} aria-label="Semaine précédente">
@@ -526,15 +526,17 @@
 			<div class="panel-header">
 				<!-- La teinte du feuillet est celle de la première date du jour ; neutre s'il n'y en a pas. -->
 				<span class="cover" aria-hidden="true">
-					<SessionCover date={dateStr(selectedDay)} type={dayGroupEvents.length ? (dayGroupEvents[0].type as SessionType) : 'autre'} />
+					<SessionCover date={selectedDay} type={dayGroupEvents.length ? (dayGroupEvents[0].type as SessionType) : 'autre'} />
 				</span>
 				<div class="panel-heading">
 					<h2 class="panel-title">{selectedDayLabel}</h2>
-					<span class="panel-when">{relativeDayLabel(dateStr(selectedDay))}</span>
+					<span class="panel-when">{relativeDayLabel(selectedDay)}</span>
 				</div>
-				<button class="btn btn-ghost btn-sm" onclick={() => (selectedDay = null)} aria-label="Fermer le panneau">
-					<Icon name="close" size="0.9rem" />
-				</button>
+				{#if view !== 'jour'}
+					<button class="btn btn-ghost btn-sm" onclick={() => (selectedDay = null)} aria-label="Fermer le panneau">
+						<Icon name="close" size="0.9rem" />
+					</button>
+				{/if}
 			</div>
 
 			<div class="panel-events">
@@ -545,7 +547,7 @@
 						{#each dayGroupEvents as event}
 							{@const program = programs[event.id] ?? []}
 							{@const eventAttendance = attendanceFor(event)}
-							<div class="event-card">
+							<div class="event-card" id="date-{event.id}">
 								<div class="event-head">
 									<span class="event-badge session-type-{event.type} panel-event-type">
 										{TYPE_LABELS[event.type]}
@@ -683,7 +685,7 @@
 						{/each}
 					</div>
 				{/if}
-				{#if busyError && busyError.date === dateStr(selectedDay)}
+				{#if busyError && busyError.date === selectedDay}
 					<p class="message-error" role="alert">{busyError.message}</p>
 				{/if}
 
@@ -722,9 +724,9 @@
 					</form>
 				{:else if data.dateForm}
 					<h3 class="form-subtitle">Ajouter à ce jour</h3>
-					{#key dateStr(selectedDay)}
+					{#key selectedDay}
 						<NewDateForm
-							date={dateStr(selectedDay)}
+							date={selectedDay}
 							type="indisponibilite"
 							options={data.dateForm}
 							oncreated={dateCreated}
@@ -737,12 +739,12 @@
 	{:else}
 		<!-- Colonne de droite au repos, sur grand écran : sans jour choisi, les dates du mois. -->
 		<div class="month-overview">
-			<h2 class="panel-title">Dates du mois</h2>
-			{#if monthGroupEvents.length > 0}
+			<h2 class="panel-title">{view === 'mois' ? 'Dates du mois' : 'Dates de la semaine'}</h2>
+			{#if groupEvents.length > 0}
 				<ul class="overview-list">
-					{#each monthGroupEvents as event (event.id)}
+					{#each groupEvents as event (event.id)}
 						<li>
-							<button class="overview-row" onclick={() => selectDay(Number(event.date.slice(8)))}>
+							<button class="overview-row" onclick={() => selectDay(event.date)}>
 								<span class="cover"><SessionCover date={event.date} type={event.type as SessionType} /></span>
 								<span class="overview-title">{event.title || TYPE_LABELS[event.type]}</span>
 								{#if event.title || event.start_time || event.location}
@@ -755,9 +757,9 @@
 					{/each}
 				</ul>
 			{:else}
-				<p class="empty">Aucune date ce mois-ci.</p>
+				<p class="empty">{view === 'mois' ? 'Aucune date ce mois-ci.' : 'Aucune date cette semaine.'}</p>
 			{/if}
-			<p class="overview-hint">Choisis un jour pour voir son détail ou y ajouter un événement.</p>
+			<p class="overview-hint">{view === 'mois' ? 'Choisis un jour pour voir son détail ou y ajouter un événement.' : 'Touche un créneau vide pour y ajouter une date.'}</p>
 		</div>
 	{/if}
 
@@ -765,7 +767,8 @@
 		<Modal title="Nouvelle date" onClose={() => (createOpen = false)}>
 			<NewDateForm
 				modal
-				date={selectedDay === null ? today : dateStr(selectedDay)}
+				date={slot?.date ?? selectedDay ?? today}
+				start={slot?.start}
 				type="repetition"
 				options={data.dateForm}
 				oncreated={dateCreated}
@@ -808,9 +811,12 @@
 	.month-title {
 		font-size: var(--text-lg);
 		margin: 0;
-		text-transform: capitalize;
 		flex: 1;
 	}
+
+	.month-title::first-letter { text-transform: uppercase; }
+
+	.arrows { display: flex; }
 
 	.nav-arrow {
 		min-height: 36px;
@@ -1144,7 +1150,8 @@
 		.agenda-top { grid-column: 1 / -1; }
 
 		.header,
-		.calendar { grid-column: 1; }
+		.calendar,
+		.hourly { grid-column: 1; min-width: 0; }
 
 		.day-panel,
 		.month-overview {
@@ -1236,6 +1243,10 @@
 		.week-nav .btn-ghost { min-width: 40px; min-height: 40px; }
 
 		.day-panel { margin-top: 0.5rem; }
+
+		/* Les vues d'abord, sur leur rangée : la période et ses flèches n'y tiendraient pas. */
+		.header { flex-wrap: wrap; row-gap: 0.4rem; margin-bottom: 0.6rem; }
+		.view-switch { order: -1; flex-basis: 100%; }
 
 		/* Au doigt : les mêmes 40 px que la navigation de semaine. */
 		.panel-header .btn,
