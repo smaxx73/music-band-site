@@ -25,6 +25,7 @@ Aucune migration.
   calendrier qui n'ont pas encore de prise. La prochaine s'affiche en grand, les suivantes en lignes.
 - **Photos des sessions** — la photo de bandeau d'une session se voit aussi dans la liste, en
   vignette.
+- **Calendrier** — une grille plus légère, où les dates prennent les couleurs de la liste.
 - **Nouvelle date** — un seul formulaire pour ajouter une répétition, un concert ou une
   indisponibilité, depuis la liste, le calendrier ou « + Ajouter ». Le programme de travail s'y
   choisit partout.

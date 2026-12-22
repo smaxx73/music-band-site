@@ -2387,7 +2387,9 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
 
 La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
 
-- Vue mensuelle en grille 7 colonnes (lundi → dimanche), navigation mois par mois
+- Vue mensuelle en grille 7 colonnes (lundi → dimanche), navigation mois par mois. Ni cadre ni
+  colonnes tracées, un filet par semaine : ce sont les dates qui ressortent. Le jour choisi est en
+  prune, aujourd'hui en orange pâle
 - Chaque membre peut ajouter sur n'importe quel jour un événement :
 - `indisponibilite` — indisponibilité personnelle, liée à `user_id` et sans `group_id`
 - `repetition` | `concert` | `studio` | `autre` — événement de groupe, lié au groupe actif ;
@@ -2442,7 +2444,11 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
   (liens du tableau de bord) ; il l'emporte sur `?month=`. `&ajouter` l'ouvre sur le
   formulaire d'ajout, `&modifier=<id>` sur la saisie de cet événement
 - Badges colorés : rouge = indisponible, orange = répétition, vert = concert, violet = studio, gris = autre
-  (mêmes teintes que le visuel d'une session, `SessionCover.svelte`)
+  (mêmes teintes que le visuel d'une session, `SessionCover.svelte`). Pleins pour une date du groupe,
+  pâles pour une absence
+- Le panneau du jour s'ouvre sur son **feuillet**, à la couleur de sa première date (neutre sans
+  date), avec le temps qui l'en sépare. Les dates du mois, dans la colonne de droite, se lisent comme
+  « Ensuite » dans la liste
 - Droits : seul l'auteur peut modifier ou supprimer son indisponibilité ; les événements de groupe sont modifiables/supprimables par les membres du groupe actif
 - L'événement d'une session ne se supprime pas depuis l'agenda (`409`) : c'est par lui que
   la session y figure. Il part avec la session, qui porte la suppression

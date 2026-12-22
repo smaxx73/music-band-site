@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { localDateOnly } from '$lib/date'
+	import { localDateOnly, relativeDayLabel } from '$lib/date'
 	import { type SessionType } from '$lib/types'
 	import type { PageData } from './$types'
 	import { tick, untrack } from 'svelte'
@@ -15,6 +15,7 @@
 	import EventAttendance from '$lib/components/EventAttendance.svelte'
 	import type { BusyDay, EventAttendance as EventAttendanceData } from '$lib/attendance'
 	import { eventEndTime, formatEventTime } from '$lib/event-time'
+	import SessionCover from '$lib/components/SessionCover.svelte'
 	import EventProgram from '$lib/components/EventProgram.svelte'
 	import type { EventProgramSong } from '$lib/types'
 
@@ -429,11 +430,6 @@
 	function fmtDate(d: string) {
 		return new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR')
 	}
-
-	function fmtShortDay(d: string) {
-		return new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })
-	}
-
 </script>
 
 <svelte:head>
@@ -446,11 +442,11 @@
 	</div>
 
 	<div class="header" bind:this={header}>
-		<button class="btn btn-ghost nav-arrow" onclick={prevMonth} aria-label="Mois précédent" title="Mois précédent"><Icon name="chevron-left" /></button>
 		<h2 class="month-title">{monthLabel}</h2>
 		{#if !isCurrentMonth}
 			<button class="btn btn-secondary btn-sm" onclick={goToday}>Aujourd'hui</button>
 		{/if}
+		<button class="btn btn-ghost nav-arrow" onclick={prevMonth} aria-label="Mois précédent" title="Mois précédent"><Icon name="chevron-left" /></button>
 		<button class="btn btn-ghost nav-arrow" onclick={nextMonth} aria-label="Mois suivant" title="Mois suivant"><Icon name="chevron-right" /></button>
 	</div>
 
@@ -528,7 +524,14 @@
 
 		<div class="day-panel" class:adding={formOpen} class:editing={editingEvent !== null} bind:this={dayPanel}>
 			<div class="panel-header">
-				<h2 class="panel-title">{selectedDayLabel}</h2>
+				<!-- La teinte du feuillet est celle de la première date du jour ; neutre s'il n'y en a pas. -->
+				<span class="cover" aria-hidden="true">
+					<SessionCover date={dateStr(selectedDay)} type={dayGroupEvents.length ? (dayGroupEvents[0].type as SessionType) : 'autre'} />
+				</span>
+				<div class="panel-heading">
+					<h2 class="panel-title">{selectedDayLabel}</h2>
+					<span class="panel-when">{relativeDayLabel(dateStr(selectedDay))}</span>
+				</div>
 				<button class="btn btn-ghost btn-sm" onclick={() => (selectedDay = null)} aria-label="Fermer le panneau">
 					<Icon name="close" size="0.9rem" />
 				</button>
@@ -740,10 +743,13 @@
 					{#each monthGroupEvents as event (event.id)}
 						<li>
 							<button class="overview-row" onclick={() => selectDay(Number(event.date.slice(8)))}>
-								<span class="overview-date">{fmtShortDay(event.date)}</span>
-								<span class="event-badge session-type-{event.type}">{TYPE_LABELS[event.type]}</span>
-								{#if event.title}<span class="overview-title">{event.title}</span>{/if}
-								{#if event.start_time}<span class="overview-time">{event.start_time}</span>{/if}
+								<span class="cover"><SessionCover date={event.date} type={event.type as SessionType} /></span>
+								<span class="overview-title">{event.title || TYPE_LABELS[event.type]}</span>
+								{#if event.title || event.start_time || event.location}
+									<span class="overview-details">
+										{[event.title ? TYPE_LABELS[event.type] : null, formatEventTime(event.start_time, event.duration_min), event.location].filter(Boolean).join(' · ')}
+									</span>
+								{/if}
 							</button>
 						</li>
 					{/each}
@@ -812,44 +818,26 @@
 		padding: 0.3rem 0.6rem;
 	}
 
-	/* Calendar grid */
+	/* Grille sans cadre ni colonnes : un filet par semaine suffit à la lire, et les dates
+	   ressortent. */
 	.calendar {
 		display: grid;
 		/* `minmax(0, …)` : sinon un titre long, qui ne passe pas à la ligne, élargit sa colonne
 		   et pousse les jours suivants hors de la grille. */
 		grid-template-columns: repeat(7, minmax(0, 1fr));
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-card);
-		overflow: hidden;
 	}
 
 	.dow-header {
-		padding: 0.4rem;
-		text-align: center;
+		padding: 0.4rem 0.45rem;
 		font-size: var(--text-xs);
 		font-weight: 600;
-		color: var(--color-text-secondary);
-		background: var(--color-bg-subtle);
-		border-bottom: 1px solid var(--color-border);
-		text-transform: uppercase;
-		letter-spacing: 0.03em;
+		color: var(--color-text-muted);
 	}
 
 	.day-cell {
-		min-height: 88px;
-		border-right: 1px solid var(--color-border-light);
-		border-bottom: 1px solid var(--color-border-light);
-		padding: 0.3rem;
-		background: var(--color-bg);
-	}
-
-	/* Remove right border on last column */
-	.day-cell:nth-child(7n) {
-		border-right: none;
-	}
-
-	.day-empty {
-		background: var(--color-bg-subtle);
+		min-height: 96px;
+		border-top: 1px solid var(--color-border-light);
+		padding: 0.35rem;
 	}
 
 	/* Toute la case sélectionne le jour, pour viser large au doigt. Elle ne peut pas être un
@@ -871,26 +859,22 @@
 		z-index: 1;
 	}
 
-	.day-clickable:hover {
-		background: var(--color-bg-subtle);
-	}
+	.day-clickable:hover { background: var(--color-bg-subtle); }
 
 	.day-selected,
-	.day-selected:hover {
-		background: var(--color-bg-muted);
-	}
+	.day-selected:hover { background: var(--color-primary); border-radius: var(--radius-lg); }
 
-	.day-today .day-number {
-		background: var(--color-primary);
-		color: #fff;
-	}
+	.day-selected .day-number { color: #fff; }
+
+	/* Aujourd'hui en orange pâle : le prune plein est au jour choisi. */
+	.day-today .day-number { background: var(--color-accent-light); color: var(--color-accent-dark); }
 
 	.day-number {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: 22px;
-		height: 22px;
+		width: 24px;
+		height: 24px;
 		border-radius: 50%;
 		font-size: var(--text-xs);
 		font-weight: 600;
@@ -902,30 +886,33 @@
 		padding: 0;
 	}
 
-	.day-clickable:not(.day-today):hover .day-number {
-		background: var(--color-bg-muted);
-	}
-
 	.day-events {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		margin-top: 3px;
+		gap: 3px;
+		margin-top: 4px;
 	}
 
 	.event-badge {
 		font-size: var(--text-2xs);
-		padding: 1px 4px;
-		border-radius: var(--radius-sm);
+		padding: 2px 6px;
+		border-radius: var(--radius-md);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		max-width: 100%;
 		display: block;
-		/* Couleurs du type (`.session-type-*`, src/app.css), communes à toute l'application. */
+		font-weight: 600;
+		/* La couleur pleine du type, celle des feuillets de la liste (`.session-type-*`, src/app.css). */
+		background: linear-gradient(135deg, var(--type-from), var(--type-to));
+		color: #fff;
+		text-decoration: none;
+	}
+
+	/* Une absence reste pâle : ce n'est pas une date du groupe. */
+	.event-badge.session-type-indisponibilite {
 		background: var(--type-bg);
 		color: var(--type-text);
-		text-decoration: none;
 	}
 
 	a.event-badge:hover {
@@ -941,7 +928,7 @@
 	/* Day panel */
 	.day-panel {
 		margin-top: 1.25rem;
-		border: 1px solid var(--color-border);
+		border: 1px solid var(--color-border-light);
 		border-radius: var(--radius-card);
 		overflow: hidden;
 	}
@@ -949,18 +936,32 @@
 	.panel-header {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		padding: 0.65rem 1rem;
-		background: var(--color-bg-subtle);
+		gap: 0.875rem;
+		padding: 0.85rem 1rem;
 		border-bottom: 1px solid var(--color-border-light);
 	}
 
-	.panel-title {
-		font-size: var(--text-base);
-		font-weight: 700;
-		margin: 0;
-		text-transform: capitalize;
+	.cover {
+		flex-shrink: 0;
+		width: 56px;
+		height: 56px;
+		border-radius: var(--radius-lg);
+		overflow: hidden;
 	}
+
+	.panel-heading { flex: 1; min-width: 0; }
+
+	.panel-title {
+		font-size: var(--text-lg);
+		font-weight: 700;
+		line-height: 1.25;
+		margin: 0;
+	}
+
+	.panel-title::first-letter { text-transform: uppercase; }
+
+	.panel-when { font-size: var(--text-sm); color: var(--color-text-secondary); }
+	.panel-when::first-letter { text-transform: uppercase; }
 
 	.panel-events {
 		padding: 0.75rem 1rem;
@@ -1183,63 +1184,38 @@
 			flex-direction: column;
 			gap: 0.6rem;
 			overflow-y: auto;
-			padding: 0.65rem 1rem;
-			border: 1px solid var(--color-border);
-			border-radius: var(--radius-card);
+			padding-top: 0.35rem;
 		}
 	}
 
-	.month-overview .panel-title { text-transform: none; }
-
-	.overview-list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-	}
+	/* Les mêmes lignes que « Ensuite » dans la liste. */
+	.overview-list { list-style: none; margin: 0; padding: 0; }
 
 	.overview-row {
 		width: 100%;
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.35rem 0.4rem;
+		display: grid;
+		grid-template-columns: 48px minmax(0, 1fr);
+		column-gap: 0.875rem;
+		align-content: center;
+		padding: 0.45rem 0.625rem;
 		border: none;
-		border-radius: var(--radius-md);
+		border-radius: var(--radius-xl);
 		background: none;
 		color: inherit;
 		font: inherit;
-		font-size: var(--text-sm);
 		text-align: left;
 		cursor: pointer;
 	}
 
-	.overview-row:hover { background: var(--color-bg-subtle); }
+	.overview-row:hover { background: var(--color-bg-muted); }
+	.overview-row .cover { grid-row: 1 / span 2; width: 48px; height: 48px; }
 
-	.overview-row .event-badge { flex-shrink: 0; }
+	.overview-title,
+	.overview-details { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
-	.overview-date {
-		flex-shrink: 0;
-		width: 3.6rem;
-		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--color-text-secondary);
-	}
-
-	.overview-title {
-		min-width: 0;
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-	}
-
-	.overview-time {
-		margin-left: auto;
-		flex-shrink: 0;
-		font-size: var(--text-xs);
-		color: var(--color-text-secondary);
-	}
+	.overview-title { font-weight: 600; }
+	.overview-title:last-child { grid-row: 1 / span 2; align-self: center; }
+	.overview-details { font-size: var(--text-sm); color: var(--color-text-secondary); }
 
 	.overview-hint {
 		margin: 0;
@@ -1249,9 +1225,6 @@
 
 	@media (max-width: 640px) {
 		.calendar.week-only .out-of-week { display: none; }
-
-		/* La rangée restante garde ses bords : c'est elle qui ferme la grille. */
-		.calendar.week-only .day-cell { border-bottom: none; }
 
 		.week-nav {
 			display: flex;
@@ -1320,21 +1293,20 @@
 		}
 
 		.day-number {
-			width: 18px;
-			height: 18px;
-			font-size: 0.65rem;
+			width: 20px;
+			height: 20px;
 		}
 
-		.event-badge {
+		.day-cell .event-badge {
 			font-size: 0.6rem;
-			padding: 1px 2px;
+			padding: 1px 3px;
+			border-radius: var(--radius-sm);
+			/* Quelques lettres de plus que l'ellipse n'en laisserait. */
+			text-overflow: clip;
 		}
 
 		/* Sous 600 px, la case n'a pas la place : l'heure se lit dans le panneau du jour. */
 		.badge-time { display: none; }
 
-		.month-title {
-			font-size: var(--text-base);
-		}
 	}
 </style>
