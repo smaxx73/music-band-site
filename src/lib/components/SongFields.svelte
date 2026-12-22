@@ -289,6 +289,8 @@
 
 	@media (max-width: 640px) {
 		.fields-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		/* Seul, en tête : ses libellés débordent d'une demi-largeur, et les quatre autres vont par paires. */
+		.fields-row > .statut { grid-column: 1 / -1; order: -1; }
 		.fields-row-credit { grid-template-columns: 1fr; }
 
 		.fields-optional { grid-template-columns: 1fr; }

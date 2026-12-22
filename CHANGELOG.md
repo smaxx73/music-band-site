@@ -38,7 +38,8 @@ Aucune migration.
   choisit partout.
 - **Horaires** — l'heure se tape directement, « 1930 » suffit. Les horaires habituels du groupe
   se posent d'un toucher, et la fin peut se choisir par la durée (« 2 h », « 2 h 30 »).
-- **Morceaux** — à l'ajout d'un morceau, le champ « Tempo » n'est plus coupé au bord de la fenêtre.
+- **Morceaux** — à l'ajout d'un morceau, le champ « Tempo » n'est plus coupé au bord de la fenêtre,
+  ni le statut au téléphone.
 - **Session d'une date à venir** — elle se crée à la première prise, plus à l'ajout de la date.
   Pour l'ouvrir avant, par exemple pour y mettre une photo, « Nouvelle date » sur ce jour
   propose « Utiliser l'activité prévue ».
