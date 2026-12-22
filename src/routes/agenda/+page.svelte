@@ -3,6 +3,7 @@
 	import { type SessionType } from '$lib/types'
 	import type { PageData } from './$types'
 	import { tick, untrack } from 'svelte'
+	import { MediaQuery } from 'svelte/reactivity'
 	import { goto, invalidateAll } from '$app/navigation'
 	import Icon from '$lib/components/Icon.svelte'
 	import AgendaHeader from '$lib/components/AgendaHeader.svelte'
@@ -186,6 +187,27 @@
 	}
 
 	const PHONE_QUERY = '(max-width: 640px)'
+
+	// Où va le panneau du jour : à côté du calendrier s'il y a la place, sinon par-dessus. Dessous,
+	// il s'ouvrait hors de l'écran. Deux exceptions : au téléphone, le mois se replie sur la
+	// semaine et le panneau se lit juste après ; la vue jour garde le sien dans la page, et n'y
+	// superpose que la saisie.
+	const wide = new MediaQuery('(min-width: 1200px)')
+	const medium = new MediaQuery('(min-width: 800px)')
+	const phone = new MediaQuery(PHONE_QUERY)
+	const overlay = $derived(
+		!wide.current && (view === 'jour' ? formOpen && !medium.current : !(phone.current && view === 'mois'))
+	)
+	// Du côté opposé au jour choisi, qui reste visible.
+	const overlayLeft = $derived(selectedDay !== null && daysBetween(periodRange('semaine', selectedDay).from, selectedDay).length >= 4)
+
+	/** Échap ferme le panneau superposé, jamais une saisie en cours. */
+	function onKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || event.defaultPrevented || !overlay || formOpen) return
+		if (createOpen || pendingDelete || pendingEdit) return
+		selectedDay = null
+	}
+
 	let header: HTMLElement | undefined = $state()
 
 	function selectDay(day: string) {
@@ -422,11 +444,13 @@
 	}
 </script>
 
+<svelte:window onkeydown={onKeydown} />
+
 <svelte:head>
 	<title>Agenda</title>
 </svelte:head>
 
-<main class="page page-wide agenda">
+<main class="page page-wide agenda" class:day-view={view === 'jour'}>
 	<div class="agenda-top">
 		<AgendaHeader oncreate={() => openCreate()} disabled={!data.dateForm} />
 	</div>
@@ -522,7 +546,7 @@
 		{@const dayUnavails = unavailsForDay(selectedDay)}
 		{@const dayBusy = busyForDay(selectedDay)}
 
-		<div class="day-panel" class:adding={formOpen} class:editing={editingEvent !== null} bind:this={dayPanel}>
+		<div class="day-panel" class:overlay class:left={overlayLeft} class:adding={formOpen} class:editing={editingEvent !== null} bind:this={dayPanel}>
 			<div class="panel-header">
 				<!-- La teinte du feuillet est celle de la première date du jour ; neutre s'il n'y en a pas. -->
 				<span class="cover" aria-hidden="true">
@@ -1127,6 +1151,47 @@
 
 	.form-toggle { align-self: flex-start; }
 
+	/* Superposé au calendrier, qui reste utilisable : on passe d'un jour à l'autre sans fermer.
+	   Posé en bas, à la hauteur de son contenu, il laisse voir l'en-tête et les vues. */
+	.day-panel.overlay {
+		--overlay-h: calc(100dvh - var(--top-bar-h) - var(--banners-h, 0px) - var(--mini-player-h) - 2rem);
+		position: fixed;
+		z-index: 40;
+		right: 1rem;
+		bottom: calc(var(--mini-player-h) + 1rem);
+		width: 360px;
+		max-height: var(--overlay-h);
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		background: var(--color-bg);
+		box-shadow: var(--shadow-modal);
+	}
+
+	.overlay .panel-events { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+	.overlay .panel-header, .overlay .panel-form { flex-shrink: 0; }
+
+	/* La saisie prend la hauteur : les suggestions du lieu ont ainsi la place de s'ouvrir. */
+	.overlay.adding { height: var(--overlay-h); }
+	.overlay.adding .panel-events { display: none; }
+	.overlay.adding .panel-form { flex: 1; min-height: 0; overflow-y: auto; border-top: none; }
+
+	@media (min-width: 641px) and (max-width: 1199px) {
+		/* Après le rail ou la barre latérale. */
+		.day-panel.overlay.left { right: auto; left: calc(76px + 1rem); }
+	}
+	@media (min-width: 1024px) and (max-width: 1199px) {
+		.day-panel.overlay.left { left: calc(188px + 1rem); }
+	}
+
+	/* Un seul jour laisse la place d'un panneau à côté, bien avant le mois. */
+	@media (min-width: 800px) and (max-width: 1199px) {
+		.day-view { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 1.25rem; align-items: start; }
+		.day-view > :global(*) { grid-column: 1 / -1; }
+		.day-view > .hourly { grid-column: 1; }
+		.day-view > .day-panel { grid-column: 2; margin-top: 0; }
+	}
+
 	/* Les dates du mois n'occupent que la colonne de droite d'un grand écran. */
 	.month-overview { display: none; }
 
@@ -1243,6 +1308,17 @@
 		.week-nav .btn-ghost { min-width: 40px; min-height: 40px; }
 
 		.day-panel { margin-top: 0.5rem; }
+
+		.day-panel.overlay {
+			--overlay-h: calc(100dvh - var(--top-bar-h) - var(--banners-h, 0px) - var(--footer-actions-h) - var(--mini-player-h) - 1.5rem);
+			right: 0.5rem;
+			left: 0.5rem;
+			bottom: calc(var(--footer-actions-h) + var(--mini-player-h) + 0.5rem);
+			width: auto;
+		}
+
+		/* La moitié haute de l’écran, dates comprises, reste à portée tant qu'on ne fait que lire. */
+		.day-panel.overlay:not(.adding) { max-height: 50dvh; }
 
 		/* Les vues d'abord, sur leur rangée : la période et ses flèches n'y tiendraient pas. */
 		.header { flex-wrap: wrap; row-gap: 0.4rem; margin-bottom: 0.6rem; }

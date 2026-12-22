@@ -2412,8 +2412,12 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
 - **Sur grand écran** (fenêtre ≥ 1200 px), le panneau devient une **colonne à droite du mois** :
   le mois reste en place quand on change de jour, et la colonne reste à l'écran en défilant sur
   elle-même. Elle ne montre qu'une chose à la fois, le jour ou son formulaire d'ajout. Sans jour
-  choisi, elle liste les dates du mois, qui ouvrent leur jour au clic. En dessous de 1200 px, le
-  panneau reste sous la grille : à côté de la colonne, les cases seraient trop étroites
+  choisi, elle liste les dates du mois, qui ouvrent leur jour au clic
+- **En dessous de 1200 px, le panneau se superpose au calendrier**, saisie comprise : dessous, il
+  s'ouvrait hors de l'écran. Carte flottante de 360 px, du côté opposé au jour choisi, ou en bas de
+  l'écran au téléphone. Le calendrier reste utilisable derrière ; la croix ou Échap la ferme (Échap
+  jamais pendant une saisie). En vue jour, le panneau tient à côté de la grille dès 800 px ; plus
+  étroit, il est dessous et seule la saisie se superpose
 - **Au téléphone** (≤ 640 px), la grille du mois remplit l'écran et le panneau s'ouvrait
   dessous, hors de vue. Choisir un jour **replie le mois sur sa semaine** : il ne reste que
   cette rangée, le panneau juste dessous, et l'on remonte au titre du mois si l'on avait
