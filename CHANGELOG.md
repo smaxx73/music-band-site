@@ -16,6 +16,18 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.17.1] — 2026-12-22
+
+Aucune migration.
+
+- **Reconnaissance du morceau** — pendant qu'elle tourne, l'écran dit où elle en est :
+  l'envoi du fichier en pourcentage, l'attente quand une autre analyse passe avant, puis
+  la comparaison avec les prises du groupe et le temps écoulé. La carte du fichier le
+  rappelle. Le morceau se choisit toujours sans attendre.
+- **Page quittée pendant la reconnaissance** — l'analyse s'arrête et le fichier envoyé
+  pour elle est effacé, que l'on change de page ou que l'on ferme l'onglet. Elle ne retient
+  plus la file des autres membres jusqu'à son terme.
+
 ## [3.17.0] — 2026-12-22
 
 Aucune migration.

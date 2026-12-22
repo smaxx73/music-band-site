@@ -31,7 +31,7 @@ export const GET: RequestHandler = async ({ locals, url, request }) => {
 		discard(id)
 		return json({ success: true })
 	}
-	return json({ match: entry.match, failed: entry.failed }, {
+	return json({ match: entry.match, failed: entry.failed, queued: !entry.started }, {
 		status: entry.match === undefined && !entry.failed ? 202 : 200,
 		headers: { 'cache-control': 'no-store' }
 	})

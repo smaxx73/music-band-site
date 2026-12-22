@@ -59,6 +59,15 @@ La source vient d'abord parce que c'est elle qui propose la session et le morcea
    l’utilisateur et au groupe, avec `session_id` et `song_id`. Après 30 minutes ou si
    le dépôt échoue, l’envoi multipart classique reste disponible. La limite des fichiers
    temporaires en attente est de 1 Gio par membre.
+   Tant que dure la reconnaissance, l'écran dit où elle en est, sous le morceau et sur la
+   carte du fichier : envoi (en pourcentage), attente d'une autre analyse (une seule à la
+   fois sur le serveur), puis comparaison, avec le temps écoulé. Le morceau se choisit sans
+   attendre. **Une page quittée l'abandonne** : naviguer ailleurs, fermer l'onglet ou
+   retirer le fichier efface le fichier temporaire et arrête l'analyse en cours, qui libère
+   la file pour les autres. La fermeture prévient le serveur au mieux (`keepalive`) ; s'il
+   ne l'apprend pas (onglet planté, réseau coupé), une analyse que personne n'a suivie
+   depuis 3 minutes est abandonnée de même (`src/lib/server/pending-takes.ts`). Une
+   reconnaissance déjà terminée garde son fichier jusqu'aux 30 minutes, pour l'envoi.
 3. Validation : MIME audio autorisé via `audio_formats`, taille < 200 Mo, session et morceau dans le groupe actif
    (réception multipart commune à l'upload et aux imports : `src/lib/server/upload-stream.ts`)
 4. Streaming du fichier brut vers un fichier temporaire et calcul SHA-256 sans charger l'audio en mémoire

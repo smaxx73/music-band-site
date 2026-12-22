@@ -12,7 +12,7 @@ type Job = { result?: Result; failed?: boolean }
 const jobs = new Map<string, Job>()
 let queue = Promise.resolve()
 
-async function analyze(groupId: number, path: string, trim: number[], whole: boolean): Promise<Result> {
+async function analyze(groupId: number, path: string, trim: number[], whole: boolean, signal?: AbortSignal): Promise<Result> {
 	const refs = await sql<{ id: number; song_id: number }[]>`
 		SELECT r.id, r.song_id, r.duration_s, r.status AS quality, r.completeness_manual AS manual,
 			r.completeness_auto AS auto, s.reference_duration_s AS official FROM recordings r
@@ -30,7 +30,9 @@ async function analyze(groupId: number, path: string, trim: number[], whole: boo
 		const worker = execFile(join(dir, '.venv/bin/python'), [join(dir, 'analyze.py')], {
 			env: { PATH: process.env.PATH, OPENBLAS_NUM_THREADS: '1', OMP_NUM_THREADS: '1' },
 			timeout: 15 * 60_000,
-			maxBuffer: 8 * 1024 * 1024
+			maxBuffer: 8 * 1024 * 1024,
+			// Personne n'attend plus le résultat : la file de calcul se libère pour les autres.
+			signal
 		}, (err, stdout) => {
 			if (err) return reject(err)
 			try {
@@ -66,10 +68,11 @@ export function musicJob(row: AudioImport): Job {
 }
 
 // Même file de calcul pour les prises entières et les répétitions à découper.
-export function recognizeWhole(groupId: number, path: string, active: () => boolean) {
+export function recognizeWhole(groupId: number, path: string, signal: AbortSignal, onStart: () => void) {
 	const task = queue.then(async () => {
-		if (!active()) return null
-		const result = await analyze(groupId, path, [], true)
+		if (signal.aborted) return null
+		onStart()
+		const result = await analyze(groupId, path, [], true, signal)
 		return result.segments[0]?.match ?? null
 	})
 	queue = task.then(() => {}, () => {})

@@ -159,6 +159,7 @@
 	// Même règle pour le morceau, deviné d'après le nom du fichier.
 	let proposedSong = $state('')
 	let completeness = $state('')
+	let recognizing = $state(false)
 	let manualSong = $state(false)
 	let fromAudio = $state(false)
 
@@ -452,6 +453,9 @@
 			{#if file}
 				<strong class="drop-name" title={file.name}>{file.name}</strong>
 				<span class="drop-meta">{fileSize(file)} · enregistré {formatDate(new Date(file.lastModified))} · <span class="drop-change">Changer</span></span>
+				{#if recognizing && source === 'audio'}
+					<span class="drop-busy"><span class="spinner" aria-hidden="true"></span> Reconnaissance du morceau en cours…</span>
+				{/if}
 			{:else if isBatch}
 				<strong>{batch.length} fichiers choisis</strong>
 				<span class="drop-meta">Rangés par date d'enregistrement · <span class="drop-change">Changer</span></span>
@@ -690,7 +694,7 @@
 				/>
 				{#if file && source === 'audio'}
 					{#key file}
-						<TakeRecognition bind:completeness {file} {songs} preview disabled={uploading} value={selectedSong}
+						<TakeRecognition bind:completeness bind:busy={recognizing} {file} {songs} preview disabled={uploading} value={selectedSong}
 							automatic={!manualSong && (!selectedSong || selectedSong === proposedSong)}
 							apply={(id) => { selectedSong = proposedSong = id; fromAudio = true }} />
 					{/key}
@@ -888,6 +892,7 @@
 	.drop-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.drop-meta { font-size: var(--text-xs); color: var(--color-text-secondary); }
 	.drop-change { color: var(--color-accent-dark); font-weight: 600; }
+	.drop-busy { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.15rem; font-size: var(--text-xs); font-weight: 600; color: var(--color-accent-dark); }
 	.dropzone:hover .drop-change { text-decoration: underline; }
 
 	.field { display: flex; flex-direction: column; gap: 0.4rem; }
