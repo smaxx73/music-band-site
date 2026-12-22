@@ -209,10 +209,13 @@ export async function measurePendingRecordings(): Promise<void> {
 	let failed = 0
 	for (const target of targets) {
 		const analysis = await analyzeTarget(target, { background: true }).catch(() => null)
-		if (!analysis) failed += 1
+		if (!analysis) {
+			failed += 1
+			console.warn(`[enhance] Analyse audio impossible pour la prise ${target.id}`)
+		}
 		await new Promise((resolve) => setTimeout(resolve, BACKFILL_PAUSE_MS))
 	}
-	console.log(`[enhance] mesure d'avance terminée${failed ? `, ${failed} fichier(s) illisible(s)` : ''}`)
+	console.log(`[enhance] mesure d'avance terminée, ${targets.length - failed}/${targets.length} analyses réussies`)
 }
 
 async function measure(recordingId: number, path: string, size: number, background: boolean): Promise<AudioAnalysis | null> {

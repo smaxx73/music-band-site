@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'child_process'
 import { setPriority } from 'os'
-import { createProfiler } from './audio-profile'
+import { createProfiler } from './audio-profile.ts'
 import type { AudioProfile } from '$lib/audio-enhance'
 
 /**
@@ -430,7 +430,8 @@ export function measureLoudness(
 			'-nostats',
 			'-i', filePath,
 			'-map', '0:a:0',
-			'-af', [...filters, `ebur128=framelog=quiet${truePeak ? ':peak=true' : ''}`].join(','),
+			// FFmpeg 5 refuse « quiet ». « verbose » masque les trames au niveau info et conserve le résumé.
+			'-af', [...filters, `ebur128=framelog=verbose${truePeak ? ':peak=true' : ''}`].join(','),
 			'-f', 'null',
 			'-'
 		])
@@ -440,7 +441,12 @@ export function measureLoudness(
 		ff.stderr.on('data', (d: Buffer) => (stderr += d.toString()))
 
 		ff.on('close', (code) => {
-			if (code !== 0) { resolve(null); return }
+			if (code !== 0) {
+				const reason = stderr.split('\n').find(line => /Error setting option|Error initializing|Invalid data|No such file|Permission denied/i.test(line))
+				console.warn('[enhance] Échec de la mesure EBU R128', code, reason ?? stderr.trim().slice(-400))
+				resolve(null)
+				return
+			}
 			// Le résumé arrive en fin de sortie, après le dernier `Summary:`.
 			const summary = stderr.slice(stderr.lastIndexOf('Summary:'))
 			const read = (label: string) => {
@@ -450,7 +456,11 @@ export function measureLoudness(
 			}
 			const integrated = read('I')
 			const lra = read('LRA')
-			if (integrated === null || lra === null) { resolve(null); return }
+			if (integrated === null || lra === null) {
+				console.warn('[enhance] Résumé EBU R128 absent ou incomplet')
+				resolve(null)
+				return
+			}
 			const peak = truePeak ? read('Peak') : null
 			resolve({
 				integratedLufs: integrated,
@@ -459,7 +469,10 @@ export function measureLoudness(
 			})
 		})
 
-		ff.on('error', () => resolve(null))
+		ff.on('error', (err) => {
+			console.warn('[enhance] Démarrage de FFmpeg impossible', err.message)
+			resolve(null)
+		})
 	})
 }
 

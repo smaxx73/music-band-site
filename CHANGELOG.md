@@ -16,6 +16,11 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.16.1] — 2026-12-22
+
+- **Amélioration du son** — la mesure du volume fonctionne avec FFmpeg 5.1. En cas
+  d’échec, le lecteur signale une erreur d’analyse sans présumer que le fichier est illisible.
+
 ## [3.16.0] — 2026-12-22
 
 Migration `064_take_completeness.sql` à appliquer avant la mise à jour.

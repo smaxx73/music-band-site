@@ -394,14 +394,14 @@
 
 	// Ce que dit la ligne du son, sous le lecteur. Rien tant que la mesure se charge :
 	// elle n'a encore rien à proposer.
-	const soundLine = $derived.by<'enhanced' | 'suggest' | 'offer' | 'failed' | 'unreadable' | null>(() => {
+	const soundLine = $derived.by<'enhanced' | 'suggest' | 'offer' | 'failed' | null>(() => {
 		if (!hasAudio) return null
 		if (isEnhanced) return 'enhanced'
 		if (enhanceFailed) return 'failed'
 		if (!enhance) return null
 		if (enhance.diagnosis?.recommended && firstEnhanceIssue) return 'suggest'
 		if (enhance.diagnosis?.enhanceable) return 'offer'
-		return enhance.analysis ? null : 'unreadable'
+		return enhance.analysis ? null : 'failed'
 	})
 
 	// Le recadrage défait, ce n'est plus le même son : mesure, forme d'onde et repères changent.
@@ -801,11 +801,8 @@
 							<button class="btn-link" onclick={openEnhance}>Améliorer le son</button>
 						{:else if soundLine === 'offer'}
 							<button class="btn-link btn-link-muted" onclick={openEnhance}>Améliorer le son</button>
-						{:else if soundLine === 'failed'}
-							<span>Amélioration du son indisponible : l'analyse a échoué.</span>
 						{:else}
-							<!-- Se taire ici cacherait que l'outil existe, et qu'il y a un problème de fichier. -->
-							<span>Amélioration du son indisponible : le fichier audio n'a pas pu être lu.</span>
+							<span>Le serveur n’a pas pu analyser cette prise. L’amélioration du son est indisponible.</span>
 						{/if}
 					</p>
 				{/if}
