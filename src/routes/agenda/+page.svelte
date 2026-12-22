@@ -595,7 +595,9 @@
 										<a href="/upload?event_id={event.id}" class="link-more panel-event-create">
 											Ajouter une prise <Icon name="chevron-right" size="0.9em" />
 										</a>
-										<a href="/record?event_id={event.id}" class="link-more">Enregistrer</a>
+										<a href="/record?event_id={event.id}" class="link-more panel-event-create">
+											Enregistrer <Icon name="chevron-right" size="0.9em" />
+										</a>
 									{/if}
 									<span class="panel-event-meta">par {event.author}</span>
 								</div>
