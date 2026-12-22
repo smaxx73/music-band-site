@@ -189,7 +189,6 @@
 	.reset { font-size: var(--text-xs); justify-self: start; }
 
 	.check { display: inline-flex; align-items: center; gap: 0.45rem; font-size: var(--text-sm); }
-	.check input { accent-color: var(--color-accent); }
 
 	/* Fenêtre étroite : le libellé et la valeur passent au-dessus du curseur. */
 	@media (max-width: 640px) {

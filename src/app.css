@@ -205,6 +205,13 @@ body {
   color: var(--color-text);
 }
 
+/* Cases et boutons ronds cochés : un choix actif, donc prune, au lieu du bleu du navigateur.
+   L'orange reste aux curseurs de lecture. */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--color-primary);
+}
+
 /* Un seul anneau de focus clavier, à la couleur de l'accent, plutôt que celui du
    navigateur qui change d'une plateforme à l'autre. Un composant qui dessine le sien
    (pseudo-élément, liseré) le remplace par une règle plus précise. */
@@ -762,12 +769,12 @@ textarea:focus-visible {
   border-bottom: 2px solid var(--color-border);
   font-size: var(--text-xs);
   text-transform: uppercase;
-  color: #666;
+  color: var(--color-text-secondary);
 }
 
 .data-table td {
   padding: 0.6rem 0.75rem;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--color-border-light);
   vertical-align: middle;
 }
 

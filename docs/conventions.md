@@ -354,6 +354,8 @@ n'écrit dans son `<style>` que ce qui lui est propre.
   liens `aria-current="page"` dans un `<nav class="page-tabs">`, même dessin
 - **Bibliothèque** : une page qui rassemble des objets se dessine par `.library.grid` /
   `.library.list` et `LibraryCard.svelte`, avec le même visuel que sur la page de l'objet
+- **Cases et boutons ronds** : prune, règle globale de `src/app.css` ; pas d'`accent-color` local.
+  L'orange reste aux curseurs
 - **Focus clavier** : l'anneau orange est global (`:focus-visible`). Un composant ne le
   retire que pour en dessiner un équivalent
 - **Menu déroulant** : `Menu.svelte`, jamais un panneau et ses écouteurs (clic à côté,

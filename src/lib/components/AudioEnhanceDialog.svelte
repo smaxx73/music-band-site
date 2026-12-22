@@ -736,7 +736,6 @@
 		display: inline-flex; align-items: center; gap: 0.4rem;
 		font-size: var(--text-sm); cursor: pointer;
 	}
-	.expert-toggle input { accent-color: var(--color-accent); }
 	.choice { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 	.choice-option {
 		position: relative;

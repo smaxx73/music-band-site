@@ -219,16 +219,20 @@
 	}
 
 	.fields-row {
-		display: grid;
-		grid-template-columns: 110px 175px 130px 110px 100px;
+		/* La même fiche vit dans une fenêtre étroite et sur une page large : les champs passent
+		   à la ligne selon la place qu'ils ont, pas selon la fenêtre. */
+		display: flex;
+		flex-wrap: wrap;
 		/* Un libellé sur deux lignes (« Durée de référence ») ne décale pas son champ. */
 		align-items: end;
 		gap: 0.65rem;
 	}
 
+	.fields-row > .form-label { flex: 1 1 140px; min-width: 0; }
+	.fields-row > .statut { flex-basis: 165px; }
 	.fields-row .form-input { width: 100%; min-width: 0; box-sizing: border-box; }
 
-	.fields-row-credit { grid-template-columns: 1fr 1fr; }
+	.fields-row-credit { display: grid; grid-template-columns: 1fr 1fr; }
 
 	[hidden] { display: none !important; }
 
@@ -284,7 +288,7 @@
 	.required { color: var(--color-error); }
 
 	@media (max-width: 640px) {
-		.fields-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.fields-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		.fields-row-credit { grid-template-columns: 1fr; }
 
 		.fields-optional { grid-template-columns: 1fr; }
