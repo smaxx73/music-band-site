@@ -1,8 +1,9 @@
 <script lang="ts">
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
-	import { onMount } from 'svelte'
+	import { onMount, tick } from 'svelte'
 	import Icon from '$lib/components/Icon.svelte'
+	import LibraryAddCard from '$lib/components/LibraryAddCard.svelte'
 	import LibraryCard from '$lib/components/LibraryCard.svelte'
 	import PlaylistCover from '$lib/components/PlaylistCover.svelte'
 	import ViewToggle from '$lib/components/ViewToggle.svelte'
@@ -25,6 +26,14 @@
 	let description = $state('')
 	let creating = $state(false)
 	let error = $state<string | null>(null)
+
+	let nameInput = $state<HTMLInputElement>()
+
+	async function openForm() {
+		showForm = true
+		await tick()
+		nameInput?.focus()
+	}
 
 	async function create(e: SubmitEvent) {
 		e.preventDefault()
@@ -53,11 +62,6 @@
 <main class="page page-wide">
 	<div class="page-header">
 		<h1>Playlists</h1>
-		{#if showForm}
-			<button class="btn btn-secondary" onclick={() => (showForm = false)}>Annuler</button>
-		{:else}
-			<button class="btn btn-primary" onclick={() => (showForm = true)}><Icon name="plus" /> Nouvelle playlist</button>
-		{/if}
 	</div>
 
 	{#if showForm}
@@ -65,15 +69,18 @@
 			{#if error}<p class="message-error">{error}</p>{/if}
 			<label class="form-label">
 				Nom <span class="req">*</span>
-				<input class="form-input" type="text" bind:value={name} required disabled={creating} />
+				<input class="form-input" type="text" bind:this={nameInput} bind:value={name} required disabled={creating} />
 			</label>
 			<label class="form-label">
 				Description
 				<input class="form-input" type="text" bind:value={description} disabled={creating} />
 			</label>
-			<button type="submit" class="btn btn-primary" disabled={creating}>
-				{creating ? 'Création…' : 'Créer'}
-			</button>
+			<div class="page-actions">
+				<button type="submit" class="btn btn-primary" disabled={creating}>
+					{creating ? 'Création…' : 'Créer'}
+				</button>
+				<button type="button" class="btn btn-secondary" disabled={creating} onclick={() => (showForm = false)}>Annuler</button>
+			</div>
 		</form>
 	{/if}
 
@@ -82,13 +89,18 @@
 			icon="playlist"
 			title="Aucune playlist pour l'instant"
 			text="Une playlist enchaîne des prises choisies : les meilleures versions, celles à travailler."
-		/>
+		>
+			{#if !showForm}
+				<button type="button" class="btn btn-primary" onclick={openForm}><Icon name="plus" /> Nouvelle playlist</button>
+			{/if}
+		</EmptyState>
 	{:else}
 		<div class="list-head">
 			<span class="list-summary">{playlists.length} playlist{playlists.length > 1 ? 's' : ''}</span>
 			<ViewToggle {choice} />
 		</div>
 		<ul class="library {choice.view}">
+			{#if !showForm}<LibraryAddCard label="Nouvelle playlist" onclick={openForm} />{/if}
 			{#each playlists as p (p.id)}
 				<LibraryCard
 					href="/playlists/{p.id}"

@@ -110,6 +110,7 @@ src/
 │       ├── PlaylistCover.svelte   # mosaïque des quatre premiers morceaux d'une playlist
 │       ├── SongTile.svelte        # un morceau en tuile carrée, pour composer une mosaïque
 │       ├── LibraryCard.svelte     # un objet d'une bibliothèque, carte ou ligne selon `.library`
+│       ├── LibraryAddCard.svelte  # l'emplacement vide en pointillés, en tête d'une bibliothèque : en créer un
 │       ├── LibraryToolbar.svelte  # recherche, filtres en pastilles, tri et affichage d'une bibliothèque
 │       ├── PersonalSleeve.svelte  # bandeau de l'espace perso et d'un enregistrement : la cassette
 │       ├── Cassette.svelte        # visuel d'un enregistrement perso, à sa teinte ; tourne quand il joue
@@ -354,6 +355,9 @@ n'écrit dans son `<style>` que ce qui lui est propre.
   liens `aria-current="page"` dans un `<nav class="page-tabs">`, même dessin
 - **Bibliothèque** : une page qui rassemble des objets se dessine par `.library.grid` /
   `.library.list` et `LibraryCard.svelte`, avec le même visuel que sur la page de l'objet
+  On y crée par une carte vide en pointillés, en tête (`LibraryAddCard.svelte`), sans bouton dans
+  l'en-tête ; bibliothèque vide, l'action est dans l'`EmptyState`. `/songs` garde le sien : sa liste
+  est triée et filtrée
 - **Cases et boutons ronds** : prune, règle globale de `src/app.css` ; pas d'`accent-color` local.
   L'orange reste aux curseurs
 - **Focus clavier** : l'anneau orange est global (`:focus-visible`). Un composant ne le

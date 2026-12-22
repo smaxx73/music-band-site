@@ -16,6 +16,9 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+- **Playlists et setlists** — on en crée une depuis la première case de la bibliothèque, un
+  emplacement vide en pointillés, à la place du bouton du haut.
+
 ## [3.19.0] — 2026-12-22
 
 Aucune migration.

@@ -1968,6 +1968,9 @@ que personne n'écoute plus — c'est le préalable à tout rangement pour gagne
   navigateur (`src/lib/library-view.svelte.ts`) ; la liste montre en plus la description
 - Toute la carte mène à la playlist (`LibraryCard.svelte`, partagée avec les autres
   bibliothèques ; le conteneur `.library.grid` ou `.library.list` décide de sa forme)
+- **« Nouvelle playlist »** est la première case, vide et en pointillés (`LibraryAddCard.svelte`),
+  en grille comme en liste : elle déplie le formulaire au-dessus, le curseur dans le nom. `/setlists`
+  fait de même, au format de ses affiches
 
 ### Fiche d'une playlist
 

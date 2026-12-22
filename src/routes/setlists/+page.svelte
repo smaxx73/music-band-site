@@ -2,8 +2,9 @@
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
 	import { formatSetlistDuration } from '$lib/types'
-	import { onMount } from 'svelte'
+	import { onMount, tick } from 'svelte'
 	import Icon from '$lib/components/Icon.svelte'
+	import LibraryAddCard from '$lib/components/LibraryAddCard.svelte'
 	import LibraryCard from '$lib/components/LibraryCard.svelte'
 	import { setlistPhotoUrl } from '$lib/session-photo'
 	import SetlistPoster from '$lib/components/SetlistPoster.svelte'
@@ -27,6 +28,14 @@
 	let description = $state('')
 	let creating = $state(false)
 	let error = $state<string | null>(null)
+
+	let nameInput = $state<HTMLInputElement>()
+
+	async function openForm() {
+		showForm = true
+		await tick()
+		nameInput?.focus()
+	}
 
 	async function create(e: SubmitEvent) {
 		e.preventDefault()
@@ -55,11 +64,6 @@
 <main class="page page-wide">
 	<div class="page-header">
 		<h1>Setlists</h1>
-		{#if showForm}
-			<button class="btn btn-secondary" onclick={() => (showForm = false)}>Annuler</button>
-		{:else}
-			<button class="btn btn-primary" onclick={() => (showForm = true)}><Icon name="plus" /> Nouvelle setlist</button>
-		{/if}
 	</div>
 
 	{#if showForm}
@@ -67,15 +71,18 @@
 			{#if error}<p class="message-error">{error}</p>{/if}
 			<label class="form-label">
 				Nom <span class="req">*</span>
-				<input class="form-input" type="text" bind:value={name} required disabled={creating} />
+				<input class="form-input" type="text" bind:this={nameInput} bind:value={name} required disabled={creating} />
 			</label>
 			<label class="form-label">
 				Description
 				<input class="form-input" type="text" bind:value={description} disabled={creating} />
 			</label>
-			<button type="submit" class="btn btn-primary" disabled={creating}>
-				{creating ? 'Création…' : 'Créer'}
-			</button>
+			<div class="page-actions">
+				<button type="submit" class="btn btn-primary" disabled={creating}>
+					{creating ? 'Création…' : 'Créer'}
+				</button>
+				<button type="button" class="btn btn-secondary" disabled={creating} onclick={() => (showForm = false)}>Annuler</button>
+			</div>
 		</form>
 	{/if}
 
@@ -84,13 +91,18 @@
 			icon="list"
 			title="Aucune setlist pour l'instant"
 			text="Une setlist est un programme : les morceaux dans l'ordre où vous les jouerez."
-		/>
+		>
+			{#if !showForm}
+				<button type="button" class="btn btn-primary" onclick={openForm}><Icon name="plus" /> Nouvelle setlist</button>
+			{/if}
+		</EmptyState>
 	{:else}
 		<div class="list-head">
 			<span class="list-summary">{setlists.length} setlist{setlists.length > 1 ? 's' : ''}</span>
 			<ViewToggle {choice} />
 		</div>
 		<ul class="library {choice.view}">
+			{#if !showForm}<LibraryAddCard label="Nouvelle setlist" onclick={openForm} poster />{/if}
 			{#each setlists as s (s.id)}
 				<LibraryCard href="/setlists/{s.id}" title={s.name} description={s.description} facts={facts(s)} poster>
 					{#snippet visual()}<SetlistPoster id={s.id} name={s.name} {groupName} songTitles={s.song_titles}
