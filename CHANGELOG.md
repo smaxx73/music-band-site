@@ -16,6 +16,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.18.0] — 2026-12-22
+
 Migration `065_setlist_photos.sql` à appliquer avant la mise à jour.
 
 - **Photo d'une setlist** — la salle ou l'affiche du concert remplace la scène dessinée, dans
