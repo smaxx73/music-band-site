@@ -944,7 +944,7 @@
 		font-weight: 600;
 		/* La couleur pleine du type, celle des feuillets de la liste (`.session-type-*`, src/app.css). */
 		background: linear-gradient(135deg, var(--type-from), var(--type-to));
-		color: #fff;
+		color: var(--type-on);
 		text-decoration: none;
 	}
 

@@ -21,13 +21,21 @@ test('chaque teinte attribuée existe et porte du blanc', () => {
 	for (const [name, hex] of tints) assert.ok(contrastWithWhite(hex) >= 4.5, `${name} : ${contrastWithWhite(hex).toFixed(2)}`)
 })
 
-test('le bout clair des feuillets de session porte du blanc', () => {
+test('chaque type de session porte son texte, d’un bout à l’autre du dégradé et en pastille pâle', () => {
 	const token = (name) => {
 		const value = css.match(new RegExp(`--${name}:\\s*([^;]+);`))[1]
-		return value.startsWith('var(--') ? token(value.slice(6, -1)) : value
+		if (value.startsWith('var(--')) return token(value.slice(6, -1))
+		return value === '#fff' ? '#ffffff' : value
+	}
+	const contrast = (a, b) => {
+		const ratio = contrastWithWhite(token(a)) / contrastWithWhite(token(b))
+		return Math.max(ratio, 1 / ratio)
 	}
 	for (const type of ['repetition', 'concert', 'studio', 'autre']) {
-		assert.ok(contrastWithWhite(token(`type-${type}-from`)) >= 4.5, type)
+		for (const [text, background] of [['on', 'from'], ['on', 'to'], ['text', 'bg']]) {
+			const ratio = contrast(`type-${type}-${text}`, `type-${type}-${background}`)
+			assert.ok(ratio >= 4.5, `${type}, ${text} sur ${background} : ${ratio.toFixed(2)}`)
+		}
 	}
 })
 

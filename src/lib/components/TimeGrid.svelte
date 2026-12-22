@@ -165,7 +165,7 @@
 	.band { padding-bottom: .35rem; }
 	.untimed { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 0 2px; }
 	.chip, .event {
-		display: block; min-width: 0; border: 0; overflow: hidden; text-align: left; text-decoration: none; font: inherit; color: #fff; cursor: pointer;
+		display: block; min-width: 0; border: 0; overflow: hidden; text-align: left; text-decoration: none; font: inherit; color: var(--type-on); cursor: pointer;
 		background: linear-gradient(135deg, var(--type-from), var(--type-to));
 	}
 	.chip { padding: 2px 6px; border-radius: var(--radius-md); font-size: var(--text-2xs); font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }

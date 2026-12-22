@@ -359,7 +359,8 @@ n'écrit dans son `<style>` que ce qui lui est propre.
 - **Menu déroulant** : `Menu.svelte`, jamais un panneau et ses écouteurs (clic à côté,
   Échap) réécrits à la main. Ses entrées portent `.menu-item`
 - **Type de session** : ses couleurs viennent de `.session-type-{type}`, qui expose
-  `--type-bg`, `--type-text`, `--type-from`, `--type-to` ; la liste et les libellés de
+  `--type-bg`, `--type-text`, `--type-from`, `--type-to`, `--type-on` (le texte sur l'aplat, jamais
+  un blanc en dur : l'or du concert porte du sombre) ; la liste et les libellés de
   `SESSION_TYPES` et `sessionTypeLabel` (`src/lib/types.ts`)
 
 ## Tableaux et mobile

@@ -33,10 +33,10 @@
 		align-items: center;
 		justify-content: center;
 		container-type: size;
-		color: #fff;
+		color: var(--type-on);
 		line-height: 1;
 		user-select: none;
-		/* Couleurs du type (`.session-type-*`, src/app.css), assombries pour porter du blanc. */
+		/* Couleurs du type (`.session-type-*`, src/app.css). */
 		background: linear-gradient(135deg, var(--type-from), var(--type-to));
 	}
 

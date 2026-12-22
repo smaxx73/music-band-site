@@ -143,7 +143,7 @@
 		align-items: center;
 		justify-content: center;
 		line-height: 1;
-		color: #fff;
+		color: var(--type-on);
 		/* Couleurs du type (`.session-type-*`, src/app.css), comme le grand feuillet. */
 		background: linear-gradient(135deg, var(--type-from), var(--type-to));
 	}

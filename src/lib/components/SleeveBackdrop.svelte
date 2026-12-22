@@ -44,8 +44,8 @@
 		--label-1: #ffcc87; --label-2: #fe8251; --label-3: #e35e36;
 	}
 	.concert {
-		--ring-1: #dcd894; --ring-2: #86b27a; --ring-3: #4d8868; --ring-4: #3e5e5d; --ring-5: #3d3c4d;
-		--label-1: #ece3a4; --label-2: #8cbf83; --label-3: #4f9467;
+		--ring-1: #f6e3a6; --ring-2: #dcae4a; --ring-3: #a87828; --ring-4: #74512f; --ring-5: #513840;
+		--label-1: #fbecb8; --label-2: #e5bb58; --label-3: #b5832a;
 	}
 	.studio {
 		--ring-1: #f0bfd0; --ring-2: #c283bd; --ring-3: #935695; --ring-4: #6c3f78; --ring-5: #4e2d5b;

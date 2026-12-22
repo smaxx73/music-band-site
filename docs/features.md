@@ -937,7 +937,7 @@ date ». Rien n'y change de place d'une vue à l'autre ; au téléphone, « Nouv
   prise, elle, s'écrit dans le lecteur — voir « Note d'une prise »
 - **Bandeau « Pochette »** (`SessionSleeve.svelte`, sur `SleeveBanner.svelte`) : type et groupe en
   surtitre, titre ou date en grand, date, horaire et lieu ; en fond, la photo de la session ou le
-  vinyle du groupe, dont l'étiquette et les anneaux prennent la couleur du type (orange, vert,
+  vinyle du groupe, dont l'étiquette et les anneaux prennent la couleur du type (orange, or,
   prune, beige), sur un fond nuit commun. Le logo du groupe, s'il en a un, tient au centre de
   l'étiquette, à la place du nom. Ailleurs, une session se reconnaît à son **feuillet d'éphéméride**
   (`SessionCover.svelte` : mois, jour, jour de la semaine, et l'année hors de l'année en cours),
@@ -2448,9 +2448,9 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
 - `?date=YYYY-MM-DD` ouvre le mois de ce jour avec son panneau déplié et amené à l'écran
   (liens du tableau de bord) ; il l'emporte sur `?month=`. `&ajouter` l'ouvre sur le
   formulaire d'ajout, `&modifier=<id>` sur la saisie de cet événement
-- Badges colorés : rouge = indisponible, orange = répétition, vert = concert, violet = studio, gris = autre
-  (mêmes teintes que le visuel d'une session, `SessionCover.svelte`). Pleins pour une date du groupe,
-  pâles pour une absence
+- Badges colorés : rouge = indisponible, orange = répétition, or = concert (seul à texte sombre),
+  violet = studio, gris = autre (mêmes teintes que le visuel d'une session, `SessionCover.svelte`). Pleins pour une date du groupe,
+  pâles pour une absence. Pas de vert : il dit « présent » ou « au répertoire »
 - **Mois, Semaine, Jour** (`CalendarViewSwitch.svelte`), dans l'adresse : `?vue=semaine&date=`,
   `?vue=jour&date=`, le mois sans `vue`. Les flèches avancent d'une période de la vue, et changer
   de vue garde le jour choisi, sinon aujourd'hui, sinon le début de la période. Périodes et
