@@ -137,6 +137,7 @@ src/
 │       ├── TimeGrid.svelte        # grille horaire d'une semaine ou d'un jour (/agenda)
 │       ├── NewDateForm.svelte     # « Nouvelle date » : le seul formulaire de création, en fenêtre ou
 │       │                          #   dans le panneau du jour (brouillon : src/lib/date-draft.ts)
+│       ├── TimeInput.svelte       # une heure qui se tape (« 1930 » → « 19:30 »), jamais `type="time"`
 │       ├── DateFields.svelte      # ses champs, partagés avec « Modifier » dans le calendrier
 │       ├── PlaylistQueue.svelte   # mode édition d'une playlist : ordre (glisser), retrait
 │       ├── PlaylistTrackRow.svelte # une piste de playlist, en lecture

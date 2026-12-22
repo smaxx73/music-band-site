@@ -2478,8 +2478,10 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
   (`calendar_events.start_time`, `duration_min`, migration 052) : une fin après minuit
   n'est pas un cas particulier. Une fin sans début est refusée (`400`)
 - Saisie à la création (« Nouvelle date ») et à la modification, dans l'agenda ou sur la session.
-  Deux raccourcis sous les champs, pour ne pas régler deux sélecteurs au téléphone
-  (`ActivityTimeFields.svelte`), rien n'étant rempli d'office :
+- **L'heure se tape** (`TimeInput.svelte`), sans sélecteur : le clavier à chiffres au téléphone,
+  « 1930 » s'écrit « 19:30 ». « 930 », « 19 », « 19h30 » se lisent aussi, et une heure
+  illisible bloque l'envoi. Les roulettes et le cadran du champ natif étaient plus longs à régler
+- Deux raccourcis sous les champs (`ActivityTimeFields.svelte`), rien n'étant rempli d'office :
   - **Horaires habituels** du type de date (« 19:30 – 22:00 ») : les plus fréquents des dix
     dernières dates de ce type qui ont un début et une fin, dates prévues comprises
     (`groupUsualTimes`). Rien tant qu'il n'y en a pas

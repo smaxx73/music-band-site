@@ -20,7 +20,7 @@ function fromMinutes(total: number): string {
 function readTime(value: unknown): string | null | undefined {
 	if (value === undefined || value === null || value === '') return null
 	if (typeof value !== 'string') return undefined
-	// Un <input type="time"> peut envoyer les secondes.
+	// Une heure peut arriver avec ses secondes, comme Postgres les rend.
 	const time = value.slice(0, 5)
 	return TIME_RE.test(time) ? time : undefined
 }
@@ -90,4 +90,34 @@ export function usualTimes<T extends string>(
 		usual[type] = [...slots.values()].reduce((best, item) => (item.count > best.count ? item : best)).slot
 	}
 	return usual
+}
+
+/** Une heure au clavier : heures et minutes séparées par « : », « h », un point ou une espace. */
+const SEPARATED_RE = /^(\d{1,2})\s*[:hH.\s]\s*(\d{0,2})/
+
+/** Où s'arrêtent les heures d'une suite de chiffres : « 930 » se lit 9:30, « 1930 » 19:30. */
+const hourLength = (digits: string) => (Number(digits.slice(0, 2)) > 23 || Number(digits[0]) > 2 ? 1 : 2)
+
+/** Texte en cours de frappe : le « : » se pose seul (« 193 » → « 19:3 »). */
+export function formatTimeTyping(text: string): string {
+	const trimmed = text.trimStart()
+	const separated = trimmed.match(SEPARATED_RE)
+	if (separated) return `${separated[1]}:${separated[2]}`
+	const digits = trimmed.replace(/\D/g, '')
+	const hours = hourLength(digits)
+	return digits.length > hours ? `${digits.slice(0, hours)}:${digits.slice(hours, hours + 2)}` : digits
+}
+
+/**
+ * Heure tapée → « HH:MM », vide si rien n'est écrit, `null` si elle ne se lit pas. Incomplète,
+ * elle se complète : « 19 » vaut 19:00, « 19:3 » 19:30, « 19:7 » 19:07.
+ */
+export function parseTypedTime(text: string): string | null {
+	if (!text.trim()) return ''
+	const match = formatTimeTyping(text).match(/^(\d{1,2})(?::(\d{0,2}))?$/)
+	if (!match) return null
+	const [, hours, minutes = ''] = match
+	const filled = minutes.length === 1 && Number(minutes) > 5 ? minutes.padStart(2, '0') : minutes.padEnd(2, '0')
+	const time = `${hours.padStart(2, '0')}:${filled}`
+	return TIME_RE.test(time) ? time : null
 }
