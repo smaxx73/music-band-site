@@ -1,5 +1,5 @@
 <!-- « + Ajouter » : toutes les créations au même endroit — enregistrer, envoyer un fichier,
-     créer une session, publier. En tête de la barre latérale sur ordinateur (icône seule
+     poser une date, publier. En tête de la barre latérale sur ordinateur (icône seule
      dans le rail de la tablette), au centre de la barre d'onglets au téléphone, où le
      panneau monte du bas. Les entrées ne font que mener aux pages existantes. -->
 <script lang="ts">
@@ -46,7 +46,7 @@
 					: songId
 						? { href: `/upload?song_id=${songId}`, icon: 'upload', title: 'Envoyer un fichier', hint: 'Une prise de ce morceau : audio, ou vidéo YouTube' }
 						: { href: '/upload', icon: 'upload', title: 'Envoyer un fichier', hint: 'Audio, ou vidéo YouTube' },
-				{ href: '/sessions?nouvelle', icon: 'calendar', title: 'Nouvelle session', hint: 'Répétition, concert, studio…' },
+				{ href: '/sessions?nouvelle', icon: 'calendar', title: 'Nouvelle date', hint: 'Répétition, concert, indisponibilité…' },
 				{ href: '/fil?publier', icon: 'send', title: 'Publier dans le groupe', hint: 'Enregistrement, vidéo ou suggestion' }
 			] satisfies Item[])
 			: ([{ href: '/perso?ajouter', icon: 'upload', title: 'Déposer dans mon espace perso', hint: 'Fichier ou vidéo YouTube' }] satisfies Item[]))

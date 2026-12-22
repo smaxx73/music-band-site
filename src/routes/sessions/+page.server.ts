@@ -5,21 +5,18 @@ import { listAttendance } from '$lib/server/attendance'
 import { activityPhoto } from '$lib/server/session-photos'
 import { toDateOnly } from '$lib/date'
 import { SESSION_PHOTO_VEIL, sessionPhotoUrl } from '$lib/session-photo'
-import { groupParticipants } from '$lib/server/participants'
+import { dateFormOptions } from '$lib/server/date-form'
 import type { SessionType } from '$lib/types'
 import { loginRedirect } from '$lib/redirect'
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!locals.user) redirect(302, loginRedirect(url))
-	if (!locals.user.current_group_id) return { sessions: [], groupMembers: [], planned: [], upcoming: [] }
+	if (!locals.user.current_group_id) return { sessions: [], dateForm: null, upcoming: [] }
 
 	const [sessions, activities] = await Promise.all([
 		listSessions(locals.user.current_group_id), audioActivities(locals.user.current_group_id)
 	])
-	const planned = activities.filter(a => a.id === null)
-
-	// Participants proposés à la création d'une session : les membres du groupe actif.
-	const groupMembers = await groupParticipants(locals.user.current_group_id)
+	const dateForm = await dateFormOptions(locals.user.current_group_id, activities)
 
 	// « À venir » : toute activité du groupe, qu'elle ait déjà sa session ou seulement sa date
 	// au calendrier. Avec un jour de marge, le navigateur décidant du sien.
@@ -30,7 +27,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		.filter((a) => a.date >= yesterday)
 		.sort((a, b) => a.date.localeCompare(b.date) || (a.start_time ?? '99').localeCompare(b.start_time ?? '99') || a.event_id - b.event_id)
 	const attendance = await listAttendance(groupId, ahead.map((a) => a.event_id))
-	const versions = new Map(groupMembers.map((m) => [m.user_id, m.avatar_version]))
+	const versions = new Map(dateForm.members.map((m) => [m.user_id, m.avatar_version]))
 	const sessionById = new Map(sessions.map((s) => [s.id as number, s]))
 	const today = toDateOnly(new Date())
 	// Seule la prochaine retombe sur la photo du groupe, comme sur le tableau de bord :
@@ -59,5 +56,5 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		}
 	})
 
-	return { sessions, groupMembers, planned, upcoming }
+	return { sessions, dateForm, upcoming }
 }

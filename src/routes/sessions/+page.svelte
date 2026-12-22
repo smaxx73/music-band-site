@@ -1,8 +1,5 @@
 <script lang="ts">
-	import { createSession as attachSession } from '$lib/upload-client'
-	import ActivityTimeFields from '$lib/components/ActivityTimeFields.svelte'
 	import { formatEventTime } from '$lib/event-time'
-	import { activityLabel } from '$lib/activity'
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData, Snapshot } from './$types'
 	import { invalidateAll, goto } from '$app/navigation'
@@ -12,9 +9,7 @@
 	import { searchKey, searchTerms } from '$lib/search'
 	import Icon from '$lib/components/Icon.svelte'
 	import Modal from '$lib/components/Modal.svelte'
-	import type { Participant } from '$lib/participants'
-	import MembersInput from '$lib/components/MembersInput.svelte'
-	import LocationInput from '$lib/components/LocationInput.svelte'
+	import NewDateForm, { type CreatedDate } from '$lib/components/NewDateForm.svelte'
 	import LibraryToolbar from '$lib/components/LibraryToolbar.svelte'
 	import AgendaTabs from '$lib/components/AgendaTabs.svelte'
 	import { activityHref } from '$lib/next-activity'
@@ -22,7 +17,6 @@
 	import SessionListRow from '$lib/components/SessionListRow.svelte'
 	import Menu from '$lib/components/Menu.svelte'
 	import { groupLogoThumbnailUrl, SESSION_TYPES, formatDurationLong, sessionTypeLabel, type SessionType } from '$lib/types'
-	import type { Coords } from '$lib/places'
 
 	let { data }: { data: PageData } = $props()
 
@@ -46,7 +40,6 @@
 	}
 
 	const sessions = $derived(data.sessions as unknown as SessionRow[])
-	const groupMembers = $derived(data.groupMembers)
 	const activeGroup = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id) ?? null)
 	const groupName = $derived(activeGroup?.name ?? null)
 	const groupLogo = $derived(activeGroup?.logo_version ? groupLogoThumbnailUrl(activeGroup.id, activeGroup.logo_version) : null)
@@ -282,98 +275,26 @@
 	})
 
 	let showCreateModal = $state(false)
-	let creating = $state(false)
-	let createError = $state<string | null>(null)
-	let createSuccess = $state<string | null>(null)
-
-	let newDate = $state('')
-	let newType = $state<SessionType>('repetition')
-	let newTitle = $state('')
-	let newLocation = $state('')
-	let newCoords = $state<Coords | null>(null)
-	let newParticipants = $state<Participant[]>([])
-	let newNotes = $state('')
-	let newStart = $state('')
-	let newEnd = $state('')
+	let created = $state<CreatedDate | null>(null)
 
 	function openCreateModal() {
-		newDate = toDateOnly(new Date())
-		newType = 'repetition'
-		newTitle = ''
-		newLocation = ''
-		newCoords = null
-		newParticipants = []
-		newNotes = ''
-		newStart = ''
-		newEnd = ''
-		createError = null
-		createSuccess = null
-		showCreateModal = true
+		created = null
+		showCreateModal = data.dateForm !== null
 	}
 
-	// `/sessions?nouvelle` : « Nouvelle session » du menu Ajouter et du tableau de bord
+	async function dateCreated(date: CreatedDate) {
+		await invalidateAll()
+		showCreateModal = false
+		created = date
+	}
+
+	// `/sessions?nouvelle` : « Nouvelle date » du menu Ajouter et du tableau de bord
 	// arrive ici, modale ouverte — y compris depuis /sessions même, d'où le suivi de l'URL.
 	$effect(() => {
 		if (!page.url.searchParams.has('nouvelle')) return
 		untrack(openCreateModal)
 		goto('/sessions', { replaceState: true, noScroll: true, keepFocus: true })
 	})
-
-	async function usePlanned(eventId: number) {
-		creating = true
-		try {
-			const id = await attachSession({ link_event_id: eventId })
-			showCreateModal = false
-			await goto(`/sessions/${id}`)
-		} catch (err) {
-			createError = err instanceof Error ? err.message : 'Activité indisponible.'
-		} finally {
-			creating = false
-		}
-	}
-
-	async function createSession(event: SubmitEvent) {
-		event.preventDefault()
-
-		if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate)) {
-			createError = 'Date invalide (YYYY-MM-DD attendu).'
-			return
-		}
-
-		creating = true
-		createError = null
-		const location = newLocation.trim() || null
-		try {
-			const res = await fetch('/api/sessions', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					date: newDate,
-					type: newType,
-					title: newTitle.trim() || null,
-					location,
-					location_coords: location ? newCoords : null,
-					notes: newNotes.trim() || null,
-					start_time: newStart || null,
-					end_time: newStart ? newEnd || null : null,
-					participants: newDate <= localDateOnly() ? newParticipants : []
-				})
-			})
-			const json = await res.json()
-			if (!res.ok) {
-				createError = json.error ?? 'Erreur lors de la création.'
-				return
-			}
-
-			await invalidateAll()
-			showCreateModal = false
-			createSuccess = json.title ?? formatDate(json.date)
-		} catch {
-			createError = 'Erreur réseau.'
-		} finally {
-			creating = false
-		}
-	}
 
 	function formatDate(d: string | Date) {
 		return formatDateOnly(d, {
@@ -400,13 +321,16 @@
 <main class="page page-wide">
 	<div class="page-header">
 		<h1>Agenda</h1>
-		<button class="btn btn-primary" onclick={openCreateModal}><Icon name="plus" /> Nouvelle session</button>
+		<button class="btn btn-primary" onclick={openCreateModal} disabled={!data.dateForm}><Icon name="plus" /> Nouvelle date</button>
 	</div>
 
 	<AgendaTabs />
 
-	{#if createSuccess}
-		<p class="message-success">Session « {createSuccess} » créée.</p>
+	{#if created}
+		<p class="message-success">
+			Date ajoutée : {created.label}, {formatDate(created.date)}.
+			<a href="/agenda?date={created.date}">Voir dans le calendrier</a>
+		</p>
 	{/if}
 
 	{#if sessions.length === 0 && upcoming.length === 0}
@@ -586,105 +510,21 @@
 	{/if}
 </main>
 
-{#if showCreateModal}
-	<Modal title="Nouvelle session" onClose={() => (showCreateModal = false)}>
-		<form onsubmit={createSession}>
-			<div class="modal-body">
-				{#if createError}
-					<p class="message-error">{createError}</p>
-				{/if}
-				<div class="fields">
-					<div class="fields-row">
-						<label class="form-label">
-							Type
-							<select class="form-input" bind:value={newType} disabled={creating}>
-								{#each SESSION_TYPES as value}
-									<option {value}>{sessionTypeLabel(value)}</option>
-								{/each}
-							</select>
-						</label>
-						<label class="form-label">
-							Date <span class="required">*</span>
-							<input class="form-input" type="date" bind:value={newDate} required disabled={creating} />
-						</label>
-					</div>
-					{#each data.planned.filter(item => item.date === newDate) as item}
-						<button class="btn btn-secondary" type="button" disabled={creating} onclick={() => usePlanned(item.event_id)}>
-							Utiliser l’activité prévue · {activityLabel(item)}
-						</button>
-					{/each}
-					<ActivityTimeFields bind:start={newStart} bind:end={newEnd} disabled={creating} />
-					<label class="form-label">
-						Titre <span class="hint">(optionnel)</span>
-						<input
-							class="form-input"
-							type="text"
-							placeholder="ex : Répète avant Ducasse"
-							bind:value={newTitle}
-							disabled={creating}
-						/>
-					</label>
-					<LocationInput
-						bind:value={newLocation}
-						bind:coords={newCoords}
-						disabled={creating}
-					/>
-					{#if newDate && newDate <= localDateOnly()}
-						<MembersInput bind:participants={newParticipants} suggestions={groupMembers} disabled={creating} />
-					{:else}
-						<p class="hint">Les présences réelles pourront être renseignées le jour de l’activité.</p>
-					{/if}
-					<label class="form-label">
-						Notes
-						<textarea class="form-input" rows="3" bind:value={newNotes} disabled={creating}></textarea>
-					</label>
-				</div>
-			</div>
-			<div class="modal-footer">
-				<button
-					type="button"
-					class="btn btn-ghost"
-					onclick={() => (showCreateModal = false)}
-					disabled={creating}
-				>
-					Annuler
-				</button>
-				<button type="submit" class="btn btn-primary" disabled={creating}>
-					{creating ? 'Création…' : 'Créer'}
-				</button>
-			</div>
-		</form>
+{#if showCreateModal && data.dateForm}
+	<Modal title="Nouvelle date" onClose={() => (showCreateModal = false)}>
+		<NewDateForm
+			modal
+			date={today}
+			type="repetition"
+			options={data.dateForm}
+			oncreated={dateCreated}
+			oncancel={() => (showCreateModal = false)}
+		/>
 	</Modal>
 {/if}
 
 <style>
-	.fields {
-		display: flex;
-		flex-direction: column;
-		gap: 0.65rem;
-	}
-
-	.fields-row {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 0.65rem;
-	}
-
-	.required { color: var(--color-error); }
-
-	.hint {
-		font-weight: 400;
-		color: var(--color-text-muted);
-		font-size: var(--text-xs);
-	}
-
 	.message-success { margin-bottom: 1rem; }
-
-	textarea.form-input { resize: vertical; }
-
-	@media (max-width: 640px) {
-		.fields-row { grid-template-columns: 1fr; }
-	}
 
 	.period { margin-bottom: 2.25rem; }
 

@@ -1,20 +1,21 @@
 <script lang="ts">
 	import { localDateOnly } from '$lib/date'
-	import { SESSION_TYPES, sessionTypeLabel, type SessionType } from '$lib/types'
+	import { type SessionType } from '$lib/types'
 	import type { PageData } from './$types'
 	import { tick, untrack } from 'svelte'
 	import { goto, invalidateAll } from '$app/navigation'
 	import Icon from '$lib/components/Icon.svelte'
 	import AgendaTabs from '$lib/components/AgendaTabs.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
-	import LocationInput from '$lib/components/LocationInput.svelte'
+	import DateFields from '$lib/components/DateFields.svelte'
+	import NewDateForm, { type CreatedDate } from '$lib/components/NewDateForm.svelte'
+	import { draftBody, emptyDraft } from '$lib/date-draft'
 	import { findPlace, locationDetails, type Coords, type GroupPlace } from '$lib/places'
 	import EventAttendance from '$lib/components/EventAttendance.svelte'
 	import type { BusyDay, EventAttendance as EventAttendanceData } from '$lib/attendance'
 	import { eventEndTime, formatEventTime } from '$lib/event-time'
 	import EventProgram from '$lib/components/EventProgram.svelte'
-	import EventProgramField from '$lib/components/EventProgramField.svelte'
-	import type { EventProgramSong, ProgramSetlist } from '$lib/types'
+	import type { EventProgramSong } from '$lib/types'
 
 	let { data }: { data: PageData } = $props()
 
@@ -72,8 +73,6 @@
 	}
 
 	const programs = $derived(data.programs as Record<number, EventProgramSong[]>)
-	const programSongs = $derived(data.songs as EventProgramSong[])
-	const programSetlists = $derived(data.setlists as ProgramSetlist[])
 
 	const calYear = $derived(Number(data.month.split('-')[0]))
 	const calMonth = $derived(Number(data.month.split('-')[1]))
@@ -193,30 +192,13 @@
 
 	// Form state
 	let selectedDay: number | null = $state(null)
-	let formType: 'indisponibilite' | SessionType =
-		$state('indisponibilite')
-	let formTitle = $state('')
-	let formNotes = $state('')
-	let formLocation = $state('')
-	let formCoords = $state<Coords | null>(null)
-	let formStart = $state('')
-	let formEnd = $state('')
-	let formProgram = $state<EventProgramSong[]>([])
+	// L'événement qu'on modifie, en brouillon : rien n'est appliqué avant « Enregistrer ».
+	let draft = $state(emptyDraft('', 'repetition'))
 	let submitting = $state(false)
 	let formError = $state('')
 	// Le formulaire d'ajout est replié derrière un bouton : on ouvre un jour bien plus
 	// souvent pour voir qui vient que pour ajouter.
 	let formOpen = $state(false)
-	let formTypeSelect: HTMLSelectElement | undefined = $state()
-
-	$effect(() => {
-		if (formType === 'indisponibilite') {
-			formTitle = ''
-			formStart = ''
-			formEnd = ''
-			formProgram = []
-		}
-	})
 
 	const PHONE_QUERY = '(max-width: 640px)'
 	let header: HTMLElement | undefined = $state()
@@ -263,17 +245,8 @@
 	function openDayPanel(day: number, form = eventsForDay(day).length === 0 && busyForDay(day).length === 0) {
 		selectedDay = day
 		formOpen = form
-		formType = 'indisponibilite'
-		formTitle = ''
-		formNotes = ''
-		formLocation = ''
-		formCoords = null
-		formStart = ''
-		formEnd = ''
-		formProgram = []
 		formError = ''
 		editingEvent = null
-		formDate = ''
 	}
 
 	// Jour demandé par l'URL (`?date=`) : panneau ouvert d'emblée, et amené à l'écran —
@@ -293,83 +266,45 @@
 		tick().then(() => dayPanel?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
 	})
 
-	async function addEvent() {
-		if (!selectedDay) return
-		submitting = true
-		formError = ''
-		const location = formLocation.trim() || null
-		try {
-			const res = await fetch('/api/agenda', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					date: dateStr(selectedDay),
-					type: formType,
-					title: formTitle || null,
-					notes: formNotes || null,
-					location,
-					location_coords: location ? formCoords : null,
-					start_time: formStart || null,
-					end_time: formStart ? formEnd || null : null,
-					song_ids: formProgram.map((song) => song.id)
-				})
-			})
-			if (!res.ok) {
-				const d = await res.json()
-				formError = d.error || "Erreur lors de l'ajout."
-			} else {
-				formTitle = ''
-				formNotes = ''
-				formLocation = ''
-				formCoords = null
-				formStart = ''
-				formEnd = ''
-				formProgram = []
-				// Replié, le formulaire laisse voir l'événement qu'on vient d'ajouter.
-				formOpen = false
-				await invalidateAll()
-			}
-		} catch {
-			formError = 'Erreur réseau.'
-		} finally {
-			submitting = false
-		}
+	/** Replié, le formulaire laisse voir la date qu'on vient d'ajouter, au besoin dans un autre mois. */
+	async function dateCreated({ date }: CreatedDate) {
+		openDayPanel(Number(date.slice(8)), false)
+		if (date.slice(0, 7) === data.month) await invalidateAll()
+		else await goto(`/agenda?date=${date}`, { noScroll: true })
 	}
 
-	// L'événement qu'on modifie, dans le formulaire d'ajout : mêmes champs, et rien n'est
-	// appliqué avant « Enregistrer ».
 	let editingEvent = $state<CalendarEventRow | null>(null)
-	let formDate = $state('')
 	let formHeading: HTMLElement | undefined = $state()
 
 	// Déplacer une date remet ses présences en cause : le dire avant d'enregistrer.
 	const moveNotice = $derived.by(() => {
-		if (!editingEvent || editingEvent.type === 'indisponibilite' || !formDate || formDate === editingEvent.date) return ''
+		if (!editingEvent || editingEvent.type === 'indisponibilite' || !draft.date || draft.date === editingEvent.date) return ''
 		const answers = attendanceFor(editingEvent).members.filter((member) => member.response).length
 		const erased = answers === 0 ? '' : answers === 1 ? 'La réponse déjà donnée sera effacée. ' : `Les ${answers} réponses déjà données seront effacées. `
-		const actual = editingEvent.session_id && formDate > today ? ' Les présences réelles seront à confirmer.' : ''
-		return `${erased}${formDate >= today ? 'Le groupe sera prévenu, et on lui redemandera qui vient.' : ''}${actual}`.trim()
+		const actual = editingEvent.session_id && draft.date > today ? ' Les présences réelles seront à confirmer.' : ''
+		return `${erased}${draft.date >= today ? 'Le groupe sera prévenu, et on lui redemandera qui vient.' : ''}${actual}`.trim()
 	})
 
 	// Une date passée n'a plus de travail à prévoir : on ne garde que le programme qu'elle a.
 	const showProgramField = $derived(
-		editingEvent === null || editingEvent.date >= today || (programs[editingEvent.id] ?? []).length > 0
+		editingEvent !== null && (editingEvent.date >= today || (programs[editingEvent.id] ?? []).length > 0)
 	)
 
 	function startEdit(event: CalendarEventRow) {
 		editingEvent = event
-		formDate = event.date
-		formType = event.type
-		formTitle = event.title ?? ''
-		formNotes = event.notes ?? ''
-		formLocation = event.location ?? ''
-		formCoords =
-			event.location_lat !== null && event.location_lon !== null
-				? { lat: event.location_lat, lon: event.location_lon }
-				: null
-		formStart = event.start_time ?? ''
-		formEnd = eventEndTime(event.start_time, event.duration_min) ?? ''
-		formProgram = [...(programs[event.id] ?? [])]
+		draft = {
+			...emptyDraft(event.date, event.type),
+			title: event.title ?? '',
+			notes: event.notes ?? '',
+			location: event.location ?? '',
+			coords:
+				event.location_lat !== null && event.location_lon !== null
+					? { lat: event.location_lat, lon: event.location_lon }
+					: null,
+			start: event.start_time ?? '',
+			end: eventEndTime(event.start_time, event.duration_min) ?? '',
+			program: [...(programs[event.id] ?? [])]
+		}
 		formError = ''
 		formOpen = true
 		// Le bouton cliqué vient de disparaître : le focus suit, et amène le formulaire à l'écran.
@@ -383,18 +318,18 @@
 	function changedFields(event: CalendarEventRow): string[] {
 		const differs = (typed: string, saved: string | null) => typed.trim() !== (saved ?? '')
 		const changes: string[] = []
-		if (formType !== event.type) changes.push('le type')
-		if (formDate !== event.date) changes.push('la date')
-		if (differs(formTitle, event.title)) changes.push('le titre')
+		if (draft.type !== event.type) changes.push('le type')
+		if (draft.date !== event.date) changes.push('la date')
+		if (differs(draft.title, event.title)) changes.push('le titre')
 		if (event.type !== 'indisponibilite') {
 			const savedEnd = eventEndTime(event.start_time, event.duration_min)
-			if (differs(formStart, event.start_time) || (formStart && differs(formEnd, savedEnd))) changes.push('l’heure')
+			if (differs(draft.start, event.start_time) || (draft.start && differs(draft.end, savedEnd))) changes.push('l’heure')
 			const savedProgram = (programs[event.id] ?? []).map((song) => song.id).join()
-			if (formProgram.map((song) => song.id).join() !== savedProgram) changes.push('le programme')
+			if (draft.program.map((song) => song.id).join() !== savedProgram) changes.push('le programme')
 		}
-		const coordsDiffer = (formCoords?.lat ?? null) !== event.location_lat || (formCoords?.lon ?? null) !== event.location_lon
-		if (differs(formLocation, event.location) || coordsDiffer) changes.push('le lieu')
-		if (differs(formNotes, event.notes)) changes.push('les notes')
+		const coordsDiffer = (draft.coords?.lat ?? null) !== event.location_lat || (draft.coords?.lon ?? null) !== event.location_lon
+		if (differs(draft.location, event.location) || coordsDiffer) changes.push('le lieu')
+		if (differs(draft.notes, event.notes)) changes.push('les notes')
 		return changes
 	}
 
@@ -420,25 +355,12 @@
 	async function saveEdit(event: CalendarEventRow) {
 		submitting = true
 		formError = ''
-		const location = formLocation.trim() || null
-		const isGroupEvent = event.type !== 'indisponibilite'
-		const newDate = formDate
+		const newDate = draft.date
 		try {
 			const res = await fetch(`/api/agenda/${event.id}`, {
 				method: 'PATCH',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					date: formDate,
-					notes: formNotes,
-					location,
-					location_coords: location ? formCoords : null,
-					...(isGroupEvent && { title: formTitle, type: formType }),
-					...(isGroupEvent && {
-						start_time: formStart || null,
-						end_time: formStart ? formEnd || null : null,
-						song_ids: formProgram.map((song) => song.id)
-					})
-				})
+				body: JSON.stringify(draftBody(draft))
 			})
 			if (!res.ok) {
 				formError = (await res.json().catch(() => ({}))).error ?? 'Modification non enregistrée.'
@@ -766,115 +688,41 @@
 				{#if !formOpen}
 					<button
 						class="btn btn-secondary btn-sm form-toggle"
-						onclick={() => { formOpen = true; tick().then(() => formTypeSelect?.focus()) }}
+						onclick={() => { formOpen = true; tick().then(() => dayPanel?.querySelector<HTMLSelectElement>('.panel-form select')?.focus()) }}
 					>
-						<Icon name="plus" /> Ajouter un événement
+						<Icon name="plus" /> Nouvelle date
 					</button>
-				{:else}
-				<div class="form-body">
-					<h3 class="form-subtitle" tabindex="-1" bind:this={formHeading}>
-						{#if !editingEvent}
-							Ajouter un événement
-						{:else if editingEvent.type === 'indisponibilite'}
-							Modifier mon indisponibilité
-						{:else}
-							Modifier {editingEvent.title ? `« ${editingEvent.title} »` : 'l’événement'}
-						{/if}
-					</h3>
-
-					{#if editingEvent === null || (editingEvent.type !== 'indisponibilite')}
-						<div class="form-row">
-							<select class="form-input" bind:value={formType} bind:this={formTypeSelect}>
-								<!-- Une indisponibilité est personnelle, un événement au groupe : l'un ne devient pas l'autre. -->
-								{#if !editingEvent}
-									<option value="indisponibilite">Indisponible (personnel)</option>
-								{/if}
-								{#each SESSION_TYPES as value}
-									<option {value}>{sessionTypeLabel(value)}</option>
-								{/each}
-							</select>
-						</div>
-					{/if}
-
-					{#if editingEvent}
-						<div class="form-row">
-							<label class="time-field">
-								<span>Date</span>
-								<input class="form-input" type="date" bind:value={formDate} required />
-							</label>
-						</div>
+				{:else if data.dateForm && editingEvent}
+					{@const target = editingEvent}
+					<form class="form-body" onsubmit={(e) => { e.preventDefault(); requestSave(target) }}>
+						<h3 class="form-subtitle" tabindex="-1" bind:this={formHeading}>
+							{#if target.type === 'indisponibilite'}
+								Modifier mon indisponibilité
+							{:else}
+								Modifier {target.title ? `« ${target.title} »` : 'l’événement'}
+							{/if}
+						</h3>
+						<DateFields bind:draft options={data.dateForm} editing showProgram={showProgramField} disabled={submitting} />
 						{#if moveNotice}<p class="form-hint">{moveNotice}</p>{/if}
-					{/if}
-
-					{#if formType !== 'indisponibilite'}
-						<div class="form-row">
-							<input
-								class="form-input"
-								type="text"
-								placeholder="Titre (optionnel)"
-								bind:value={formTitle}
-							/>
-						</div>
-						<div class="form-row time-row">
-							<label class="time-field">
-								<span>De</span>
-								<input class="form-input" type="time" bind:value={formStart} aria-label="Heure de début (optionnel)" />
-							</label>
-							<label class="time-field">
-								<span>à</span>
-								<input class="form-input" type="time" bind:value={formEnd} disabled={!formStart} aria-label="Heure de fin (optionnel)" />
-							</label>
-						</div>
-						{#if showProgramField}
-							<div class="form-row">
-								<EventProgramField
-									songs={programSongs}
-									setlists={programSetlists}
-									bind:value={formProgram}
-									placeholder="Programme : ajouter un morceau (optionnel)"
-								/>
-							</div>
-						{/if}
-					{/if}
-
-					<div class="form-row">
-						<LocationInput
-							bind:value={formLocation}
-							bind:coords={formCoords}
-							optional
-							hideLabel
-						/>
-					</div>
-
-					<div class="form-row">
-						<input
-							class="form-input"
-							type="text"
-							placeholder="Notes (optionnel)"
-							bind:value={formNotes}
-						/>
-					</div>
-
-					{#if formError}
-						<p class="message-error">{formError}</p>
-					{/if}
-
-					<div class="form-actions">
-						{#if editingEvent}
-							{@const target = editingEvent}
-							<button class="btn btn-primary btn-sm" onclick={() => requestSave(target)} disabled={submitting || !formDate}>
-								Enregistrer
+						{#if formError}<p class="message-error" role="alert">{formError}</p>{/if}
+						<div class="form-actions">
+							<button type="button" class="btn btn-ghost" onclick={() => openDayPanel(selectedDay!, false)} disabled={submitting}>
+								Annuler
 							</button>
-						{:else}
-							<button class="btn btn-primary btn-sm" onclick={addEvent} disabled={submitting}>
-								Ajouter
-							</button>
-						{/if}
-						<button class="btn btn-secondary btn-sm" onclick={() => openDayPanel(selectedDay!, false)}>
-							Annuler
-						</button>
-					</div>
-				</div>
+							<button type="submit" class="btn btn-primary" disabled={submitting || !draft.date}>Enregistrer</button>
+						</div>
+					</form>
+				{:else if data.dateForm}
+					<h3 class="form-subtitle">Nouvelle date</h3>
+					{#key dateStr(selectedDay)}
+						<NewDateForm
+							date={dateStr(selectedDay)}
+							type="indisponibilite"
+							options={data.dateForm}
+							oncreated={dateCreated}
+							oncancel={() => openDayPanel(selectedDay!, false)}
+						/>
+					{/key}
 				{/if}
 			</div>
 		</div>
@@ -1173,27 +1021,6 @@
 		margin-right: 0.2rem;
 	}
 
-	.time-row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem;
-	}
-
-	.time-field {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		font-size: var(--text-xs);
-		color: var(--color-text-secondary);
-	}
-
-	.form-row .time-field .form-input,
-	.time-field .form-input {
-		flex: none;
-		width: auto;
-	}
-
 	.panel-event-location a { color: inherit; margin-left: 0.25rem; }
 
 	.panel-event-notes {
@@ -1462,24 +1289,9 @@
 		color: var(--color-text-secondary);
 	}
 
-
-
-	.form-row {
-		display: flex;
-	}
-
-	/* Rendu par LocationInput : le style scopé ne l'atteint qu'avec `:global`. */
-	.form-row > :global(.location) { flex: 1; min-width: 0; }
-	.form-row > :global(.location .form-input) { width: 100%; }
-
-	.form-row .form-input {
-		flex: 1;
-		/* Un <select> vaut sinon la largeur de sa plus longue option, plus que la colonne. */
-		min-width: 0;
-	}
-
 	.form-actions {
 		display: flex;
+		justify-content: flex-end;
 		gap: 0.5rem;
 	}
 

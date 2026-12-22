@@ -2,11 +2,10 @@ import type { RequestHandler } from './$types'
 import { json } from '@sveltejs/kit'
 import { audioActivities, listSessions } from '$lib/server/activities'
 import sql from '$lib/server/db'
-import { writeParticipants } from '$lib/server/participants'
-import { notifyGroup, sessionNotificationSubject } from '$lib/server/notifications'
+import { createActivity } from '$lib/server/create-activity'
+import type { SessionType } from '$lib/types'
 import { parseCoords } from '$lib/places'
 import { parseEventTime } from '$lib/event-time'
-import { askAttendance } from '$lib/server/attendance'
 
 export const GET: RequestHandler = async ({ locals, url }) => {
 	if (!locals.user) return json({ error: 'Non autorisé' }, { status: 401 })
@@ -81,33 +80,22 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	const resolvedNotes = typeof notes === 'string' && notes.trim() ? notes.trim() : null
 	const resolvedCoords = resolvedLocation ? coords : null
 
-	const { session, event } = await sql.begin(async (tx) => {
-		const [event] = await tx`
-			INSERT INTO calendar_events (group_id, user_id, date, type, author, title, notes, location,
-				location_lat, location_lon, start_time, duration_min, attendance_requested)
-			VALUES (${groupId}, ${actor.id}, ${date.trim()}::date, ${resolvedType}, ${actor.display_name},
-				${resolvedTitle}, ${resolvedNotes}, ${resolvedLocation}, ${resolvedCoords?.lat ?? null},
-				${resolvedCoords?.lon ?? null}, ${time.start_time}, ${time.duration_min}, ${date.trim()}::date > CURRENT_DATE)
-			RETURNING id, attendance_requested
-		`
-		await tx`
-			INSERT INTO session_details (event_id, group_id, created_by, created_by_user_id)
-			VALUES (${event.id}, ${groupId}, ${actor.display_name}, ${actor.id})
-		`
-		if ('participants' in body || 'members' in body) await writeParticipants(tx, event.id, groupId, body)
-		const [session] = await tx`SELECT * FROM sessions WHERE event_id = ${event.id}`
-		return { session, event }
-	})
-
-	if (event.attendance_requested) await askAttendance(event.id, groupId, actor)
-	else await notifyGroup({
-		groupId: locals.user.current_group_id,
-		actor: locals.user,
-		type: 'session',
-		subject: sessionNotificationSubject({ title: resolvedTitle, type: resolvedType, date: date.trim() }),
-		excerpt: resolvedLocation,
-		link: `/sessions/${session.id}`,
-		sessionId: session.id
+	// Une session créée le jour même l'est presque toujours pendant la répétition (/record,
+	// /upload) : demander qui vient n'aurait plus d'objet.
+	const { session } = await createActivity({
+		groupId,
+		actor,
+		date: date.trim(),
+		type: resolvedType as SessionType,
+		title: resolvedTitle,
+		notes: resolvedNotes,
+		location: resolvedLocation,
+		coords: resolvedCoords,
+		time,
+		songIds: [],
+		roster: 'participants' in body || 'members' in body ? body : null,
+		withSession: true,
+		askToday: false
 	})
 
 	return json(session, { status: 201 })

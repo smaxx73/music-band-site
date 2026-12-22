@@ -2,12 +2,12 @@ import type { RequestHandler } from './$types'
 import { json } from '@sveltejs/kit'
 import sql from '$lib/server/db'
 import { notifyGroup } from '$lib/server/notifications'
-import { formatDateOnly } from '$lib/date'
 import { sessionTypeLabel } from '$lib/types'
 import { parseCoords } from '$lib/places'
 import { parseEventTime } from '$lib/event-time'
-import { askAttendance } from '$lib/server/attendance'
-import { parseProgramSongIds, programSongsError, writeEventProgram } from '$lib/server/event-program'
+import { agendaExcerpt, agendaLink, createActivity } from '$lib/server/create-activity'
+import { toDateOnly } from '$lib/date'
+import { parseProgramSongIds, programSongsError } from '$lib/server/event-program'
 
 export const GET: RequestHandler = async ({ locals, url }) => {
 	if (!locals.user) return json({ error: 'Non autorisé' }, { status: 401 })
@@ -93,7 +93,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 			actor: locals.user,
 			type: 'agenda',
 			subject: sessionTypeLabel('indisponibilite'),
-			excerpt: agendaExcerpt(date, location),
+			excerpt: agendaExcerpt(date, resolvedLocation),
 			link: agendaLink(date)
 		})
 
@@ -112,64 +112,28 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 
 	if (session_id != null) return json({ error: 'Chaque session a déjà son événement.' }, { status: 409 })
 
-	// Une date posée dans l'agenda se prépare : même ajoutée le jour même (« ce soir »),
-	// elle demande qui vient. Une session créée le jour même, elle, l'est presque toujours
-	// pendant la répétition — voir POST /api/sessions.
-	const author = locals.user
-	const groupId = locals.user.current_group_id
-	const event = await sql.begin(async (tx) => {
-		const [created] = await tx`
-			INSERT INTO calendar_events (
-				group_id, user_id, date, type, author, title, notes, location, location_lat, location_lon,
-				start_time, duration_min, attendance_requested
-			)
-			VALUES (
-				${groupId},
-				${author.id},
-				${date}::date,
-				${type},
-				${author.display_name},
-				${typeof title === 'string' && title.trim() ? title.trim() : null},
-				${typeof notes === 'string' && notes.trim() ? notes.trim() : null},
-				${resolvedLocation},
-				${resolvedCoords?.lat ?? null},
-				${resolvedCoords?.lon ?? null},
-				${time.start_time},
-				${time.duration_min},
-				${date}::date >= CURRENT_DATE
-			)
-			RETURNING *
-		`
-		await writeEventProgram(tx, created.id, songIds)
-		return created
+	const participants: unknown = body.participants ?? []
+	if (!Array.isArray(participants)) return json({ error: 'participants invalide.' }, { status: 400 })
+
+	// Une date à venir se prépare : elle demande qui vient, même ce soir, et sa session naît à
+	// sa première prise. Une date passée, ou dont on dit déjà qui était là, se constate : elle a
+	// sa session tout de suite et ne demande plus rien.
+	const attended = participants.length > 0
+	const { event, session } = await createActivity({
+		groupId: locals.user.current_group_id,
+		actor: locals.user,
+		date,
+		type,
+		title: typeof title === 'string' && title.trim() ? title.trim() : null,
+		notes: typeof notes === 'string' && notes.trim() ? notes.trim() : null,
+		location: resolvedLocation,
+		coords: resolvedCoords,
+		time,
+		songIds,
+		roster: attended ? { participants } : null,
+		withSession: attended || date < toDateOnly(new Date()),
+		askToday: !attended
 	})
 
-	// La demande de présence annonce la date et demande en plus : elle remplace la
-	// notification de l'événement, pas en plus. Les sessions créent déjà la leur : ne
-	// notifier ici que l'événement d'agenda autonome, sans quoi la même création
-	// apparaîtrait deux fois.
-	if (event.attendance_requested) {
-		await askAttendance(event.id, locals.user.current_group_id, locals.user)
-	} else {
-		await notifyGroup({
-			groupId: locals.user.current_group_id,
-			actor: locals.user,
-			type: 'agenda',
-			subject: typeof title === 'string' && title.trim() ? title.trim() : sessionTypeLabel(type),
-			excerpt: agendaExcerpt(date, location),
-			link: agendaLink(date)
-		})
-	}
-
-	return json(event, { status: 201 })
-}
-
-/** L'agenda s'ouvre sur un mois : le lien pointe sur celui de l'événement. */
-function agendaLink(date: string): string {
-	return `/agenda?month=${date.slice(0, 7)}`
-}
-
-function agendaExcerpt(date: string, location: unknown): string {
-	const day = formatDateOnly(date, { day: 'numeric', month: 'long', year: 'numeric' })
-	return typeof location === 'string' && location.trim() ? `${day} — ${location.trim()}` : day
+	return json({ ...event, session_id: session?.id ?? null }, { status: 201 })
 }

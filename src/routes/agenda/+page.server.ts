@@ -2,10 +2,12 @@ import type { PageServerLoad } from './$types'
 import { redirect } from '@sveltejs/kit'
 import sql from '$lib/server/db'
 import { loginRedirect } from '$lib/redirect'
+import { audioActivities } from '$lib/server/activities'
+import { dateFormOptions } from '$lib/server/date-form'
 import { listGroupPlaces } from '$lib/server/places'
 import { listAttendance, listBusyDays } from '$lib/server/attendance'
 import type { EventAttendance } from '$lib/attendance'
-import { listEventPrograms, programmableSongs, programSetlists } from '$lib/server/event-program'
+import { listEventPrograms } from '$lib/server/event-program'
 import type { EventProgramSong } from '$lib/types'
 
 function currentMonth(): string {
@@ -31,7 +33,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	const groupId = locals.user.current_group_id
 	if (!groupId) {
-		return { events: [], busyDays: [], places: [], attendance: {}, programs: {}, songs: [], setlists: [], month, openDay, openForm, editEventId, userName: locals.user.display_name }
+		return { events: [], busyDays: [], places: [], attendance: {}, programs: {}, dateForm: null, month, openDay, openForm, editEventId, userName: locals.user.display_name }
 	}
 
 	const [y, m] = month.split('-').map(Number)
@@ -40,7 +42,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const nextM = m === 12 ? 1 : m + 1
 	const end = `${nextY}-${String(nextM).padStart(2, '0')}-01`
 
-	const [events, busyDays, places, songs, setlists] = await Promise.all([
+	const [events, busyDays, places, dateForm] = await Promise.all([
 		sql`
 			SELECT
 				e.id, e.group_id, e.user_id, e.type, COALESCE(u.display_name, e.author) AS author, e.title, e.notes, e.location, s.id AS session_id, e.created_at,
@@ -65,8 +67,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		listBusyDays(groupId, { from: start, to: end, viewerId: locals.user.id }),
 		// Pour relire l'adresse d'un lieu d'événement, désigné par son étiquette.
 		listGroupPlaces(groupId),
-		programmableSongs(groupId),
-		programSetlists(groupId)
+		audioActivities(groupId).then((activities) => dateFormOptions(groupId, activities))
 	])
 
 	// Présences des événements du groupe : qui vient, qui n'a pas répondu.
@@ -78,5 +79,5 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const attendance: Record<number, EventAttendance> = Object.fromEntries(attendanceByEvent)
 	const programs: Record<number, EventProgramSong[]> = Object.fromEntries(programByEvent)
 
-	return { events, busyDays, places, attendance, programs, songs, setlists, month, openDay, openForm, editEventId, userName: locals.user.display_name, userId: locals.user.id }
+	return { events, busyDays, places, attendance, programs, dateForm, month, openDay, openForm, editEventId, userName: locals.user.display_name, userId: locals.user.id }
 }
