@@ -5,7 +5,7 @@
 </script>
 
 <svelte:head>
-	<title>Confidentialité — BandStash</title>
+	<title>Confidentialité — RE·CORD</title>
 </svelte:head>
 
 <h1>Politique de confidentialité</h1>

@@ -41,22 +41,21 @@
 	<!-- Aperçu du lien dans une messagerie : titre, contexte, logo du groupe. Rien de plus
 	     que ce que la page montre déjà. -->
 	<meta property="og:type" content="website" />
-	<meta property="og:site_name" content="BandStash" />
+	<meta property="og:site_name" content="RE·CORD" />
 	<meta property="og:title" content={data.title} />
 	{#if context}<meta property="og:description" content={context} />{/if}
 	<meta property="og:url" content={data.page_url} />
 	<meta property="og:image" content={data.preview_image} />
 	<meta property="og:image:type" content="image/jpeg" />
-	<meta property="og:image:width" content="512" />
-	<meta property="og:image:height" content="512" />
-	<meta property="og:image:alt" content={data.group_name ? `Logo de ${data.group_name}` : 'BandStash'} />
+	<meta property="og:image:width" content={data.logo_url ? '512' : '1200'} />
+	<meta property="og:image:height" content={data.logo_url ? '512' : '630'} />
+	<meta property="og:image:alt" content={data.logo_url && data.group_name ? `Logo de ${data.group_name}` : 'RE·CORD'} />
 	<meta name="twitter:card" content="summary" />
 </svelte:head>
 
 <main class="listen">
 	<a href="/accueil" class="brand">
-		<img src="/brand/bandstash-mark-simple.svg" alt="" width="20" height="20" />
-		BandStash
+		<img src="/brand/record.svg" alt="RE·CORD" width="126" height="22" />
 	</a>
 
 	<!-- Le bandeau des pages du groupe : le vinyle à son logo, ou à son nom ; la cassette pour un

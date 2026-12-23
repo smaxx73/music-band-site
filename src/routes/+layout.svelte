@@ -193,8 +193,8 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" type="image/svg+xml" href="/brand/bandstash-mark-simple.svg" />
-	<meta name="application-name" content="BandStash" />
+	<link rel="icon" type="image/svg+xml" href="/brand/vinyle.svg" />
+	<meta name="application-name" content="RE·CORD" />
 </svelte:head>
 
 {#snippet navLink(item: NavItem)}
@@ -217,11 +217,10 @@
 {#if data.user}
 	<div class="app-shell">
 		<header class="app-top-bar">
-			<a href="/" class="brand" class:brand-always={!currentGroup} aria-label="BandStash — tableau de bord">
-				<img src="/brand/bandstash-mark-simple.svg" alt="" class="brand-mark" />
+			<a href="/" class="brand" class:brand-always={!currentGroup} aria-label="RE·CORD — tableau de bord">
 				<!-- Version en service : c'est elle qu'on cite pour signaler un souci. -->
 				<span class="brand-text">
-					<span class="brand-name">BandStash</span>
+					<img src="/brand/record-inverse.svg" alt="" width="112" height="20" />
 					<span class="brand-version">v{APP_VERSION}</span>
 				</span>
 			</a>
@@ -316,7 +315,7 @@
 					     liens peuvent viser des fichiers qui n'existent plus. -->
 					<div class="app-banner" role="status">
 						<span>
-							Une nouvelle version de BandStash est en ligne.
+							Une nouvelle version de RE·CORD est en ligne.
 							<button type="button" class="btn-link" onclick={() => location.reload()}>Actualiser la page</button>
 						</span>
 						<button
@@ -335,7 +334,7 @@
 					     fois, le détail vit sur /nouveautes (qui marque aussi la version comme vue). -->
 					<div class="app-banner" role="status">
 						<span>
-							Du nouveau dans BandStash depuis la v{whatsNew.seen}.
+							Du nouveau dans RE·CORD depuis la v{whatsNew.seen}.
 							<a href="/nouveautes" class="btn-link">Voir les nouveautés</a>
 						</span>
 						<button
@@ -471,6 +470,7 @@
 	}
 
 	.brand-text {
+		gap: 2px;
 		display: flex;
 		flex-direction: column;
 		line-height: 1.1;
@@ -481,12 +481,6 @@
 		letter-spacing: 0;
 		color: var(--color-on-ink);
 		font-variant-numeric: tabular-nums;
-	}
-	.brand-mark {
-		width: 30px;
-		height: 30px;
-		object-fit: contain;
-		flex-shrink: 0;
 	}
 
 	.bar-group { display: none; min-width: 0; }

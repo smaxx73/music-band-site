@@ -187,8 +187,8 @@ export function avatarUrl(userId: number, version: number, size: 'full' | 'thumb
 	return `/api/users/${userId}/avatar?v=${version}${size === 'thumb' ? '&size=thumb' : ''}`
 }
 
-/** Image d'aperçu par défaut, quand le groupe n'a pas de logo : 512 px, ~25 Ko. */
-export const DEFAULT_SHARE_IMAGE = '/brand/bandstash-og.jpg'
+/** Image d'aperçu par défaut, quand le groupe n'a pas de logo : 1200 × 630 px. */
+export const DEFAULT_SHARE_IMAGE = '/brand/record-og.jpg'
 
 export type UserGroup = {
 	user_id: number

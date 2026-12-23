@@ -29,7 +29,7 @@ export const load: PageServerLoad = async ({ params, setHeaders, isDataRequest, 
 	}
 
 	// Image d'aperçu du lien (WhatsApp, Messenger…) : la miniature du logo du groupe, sinon
-	// celle de BandStash. Absolue, comme Open Graph l'exige.
+	// celle de RE·CORD. Absolue, comme Open Graph l'exige.
 	const previewImage = new URL(
 		shared.group_id !== null && shared.logo_version !== null
 			? groupLogoThumbnailUrl(shared.group_id, shared.logo_version)

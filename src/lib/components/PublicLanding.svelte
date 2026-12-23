@@ -4,6 +4,7 @@
      Connecté, on y arrive par le logo de la barre du haut : la page propose alors
      d'emblée le tableau de bord, plutôt que de laisser chercher la sortie dans le menu. -->
 <script lang="ts">
+	import AnimatedLogo from '$lib/components/AnimatedLogo.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import { enhance } from '$app/forms'
 	import { page } from '$app/state'
@@ -19,7 +20,7 @@
 </script>
 
 <main class="landing">
-	<img src="/brand/bandstash-logo.png" alt="BandStash" class="landing-logo" />
+	<AnimatedLogo />
 	<p class="landing-tagline">
 		L'espace privé de votre groupe pour partager vos enregistrements de répétition,
 		suivre vos morceaux et organiser vos sessions.
@@ -74,13 +75,6 @@
 		min-height: 100%;
 		padding: 2rem 1.5rem;
 		text-align: center;
-	}
-
-	.landing-logo {
-		width: min(180px, 55vw);
-		height: auto;
-		border-radius: var(--radius-xl);
-		margin-bottom: 0.5rem;
 	}
 
 	.landing-tagline {

@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>BandStash</title>
+	<title>RE·CORD</title>
 </svelte:head>
 
 <PublicLanding loggedIn={!!data.user} userName={data.user?.display_name ?? null} {groupName} />
