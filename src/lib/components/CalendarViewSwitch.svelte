@@ -21,7 +21,9 @@
 	a:hover { background: var(--color-bg-muted); color: var(--color-text); }
 	a[aria-current=page] { background: var(--color-primary); color: #fff; }
 	@media (max-width: 640px) {
-		.switch { width: 100%; }
-		a { flex: 1; min-height: 38px; }
+		/* Dessiné petit, pour ne pas dominer le mois ; la cible du doigt déborde de la pastille. */
+		.switch { gap: .25rem; }
+		a { position: relative; min-height: 28px; padding: 0 .7rem; font-size: var(--text-xs); }
+		a::after { content: ''; position: absolute; inset: -4px 0; }
 	}
 </style>
