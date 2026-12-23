@@ -16,6 +16,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.27.0] — 2026-12-23
+
 Aucune migration.
 
 - **Calendrier : ne plus perdre sa place** — revenir d'une session, ou recharger la page, rend le jour
