@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageData, ActionData } from './$types'
 	import { enhance } from '$app/forms'
-	import { formatBytes } from '$lib/types'
+	import { formatBytes, GROUP_SHORT_NAME_MAX } from '$lib/types'
 	import Icon from '$lib/components/Icon.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import { createSubmitConfirm } from '$lib/confirm-submit.svelte'
@@ -41,7 +41,8 @@
 	)
 
 	let editingName = $state(false)
-	let newName = $state('') // rempli à l'ouverture du champ de renommage
+	let newName = $state('') // remplis à l'ouverture des champs de renommage
+	let newShortName = $state('')
 	let saving = $state(false)
 	let removingId = $state<number | null>(null)
 
@@ -70,11 +71,17 @@
 				action="?/rename"
 				use:enhance={() => {
 					saving = true
-					return ({ update }) => { saving = false; editingName = false; update() }
+					return ({ result, update }) => {
+						saving = false
+						// Refusé, le formulaire reste ouvert : l'erreur s'affiche dessous.
+						if (result.type === 'success') editingName = false
+						update({ reset: false })
+					}
 				}}
 				class="rename-form"
 			>
-				<input name="name" type="text" bind:value={newName} class="form-input input-title" aria-label="Nom du groupe" required />
+				<input name="name" type="text" bind:value={newName} class="form-input input-title" aria-label="Nom du groupe" maxlength="80" required />
+				<input name="short_name" type="text" bind:value={newShortName} class="form-input input-short" aria-label="Nom court du groupe" placeholder="Nom court (facultatif)" maxlength={GROUP_SHORT_NAME_MAX} />
 				<button type="submit" class="btn btn-primary" disabled={saving}>Enregistrer</button>
 				<button type="button" class="btn btn-secondary" onclick={() => { editingName = false; newName = data.group.name }}>
 					Annuler
@@ -86,9 +93,10 @@
 		{:else}
 			<h1>
 				{data.group.name}
+				{#if data.group.short_name}<span class="short-name">{data.group.short_name}</span>{/if}
 				<button
 					class="btn btn-ghost btn-sm"
-					onclick={() => { newName = data.group.name as string; editingName = true }}
+					onclick={() => { newName = data.group.name as string; newShortName = (data.group.short_name as string | null) ?? ''; editingName = true }}
 					title="Renommer"
 				><Icon name="pencil" size="0.85rem" label="Renommer le groupe" /></button>
 			</h1>
@@ -331,6 +339,14 @@
 		min-width: 0;
 		font-size: var(--text-xl);
 		font-weight: 700;
+	}
+
+	.input-short { flex: 0 1 13rem; min-width: 0; }
+
+	.short-name {
+		font-size: var(--text-base);
+		font-weight: 400;
+		color: var(--color-text-secondary);
 	}
 
 	.name { font-weight: 600; }

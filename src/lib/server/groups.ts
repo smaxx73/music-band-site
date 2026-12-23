@@ -10,6 +10,7 @@ import {
 	canManageGroup,
 	canViewGroup,
 	GROUP_LINK_LABELS,
+	GROUP_SHORT_NAME_MAX,
 	type GroupLinkField,
 	type GroupRole,
 	type RoleBearer
@@ -55,20 +56,38 @@ export async function findActiveUserByNickname(
 	return user ?? null
 }
 
-export async function renameGroup(
+/**
+ * Nom et nom court. Modification partielle : un champ absent (`undefined`) n'est pas touché,
+ * un nom court vide ou identique au nom est retiré.
+ */
+export async function updateGroupNames(
 	actor: RoleBearer,
 	groupId: number,
-	rawName: string | null | undefined
-): Promise<GroupOpResult<{ id: number; name: string }>> {
+	input: { name?: string | null; short_name?: string | null }
+): Promise<GroupOpResult<{ id: number; name: string; short_name: string | null }>> {
 	if (!canManageGroup(actor, groupId)) return fail(403, FORBIDDEN)
 
-	const name = rawName?.trim()
-	if (!name) return fail(400, 'Le nom est obligatoire.')
-	if (name.length > 80) return fail(400, 'Le nom ne peut pas dépasser 80 caractères.')
+	const values: { name?: string; short_name?: string | null } = {}
+	if (input.name !== undefined) {
+		const name = input.name?.trim()
+		if (!name) return fail(400, 'Le nom est obligatoire.')
+		if (name.length > 80) return fail(400, 'Le nom ne peut pas dépasser 80 caractères.')
+		values.name = name
+	}
+	if (input.short_name !== undefined) {
+		const shortName = input.short_name?.trim() || null
+		if (shortName && shortName.length > GROUP_SHORT_NAME_MAX) {
+			return fail(400, `Le nom court ne peut pas dépasser ${GROUP_SHORT_NAME_MAX} caractères.`)
+		}
+		values.short_name = shortName === values.name ? null : shortName
+	}
+
+	const fields = Object.keys(values) as (keyof typeof values)[]
+	if (fields.length === 0) return fail(400, 'Aucun champ à modifier.')
 
 	try {
-		const [group] = await sql<{ id: number; name: string }[]>`
-			UPDATE groups SET name = ${name} WHERE id = ${groupId} RETURNING id, name
+		const [group] = await sql<{ id: number; name: string; short_name: string | null }[]>`
+			UPDATE groups SET ${sql(values, fields)} WHERE id = ${groupId} RETURNING id, name, short_name
 		`
 		if (!group) return fail(404, 'Groupe introuvable.')
 		return { ok: true, value: group }

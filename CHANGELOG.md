@@ -16,6 +16,15 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Appliquer la migration `066_group_short_name.sql` **avant** de démarrer cette version : la lecture
+des groupes l'attend à chaque page.
+
+- **Logo sur téléphone** — le vinyle dans son bac apparaît en haut à gauche de toutes les pages ; le
+  toucher ramène au tableau de bord.
+- **Nom court d'un groupe** — un admin du groupe peut en ajouter un, dans « Gestion » de la page du
+  groupe. Il remplace le nom complet dans la barre du haut et le menu, où la place manque.
+- **Noms de groupe longs** — sur téléphone, ils sont coupés proprement au lieu de passer sous la cloche.
+
 ## [3.25.0] — 2026-12-23
 
 Aucune migration.

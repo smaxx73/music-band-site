@@ -105,7 +105,7 @@ Deux niveaux de droits au-delà de l'authentification :
   sauvegardes, statistiques
 - **admin du groupe visé** (`canManageGroup(locals.user, groupId)`) → membres, nom, logo, liens
   et lieux du groupe, suppression du contenu d'autrui. Vrai aussi pour un admin global.
-  `PATCH /api/groups/[id]` accepte `name` et/ou `youtube_url`, `facebook_url`, `instagram_url`
+  `PATCH /api/groups/[id]` accepte `name`, `short_name` (16 caractères au plus, vide ou `null` = retiré), `youtube_url`, `facebook_url`, `instagram_url`
   (chaîne vide ou `null` = lien retiré). `POST /api/groups/[id]/logo` (multipart, champ `logo`)
   crée ou remplace le logo, `DELETE` le retire ; `GET` le sert **publiquement**, sans
   cookie — seule route de `api/` ouverte sans compte : c'est l'image d'aperçu des liens

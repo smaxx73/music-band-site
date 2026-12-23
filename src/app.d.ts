@@ -20,7 +20,7 @@ declare global {
 				/** Version de la photo de profil (`avatarUrl`), `null` sans photo. */
 				avatar_version: number | null
 				current_group_id: number | null
-				groups: { id: number; name: string; role: 'admin' | 'member'; logo_version: number | null }[]
+				groups: { id: number; name: string; short_name: string | null; role: 'admin' | 'member'; logo_version: number | null }[]
 			} | null
 		}
 		interface PageData {
@@ -35,7 +35,7 @@ declare global {
 				/** Version de la photo de profil (`avatarUrl`), `null` sans photo. */
 				avatar_version: number | null
 				current_group_id: number | null
-				groups: { id: number; name: string; role: 'admin' | 'member'; logo_version: number | null }[]
+				groups: { id: number; name: string; short_name: string | null; role: 'admin' | 'member'; logo_version: number | null }[]
 			} | null
 			unread_notifications?: number
 			unread_by_group?: Record<number, number>

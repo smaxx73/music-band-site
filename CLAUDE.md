@@ -11,7 +11,7 @@
 Application web privée pour partager les enregistrements de répétitions d'un groupe de musique.
 Accès restreint par comptes individuels. Les contenus sont isolés par groupe actif ; le référentiel de
 morceaux est géré par tout membre du groupe actif. Chaque groupe a ses propres administrateurs
-(`user_groups.role`), qui gèrent ses membres, son nom, son logo, sa photo et ses liens (YouTube, Facebook,
+(`user_groups.role`), qui gèrent ses membres, son nom (et son nom court), son logo, sa photo et ses liens (YouTube, Facebook,
 Instagram) et la suppression du contenu d'autrui — le logo est public, image d'aperçu des liens
 d'écoute ; les admins
 globaux (`users.role`) gèrent en plus les comptes et les groupes eux-mêmes. Voir « Rôles et droits ».

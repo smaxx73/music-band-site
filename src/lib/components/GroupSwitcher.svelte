@@ -14,7 +14,7 @@
 	import { groupLogoThumbnailUrl } from '$lib/types'
 	import { switchActiveGroup } from '$lib/group-switch'
 
-	type Group = { id: number; name: string; logo_version: number | null }
+	type Group = { id: number; name: string; short_name: string | null; logo_version: number | null }
 
 	type Me = { id: number; display_name: string; avatar_version: number | null }
 
@@ -100,7 +100,8 @@
 	{:else}
 		{@render badge(group)}
 		<span class="gs-text">
-			<span class="gs-name">{group.name}</span>
+			<!-- Le nom entier se lit dans le menu et dans l'intitulé du bouton. -->
+			<span class="gs-name" title={group.name}>{group.short_name ?? group.name}</span>
 			{#if variant === 'sidebar'}<span class="gs-sub">Groupe actif</span>{/if}
 		</span>
 	{/if}
@@ -200,6 +201,9 @@
 	/* Dans la barre latérale, c'est un bloc à part entière : cadre léger, toute la largeur.
 	   Le conteneur du menu (`.gs-sidebar`) appartient à Menu.svelte. */
 	:global(.gs-sidebar) { display: flex; width: 100%; }
+	/* Dans la barre du haut, un nom trop long se coupe au lieu de passer sous la cloche. */
+	:global(.gs-bar) { min-width: 0; max-width: 100%; }
+	.gs-trigger-bar { max-width: 100%; }
 	.gs-trigger-sidebar {
 		width: 100%;
 		border: 1px solid rgba(255,255,255,0.12);

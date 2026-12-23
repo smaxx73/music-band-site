@@ -148,9 +148,13 @@ export function canSharePublicly(
 	return memberGroupRole(user, owner.groupId) !== null
 }
 
+/** Longueur d'un nom court de groupe : ce que la barre du haut d'un téléphone affiche en entier. */
+export const GROUP_SHORT_NAME_MAX = 16
+
 export type Group = {
 	id: number
 	name: string
+	short_name: string | null
 	created_by: number | null
 	created_at: Date
 	youtube_url: string | null

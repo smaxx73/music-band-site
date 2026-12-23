@@ -36,6 +36,9 @@ CREATE TABLE users (
 CREATE TABLE groups (
     id          SERIAL PRIMARY KEY,
     name        TEXT NOT NULL UNIQUE,
+    short_name  TEXT CHECK (char_length(short_name) BETWEEN 1 AND 16),
+                                             -- facultatif (migration 066) : remplace le nom là où
+                                             -- la place manque ; NULL = nom complet
     created_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
     created_at  TIMESTAMPTZ DEFAULT now(),
     youtube_url   TEXT,                      -- liens normalisés en https par src/lib/server/groups.ts

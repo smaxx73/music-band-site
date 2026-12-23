@@ -225,8 +225,13 @@
 				</span>
 			</a>
 			<!-- Au téléphone, la barre latérale n'existe plus : le groupe actif prend la
-			     place du logo, à gauche de la barre du haut. -->
+			     place du nom BandStash ; du logo ne reste que le vinyle dans son bac. -->
 			<div class="bar-group">
+				{#if currentGroup}
+					<a href="/" class="brand-mark" aria-label="BandStash — tableau de bord">
+						<img src="/brand/bandstash-icone-inverse.svg" alt="" width="30" height="30" />
+					</a>
+				{/if}
 				<GroupSwitcher user={data.user} groups={data.user.groups} currentGroupId={data.user.current_group_id} {unreadByGroup} variant="bar" />
 			</div>
 			<div class="top-spacer"></div>
@@ -483,7 +488,16 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.bar-group { display: none; min-width: 0; }
+	.bar-group { display: none; align-items: center; min-width: 0; }
+
+	.brand-mark {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		width: 38px;
+		height: 44px;
+	}
 
 	.top-spacer { flex: 1; }
 

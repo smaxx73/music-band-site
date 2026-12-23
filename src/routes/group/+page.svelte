@@ -6,6 +6,7 @@
 		formatBytes,
 		formatDurationLong,
 		GROUP_LINK_LABELS,
+		GROUP_SHORT_NAME_MAX,
 		groupLogoThumbnailUrl,
 		groupLogoUrl,
 		groupPhotoUrl,
@@ -236,14 +237,22 @@
 				<form
 					method="POST"
 					action="?/rename"
-					class="add-form"
+					class="links-form"
 					use:enhance={() => ({ update }) => update({ reset: false })}
 				>
-					<input name="name" type="text" value={data.group.name} class="form-input" aria-label="Nom du groupe" required />
-					<button type="submit" class="btn btn-primary">Renommer</button>
+					<label for="group-name">Nom</label>
+					<input id="group-name" name="name" type="text" value={data.group.name} class="form-input" maxlength="80" required />
+					<label for="group-short-name">Nom court</label>
+					<input id="group-short-name" name="short_name" type="text" value={data.group.short_name ?? ''} class="form-input" maxlength={GROUP_SHORT_NAME_MAX} placeholder="Facultatif" autocomplete="off" aria-describedby="group-short-name-hint" />
+					<div class="links-submit">
+						<button type="submit" class="btn btn-primary">Enregistrer</button>
+					</div>
 				</form>
+				<p id="group-short-name-hint" class="form-hint">Le nom court remplace le nom dans les menus, là où la place manque : {GROUP_SHORT_NAME_MAX} caractères au plus.</p>
 				{#if form?.action === 'rename' && form?.error}
 					<p class="message-error">{form.error}</p>
+				{:else if form?.action === 'rename' && form && 'renamed' in form}
+					<p class="message-ok">Nom enregistré.</p>
 				{/if}
 			</section>
 

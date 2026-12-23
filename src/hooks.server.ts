@@ -45,8 +45,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 				WHERE ${userId ? sql`u.id = ${Number(userId)}` : sql`u.nickname = ${session}`} AND u.active = true
 			`
 			if (user) {
-				const groups = await sql<{ id: number; name: string; role: 'admin' | 'member'; logo_version: number | null }[]>`
-					SELECT g.id, g.name, ug.role,
+				const groups = await sql<{ id: number; name: string; short_name: string | null; role: 'admin' | 'member'; logo_version: number | null }[]>`
+					SELECT g.id, g.name, g.short_name, ug.role,
 					       floor(EXTRACT(EPOCH FROM gl.updated_at))::float8 AS logo_version
 					FROM user_groups ug
 					JOIN groups g ON g.id = ug.group_id

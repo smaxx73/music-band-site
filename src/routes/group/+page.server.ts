@@ -11,11 +11,11 @@ import {
 	removeGroupMember,
 	removeGroupPhoto,
 	groupAudioBytes,
-	renameGroup,
 	setGroupLogo,
 	setGroupMemberRole,
 	setGroupPhoto,
 	updateGroupLinks,
+	updateGroupNames,
 	type GroupOpResult
 } from '$lib/server/groups'
 import { canAssignGroupAdmin, canManageGroup, isAdmin } from '$lib/types'
@@ -127,8 +127,13 @@ export const actions: Actions = {
 		if (!locals.user || !groupId) return fail(403, { action: 'rename', error: 'Aucun groupe actif.' })
 
 		const data = await request.formData()
-		const result = await renameGroup(locals.user, groupId, data.get('name') as string | null)
+		const result = await updateGroupNames(locals.user, groupId, {
+			name: data.get('name') as string | null,
+			short_name: data.get('short_name') as string | null
+		})
 		if (!result.ok) return toFail('rename', result)
+
+		return { action: 'rename', renamed: true }
 	},
 
 	addMember: async ({ locals, request }) => {

@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types'
 import { json } from '@sveltejs/kit'
 import sql from '$lib/server/db'
-import { deleteGroup, GROUP_LINK_FIELDS, renameGroup, updateGroupLinks } from '$lib/server/groups'
+import { deleteGroup, GROUP_LINK_FIELDS, updateGroupLinks, updateGroupNames } from '$lib/server/groups'
 import { isAdmin, type GroupLinkField } from '$lib/types'
 
 export const GET: RequestHandler = async ({ locals, params }) => {
@@ -42,11 +42,15 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 		links[field] = value
 	}
 
-	if (!('name' in input) && Object.keys(links).length === 0) {
+	if (!('name' in input) && !('short_name' in input) && Object.keys(links).length === 0) {
 		return json({ error: 'Aucun champ à modifier.' }, { status: 400 })
 	}
 	if ('name' in input && typeof input.name !== 'string') {
 		return json({ error: 'Le nom est obligatoire.' }, { status: 400 })
+	}
+
+	if ('short_name' in input && input.short_name !== null && typeof input.short_name !== 'string') {
+		return json({ error: 'short_name doit être une chaîne ou null.' }, { status: 400 })
 	}
 
 	// Les liens d'abord : ils sont les seuls à pouvoir échouer sur une simple saisie,
@@ -56,13 +60,16 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 		if (!result.ok) return json({ error: result.error }, { status: result.status })
 	}
 
-	if (typeof input.name === 'string') {
-		const result = await renameGroup(locals.user, id, input.name)
+	if ('name' in input || 'short_name' in input) {
+		const result = await updateGroupNames(locals.user, id, {
+			name: input.name as string | undefined,
+			short_name: input.short_name as string | null | undefined
+		})
 		if (!result.ok) return json({ error: result.error }, { status: result.status })
 	}
 
 	const [group] = await sql`
-		SELECT id, name, youtube_url, facebook_url, instagram_url FROM groups WHERE id = ${id}
+		SELECT id, name, short_name, youtube_url, facebook_url, instagram_url FROM groups WHERE id = ${id}
 	`
 	if (!group) return json({ error: 'Groupe introuvable.' }, { status: 404 })
 	return json(group)

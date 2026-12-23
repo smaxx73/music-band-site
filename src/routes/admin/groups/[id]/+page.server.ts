@@ -6,8 +6,8 @@ import {
 	deleteGroup,
 	groupDeletionImpact,
 	removeGroupMember,
-	renameGroup,
 	setGroupMemberRole,
+	updateGroupNames,
 	type GroupOpResult
 } from '$lib/server/groups'
 import { canAssignGroupAdmin, canDeleteGroup } from '$lib/types'
@@ -64,7 +64,10 @@ export const actions: Actions = {
 		const id = parseInt(params.id)
 		const data = await request.formData()
 
-		const result = await renameGroup(locals.user, id, data.get('name') as string | null)
+		const result = await updateGroupNames(locals.user, id, {
+			name: data.get('name') as string | null,
+			short_name: data.get('short_name') as string | null
+		})
 		if (!result.ok) return toFail('rename', result)
 	},
 

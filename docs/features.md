@@ -1516,6 +1516,10 @@ Trois mises en page, toutes dans `src/routes/+layout.svelte` :
   changer de groupe, choisir **« Mon espace perso »** et ouvrir « Infos du groupe » (`/group`).
   Le menu existe dès qu'il y a un groupe, même seul — l'espace perso en est l'autre entrée —,
   d'où l'absence d'entrée « Mon groupe » dans la navigation
+- **Nom court** (`groups.short_name`, migration 066) : facultatif, 16 caractères au plus. Le
+  déclencheur du sélecteur l'affiche à la place du nom, en barre latérale comme au téléphone, où
+  un nom long se coupe ; le menu, les bandeaux et tout le reste gardent le nom entier. Saisi avec le
+  nom, dans « Gestion » de `/group` ou sur `/admin/groups/[id]` ; vide ou identique au nom, il est retiré
 - **L'espace perso s'y choisit comme un groupe, mais n'en est pas un** : l'entrée mène à
   `/perso` sans toucher au groupe actif (le cookie `band_group` ne bouge pas, rien n'est
   rechargé). Sur `/perso`, le déclencheur affiche la photo du compte et « Mon espace perso »
@@ -1548,7 +1552,8 @@ Trois mises en page, toutes dans `src/routes/+layout.svelte` :
   « Morceaux » ouverte depuis son morceau (voir « Revenir à la session ou au morceau »). Le lien
   actif porte `aria-current` (`page` sur la page même, `true` dans sa section)
 - La cloche des notifications reste dans la barre du haut à toutes les largeurs ; le
-  logo BandStash mène au tableau de bord
+  logo BandStash mène au tableau de bord. Au téléphone, il se réduit à son vinyle dans le bac
+  (`bandstash-icone-inverse.svg`), à gauche du groupe
 - **La marque** est BandStash : `static/brand/bandstash.svg` (fond clair), `bandstash-inverse.svg`
   (barre du haut), `bandstash-icone.svg` (onglet du navigateur). L'autre option, RE·CORD, est
   gardée en réserve sans être affichée : `static/brand/record*`, `vinyle.svg` et `AnimatedLogo.svelte`
@@ -2609,7 +2614,7 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
     sessions, l'espace disque des pistes audio
   - **Membres** : une galerie — portrait, instruments, « Admin » —, chacun menant à sa fiche
   - **Lieux** : voir « Lieux et adresses »
-  - **Gestion**, pour l'admin du groupe seulement : nom, membres et rôles, logo, photo, réseaux,
+  - **Gestion**, pour l'admin du groupe seulement : nom et nom court, membres et rôles, logo, photo, réseaux,
     écoutes des prises
 - Le rôle **global** d'un membre (`users.role`) n'est affiché qu'aux admins globaux, et n'est
   pas sélectionné en base sinon — le masquer côté client le laisserait dans le payload
