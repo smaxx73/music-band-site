@@ -16,6 +16,10 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.25.0] — 2026-12-23
+
+Aucune migration.
+
 - **Page d'accueil** — un lien pour la revoir une fois connecté, à côté des mentions légales : en bas
   du menu et dans « Plus ».
 
