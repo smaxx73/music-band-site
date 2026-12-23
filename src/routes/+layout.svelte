@@ -865,5 +865,9 @@
 		/* Pendant une captation, plus d'onglet à portée du pouce : la prise passe avant. */
 		.app-shell:has(:global([data-capturing])) { --footer-actions-h: 0px; }
 		.app-shell:has(:global([data-capturing])) .tab-bar { display: none; }
+
+		/* Pendant la saisie d'une date dans le calendrier : un écran de passage, tout aux champs. */
+		.app-shell:has(:global([data-entering])) { --footer-actions-h: 0px; --top-bar-h: 0px; }
+		.app-shell:has(:global([data-entering])) :is(.app-top-bar, .app-banners, .tab-bar) { display: none; }
 	}
 </style>

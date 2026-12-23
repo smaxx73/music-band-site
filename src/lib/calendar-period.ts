@@ -45,6 +45,31 @@ export function daysBetween(from: string, to: string): string[] {
 	return days
 }
 
+/** Ce que la grille montre : le mois en semaines entières, sinon la période elle-même. */
+export function gridRange(view: CalendarView, day: string): { from: string; to: string } {
+	const { from, to } = periodRange(view, day)
+	if (view !== 'mois') return { from, to }
+	return { from: periodRange('semaine', from).from, to: periodRange('semaine', addDays(to, -1)).to }
+}
+
+/** Le jour où mène une touche dans la grille du mois, `null` pour une touche sans effet. */
+export function dayForKey(key: string, day: string): string | null {
+	if (key === 'ArrowLeft') return addDays(day, -1)
+	if (key === 'ArrowRight') return addDays(day, 1)
+	if (key === 'ArrowUp') return addDays(day, -7)
+	if (key === 'ArrowDown') return addDays(day, 7)
+	if (key === 'Home') return periodRange('semaine', day).from
+	if (key === 'End') return addDays(periodRange('semaine', day).to, -1)
+	if (key === 'PageUp' || key === 'PageDown') {
+		// Le même quantième, ou le dernier jour d'un mois plus court.
+		const month = shiftPeriod('mois', day, key === 'PageUp' ? -1 : 1)
+		const last = addDays(periodRange('mois', month).to, -1)
+		const same = month.slice(0, 8) + day.slice(8)
+		return same < last ? same : last
+	}
+	return null
+}
+
 /** Période précédente ou suivante, par un jour qui lui appartient. */
 export function shiftPeriod(view: CalendarView, day: string, direction: -1 | 1): string {
 	if (view === 'jour') return addDays(day, direction)

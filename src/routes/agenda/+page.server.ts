@@ -9,7 +9,7 @@ import { listAttendance, listBusyDays } from '$lib/server/attendance'
 import type { EventAttendance } from '$lib/attendance'
 import { listEventPrograms } from '$lib/server/event-program'
 import type { EventProgramSong } from '$lib/types'
-import { isDay, parseCalendarView, periodRange } from '$lib/calendar-period'
+import { gridRange, isDay, parseCalendarView } from '$lib/calendar-period'
 import { localDateOnly } from '$lib/date'
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -35,7 +35,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		return { events: [], busyDays: [], places: [], attendance: {}, programs: {}, dateForm: null, view, date, openDate, openForm, editEventId, userName: locals.user.display_name }
 	}
 
-	const { from, to } = periodRange(view, date)
+	// Les semaines entières du mois : au téléphone, celle du jour choisi se montre complète.
+	const { from, to } = gridRange(view, date)
 
 	const [events, busyDays, places, dateForm] = await Promise.all([
 		sql`

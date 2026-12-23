@@ -28,7 +28,13 @@ Aucune migration.
 - **Toucher une date** — elle ouvre toujours le détail du jour, qu'elle ait une session ou non ;
   « Ouvrir la session » s'y trouve.
 - **Calendrier sur téléphone** — une seule paire de flèches : semaine par semaine quand un jour est
-  ouvert, mois par mois sinon.
+  ouvert, mois par mois sinon. Une semaine à cheval sur deux mois s'y voit en entier.
+- **Ajouter une date sur téléphone** — il ne reste à l'écran que la semaine et le formulaire, le temps
+  de le remplir.
+- **Aller droit à un mois** — toucher le titre du calendrier (« Décembre 2026 ») ouvre le choix du mois
+  et de l'année.
+- **Calendrier au clavier** — les flèches passent d'un jour à l'autre, Page haut et Page bas d'un mois à
+  l'autre, Entrée ouvre le jour.
 
 ## [3.26.0] — 2026-12-23
 

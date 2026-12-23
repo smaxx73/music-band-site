@@ -2456,7 +2456,12 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
   défilé. Un lien vers une date (`?date=`) s'ouvre de même, semaine visible. Le titre dit alors cette
   semaine, et les flèches de l'en-tête passent à la précédente ou à la suivante, au même jour — un
   autre mois se charge par `?date=`. « Tout le mois », ou la croix du panneau, rouvre la grille, où
-  elles changent de mois. Pas d'animation de repli. Sur ordinateur et tablette, rien
+  elles changent de mois. Une semaine à cheval sur deux mois s'y montre entière, les jours du mois
+  voisin en gris ; la grille du mois, elle, les laisse vides. Pas d'animation de repli.
+  **Pendant une saisie** (ajouter, modifier), un écran de
+  passage : il ne reste que la semaine, le jour sur une ligne et les champs. En-tête, vues, titre et
+  barres de l'application s'effacent (`data-entering`) ; « Annuler » ou la croix les fait revenir.
+  Un jour vide atteint par les flèches garde donc son formulaire replié, contrairement à un jour touché. Sur ordinateur et tablette, rien
   ne change : la place ne manque pas
 - **Formulaire d'ajout replié**, derrière « + Ajouter à ce jour » (voir « Nouvelle date ») : on ouvre un jour bien
   plus souvent pour voir qui vient que pour ajouter. Un jour **sans événement** s'ouvre
@@ -2492,6 +2497,11 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
   `?vue=jour&date=`, le mois sans `vue`. Les flèches avancent d'une période de la vue, et changer
   de vue garde le jour choisi, sinon aujourd'hui, sinon le début de la période. Périodes et
   placement des dates : `src/lib/calendar-period.ts` (testé)
+  - **Le titre de la période ouvre le choix d'un mois** (`MonthPicker.svelte`) : une année à la
+    fois, douze mois. En semaine et en jour, il mène à la période du 1er du mois choisi
+  - **Au clavier**, la grille du mois est un seul arrêt de tabulation : ← → d'un jour, ↑ ↓ d'une
+    semaine, Début et Fin aux bouts de la semaine, Page haut et Page bas d'un mois, Entrée ouvre
+    le jour. Sortir du mois charge le voisin (`dayForKey`)
   - Semaine et jour se lisent sur une **grille horaire** (`TimeGrid.svelte`), qui défile sur
     elle-même et s'ouvre une heure avant sa première date (8 h s'il n'y en a pas). Dates sans
     heure et absences sont dans la bande du haut ; un trait marque l'heure qu'il est

@@ -136,6 +136,7 @@ src/
 │       ├── AddMenu.svelte         # « + Ajouter » : enregistrer, envoyer, date, publier
 │       ├── AgendaHeader.svelte    # en-tête de l'agenda : Liste (/sessions) ou Calendrier (/agenda), « Nouvelle date »
 │       ├── CalendarViewSwitch.svelte # Mois / Semaine / Jour du calendrier (src/lib/calendar-period.ts)
+│       ├── MonthPicker.svelte    # titre de la période du calendrier, qui ouvre le choix d'un mois
 │       ├── TimeGrid.svelte        # grille horaire d'une semaine ou d'un jour (/agenda)
 │       ├── NewDateForm.svelte     # « Nouvelle date » : le seul formulaire de création, en fenêtre ou
 │       │                          #   dans le panneau du jour (brouillon : src/lib/date-draft.ts)

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { localDateOnly, relativeDayLabel } from '$lib/date'
+	import { formatDateOnly, localDateOnly, relativeDayLabel } from '$lib/date'
 	import { type SessionType } from '$lib/types'
 	import type { PageData, Snapshot } from './$types'
 	import { tick, untrack } from 'svelte'
@@ -21,7 +21,8 @@
 	import TimeGrid from '$lib/components/TimeGrid.svelte'
 	import CalendarViewSwitch from '$lib/components/CalendarViewSwitch.svelte'
 	import { rememberCalendar } from '$lib/calendar-memory'
-	import { addDays, calendarDayUrl, calendarUrl, daysBetween, periodLabel, periodRange, sessionUrl, shiftPeriod, type CalendarView } from '$lib/calendar-period'
+	import MonthPicker from '$lib/components/MonthPicker.svelte'
+	import { addDays, calendarDayUrl, calendarUrl, dayForKey, daysBetween, gridRange, periodLabel, periodRange, sessionUrl, shiftPeriod, type CalendarView } from '$lib/calendar-period'
 	import EventProgram from '$lib/components/EventProgram.svelte'
 	import type { EventProgramSong } from '$lib/types'
 
@@ -87,17 +88,17 @@
 	const inPeriod = (day: string) => day >= range.from && day < range.to
 	const days = $derived(daysBetween(range.from, range.to))
 
-	// Le mois en semaines entières, les cases hors du mois vides.
-	const calDays = $derived.by((): (string | null)[] => {
-		const before = daysBetween(periodRange('semaine', range.from).from, range.from).map(() => null)
-		const cells = [...before, ...days]
-		return [...cells, ...Array(-cells.length % 7 + 7).fill(null)].slice(0, Math.ceil(cells.length / 7) * 7)
+	// Le mois en semaines entières. Les cases hors du mois restent vides, sauf dans la semaine
+	// repliée du téléphone, qui se lit d'un mois à l'autre.
+	const calDays = $derived.by(() => {
+		const { from, to } = gridRange('mois', data.date)
+		return daysBetween(from, to)
 	})
 
 	const eventsForDay = (day: string) => events.filter((e) => e.date === day)
 	const groupEventsForDay = (day: string) => eventsForDay(day).filter((e) => e.type !== 'indisponibilite')
 
-	const groupEvents = $derived(events.filter((e) => e.type !== 'indisponibilite'))
+	const groupEvents = $derived(events.filter((e) => e.type !== 'indisponibilite' && inPeriod(e.date)))
 
 	const unavailsForDay = (day: string) => eventsForDay(day).filter((e) => e.type === 'indisponibilite')
 
@@ -248,6 +249,8 @@
 	/** Échap ferme le panneau superposé, jamais une saisie en cours. */
 	function onKeydown(event: KeyboardEvent) {
 		if (event.key !== 'Escape' || event.defaultPrevented || !overlay || formOpen) return
+		// Échap y referme le choix du mois, rien d'autre.
+		if ((event.target as Element).closest?.('.month-picker')) return
 		if (createOpen || pendingDelete || pendingEdit) return
 		closeDay()
 	}
@@ -257,6 +260,9 @@
 	function selectDay(day: string) {
 		if (selectedDay === day) {
 			closeDay()
+		} else if (!inPeriod(day)) {
+			// Un jour du mois voisin, dans la semaine repliée : son mois se charge.
+			goto(calendarDayUrl('mois', day), { replaceState: true, noScroll: true, keepFocus: true })
 		} else {
 			openDayPanel(day)
 			rememberDay()
@@ -287,19 +293,52 @@
 	const weekOnly = $derived(phone.current && view === 'mois' && selectedDay !== null)
 	const shownView = $derived<CalendarView>(weekOnly ? 'semaine' : view)
 
+	// Une saisie au téléphone est un écran de passage : il n'y reste que la semaine et les champs,
+	// qui n'avaient sinon qu'un quart de la hauteur. `data-entering` efface aussi les barres de
+	// l'application (+layout.svelte). « Annuler » et la croix font tout revenir.
+	const entering = $derived(weekOnly && formOpen)
+	let wasEntering = false
+	$effect(() => {
+		if (entering === wasEntering) return
+		wasEntering = entering
+		// Ce qui disparaît ou revient au-dessus déplacerait la page sous le doigt.
+		tick().then(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+	})
+
 	function shift(direction: -1 | 1) {
 		if (weekOnly) shiftWeek(direction)
 		else showPeriod(shiftPeriod(view, data.date, direction))
+	}
+
+	// Au clavier, la grille est un seul arrêt de tabulation ; les flèches y passent d'un jour à
+	// l'autre, et Entrée ouvre. Un seul jour est donc atteignable par Tab.
+	let focusedDay = $state<string | null>(null)
+	const tabDay = $derived(
+		weekOnly ? selectedDay : ([focusedDay, selectedDay, today].find((day) => day !== null && inPeriod(day)) ?? range.from)
+	)
+	let calendar: HTMLElement | undefined = $state()
+
+	async function onDayKeydown(event: KeyboardEvent, day: string) {
+		if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+		const target = dayForKey(event.key, day)
+		if (!target) return
+		event.preventDefault()
+		if (!inPeriod(target)) {
+			selectedDay = null
+			await goto(calendarUrl('mois', target), { replaceState: true, noScroll: true, keepFocus: true })
+			await tick()
+		}
+		calendar?.querySelector<HTMLElement>(`[data-day="${target}"]`)?.focus()
 	}
 
 	/** Semaine précédente ou suivante, au même jour de la semaine ; un autre mois se recharge. */
 	function shiftWeek(direction: -1 | 1) {
 		if (selectedDay === null) return
 		const target = addDays(selectedDay, 7 * direction)
-		if (inPeriod(target)) {
-			openDayPanel(target)
-			rememberDay()
-		} else goto(calendarDayUrl('mois', target), { replaceState: true, noScroll: true })
+		// On feuillette : un jour vide n'ouvre pas son formulaire, qui effacerait le calendrier.
+		openDayPanel(target, false)
+		if (inPeriod(target)) rememberDay()
+		else goto(calendarDayUrl('mois', target), { replaceState: true, noScroll: true })
 	}
 
 	/** Un jour sans événement s'ouvre sur le formulaire : on l'a touché pour y ajouter. */
@@ -517,13 +556,15 @@
 	<title>Agenda</title>
 </svelte:head>
 
-<main class="page page-wide agenda" class:day-view={view === 'jour'}>
+<main class="page page-wide agenda" class:day-view={view === 'jour'} class:entering data-entering={entering || undefined}>
 	<div class="agenda-top">
 		<AgendaHeader oncreate={() => openCreate()} disabled={!data.dateForm} />
 	</div>
 
 	<div class="header" bind:this={header}>
-		<h2 class="month-title">{periodLabel(shownView, weekOnly && selectedDay ? selectedDay : data.date)}</h2>
+		<div class="period">
+			<MonthPicker label={periodLabel(shownView, weekOnly && selectedDay ? selectedDay : data.date)} date={selectedDay ?? data.date} {today} onpick={showPeriod} />
+		</div>
 		{#if !inPeriod(today)}
 			<button class="btn btn-secondary btn-sm" onclick={() => showPeriod(today)}>Aujourd'hui</button>
 		{/if}
@@ -535,25 +576,32 @@
 	</div>
 
 	{#if view === 'mois'}
-	<div class="calendar" class:week-only={selectedDay !== null}>
+	<div class="calendar" class:week-only={selectedDay !== null} bind:this={calendar}>
 		{#each ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as dow}
 			<div class="dow-header">{dow}</div>
 		{/each}
 
-		{#each calDays as day, index}
+		{#each calDays as day, index (day)}
+			{@const shown = weekOnly || inPeriod(day)}
 			<div
 				class="day-cell"
 				class:out-of-week={selectedWeek !== null && Math.floor(index / 7) !== selectedWeek}
-				class:day-clickable={day !== null}
-				class:day-empty={day === null}
+				class:day-clickable={shown}
+				class:day-empty={!shown}
+				class:day-outside={!inPeriod(day)}
 				class:day-today={day === today}
-				class:day-selected={day !== null && selectedDay === day}
+				class:day-selected={selectedDay === day}
 			>
-				{#if day !== null}
+				{#if shown}
 					<button
 						class="day-number"
+						data-day={day}
+						tabindex={day === tabDay ? 0 : -1}
+						aria-label={formatDateOnly(day, { weekday: 'long', day: 'numeric', month: 'long' })}
 						aria-pressed={selectedDay === day}
 						onclick={() => selectDay(day)}
+						onfocus={() => (focusedDay = day)}
+						onkeydown={(e) => onDayKeydown(e, day)}
 					>{Number(day.slice(8))}</button>
 					<div class="day-events">
 						{#each groupEventsForDay(day) as event}
@@ -797,7 +845,7 @@
 						</div>
 					</form>
 				{:else if data.dateForm}
-					<h3 class="form-subtitle">Ajouter à ce jour</h3>
+					<h3 class="form-subtitle add-title">Ajouter à ce jour</h3>
 					{#key selectedDay}
 						<NewDateForm
 							date={selectedDay}
@@ -882,13 +930,7 @@
 		margin-bottom: 1.25rem;
 	}
 
-	.month-title {
-		font-size: var(--text-lg);
-		margin: 0;
-		flex: 1;
-	}
-
-	.month-title::first-letter { text-transform: uppercase; }
+	.period { flex: 1; min-width: 0; }
 
 	.arrows { display: flex; }
 
@@ -937,6 +979,8 @@
 
 	.day-selected,
 	.day-selected:hover { background: var(--color-primary); border-radius: var(--radius-lg); }
+
+	.day-outside .day-number { color: var(--color-text-muted); font-weight: 400; }
 
 	.day-selected .day-number { color: #fff; }
 
@@ -1344,6 +1388,16 @@
 		}
 
 		.day-panel { margin-top: 0.5rem; }
+		.panel-header { gap: 0.7rem; padding: 0.5rem 0.5rem 0.5rem 0.75rem; }
+		.panel-header .cover { width: 44px; height: 44px; }
+
+		/* En saisie : la semaine, une ligne pour le jour, et les champs. */
+		.agenda.entering { padding-top: 0.25rem; }
+		.entering :is(.agenda-top, .header, .week-nav, .add-title) { display: none; }
+		.entering .day-cell { min-height: 36px; }
+		.day-panel.adding :is(.cover, .panel-when) { display: none; }
+		.day-panel.adding .panel-header { padding-block: 0.15rem; }
+		.day-panel.adding .panel-title { font-size: var(--text-base); }
 
 		.day-panel.overlay {
 			--overlay-h: calc(100dvh - var(--top-bar-h) - var(--banners-h, 0px) - var(--footer-actions-h) - var(--mini-player-h) - 1.5rem);

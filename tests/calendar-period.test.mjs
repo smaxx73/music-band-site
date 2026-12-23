@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addDays, calendarDayUrl, calendarOrigin, calendarUrl, daysBetween, isDay, parseCalendarView, periodLabel, periodRange, placeOnDay, sessionUrl, shiftPeriod, slotTime } from '../src/lib/calendar-period.ts'
+import { addDays, calendarDayUrl, calendarOrigin, calendarUrl, dayForKey, daysBetween, gridRange, isDay, parseCalendarView, periodLabel, periodRange, placeOnDay, sessionUrl, shiftPeriod, slotTime } from '../src/lib/calendar-period.ts'
 
 const at = (start_time, duration_min = null) => ({ start_time, duration_min })
 const lanes = (items) => placeOnDay(items).map((p) => [p.item.start_time, p.lane, p.lanes])
@@ -25,6 +25,22 @@ test('précédent et suivant, sans sauter de mois ni buter sur l’heure d’ét
 	assert.equal(shiftPeriod('jour', '2027-01-01', -1), '2026-12-31')
 	assert.equal(addDays('2026-03-28', 2), '2026-03-30')
 	assert.equal(addDays('2026-10-24', 2), '2026-10-26')
+})
+
+test('la grille du mois tient en semaines entières', () => {
+	assert.deepEqual(gridRange('mois', '2026-12-15'), { from: '2026-11-30', to: '2027-01-04' })
+	assert.deepEqual(gridRange('mois', '2027-02-10'), { from: '2027-02-01', to: '2027-03-01' })
+	assert.deepEqual(gridRange('jour', '2026-12-15'), { from: '2026-12-15', to: '2026-12-16' })
+})
+
+test('au clavier, d’un jour, d’une semaine ou d’un mois à l’autre', () => {
+	assert.equal(dayForKey('ArrowRight', '2026-12-31'), '2027-01-01')
+	assert.equal(dayForKey('ArrowUp', '2027-01-03'), '2026-12-27')
+	assert.equal(dayForKey('Home', '2026-12-24'), '2026-12-21')
+	assert.equal(dayForKey('End', '2026-12-24'), '2026-12-27')
+	assert.equal(dayForKey('PageDown', '2027-01-31'), '2027-02-28')
+	assert.equal(dayForKey('PageUp', '2027-01-15'), '2026-12-15')
+	assert.equal(dayForKey('Enter', '2027-01-15'), null)
 })
 
 test('adresses du calendrier, et origine d’une session', () => {
