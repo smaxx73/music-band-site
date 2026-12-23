@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { localDateOnly, relativeDayLabel } from '$lib/date'
 	import { type SessionType } from '$lib/types'
-	import type { PageData } from './$types'
+	import type { PageData, Snapshot } from './$types'
 	import { tick, untrack } from 'svelte'
 	import { MediaQuery } from 'svelte/reactivity'
-	import { goto, invalidateAll } from '$app/navigation'
+	import { beforeNavigate, goto, invalidateAll, replaceState } from '$app/navigation'
+	import { page } from '$app/state'
 	import Icon from '$lib/components/Icon.svelte'
 	import AgendaHeader from '$lib/components/AgendaHeader.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
@@ -19,7 +20,7 @@
 	import SessionCover from '$lib/components/SessionCover.svelte'
 	import TimeGrid from '$lib/components/TimeGrid.svelte'
 	import CalendarViewSwitch from '$lib/components/CalendarViewSwitch.svelte'
-	import { addDays, daysBetween, periodLabel, periodRange, shiftPeriod, type CalendarView } from '$lib/calendar-period'
+	import { addDays, calendarDayUrl, calendarUrl, daysBetween, periodLabel, periodRange, sessionUrl, shiftPeriod, type CalendarView } from '$lib/calendar-period'
 	import EventProgram from '$lib/components/EventProgram.svelte'
 	import type { EventProgramSong } from '$lib/types'
 
@@ -138,23 +139,45 @@
 	// resterait sur la veille jusqu'à 1 h ou 2 h du matin.
 	const today = localDateOnly()
 
-	const calendarUrl = (target: CalendarView, day: string) =>
-		target === 'mois' ? `/agenda?month=${day.slice(0, 7)}` : `/agenda?vue=${target}&date=${day}`
-
 	/** Changer de vue garde le jour qu'on regarde : celui choisi, aujourd'hui, sinon le premier. */
 	const viewUrl = (target: CalendarView) =>
-		calendarUrl(target, selectedDay ?? (inPeriod(today) ? today : range.from))
+		selectedDay ? calendarDayUrl(target, selectedDay) : calendarUrl(target, inPeriod(today) ? today : range.from)
 
+	// Feuilleter n'empile pas l'historique : « retour » quitte l'agenda, il ne refait pas le
+	// chemin mois par mois.
 	function showPeriod(day: string) {
 		selectedDay = null
-		goto(calendarUrl(view, day), { noScroll: true, keepFocus: true })
+		goto(calendarUrl(view, day), { replaceState: true, noScroll: true, keepFocus: true })
+	}
+
+	/** L'adresse suit le jour choisi, sans rien recharger : elle se copie et se recharge telle quelle. */
+	function rememberDay() {
+		replaceState(selectedDay ? calendarDayUrl(view, selectedDay) : calendarUrl(view, data.date), page.state)
+	}
+
+	function closeDay() {
+		selectedDay = null
+		rememberDay()
+	}
+
+	// Revenir en arrière recharge l'adresse d'arrivée, pas celle que `rememberDay` a posée :
+	// c'est cette copie qui rend le jour qu'on regardait, ou le mois si on l'avait refermé.
+	export const snapshot: Snapshot<{ day: string | null; adding: boolean }> = {
+		capture: () => ({ day: selectedDay, adding: formOpen && !editingEvent }),
+		restore: ({ day, adding }) => {
+			if (view === 'jour') return
+			if (day === null) selectedDay = null
+			else if (inPeriod(day)) openDayPanel(day, adding)
+		}
 	}
 
 	/** Une date qu'on vient d'écrire, au besoin dans une autre période de la même vue. */
 	async function showWritten(day: string) {
 		openDayPanel(day, false)
-		if (inPeriod(day)) await invalidateAll()
-		else await goto(view === 'mois' ? `/agenda?date=${day}` : calendarUrl(view, day), { noScroll: true })
+		if (inPeriod(day)) {
+			rememberDay()
+			await invalidateAll()
+		} else await goto(calendarDayUrl(view, day), { replaceState: true, noScroll: true })
 	}
 
 	// Form state
@@ -176,13 +199,30 @@
 		createOpen = true
 	}
 
+	// « + Ajouter › Nouvelle date » vise `/agenda?nouvelle`. Déjà sur le calendrier, la fenêtre
+	// s'ouvre sur place, au jour choisi : rien ne se recharge.
+	beforeNavigate((navigation) => {
+		const to = navigation.to?.url
+		if (navigation.type !== 'link' || to?.pathname !== '/agenda' || !to.searchParams.has('nouvelle')) return
+		navigation.cancel()
+		openCreate()
+	})
+
+	// Le même lien ouvert dans un nouvel onglet.
+	$effect(() => {
+		if (!page.url.searchParams.has('nouvelle')) return
+		untrack(() => openCreate())
+		goto('/agenda', { replaceState: true, noScroll: true, keepFocus: true })
+	})
+
 	/** Depuis la grille horaire : le jour, et la date touchée amenée à l'écran. */
 	function selectFromGrid(day: string, event?: CalendarEventRow) {
 		if (!event && selectedDay === day && view === 'semaine') {
-			selectedDay = null
+			closeDay()
 			return
 		}
 		openDayPanel(day, event ? false : undefined)
+		rememberDay()
 		tick().then(() => (event ? document.getElementById(`date-${event.id}`) : dayPanel)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
 	}
 
@@ -205,16 +245,17 @@
 	function onKeydown(event: KeyboardEvent) {
 		if (event.key !== 'Escape' || event.defaultPrevented || !overlay || formOpen) return
 		if (createOpen || pendingDelete || pendingEdit) return
-		selectedDay = null
+		closeDay()
 	}
 
 	let header: HTMLElement | undefined = $state()
 
 	function selectDay(day: string) {
 		if (selectedDay === day) {
-			selectedDay = null
+			closeDay()
 		} else {
 			openDayPanel(day)
+			rememberDay()
 			revealWeek()
 		}
 	}
@@ -241,8 +282,10 @@
 	function shiftWeek(direction: -1 | 1) {
 		if (selectedDay === null) return
 		const target = addDays(selectedDay, 7 * direction)
-		if (inPeriod(target)) openDayPanel(target)
-		else goto(`/agenda?date=${target}`, { noScroll: true })
+		if (inPeriod(target)) {
+			openDayPanel(target)
+			rememberDay()
+		} else goto(calendarDayUrl('mois', target), { replaceState: true, noScroll: true })
 	}
 
 	/** Un jour sans événement s'ouvre sur le formulaire : on l'a touché pour y ajouter. */
@@ -273,7 +316,8 @@
 				if (selectedDay && !inPeriod(selectedDay)) selectedDay = null
 				return
 			}
-			openDayPanel(day, data.openForm || undefined)
+			// Déjà ouvert, au changement de vue par exemple : une saisie en cours y reste.
+			if (selectedDay !== day || data.openForm) openDayPanel(day, data.openForm || undefined)
 			const event = eventsForDay(day).find((e) => e.id === data.editEventId)
 			if (event && canEdit(event)) startEdit(event)
 			// Au téléphone, le panneau suit la semaine repliée : défiler jusqu'à lui la ferait
@@ -501,7 +545,7 @@
 						{#each groupEventsForDay(day) as event}
 							{#if event.session_id}
 								<a
-									href="/sessions/{event.session_id}"
+									href={sessionUrl(event.session_id, view)}
 									class="event-badge session-type-{event.type}"
 									title="Voir la session"
 								>
@@ -543,7 +587,7 @@
 			<button class="btn btn-ghost btn-sm" onclick={() => shiftWeek(-1)} aria-label="Semaine précédente">
 				<Icon name="chevron-left" size="1rem" />
 			</button>
-			<button class="btn-link btn-link-muted" onclick={() => (selectedDay = null)}>Tout le mois</button>
+			<button class="btn-link btn-link-muted" onclick={closeDay}>Tout le mois</button>
 			<button class="btn btn-ghost btn-sm" onclick={() => shiftWeek(1)} aria-label="Semaine suivante">
 				<Icon name="chevron-right" size="1rem" />
 			</button>
@@ -566,7 +610,7 @@
 					<span class="panel-when">{relativeDayLabel(selectedDay)}</span>
 				</div>
 				{#if view !== 'jour'}
-					<button class="btn btn-ghost btn-sm" onclick={() => (selectedDay = null)} aria-label="Fermer le panneau">
+					<button class="btn btn-ghost btn-sm" onclick={closeDay} aria-label="Fermer le panneau">
 						<Icon name="close" size="0.9rem" />
 					</button>
 				{/if}
@@ -622,7 +666,7 @@
 										<span class="panel-event-notes">{event.notes}</span>
 									{/if}
 									{#if event.session_id}
-										<a href="/sessions/{event.session_id}" class="panel-event-session">
+										<a href={sessionUrl(event.session_id, view)} class="panel-event-session">
 											Ouvrir la session
 										</a>
 									{:else}

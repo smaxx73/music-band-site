@@ -808,11 +808,16 @@ date ». Rien n'y change de place d'une vue à l'autre ; au téléphone, « Nouv
 - **Liste** (`/sessions`, la vue d'arrivée) sert à retrouver et réécouter ; **Calendrier**
   (`/agenda`), à planifier : jours libres, indisponibilités, qui est pris. Deux adresses plutôt
   qu'une page à bascule : liens et notifications déjà envoyés restent valables
+- **Une session ouverte depuis le calendrier y ramène** : son adresse porte la vue d'origine
+  (`?depuis=mois`, `semaine` ou `jour`, `sessionUrl`), que gardent précédent / suivant, et son fil
+  d'Ariane mène au calendrier, au jour de la session. Quand on en vient tout juste, il passe par
+  l'historique. Sans ce paramètre, il mène à la liste
 
 ### Nouvelle date
 
 - **Un seul formulaire** (`NewDateForm.svelte`) : en fenêtre par « Nouvelle date », au
-  même endroit dans les deux vues, et par « + Ajouter » (`/sessions?nouvelle`) ; dans le panneau
+  même endroit dans les deux vues, et par « + Ajouter » (`/sessions?nouvelle`, ou `/agenda?nouvelle`
+  depuis le calendrier, qui l'ouvre sur place sans rien recharger) ; dans le panneau
   du jour du calendrier par « Ajouter à ce jour ». Depuis le calendrier, la fenêtre part du jour
   choisi, sinon d'aujourd'hui. Type (indisponibilité
   comprise), date, horaires, titre, lieu, programme de travail, notes. Seul le type de départ
@@ -2469,7 +2474,12 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
   - Le lien à une session ne s'y change pas : une session a déjà son événement
 - `?date=YYYY-MM-DD` ouvre le mois de ce jour avec son panneau déplié et amené à l'écran
   (liens du tableau de bord) ; il l'emporte sur `?month=`. `&ajouter` l'ouvre sur le
-  formulaire d'ajout, `&modifier=<id>` sur la saisie de cet événement
+  formulaire d'ajout, `&modifier=<id>` sur la saisie de cet événement. En semaine, où `date`
+  désigne la période, c'est `&ouvrir` qui ouvre le jour. La notification d'une date y mène aussi
+- **Le jour choisi est dans l'adresse** : elle se met à jour sans recharger ni ajouter d'entrée à
+  l'historique, et se recharge telle quelle. « Retour » depuis une session rend le jour qu'on
+  regardait (`snapshot` SvelteKit). Changer de période n'ajoute pas d'entrée non plus : « retour »
+  quitte l'agenda au lieu de refaire le chemin mois par mois
 - Badges colorés : rouge = indisponible, orange = répétition, or = concert (seul à texte sombre),
   violet = studio, gris = autre (mêmes teintes que le visuel d'une session, `SessionCover.svelte`). Pleins pour une date du groupe,
   pâles pour une absence. Pas de vert : il dit « présent » ou « au répertoire »

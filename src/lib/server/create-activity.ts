@@ -78,9 +78,9 @@ export async function createActivity(a: NewActivity) {
 	return { event, session }
 }
 
-/** L'agenda s'ouvre sur un mois : le lien pointe sur celui de l'événement. */
+/** Le jour de l'événement dans le calendrier, panneau ouvert. */
 export function agendaLink(date: string): string {
-	return `/agenda?month=${date.slice(0, 7)}`
+	return `/agenda?date=${date}`
 }
 
 export function agendaExcerpt(date: string, location: string | null): string {

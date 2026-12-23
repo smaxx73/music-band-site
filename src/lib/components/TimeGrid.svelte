@@ -11,7 +11,7 @@
 	import { onMount, untrack } from 'svelte'
 	import { formatDateOnly } from '$lib/date'
 	import { formatEventTime } from '$lib/event-time'
-	import { DAY_MINUTES, placeOnDay, slotTime } from '$lib/calendar-period'
+	import { DAY_MINUTES, placeOnDay, sessionUrl, slotTime } from '$lib/calendar-period'
 	import { sessionTypeLabel } from '$lib/types'
 	import Icon from './Icon.svelte'
 
@@ -74,7 +74,7 @@
 
 {#snippet block(e: T, className: string, style: string)}
 	{#if e.session_id}
-		<a href="/sessions/{e.session_id}" class="{className} session-type-{e.type}" {style} title={describe(e)}>{@render content(e)}</a>
+		<a href={sessionUrl(e.session_id, single ? 'jour' : 'semaine')} class="{className} session-type-{e.type}" {style} title={describe(e)}>{@render content(e)}</a>
 	{:else}
 		<button type="button" class="{className} session-type-{e.type}" {style} title={describe(e)} onclick={() => onselect(e.date, e)}>{@render content(e)}</button>
 	{/if}

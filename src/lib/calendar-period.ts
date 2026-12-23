@@ -68,6 +68,31 @@ export function periodLabel(view: CalendarView, day: string): string {
 	return `${start} – ${format(last, { day: 'numeric', month: 'short', year: 'numeric' })}`
 }
 
+/** Adresse d'une période, aucun jour ouvert (la vue jour, elle, montre toujours le sien). */
+export function calendarUrl(view: CalendarView, day: string): string {
+	return view === 'mois' ? `/agenda?month=${day.slice(0, 7)}` : `/agenda?vue=${view}&date=${day}`
+}
+
+/** Adresse d'un jour, panneau ouvert. En semaine, `date` seul ne désigne que la période. */
+export function calendarDayUrl(view: CalendarView, day: string): string {
+	if (view === 'mois') return `/agenda?date=${day}`
+	return view === 'semaine' ? `${calendarUrl(view, day)}&ouvrir` : calendarUrl(view, day)
+}
+
+// Une session ouverte depuis le calendrier le dit dans son adresse, comme une prise ouverte
+// depuis son morceau : l'origine survit au rechargement et au détour par une prise.
+const ORIGIN_PARAM = 'depuis'
+
+export function sessionUrl(id: number, from: CalendarView | null): string {
+	return `/sessions/${id}${from ? `?${ORIGIN_PARAM}=${from}` : ''}`
+}
+
+/** La vue du calendrier d'où l'on a ouvert cette session, sinon `null`. */
+export function calendarOrigin(url: URL): CalendarView | null {
+	const from = url.searchParams.get(ORIGIN_PARAM)
+	return CALENDAR_VIEWS.find((view) => view.value === from)?.value ?? null
+}
+
 export const DAY_MINUTES = 1440
 /** Sans heure de fin, une date occupe une heure à l'écran ; jamais moins d'une demi-heure. */
 const DEFAULT_MINUTES = 60

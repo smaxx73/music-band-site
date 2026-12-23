@@ -22,7 +22,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const asked = isDay(dateParam) ? dateParam : null
 	const monthParam = `${url.searchParams.get('month')}-01`
 	const date = asked ?? (view === 'mois' && isDay(monthParam) ? monthParam : localDateOnly())
-	const openDate = view === 'mois' ? asked : null
+	// En semaine, `date` désigne la période : c'est `&ouvrir` qui ouvre le panneau du jour.
+	const openDate = view === 'mois' || (view === 'semaine' && url.searchParams.has('ouvrir')) ? asked : null
 	// `&ajouter` : le panneau du jour s'ouvre sur le formulaire d'ajout, replié sinon.
 	const openForm = openDate !== null && url.searchParams.has('ajouter')
 

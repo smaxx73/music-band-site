@@ -16,6 +16,14 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Aucune migration.
+
+- **Calendrier : ne plus perdre sa place** — revenir d'une session, ou recharger la page, rend le jour
+  qu'on regardait. « Agenda », en haut d'une session ouverte depuis le calendrier, y ramène aussi.
+- **Nouvelle date depuis le calendrier** — « + Ajouter » ouvre le formulaire sur place, au jour choisi.
+- **Retour** — après avoir feuilleté plusieurs mois, un seul « retour » suffit pour quitter le calendrier.
+- **Notification d'une nouvelle date** — elle ouvre le jour concerné, et non plus seulement son mois.
+
 ## [3.26.0] — 2026-12-23
 
 Appliquer la migration `066_group_short_name.sql` **avant** de démarrer cette version : la lecture

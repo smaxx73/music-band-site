@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addDays, daysBetween, isDay, parseCalendarView, periodLabel, periodRange, placeOnDay, shiftPeriod, slotTime } from '../src/lib/calendar-period.ts'
+import { addDays, calendarDayUrl, calendarOrigin, calendarUrl, daysBetween, isDay, parseCalendarView, periodLabel, periodRange, placeOnDay, sessionUrl, shiftPeriod, slotTime } from '../src/lib/calendar-period.ts'
 
 const at = (start_time, duration_min = null) => ({ start_time, duration_min })
 const lanes = (items) => placeOnDay(items).map((p) => [p.item.start_time, p.lane, p.lanes])
@@ -25,6 +25,17 @@ test('précédent et suivant, sans sauter de mois ni buter sur l’heure d’ét
 	assert.equal(shiftPeriod('jour', '2027-01-01', -1), '2026-12-31')
 	assert.equal(addDays('2026-03-28', 2), '2026-03-30')
 	assert.equal(addDays('2026-10-24', 2), '2026-10-26')
+})
+
+test('adresses du calendrier, et origine d’une session', () => {
+	assert.equal(calendarUrl('mois', '2026-12-24'), '/agenda?month=2026-12')
+	assert.equal(calendarUrl('semaine', '2026-12-24'), '/agenda?vue=semaine&date=2026-12-24')
+	assert.equal(calendarDayUrl('mois', '2026-12-24'), '/agenda?date=2026-12-24')
+	assert.equal(calendarDayUrl('semaine', '2026-12-24'), '/agenda?vue=semaine&date=2026-12-24&ouvrir')
+	assert.equal(calendarDayUrl('jour', '2026-12-24'), '/agenda?vue=jour&date=2026-12-24')
+	assert.equal(sessionUrl(4, null), '/sessions/4')
+	assert.equal(calendarOrigin(new URL(sessionUrl(4, 'semaine'), 'http://x')), 'semaine')
+	assert.equal(calendarOrigin(new URL('http://x/sessions/4?depuis=ailleurs')), null)
 })
 
 test('libellés de période', () => {

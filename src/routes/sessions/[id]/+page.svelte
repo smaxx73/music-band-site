@@ -24,6 +24,8 @@
 	import { canDeleteGroupContent, canSharePublicly, formatDurationLong } from '$lib/types'
 	import type { RecordingListItem, SessionType } from '$lib/types'
 	import { afterNavigate, invalidateAll } from '$app/navigation'
+	import { page } from '$app/state'
+	import { calendarDayUrl, calendarOrigin, sessionUrl } from '$lib/calendar-period'
 	import Icon from '$lib/components/Icon.svelte'
 	import PageTabs from '$lib/components/PageTabs.svelte'
 	import Menu from '$lib/components/Menu.svelte'
@@ -120,7 +122,21 @@
 	// SvelteKit réutilise la page en naviguant vers une autre session.
 	let displayedId: number | undefined
 	let editor = $state<ReturnType<typeof SessionEditor>>()
-	afterNavigate(({ to }) => {
+	// Ouverte depuis le calendrier, la session y ramène, à son jour. Quand on en vient tout
+	// juste, par l'historique : le jour et la position sont rendus tels quels.
+	const calendarView = $derived(calendarOrigin(page.url))
+	const agendaHref = $derived(calendarView ? calendarDayUrl(calendarView, session.date) : '/sessions')
+	let cameFromCalendar = false
+
+	function backToAgenda(event: MouseEvent) {
+		if (!cameFromCalendar || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+		event.preventDefault()
+		history.back()
+	}
+
+	afterNavigate(({ from, to, type }) => {
+		// `link` seulement : après un « retour » du navigateur, la page précédente n'est plus celle-là.
+		cameFromCalendar = type === 'link' && from?.url.pathname === '/agenda'
 		if (displayedId !== session.id) {
 			displayedId = session.id
 			resetView()
@@ -314,20 +330,20 @@
 <main class="page page-wide">
 	<div class="breadcrumb-row">
 		<nav class="breadcrumb">
-			<a href="/sessions">Agenda</a> /
+			<a href={agendaHref} onclick={backToAgenda}>Agenda</a> /
 			<span>{formatDate(session.date)}</span>
 		</nav>
 		<div class="session-nav">
 			{#if prevSession}
 				<a
-					href="/sessions/{prevSession.id}"
+					href={sessionUrl(prevSession.id, calendarView)}
 					class="btn btn-secondary btn-sm"
 					title="Session précédente : {prevSession.title ?? shortDate(prevSession.date)}"
 				><Icon name="chevron-left" size="0.9em" />{shortDate(prevSession.date)}</a>
 			{/if}
 			{#if nextSession}
 				<a
-					href="/sessions/{nextSession.id}"
+					href={sessionUrl(nextSession.id, calendarView)}
 					class="btn btn-secondary btn-sm"
 					title="Session suivante : {nextSession.title ?? shortDate(nextSession.date)}"
 				>{shortDate(nextSession.date)}<Icon name="chevron-right" size="0.9em" /></a>
