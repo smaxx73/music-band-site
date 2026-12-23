@@ -1,11 +1,20 @@
 <script lang="ts">
 	import { page } from '$app/state'
+	import { onMount } from 'svelte'
+	import { lastCalendarUrl } from '$lib/calendar-memory'
 	import Icon from './Icon.svelte'
 
 	// L'en-tête des deux vues de l'agenda, à la même place dans l'une et l'autre : la liste sert
 	// à retrouver et réécouter, le calendrier à planifier. Des liens, chaque vue gardant son
 	// adresse : des notifications déjà envoyées mènent à /agenda.
 	let { oncreate, disabled = false }: { oncreate: () => void; disabled?: boolean } = $props()
+
+	// Depuis la liste, le calendrier rouvre la période qu'on y regardait. Lu dans le navigateur :
+	// le serveur ne la connaît pas.
+	let calendarHref = $state('/agenda')
+	onMount(() => {
+		if (page.url.pathname !== '/agenda') calendarHref = lastCalendarUrl()
+	})
 
 	const VIEWS = [
 		{ href: '/sessions', label: 'Liste', icon: 'menu' },
@@ -17,7 +26,7 @@
 	<h1>Agenda</h1>
 	<nav class="views" aria-label="Affichage de l'agenda">
 		{#each VIEWS as v (v.href)}
-			<a href={v.href} aria-current={page.url.pathname === v.href ? 'page' : undefined}>
+			<a href={v.href === '/agenda' ? calendarHref : v.href} aria-current={page.url.pathname === v.href ? 'page' : undefined}>
 				<Icon name={v.icon} size="1rem" class="view-icon" />{v.label}
 			</a>
 		{/each}

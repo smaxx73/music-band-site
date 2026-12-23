@@ -3,7 +3,7 @@
 
 	export type GridEvent = {
 		id: number; date: string; type: 'indisponibilite' | SessionType; title: string | null; location: string | null
-		session_id: number | null; start_time: string | null; duration_min: number | null
+		start_time: string | null; duration_min: number | null
 	}
 </script>
 
@@ -11,7 +11,7 @@
 	import { onMount, untrack } from 'svelte'
 	import { formatDateOnly } from '$lib/date'
 	import { formatEventTime } from '$lib/event-time'
-	import { DAY_MINUTES, placeOnDay, sessionUrl, slotTime } from '$lib/calendar-period'
+	import { DAY_MINUTES, placeOnDay, slotTime } from '$lib/calendar-period'
 	import { sessionTypeLabel } from '$lib/types'
 	import Icon from './Icon.svelte'
 
@@ -73,11 +73,7 @@
 </script>
 
 {#snippet block(e: T, className: string, style: string)}
-	{#if e.session_id}
-		<a href={sessionUrl(e.session_id, single ? 'jour' : 'semaine')} class="{className} session-type-{e.type}" {style} title={describe(e)}>{@render content(e)}</a>
-	{:else}
-		<button type="button" class="{className} session-type-{e.type}" {style} title={describe(e)} onclick={() => onselect(e.date, e)}>{@render content(e)}</button>
-	{/if}
+	<button type="button" class="{className} session-type-{e.type}" {style} title={describe(e)} onclick={() => onselect(e.date, e)}>{@render content(e)}</button>
 {/snippet}
 
 {#snippet content(e: T)}
@@ -184,7 +180,7 @@
 		position: absolute; display: flex; flex-direction: column; margin-left: 1px; padding: .25rem .4rem; border-radius: var(--radius-md);
 		font-size: var(--text-xs); line-height: 1.3; box-shadow: 0 0 0 1px var(--color-bg);
 	}
-	.event:hover, a.chip:hover, button.chip:hover { filter: brightness(1.08); }
+	.event:hover, button.chip:hover { filter: brightness(1.08); }
 	.name { font-weight: 700; }
 	.event .name { overflow-wrap: anywhere; }
 	.time { white-space: nowrap; }

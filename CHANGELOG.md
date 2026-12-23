@@ -23,6 +23,12 @@ Aucune migration.
 - **Nouvelle date depuis le calendrier** — « + Ajouter » ouvre le formulaire sur place, au jour choisi.
 - **Retour** — après avoir feuilleté plusieurs mois, un seul « retour » suffit pour quitter le calendrier.
 - **Notification d'une nouvelle date** — elle ouvre le jour concerné, et non plus seulement son mois.
+- **Liste et calendrier** — repasser par la liste ne ramène plus au mois en cours : le calendrier rouvre
+  la vue et la période que tu regardais.
+- **Toucher une date** — elle ouvre toujours le détail du jour, qu'elle ait une session ou non ;
+  « Ouvrir la session » s'y trouve.
+- **Calendrier sur téléphone** — une seule paire de flèches : semaine par semaine quand un jour est
+  ouvert, mois par mois sinon.
 
 ## [3.26.0] — 2026-12-23
 

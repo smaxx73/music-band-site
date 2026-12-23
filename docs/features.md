@@ -812,6 +812,9 @@ date ». Rien n'y change de place d'une vue à l'autre ; au téléphone, « Nouv
   (`?depuis=mois`, `semaine` ou `jour`, `sessionUrl`), que gardent précédent / suivant, et son fil
   d'Ariane mène au calendrier, au jour de la session. Quand on en vient tout juste, il passe par
   l'historique. Sans ce paramètre, il mène à la liste
+- **« Calendrier » rouvre la dernière période regardée**, dans sa vue, mais pas le jour choisi
+  (`src/lib/calendar-memory.ts`). Gardé dans l'onglet et pour la journée : le lendemain, on repart
+  d'aujourd'hui
 
 ### Nouvelle date
 
@@ -2432,7 +2435,8 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
 - Chaque événement peut avoir `title`, `notes` et `location`
 - Les indisponibilités affichées sont celles des utilisateurs membres du groupe actif, avec les
   jours où un autre groupe les prend (voir « Présences »)
-- Clic sur un jour → panneau détail : liste des événements du jour + formulaire d'ajout
+- Clic sur un jour → panneau détail : liste des événements du jour + formulaire d'ajout. Toucher une
+  date fait de même, avec ou sans session, dans toutes les vues ; « Ouvrir la session » est dans le panneau
 - Dans ce panneau, un événement est une **fiche** : type et titre, avec la corbeille, puis
   heure, lieu, notes et session, et enfin ses sections Programme de travail et Présences.
   Une session sans titre n'y répète plus son type
@@ -2449,9 +2453,10 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
 - **Au téléphone** (≤ 640 px), la grille du mois remplit l'écran et le panneau s'ouvrait
   dessous, hors de vue. Choisir un jour **replie le mois sur sa semaine** : il ne reste que
   cette rangée, le panneau juste dessous, et l'on remonte au titre du mois si l'on avait
-  défilé. Un lien vers une date (`?date=`) s'ouvre de même, semaine visible. ‹ › passent à la semaine précédente ou suivante, au même jour — un autre mois se
-  charge par `?date=` —, « Tout le mois » ou la croix du panneau rouvrent la grille. Pas
-  d'animation de repli. Changer de mois referme le jour. Sur ordinateur et tablette, rien
+  défilé. Un lien vers une date (`?date=`) s'ouvre de même, semaine visible. Le titre dit alors cette
+  semaine, et les flèches de l'en-tête passent à la précédente ou à la suivante, au même jour — un
+  autre mois se charge par `?date=`. « Tout le mois », ou la croix du panneau, rouvre la grille, où
+  elles changent de mois. Pas d'animation de repli. Sur ordinateur et tablette, rien
   ne change : la place ne manque pas
 - **Formulaire d'ajout replié**, derrière « + Ajouter à ce jour » (voir « Nouvelle date ») : on ouvre un jour bien
   plus souvent pour voir qui vient que pour ajouter. Un jour **sans événement** s'ouvre
@@ -2493,7 +2498,7 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
   - Des dates qui se chevauchent se partagent la largeur. Sans heure de fin, une date occupe une
     heure à l'écran ; une fin après minuit s'arrête au bas de son jour
   - **Toucher un créneau vide** ouvre « Nouvelle date » avec le jour et l'heure de début, à la
-    demi-heure. Toucher une date l'amène dans le panneau du jour, ou ouvre sa session si elle en a une
+    demi-heure. Toucher une date l'amène dans le panneau du jour
   - En vue jour, le panneau reste ouvert, à côté de la grille ou dessous
 - Le panneau du jour s'ouvre sur son **feuillet**, à la couleur de sa première date (neutre sans
   date), avec le temps qui l'en sépare. Les dates du mois, dans la colonne de droite, se lisent comme

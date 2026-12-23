@@ -20,6 +20,7 @@
 	import SessionCover from '$lib/components/SessionCover.svelte'
 	import TimeGrid from '$lib/components/TimeGrid.svelte'
 	import CalendarViewSwitch from '$lib/components/CalendarViewSwitch.svelte'
+	import { rememberCalendar } from '$lib/calendar-memory'
 	import { addDays, calendarDayUrl, calendarUrl, daysBetween, periodLabel, periodRange, sessionUrl, shiftPeriod, type CalendarView } from '$lib/calendar-period'
 	import EventProgram from '$lib/components/EventProgram.svelte'
 	import type { EventProgramSong } from '$lib/types'
@@ -142,6 +143,9 @@
 	/** Changer de vue garde le jour qu'on regarde : celui choisi, aujourd'hui, sinon le premier. */
 	const viewUrl = (target: CalendarView) =>
 		selectedDay ? calendarDayUrl(target, selectedDay) : calendarUrl(target, inPeriod(today) ? today : range.from)
+
+	// La liste ramène à cette période.
+	$effect(() => rememberCalendar(calendarUrl(view, data.date)))
 
 	// Feuilleter n'empile pas l'historique : « retour » quitte l'agenda, il ne refait pas le
 	// chemin mois par mois.
@@ -277,6 +281,16 @@
 
 	// Rangée (semaine) du jour choisi dans la grille : au téléphone, seule elle reste.
 	const selectedWeek = $derived(selectedDay === null ? null : Math.floor(calDays.indexOf(selectedDay) / 7))
+
+	// Au téléphone, un jour choisi replie le mois sur sa semaine : le titre et les flèches
+	// parlent alors de cette semaine, seule à l'écran.
+	const weekOnly = $derived(phone.current && view === 'mois' && selectedDay !== null)
+	const shownView = $derived<CalendarView>(weekOnly ? 'semaine' : view)
+
+	function shift(direction: -1 | 1) {
+		if (weekOnly) shiftWeek(direction)
+		else showPeriod(shiftPeriod(view, data.date, direction))
+	}
 
 	/** Semaine précédente ou suivante, au même jour de la semaine ; un autre mois se recharge. */
 	function shiftWeek(direction: -1 | 1) {
@@ -509,13 +523,13 @@
 	</div>
 
 	<div class="header" bind:this={header}>
-		<h2 class="month-title">{periodLabel(view, data.date)}</h2>
+		<h2 class="month-title">{periodLabel(shownView, weekOnly && selectedDay ? selectedDay : data.date)}</h2>
 		{#if !inPeriod(today)}
 			<button class="btn btn-secondary btn-sm" onclick={() => showPeriod(today)}>Aujourd'hui</button>
 		{/if}
 		<div class="arrows">
-			<button class="btn btn-ghost nav-arrow" onclick={() => showPeriod(shiftPeriod(view, data.date, -1))} aria-label={PERIOD_LABELS[view].previous} title={PERIOD_LABELS[view].previous}><Icon name="chevron-left" /></button>
-			<button class="btn btn-ghost nav-arrow" onclick={() => showPeriod(shiftPeriod(view, data.date, 1))} aria-label={PERIOD_LABELS[view].next} title={PERIOD_LABELS[view].next}><Icon name="chevron-right" /></button>
+			<button class="btn btn-ghost nav-arrow" onclick={() => shift(-1)} aria-label={PERIOD_LABELS[shownView].previous} title={PERIOD_LABELS[shownView].previous}><Icon name="chevron-left" /></button>
+			<button class="btn btn-ghost nav-arrow" onclick={() => shift(1)} aria-label={PERIOD_LABELS[shownView].next} title={PERIOD_LABELS[shownView].next}><Icon name="chevron-right" /></button>
 		</div>
 		<div class="view-switch"><CalendarViewSwitch {view} href={viewUrl} /></div>
 	</div>
@@ -543,21 +557,10 @@
 					>{Number(day.slice(8))}</button>
 					<div class="day-events">
 						{#each groupEventsForDay(day) as event}
-							{#if event.session_id}
-								<a
-									href={sessionUrl(event.session_id, view)}
-									class="event-badge session-type-{event.type}"
-									title="Voir la session"
-								>
-									{#if event.start_time}<span class="badge-time">{event.start_time}</span>{/if}
-									{event.title || TYPE_LABELS[event.type]}
-								</a>
-							{:else}
-								<div class="event-badge session-type-{event.type}">
-									{#if event.start_time}<span class="badge-time">{event.start_time}</span>{/if}
-									{event.title || TYPE_LABELS[event.type]}
-								</div>
-							{/if}
+							<div class="event-badge session-type-{event.type}">
+								{#if event.start_time}<span class="badge-time">{event.start_time}</span>{/if}
+								{event.title || TYPE_LABELS[event.type]}
+							</div>
 						{/each}
 						{#each unavailsForDay(day) as event}
 							<div class="event-badge session-type-indisponibilite">
@@ -584,13 +587,7 @@
 	{#if selectedDay !== null && view === 'mois'}
 		<!-- Au téléphone seulement : la grille n'y montre plus que la semaine du jour. -->
 		<div class="week-nav">
-			<button class="btn btn-ghost btn-sm" onclick={() => shiftWeek(-1)} aria-label="Semaine précédente">
-				<Icon name="chevron-left" size="1rem" />
-			</button>
 			<button class="btn-link btn-link-muted" onclick={closeDay}>Tout le mois</button>
-			<button class="btn btn-ghost btn-sm" onclick={() => shiftWeek(1)} aria-label="Semaine suivante">
-				<Icon name="chevron-right" size="1rem" />
-			</button>
 		</div>
 	{/if}
 
@@ -923,9 +920,8 @@
 		padding: 0.35rem;
 	}
 
-	/* Toute la case sélectionne le jour, pour viser large au doigt. Elle ne peut pas être un
-	   <button> (elle contient les liens des sessions) : le bouton du numéro étend donc sa zone
-	   de clic sur toute la case, et les liens passent au-dessus. */
+	/* Toute la case sélectionne le jour, dates comprises, pour viser large au doigt : le bouton
+	   du numéro étend sa zone de clic sur elle. Une session s'ouvre depuis le panneau. */
 	.day-clickable {
 		position: relative;
 		transition: background 0.1s;
@@ -935,11 +931,6 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-	}
-
-	a.event-badge {
-		position: relative;
-		z-index: 1;
 	}
 
 	.day-clickable:hover { background: var(--color-bg-subtle); }
@@ -996,10 +987,6 @@
 	.event-badge.session-type-indisponibilite {
 		background: var(--type-bg);
 		color: var(--type-text);
-	}
-
-	a.event-badge:hover {
-		text-decoration: underline;
 	}
 
 	/* Rendue par Icon.svelte : le style scopé ne l'atteint qu'avec `:global`. */
@@ -1201,7 +1188,7 @@
 		display: block;
 	}
 
-	/* Bande de la semaine : seulement au téléphone, quand un jour est choisi. */
+	/* « Tout le mois », sous la semaine repliée : seulement au téléphone, quand un jour est choisi. */
 	.week-nav { display: none; }
 
 	.form-toggle { align-self: flex-start; }
@@ -1352,12 +1339,9 @@
 
 		.week-nav {
 			display: flex;
-			align-items: center;
-			justify-content: space-between;
+			justify-content: center;
 			margin-top: 0.35rem;
 		}
-
-		.week-nav .btn-ghost { min-width: 40px; min-height: 40px; }
 
 		.day-panel { margin-top: 0.5rem; }
 
@@ -1376,7 +1360,8 @@
 		.header { flex-wrap: wrap; row-gap: 0.4rem; margin-bottom: 0.6rem; }
 		.view-switch { order: -1; flex-basis: 100%; }
 
-		/* Au doigt : les mêmes 40 px que la navigation de semaine. */
+		/* Au doigt : 40 px. */
+		.nav-arrow { min-width: 40px; min-height: 40px; }
 		.panel-header .btn,
 		.event-actions .btn,
 		.form-actions .btn,
