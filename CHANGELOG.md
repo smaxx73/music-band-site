@@ -16,6 +16,10 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.23.0] — 2026-12-23
+
+Aucune migration.
+
 - **Enregistrements partagés** — dans le fil, ils s'écoutent comme les prises : un ▶ sur la carte, et
   la lecture dans la barre du bas, qui continue quand on change de page.
 
