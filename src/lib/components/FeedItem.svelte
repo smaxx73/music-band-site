@@ -1,17 +1,18 @@
 <script lang="ts">
+	import { tick } from 'svelte'
 	import { goto } from '$app/navigation'
-	import { formatDateOnly, formatDateTime, formatDateTimeFull } from '$lib/date'
+	import { formatDateOnly, formatDateTimeFull, formatTimeOnly, nearDayLabel } from '$lib/date'
 	import CommentsPanel from '$lib/components/CommentsPanel.svelte'
 	import PostReactions from '$lib/components/PostReactions.svelte'
-	import RecordingPlaybackActions from '$lib/components/RecordingPlaybackActions.svelte'
+	import PlayAllButton from '$lib/components/PlayAllButton.svelte'
 	import YouTubeEmbed from '$lib/components/YouTubeEmbed.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import Avatar from '$lib/components/Avatar.svelte'
 	import Cassette from '$lib/components/Cassette.svelte'
 	import { setlistPhotoUrl } from '$lib/session-photo'
-	import ConcertScene from '$lib/components/ConcertScene.svelte'
 	import PlaylistCover from '$lib/components/PlaylistCover.svelte'
 	import SessionCover from '$lib/components/SessionCover.svelte'
+	import SetlistPoster from '$lib/components/SetlistPoster.svelte'
 	import SongCover from '$lib/components/SongCover.svelte'
 	import type { MentionMember } from '$lib/components/MentionTextarea.svelte'
 	import { formatTimecode } from '$lib/youtube'
@@ -31,7 +32,7 @@
 
 	/** Au-delà, une carte de prises renvoie à la session : elle annonce, elle ne liste pas tout. */
 	const RECORDINGS_SHOWN = 5
-	const SONG_PILLS_SHOWN = 8
+	const TITLES_SHOWN = 8
 	/** Une carte de commentaires montre la fin de la discussion ; le reste se lit sur place. */
 	const COMMENTS_SHOWN = 5
 
@@ -101,8 +102,32 @@
 	})
 
 	function sessionLabel(session: { date: string; type: string; title: string | null }) {
+		const near = nearDayLabel(session.date)
+		if (near) {
+			const word = near.toLowerCase()
+			if (session.title) return `${session.title} (${word})`
+			return `${sessionTypeLabel(session.type)} ${word === 'demain' ? 'de ' : "d'"}${word}`
+		}
 		const date = formatDateOnly(session.date, { day: 'numeric', month: 'long', year: 'numeric' })
 		return session.title ? `${session.title} (${date})` : `${sessionTypeLabel(session.type)} du ${date}`
+	}
+
+	/** Les titres d'une session ou d'un programme, à la suite : « Bahia · Mysteries · et 3 autres ». */
+	function titleLine(titles: string[]) {
+		const rest = titles.length - TITLES_SHOWN
+		return [...titles.slice(0, TITLES_SHOWN), ...(rest > 0 ? [`et ${rest} autre${rest > 1 ? 's' : ''}`] : [])].join(' · ')
+	}
+
+	// ─── Commenter ─────────────────────────────────────────────────────────
+	// La saisie se demande : ouverte sous chaque carte, elle prenait plus de place que ce
+	// qu'il y avait à lire. Une fois ouverte, elle le reste, brouillon compris.
+	let composing = $state(false)
+	let panel = $state<ReturnType<typeof CommentsPanel> | null>(null)
+
+	async function startComment() {
+		composing = true
+		await tick()
+		panel?.focusComposer()
 	}
 
 	// ─── Suggestion → référentiel ──────────────────────────────────────────
@@ -129,41 +154,53 @@
 	}
 </script>
 
+{#snippet commentButton()}
+	{#if !composing}
+		<button type="button" class="comment-button" onclick={startComment}><Icon name="comment" size="0.95rem" /> Commenter</button>
+	{/if}
+{/snippet}
+
 <article class="feed-card">
 	<header class="card-head">
 		<Avatar userId={item.author_user_id} name={item.author} version={item.author_avatar_version} size="2.2rem" />
-		<div class="head-text">
-			<p class="head-line">
-				{#if authorPage}<a class="author-link" href={authorPage}><strong>{authorLabel}</strong></a>{:else}<strong>{authorLabel}</strong>{/if}
-				{action}
-			</p>
-			<a class="head-time" href={href} title={formatDateTimeFull(item.at)}>{formatDateTime(item.at)}</a>
-		</div>
+		<p class="head-line">
+			{#if authorPage}<a class="author-link" href={authorPage}><strong>{authorLabel}</strong></a>{:else}<strong>{authorLabel}</strong>{/if}
+			{action}
+		</p>
+		<!-- Le jour est l'intitulé du groupe de cartes (page du fil). -->
+		<a class="head-time" href={href} title={formatDateTimeFull(item.at)}>{formatTimeOnly(item.at)}</a>
 	</header>
 
+	<div class="card-body">
 	{#if item.kind === 'post'}
 		{@const post = item.post}
 		{#if post.message}<p class="message">{post.message}</p>{/if}
 
 		{#if post.type === 'song_suggestion'}
-			<div class="suggestion">
-				<p class="suggestion-title"><Icon name="music" size="1rem" /> <strong>{post.song_title}</strong>{#if post.song_artist}<span class="muted"> — {post.song_artist}</span>{/if}</p>
-				{#if post.youtube_video_id}<YouTubeEmbed videoId={post.youtube_video_id} />{/if}
-				<div class="suggestion-actions">
-					{#if suggestionSongId !== null}
-						<a class="btn btn-secondary btn-sm" href="/songs/{suggestionSongId}"><Icon name="music" size="0.85rem" /> Voir le morceau</a>
-					{:else}
-						<button class="btn btn-secondary btn-sm" onclick={() => addToSongs(post.id)} disabled={addingSong}>
-							<Icon name="plus" size="0.85rem" /> {addingSong ? 'Ajout…' : 'Ajouter au référentiel'}
-						</button>
-					{/if}
-					{#if addError}<span class="error">{addError}</span>{/if}
-				</div>
+			<div class="object">
+				<!-- En pointillés tant qu'il n'est pas au référentiel : une place à prendre. -->
+				{#if suggestionSongId !== null}<SongCover songId={suggestionSongId} title={post.song_title ?? ''} size={64} />
+				{:else}<span class="visual slot"><Icon name="music" size="1.4rem" /></span>{/if}
+				<span class="block-text">
+					<a class="block-title" href={suggestionSongId !== null ? `/songs/${suggestionSongId}` : `/posts/${post.id}`}>{post.song_title}</a>
+					{#if post.song_artist}<span class="facts">{post.song_artist}</span>{/if}
+				</span>
+			</div>
+			{#if post.youtube_video_id}<YouTubeEmbed videoId={post.youtube_video_id} />{/if}
+			<div class="suggestion-actions">
+				{#if suggestionSongId !== null}
+					<a class="link-more" href="/songs/{suggestionSongId}">Voir le morceau <Icon name="chevron-right" size="0.9em" /></a>
+				{:else}
+					<button class="btn btn-secondary btn-sm" onclick={() => addToSongs(post.id)} disabled={addingSong}>
+						<Icon name="plus" size="0.85rem" /> {addingSong ? 'Ajout…' : 'Ajouter au référentiel'}
+					</button>
+				{/if}
+				{#if addError}<span class="error">{addError}</span>{/if}
 			</div>
 		{:else}
-			<div class="media-head">
+			<div class="object">
 				{#if post.recording_has_audio && post.personal_recording_id !== null}<span class="tape"><Cassette seed={post.personal_recording_id} /></span>{/if}
-				<a class="media-title" href="/posts/{post.id}">{postTitle(post)}</a>
+				<a class="block-title" href="/posts/{post.id}">{postTitle(post)}</a>
 			</div>
 			{#if post.recording_has_audio && post.personal_recording_id !== null}
 				<!-- Lecteur natif, chargé au clic : un fil peut porter dix enregistrements, et une
@@ -176,58 +213,54 @@
 
 		<div class="card-actions">
 			<PostReactions postId={post.id} reactions={item.reactions} />
+			{@render commentButton()}
 		</div>
-
-		<div class="card-comments">
-			<CommentsPanel thread={{ kind: 'post', id: post.id, anchorable: false }} comments={item.comments} {members} inline />
-		</div>
+		{#if composing || item.comments.length > 0}
+			<CommentsPanel bind:this={panel} thread={{ kind: 'post', id: post.id, anchorable: false }} comments={item.comments} {members} inline composer={composing} />
+		{/if}
 
 	{:else if item.kind === 'session'}
 		{@const session = item.session}
-		<a class="block-link" href="/sessions/{session.id}">
+		<a class="object object-link" href="/sessions/{session.id}">
 			<span class="visual"><SessionCover date={session.date} type={session.type as SessionType} /></span>
 			<span class="block-text">
 				<span class="block-title">{session.title ?? sessionLabel(session)}</span>
-				<span class="muted small">{session.title ? sessionTypeLabel(session.type) : ''}{session.title && session.location ? ' · ' : ''}{session.location ?? ''}</span>
+				<span class="facts">{[
+					session.title ? sessionTypeLabel(session.type) : null,
+					session.location,
+					session.recording_count > 0 ? `${session.recording_count} prise${session.recording_count > 1 ? 's' : ''}` : null
+				].filter(Boolean).join(' · ')}</span>
+				{#if session.song_titles.length > 0}<span class="titles">{titleLine(session.song_titles)}</span>{/if}
 			</span>
 		</a>
-		{#if session.song_titles.length > 0}
-			<div class="pills">
-				{#each session.song_titles.slice(0, SONG_PILLS_SHOWN) as title}<span class="pill">{title}</span>{/each}
-				{#if session.song_titles.length > SONG_PILLS_SHOWN}<span class="pill muted">+{session.song_titles.length - SONG_PILLS_SHOWN}</span>{/if}
-			</div>
-		{/if}
-		{#if session.recording_count > 0}
-			<p class="muted small">{session.recording_count} prise{session.recording_count > 1 ? 's' : ''}</p>
-		{/if}
 
 	{:else if item.kind === 'recordings'}
 		<p class="context">dans <a href="/sessions/{item.session.id}">{sessionLabel(item.session)}</a></p>
 		<ul class="takes">
 			{#each item.recordings.slice(0, RECORDINGS_SHOWN) as rec (rec.id)}
 				<li class="take">
-					<SongCover songId={rec.song_id} title={rec.song_title} size={38} coverVersion={rec.cover_version} />
+					<SongCover songId={rec.song_id} title={rec.song_title} size={44} coverVersion={rec.cover_version} />
 					<div class="take-text">
 						<a class="take-song" href="/recording/{rec.id}">
 							{#if rec.has_video}<Icon name="video" size="0.85rem" label="Vidéo" />{/if}
 							{rec.song_title}
 						</a>
-						<span class="muted small">
-							Prise {rec.take}{#if rec.duration_s} · {formatTimecode(rec.duration_s)}{/if}
+						<span class="facts">
+							Prise {rec.take}{#if rec.duration_s}{' · '}{formatTimecode(rec.duration_s)}{/if}
 							{#if rec.comment_count > 0}
 								· <a class="muted" href="/recording/{rec.id}#commenter"><Icon name="comment" size="0.8rem" /> {rec.comment_count}</a>
 							{/if}
 						</span>
 					</div>
-					<RecordingPlaybackActions
-						recordingId={rec.id}
-						songId={rec.song_id}
-						songTitle={rec.song_title}
-						take={rec.take}
-						sessionDate={item.session.date}
-						durationS={rec.duration_s}
-						hasAudio={rec.has_audio}
-					/>
+					{#if rec.has_audio}
+						<PlayAllButton
+							quiet
+							label="Écouter {rec.song_title}, prise {rec.take}"
+							tracks={[{ recordingId: rec.id, songId: rec.song_id, songTitle: rec.song_title, take: rec.take, sessionDate: item.session.date, durationS: rec.duration_s, coverVersion: rec.cover_version }]}
+						/>
+					{:else}
+						<a class="btn btn-ghost btn-sm" href="/recording/{rec.id}"><Icon name="video" /> Voir</a>
+					{/if}
 				</li>
 			{/each}
 		</ul>
@@ -239,40 +272,33 @@
 
 	{:else if item.kind === 'setlist'}
 		{@const setlist = item.setlist}
-		<a class="block-link" href="/setlists/{setlist.id}">
-			<span class="visual">
-				{#if setlist.photo_version !== null}<img src={setlistPhotoUrl(setlist.id, setlist.photo_version, 'thumb')} alt="" loading="lazy" />
-				{:else}<ConcertScene seed={setlist.id} />{/if}
+		<a class="object object-link" href="/setlists/{setlist.id}">
+			<span class="visual poster">
+				<SetlistPoster id={setlist.id} name={setlist.name} groupName={null} songTitles={[]}
+					photoUrl={setlist.photo_version !== null ? setlistPhotoUrl(setlist.id, setlist.photo_version, 'thumb') : null} />
 			</span>
 			<span class="block-text">
 				<span class="block-title">{setlist.name}</span>
-				<span class="muted small">
+				<span class="facts">
 					{setlist.song_count} morceau{setlist.song_count > 1 ? 'x' : ''}
-					{#if setlist.song_count > 0} · {formatSetlistDuration({ total_s: setlist.total_duration_s, missing: setlist.missing_duration_count })}{/if}
+					{#if setlist.song_count > 0}{' · '}{formatSetlistDuration({ total_s: setlist.total_duration_s, missing: setlist.missing_duration_count })}{/if}
 				</span>
+				{#if setlist.song_titles.length > 0}<span class="titles">{titleLine(setlist.song_titles)}</span>{/if}
 			</span>
 		</a>
 		{#if setlist.description}<p class="message">{setlist.description}</p>{/if}
-		{#if setlist.song_titles.length > 0}
-			<ol class="programme">
-				{#each setlist.song_titles.slice(0, SONG_PILLS_SHOWN) as title}<li>{title}</li>{/each}
-			</ol>
-			{#if setlist.song_titles.length > SONG_PILLS_SHOWN}
-				<a class="link-more" href="/setlists/{setlist.id}">Voir tout le programme <Icon name="chevron-right" size="0.9em" /></a>
-			{/if}
+		{#if !composing}<div class="card-actions">{@render commentButton()}</div>{/if}
+		{#if composing || item.comments.length > 0}
+			<CommentsPanel bind:this={panel} thread={{ kind: 'setlist', id: setlist.id }} comments={item.comments} {members} inline composer={composing} />
 		{/if}
-
-		<div class="card-comments">
-			<CommentsPanel thread={{ kind: 'setlist', id: setlist.id }} comments={item.comments} {members} inline />
-		</div>
 
 	{:else if item.kind === 'playlist'}
 		{@const playlist = item.playlist}
-		<a class="block-link" href="/playlists/{playlist.id}">
+		<a class="object object-link" href="/playlists/{playlist.id}">
 			<span class="visual"><PlaylistCover songs={playlist.covers} /></span>
 			<span class="block-text">
 				<span class="block-title">{playlist.name}</span>
-				<span class="muted small">{playlist.item_count} prise{playlist.item_count > 1 ? 's' : ''}</span>
+				<span class="facts">{playlist.item_count} prise{playlist.item_count > 1 ? 's' : ''}</span>
 			</span>
 		</a>
 		{#if playlist.description}<p class="message">{playlist.description}</p>{/if}
@@ -303,9 +329,9 @@
 					<p class="quote-head">
 						{#if item.authors.length > 1}<strong>{comment.author}</strong>{/if}
 						{#if comment.timestamp_s !== null}
-							<a class="quote-time" href={commentHref(target, comment)}>⏱ {formatTimecode(comment.timestamp_s)}</a>
+							<a class="quote-time" href={commentHref(target, comment)}><Icon name="clock" size="0.75rem" /> {formatTimecode(comment.timestamp_s)}</a>
 						{/if}
-						<a class="quote-at muted" href={commentHref(target, comment)} title={formatDateTimeFull(comment.at)}>{formatDateTime(comment.at)}</a>
+						<a class="quote-at muted" href={commentHref(target, comment)} title={formatDateTimeFull(comment.at)}>{formatTimeOnly(comment.at)}</a>
 					</p>
 					<p class="message">{#each commentParts(comment.content) as part}{#if part.kind === 'mention'}<span class="mention">{part.text}</span>{:else if part.kind === 'link'}<a href={part.href} target="_blank" rel="noopener noreferrer nofollow">{part.text}</a>{:else}{part.text}{/if}{/each}</p>
 				</li>
@@ -313,143 +339,81 @@
 		</ul>
 		<a class="link-more" href="{targetPath(target)}#commenter">Répondre <Icon name="chevron-right" size="0.9em" /></a>
 	{/if}
+	</div>
 </article>
 
 <style>
-	.feed-card {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-		padding: var(--space-4);
-		background: var(--color-bg);
-		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-card);
-	}
+	/* Ni cadre ni fond : un filet sépare deux nouvelles, et l'objet dont on parle ressort. */
+	.feed-card { padding: var(--space-5) 0; border-bottom: 1px solid var(--color-border-light); }
 
-	.card-head { display: flex; align-items: center; gap: 0.65rem; }
-
-	.head-text { min-width: 0; }
+	.card-head { display: flex; align-items: center; gap: 0.75rem; }
+	.head-line { flex: 1; min-width: 0; margin: 0; font-size: var(--text-sm); color: var(--color-text-secondary); overflow-wrap: anywhere; }
+	.head-line strong { color: var(--color-text); }
 	.author-link { color: inherit; text-decoration: none; }
 	.author-link:hover { text-decoration: underline; }
-	.head-line { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
-	.head-time { font-size: var(--text-xs); color: var(--color-text-muted); text-decoration: none; }
+	.head-time { flex-shrink: 0; font-size: var(--text-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; text-decoration: none; }
 	.head-time:hover { text-decoration: underline; }
 
-	.message { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+	/* Aligné sur le nom, sous la photo : l'œil descend les auteurs d'un côté, le contenu de l'autre. */
+	.card-body { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-2) 0 0 calc(2.2rem + 0.75rem); }
 
-	.media-title { font-weight: 600; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-	.media-title:hover { color: var(--color-accent-dark); }
+	.message { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 	.audio { width: 100%; }
 
-	.suggestion {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-		padding: var(--space-3);
-		background: var(--color-bg-subtle);
-		border-radius: var(--radius-md);
-	}
-	.suggestion-title { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin: 0; }
-	.suggestion-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
-
-	.card-actions { padding-top: var(--space-2); border-top: 1px solid var(--color-border-light); }
-
-	.block-link {
-		display: flex;
-		align-items: center;
-		gap: 0.85rem;
-		padding: 0.6rem;
-		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-xl);
-		color: inherit;
-		text-decoration: none;
-	}
-	.block-link:hover { border-color: var(--color-accent); background: var(--color-paper); }
-	/* Le visuel de l'objet, celui de sa page : on le reconnaît avant de lire. */
-	.visual { flex-shrink: 0; width: 56px; height: 56px; border-radius: var(--radius-lg); overflow: hidden; }
-	.visual > img { display: block; width: 100%; height: 100%; object-fit: cover; }
-	.visual > :global(svg) { display: block; width: 100%; height: 100%; }
+	/* L'objet, reconnu à son visuel : le même que sur sa page et dans sa bibliothèque. */
+	.object { display: flex; align-items: center; gap: 1rem; min-width: 0; color: inherit; text-decoration: none; }
+	.visual { display: block; flex-shrink: 0; width: 64px; height: 64px; border-radius: var(--radius-lg); overflow: hidden; }
+	.visual.poster { width: 60px; height: 80px; }
+	.visual.slot { display: grid; place-items: center; border: 1.5px dashed currentColor; color: var(--color-text-secondary); }
+	.tape { flex-shrink: 0; width: 88px; }
 	.block-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
-	.block-title { font-weight: 600; overflow-wrap: anywhere; }
-	.media-head { display: flex; align-items: center; gap: 0.75rem; }
-	.tape { flex-shrink: 0; width: 64px; }
+	.block-title { font-size: var(--text-lg); font-weight: 650; line-height: 1.25; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+	.facts { font-size: var(--text-sm); color: var(--color-text-secondary); }
+	.titles { font-size: var(--text-sm); color: var(--color-text-muted); }
+	.object-link:focus-visible { border-radius: var(--radius-lg); }
 
-	.pills { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-	.pill {
-		padding: 0.1rem 0.55rem;
-		border-radius: var(--radius-pill);
-		background: var(--color-bg-subtle);
-		font-size: var(--text-xs);
+	.suggestion-actions, .card-actions { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
+	/* Au gabarit des pouces voisins (PostReactions), sans cadre : écrire vient après réagir. */
+	.comment-button {
+		display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.125rem; padding: 0;
+		border: 0; background: none; font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--color-text-secondary); cursor: pointer;
 	}
 
 	.context { margin: 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
 
 	.takes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-	.take {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 0.45rem 0;
-		border-top: 1px solid var(--color-border-light);
-	}
-	.take:first-child { border-top: none; }
+	.take { display: flex; align-items: center; gap: 0.75rem; padding: 0.35rem 0; }
 	.take-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 	.take-song {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3rem;
-		font-weight: 600;
-		color: inherit;
-		text-decoration: none;
-		overflow-wrap: anywhere;
+		display: inline-flex; align-items: center; gap: 0.3rem;
+		font-weight: 600; color: inherit; text-decoration: none; overflow-wrap: anywhere;
 	}
-	.take-song:hover { color: var(--color-accent-dark); }
 
-	.programme { margin: 0; padding-left: 1.4rem; font-size: var(--text-sm); }
-
-	/* Même plateau que les listes de commentaires ailleurs : creusé, cartes claires. */
+	/* Une citation, pas la discussion : un filet, sans plateau ni cartes. */
 	.quotes {
-		list-style: none;
-		margin: 0;
-		padding: var(--space-2);
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-		background: var(--color-bg-subtle);
-		border-radius: var(--radius-md);
+		list-style: none; margin: 0; padding: 0 0 0 var(--space-4); display: flex; flex-direction: column; gap: var(--space-3);
+		border-left: 3px solid var(--color-border-light);
 	}
-	.quote {
-		padding: var(--space-2) var(--space-3);
-		background: var(--color-bg);
-		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-md);
-	}
-	.quote-head {
-		display: flex;
-		align-items: baseline;
-		flex-wrap: wrap;
-		gap: 0.2rem 0.5rem;
-		margin: 0 0 0.15rem;
-		font-size: var(--text-xs);
-	}
+	.quote-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.2rem 0.5rem; margin: 0 0 0.1rem; font-size: var(--text-xs); }
 	.quote-time {
-		font-weight: 600;
-		font-variant-numeric: tabular-nums;
-		color: var(--color-accent-dark);
-		text-decoration: none;
+		display: inline-flex; align-items: center; gap: 0.2rem; font-weight: 600; font-variant-numeric: tabular-nums;
+		color: var(--color-accent-dark); text-decoration: none;
 	}
 	.quote-at { text-decoration: none; }
 	.quote-time:hover, .quote-at:hover { text-decoration: underline; }
-	.quote .message { font-size: var(--text-sm); }
 	.mention { color: var(--color-accent-dark); font-weight: 700; }
 
-	.link-more { font-size: var(--text-sm); }
-
+	.link-more { align-self: flex-start; font-size: var(--text-sm); }
 	.muted { color: var(--color-text-muted); }
-	.small { font-size: var(--text-xs); margin: 0; }
 	.error { font-size: var(--text-xs); color: var(--color-error); }
 
+	@media (hover: hover) {
+		.object-link:hover .block-title, a.block-title:hover, .take-song:hover, .comment-button:hover { color: var(--color-accent-dark); }
+	}
+
+	/* Au téléphone, la largeur va au contenu. */
 	@media (max-width: 640px) {
-		.feed-card { padding: var(--space-3); }
+		.feed-card { padding: var(--space-4) 0; }
+		.card-body { margin-left: 0; margin-top: var(--space-3); }
 	}
 </style>

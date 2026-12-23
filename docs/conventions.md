@@ -357,7 +357,8 @@ n'écrit dans son `<style>` que ce qui lui est propre.
   `.library.list` et `LibraryCard.svelte`, avec le même visuel que sur la page de l'objet
   On y crée par une carte vide en pointillés, en tête (`LibraryAddCard.svelte`), sans bouton dans
   l'en-tête ; bibliothèque vide, l'action est dans l'`EmptyState`. Là où l'on cherche et filtre
-  (`/songs`), la case s'efface des résultats, et l'action se propose quand rien ne correspond
+  (`/songs`), la case s'efface des résultats, et l'action se propose quand rien ne correspond. Le fil
+  (`/fil`) fait de même en ligne, par `.list-add-row`
 - **Cases et boutons ronds** : prune, règle globale de `src/app.css` ; pas d'`accent-color` local.
   L'orange reste aux curseurs
 - **Focus clavier** : l'anneau orange est global (`:focus-visible`). Un composant ne le

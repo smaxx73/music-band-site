@@ -2,9 +2,11 @@
 	import type { PageData } from './$types'
 	import { afterNavigate, invalidateAll, replaceState } from '$app/navigation'
 	import { page } from '$app/state'
+	import EmptyState from '$lib/components/EmptyState.svelte'
 	import FeedItem from '$lib/components/FeedItem.svelte'
 	import PublishDialog, { type PublishChoice } from '$lib/components/PublishDialog.svelte'
 	import type { MentionMember } from '$lib/components/MentionTextarea.svelte'
+	import { dayHeading, localDateOnly } from '$lib/date'
 	import { player } from '$lib/player.svelte'
 	import type { FeedItem as FeedItemData, FeedPage } from '$lib/types'
 	import Icon from '$lib/components/Icon.svelte'
@@ -29,12 +31,6 @@
 	function viewHref(param: string | null) {
 		return param ? `/fil?vue=${param}` : '/fil'
 	}
-
-	const emptyText = $derived(
-		view === 'comments'
-			? 'Aucun commentaire pour l’instant. Ceux des prises, des setlists et des publications apparaîtront ici.'
-			: 'Rien pour l’instant. Une session, une prise ou une publication apparaîtra ici.'
-	)
 
 	// ─── Publier ───────────────────────────────────────────────────────────
 	// Sur place : on publie là où la publication va apparaître, sans passer par l'espace perso.
@@ -67,6 +63,18 @@
 	// $derived inscriptibles : « Charger plus » les prolonge, un rechargement les remet à zéro.
 	let items = $derived<FeedItemData[]>(feed.items)
 	let next = $derived<string | null>(feed.next)
+	// Le jour en intitulé, l'heure seule sur la carte : la date répétée sur chacune ne disait
+	// pas où l'on en était. Le fil est chronologique, un jour y est donc d'un seul tenant.
+	const days = $derived.by(() => {
+		const out: { day: string; items: FeedItemData[] }[] = []
+		for (const item of items) {
+			const day = localDateOnly(new Date(item.at))
+			const last = out.at(-1)
+			if (last?.day === day) last.items.push(item)
+			else out.push({ day, items: [item] })
+		}
+		return out
+	})
 	let loading = $state(false)
 	let loadError = $state<string | null>(null)
 
@@ -122,7 +130,6 @@
 <main class="page page-narrow">
 	<div class="page-header">
 		<h1>Fil d'actualité</h1>
-		<button class="btn btn-primary" onclick={() => (publishOpen = true)}><Icon name="plus" /> Publier</button>
 	</div>
 
 	<!-- Des liens, pas des boutons : chaque vue a son adresse. Ni défilement ni entrée
@@ -139,11 +146,29 @@
 	</nav>
 
 	{#if items.length === 0}
-		<p class="empty">{emptyText}</p>
+		{#if view === 'comments'}
+			<EmptyState icon="comment" title="Aucun commentaire pour l'instant" text="Ceux des prises, des setlists et des publications apparaîtront ici." />
+		{:else}
+			<EmptyState icon="feed" title="Rien pour l'instant" text="Une session, une prise ou une publication apparaîtra ici.">
+				<button type="button" class="btn btn-primary" onclick={() => (publishOpen = true)}><Icon name="plus" /> Publier</button>
+			</EmptyState>
+		{/if}
 	{:else}
+		<!-- Pas parmi les commentaires : une publication n'y paraîtrait pas. -->
+		{#if view !== 'comments'}
+			<button type="button" class="list-add-row publish" onclick={() => (publishOpen = true)}>
+				<span class="list-add-slot"><Icon name="plus" /></span>
+				<span>Publier dans le groupe <span class="publish-hint">Un enregistrement, une vidéo, une suggestion de morceau</span></span>
+			</button>
+		{/if}
 		<div class="feed" bind:this={feedEl} onplaycapture={onFeedPlay}>
-			{#each items as item (item.key)}
-				<FeedItem {item} {members} />
+			{#each days as d (d.day)}
+				<section aria-labelledby="jour-{d.day}">
+					<h2 id="jour-{d.day}">{dayHeading(d.day)}</h2>
+					{#each d.items as item (item.key)}
+						<FeedItem {item} {members} />
+					{/each}
+				</section>
 			{/each}
 		</div>
 
@@ -171,18 +196,19 @@
 </main>
 
 <style>
-	.feed { display: flex; flex-direction: column; gap: var(--space-4); }
+	.publish { gap: 0.75rem; margin: 0; }
+	.publish-hint { display: block; font-size: var(--text-sm); font-weight: 400; }
+
+	h2 { margin: var(--space-8) 0 0; font-size: var(--text-lg); }
+	section:first-child h2 { margin-top: var(--space-5); }
+	section :global(.feed-card:last-child) { border-bottom: 0; }
 
 	.more { display: flex; justify-content: center; margin-top: var(--space-5); }
 
-	.empty, .end {
+	.end {
 		text-align: center;
 		color: var(--color-text-muted);
 		font-size: var(--text-sm);
 	}
 	.end { margin-top: var(--space-5); }
-
-	@media (max-width: 640px) {
-		.feed { gap: var(--space-3); }
-	}
 </style>

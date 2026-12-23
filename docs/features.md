@@ -2283,7 +2283,11 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
   d'onglet : trois chemins le rendent visible de partout — la première entrée de « Plus »,
   « Tout le fil → » à côté du titre « Activité récente » du tableau de bord, et le pied
   du menu des notifications
-- **« + Publier » ouvre le formulaire sur place** — voir « Publications ». La nouvelle
+- **Rangé par jour** : « Aujourd'hui », « Hier », « Samedi 19 décembre » en intitulé, et l'heure seule
+  sur chaque carte. Ni cadre ni fond : un filet sépare deux nouvelles, le contenu s'aligne sous le
+  nom de l'auteur (pleine largeur au téléphone)
+- **« Publier dans le groupe »**, première ligne du fil, vide et en pointillés, ouvre le formulaire sur
+  place (pas dans la vue Commentaires, où une publication ne paraîtrait pas) — voir « Publications ». La nouvelle
   publication arrive en tête du fil, sans changer de page. `/fil?publier` l'ouvre d'emblée
   (c'est la cible du « + Publier » du tableau de bord et de « Publier dans le groupe »
   du menu + Ajouter, y compris depuis le fil lui-même)
@@ -2303,7 +2307,7 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
   Une discussion de dix réponses est une nouvelle, pas dix. La carte cite les 5 derniers
   dans l'ordre de la discussion, chacun menant à lui-même (`#comment-<id>`, au repère
   `?t=` s'il en a un), puis « Répondre → » (`#commenter`). Une **citation**, pas la
-  discussion : ni pouces ni saisie sur la carte, on réagit là où elle vit, avec le lecteur
+  discussion, le long d'un filet : ni pouces ni saisie sur la carte, on réagit là où elle vit, avec le lecteur
   pour les repères. Ceux d'une publication ou d'une setlist se lisent aussi sous leur carte
   quand elle est dans la page — la vue Nouveautés évite ce doublon
 - **Les prises sont regroupées** : celles qu'un même membre dépose le même jour dans une
@@ -2320,7 +2324,8 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
 - **Un seul lecteur à la fois** : lancer un enregistrement du fil coupe les autres et la
   barre du bas ; lancer une prise dans la barre du bas coupe le fil
 - **Commentaires sur place** sous les publications et les setlists : les 2 derniers, les
-  précédents se déplient sur la carte, et la zone de saisie suit (`CommentsPanel` en mode
+  précédents se déplient sur la carte. « Commenter », à côté des pouces, ouvre la zone de saisie,
+  curseur dedans : ouverte sous chaque carte, elle prenait plus de place que la nouvelle (`CommentsPanel` en mode
   `inline` : ni titre ni tri, pas d'ancrage — il n'y a pas de lecteur à suivre). Tout est
   chargé avec la page : une discussion est bornée par la taille du groupe
 - **« Charger plus »**, par pages de 20. Pagination **par curseur** (horodatage + clé de

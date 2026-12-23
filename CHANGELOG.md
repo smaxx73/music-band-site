@@ -16,6 +16,10 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+- **Fil d'actualité** — une présentation plus légère : les nouvelles sont rangées par jour, sans
+  cadres, avec de plus grands visuels. « Commenter » ouvre la saisie à la demande, et on publie
+  depuis la première ligne en pointillés.
+
 ## [3.21.0] — 2026-12-23
 
 Aucune migration.

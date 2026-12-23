@@ -71,6 +71,26 @@ export function formatDateTime(value: DateValue, locale = 'fr-FR') {
 	return today ? timeLabel(date, locale) : `${dateLabel(date, locale)}, ${timeLabel(date, locale)}`
 }
 
+/** L'heure seule, sous un intitulé qui dit déjà le jour. */
+export function formatTimeOnly(value: DateValue, locale = 'fr-FR') {
+	const date = toDate(value)
+	return date ? timeLabel(date, locale) : ''
+}
+
+/**
+ * Le jour en intitulé : « Aujourd'hui », « Hier », sinon « Samedi 19 décembre », avec
+ * l'année hors de l'année en cours. `day` est un jour civil (`localDateOnly`).
+ */
+export function dayHeading(day: string, today = localDateOnly()) {
+	const near = nearDayLabel(day, today)
+	if (near) return near
+	const label = formatDateOnly(day, {
+		weekday: 'long', day: 'numeric', month: 'long',
+		...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' })
+	})
+	return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
 /**
  * Toujours daté, même aujourd'hui : pour les infobulles, où « Modifié le 12:35 »
  * ne voudrait rien dire.

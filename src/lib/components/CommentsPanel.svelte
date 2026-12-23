@@ -21,7 +21,8 @@
 		onSeek = () => {},
 		onCommentsChange = () => {},
 		onDraftAnchorChange = () => {},
-		inline = false
+		inline = false,
+		composer = true
 	}: {
 		/** Prise ou setlist : ce dont on discute ici. */
 		thread: CommentThread
@@ -42,6 +43,8 @@
 		 * commentaires sont montrés — les précédents se déplient sur place.
 		 */
 		inline?: boolean
+		/** Faux : la liste seule, la saisie attend qu'on la demande (`focusComposer`). */
+		composer?: boolean
 	} = $props()
 
 	// $derived inscriptible : ajout optimiste local, resynchronisé dès que le parent change
@@ -98,6 +101,10 @@
 	let list = $state<ReturnType<typeof CommentList> | null>(null)
 	let form = $state<HTMLFormElement | null>(null)
 	let input = $state<ReturnType<typeof MentionTextarea> | null>(null)
+
+	export function focusComposer() {
+		input?.focus()
+	}
 
 	// Les vues session et morceau renvoient ici via `#commenter` : on arrive pour écrire,
 	// le curseur doit déjà être dans la zone de texte.
@@ -304,6 +311,7 @@
 	<!-- Une zone de saisie de discussion, pas un panneau de formulaire : le cadre EST le
 	     champ, et les actions tiennent sur sa droite. Le titre « Commentaires (n) » annonce
 	     déjà la section, le placeholder porte l'intitulé comme la règle du @. -->
+	{#if composer}
 	<form id={inline ? undefined : 'commenter'} class="comment-form" onsubmit={submitComment} bind:this={form}>
 		{#if formError}
 			<p class="message-error">{formError}</p>
@@ -372,6 +380,7 @@
 			</div>
 		{/if}
 	</form>
+	{/if}
 </section>
 
 <style>
@@ -450,6 +459,9 @@
 		margin-bottom: var(--space-3);
 		padding: var(--space-2);
 	}
+
+	/* Sans saisie dessous, la liste termine la carte. */
+	.inline .list-wrapper:last-child { margin-bottom: 0; }
 
 	.comment-form {
 		display: flex;
