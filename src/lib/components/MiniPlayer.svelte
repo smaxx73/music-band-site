@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { player } from '$lib/player.svelte'
+	import Cassette from '$lib/components/Cassette.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import PlayerPanel from '$lib/components/PlayerPanel.svelte'
 	import SongCover from '$lib/components/SongCover.svelte'
@@ -47,7 +48,7 @@
 	const place = $derived.by(() => {
 		const track = player.track
 		if (!track) return ''
-		if (track.personal) return 'espace perso'
+		if (track.personal) return track.sharedBy ? `partagé par ${track.sharedBy.author}` : 'espace perso'
 		const date = track.sessionDate ? formatDateOnly(track.sessionDate, { day: 'numeric', month: 'short', year: 'numeric' }) : null
 		return [`prise ${track.take}`, date].filter(Boolean).join(' · ')
 	})
@@ -100,13 +101,13 @@
 
 {#if visible && player.track}
 	{@const track = player.track}
-	{@const href = track.personal ? `/perso/${track.recordingId}` : `/recording/${track.recordingId}`}
+	{@const href = !track.personal ? `/recording/${track.recordingId}` : track.sharedBy ? `/posts/${track.sharedBy.postId}` : `/perso/${track.recordingId}`}
 	<!-- Comme la mini-barre d'une plateforme d'écoute : la pochette du morceau, ce qui
 	     joue, puis les commandes. -->
 	<div class="mini-player" bind:offsetHeight={barHeight}>
 		<a {href} class="mini-cover" tabindex="-1" aria-hidden="true">
 			{#if track.personal}
-				<span class="mini-personal"><Icon name="user" size="1.1rem" /></span>
+				<span class="mini-personal"><Cassette seed={track.recordingId} playing={player.isPlaying} /></span>
 			{:else}
 				<SongCover songId={track.songId} title={track.songTitle} size={44} coverVersion={track.coverVersion} />
 			{/if}
@@ -217,15 +218,14 @@
 
 	.mini-play:hover { filter: brightness(1.08); }
 
-	/* Un enregistrement perso n'a pas de pochette : la pastille du compte en tient lieu. */
+	/* Un enregistrement perso n'a pas de pochette : sa cassette en tient lieu. */
 	.mini-personal {
-		display: flex;
+		display: grid;
 		align-items: center;
-		justify-content: center;
 		width: 44px;
 		height: 44px;
+		padding: 3px;
 		background: rgba(255, 255, 255, 0.1);
-		color: var(--color-on-ink);
 	}
 
 	.mini-close {

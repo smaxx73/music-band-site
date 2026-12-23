@@ -66,8 +66,14 @@
 		return () => sharedPlayer.detachView()
 	})
 
+	// Passer au lecteur partagé remonte la forme d'onde, qui rejouerait le dernier repère
+	// demandé alors qu'on vient de lancer la lecture ailleurs.
+	let playedToken = $state<number | null>(null)
+	const pendingSeek = $derived(seekRequest && seekRequest.token !== playedToken ? seekRequest : null)
+
 	function playShared(at: number) {
 		if (!shared) return
+		playedToken = seekRequest?.token ?? null
 		sharedPlayer.load(shared, true)
 		if (at > 0) sharedPlayer.seek(at)
 	}
@@ -103,7 +109,7 @@
 			{track}
 			media={sharedMatches ? sharedPlayer.media : null}
 			{markers}
-			{seekRequest}
+			seekRequest={pendingSeek}
 			onPlayRequest={shared && !sharedMatches ? playShared : null}
 			onStateChange={handleAudioState}
 			{onMarkerSelect}

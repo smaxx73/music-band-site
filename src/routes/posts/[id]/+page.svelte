@@ -267,6 +267,9 @@
 				peaks={data.peaks as number[]}
 				duration={post.recording_duration_s ?? (data.peaksDuration as number | null)}
 				videoId={post.youtube_video_id}
+				shared={post.recording_has_audio && post.personal_recording_id !== null
+					? { personal: true, recordingId: post.personal_recording_id, title, durationS: post.recording_duration_s, sharedBy: { author: post.author, postId: post.id } }
+					: null}
 				{markers}
 				{seekRequest}
 				onStateChange={(state) => (playerState = state)}

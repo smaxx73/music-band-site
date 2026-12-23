@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte'
 	import { player, type PlayerTrack } from '$lib/player.svelte'
+	import Cassette from './Cassette.svelte'
 	import Icon from './Icon.svelte'
 	import SongCover from './SongCover.svelte'
 	import TakeWave from './TakeWave.svelte'
@@ -34,7 +35,7 @@
 	{#if track}
 		<div class="now">
 			<div class="cover">
-				{#if track.personal}<span class="personal"><Icon name="user" size="34%" /></span>
+				{#if track.personal}<span class="personal"><Cassette seed={track.recordingId} title={track.title} playing={player.isPlaying} /></span>
 				{:else}<SongCover songId={track.songId} title={track.songTitle} coverVersion={track.coverVersion} />{/if}
 			</div>
 			<div class="names">
@@ -53,7 +54,7 @@
 				<button type="button" class="round" disabled={player.queue.length === 0} onclick={() => player.next()} aria-label="Piste suivante" title="Piste suivante"><Icon name="skip-forward" size="1.3rem" /></button>
 			</div>
 			<div class="links">
-				<a {href}><Icon name="comment" size="1rem" /> {track.personal ? "Ouvrir l'enregistrement" : 'Ouvrir la prise'}</a>
+				<a {href}><Icon name="comment" size="1rem" /> {!track.personal ? 'Ouvrir la prise' : track.sharedBy ? 'Ouvrir la publication' : "Ouvrir l'enregistrement"}</a>
 				<button type="button" onclick={() => { onClose(); player.close() }}><Icon name="close" size="1rem" /> Arrêter</button>
 			</div>
 		</div>
@@ -65,7 +66,7 @@
 			{#each player.queue as item, i (`${i}-${item.recordingId}`)}
 				<li>
 					<button type="button" onclick={() => player.jumpTo(i)}>
-						{#if item.personal}<span class="dot"><Icon name="user" size="1rem" /></span>
+						{#if item.personal}<span class="dot"><Cassette seed={item.recordingId} /></span>
 						{:else}<SongCover songId={item.songId} title={item.songTitle} size={38} coverVersion={item.coverVersion ?? null} />{/if}
 						<span class="item"><strong>{title(item)}</strong>{#if !item.personal}<span>prise {item.take}</span>{/if}</span>
 						{#if item.durationS}<span class="length">{time(item.durationS)}</span>{/if}
@@ -103,7 +104,7 @@
 	.item { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: var(--text-sm); }
 	.item strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.item span, .length { font-size: var(--text-xs); color: var(--color-on-ink); }
-	.dot { display: grid; place-items: center; width: 38px; height: 38px; }
+	.dot { display: grid; align-items: center; width: 38px; height: 38px; }
 
 	@media (max-width: 640px) {
 		.veil { display: none; }
@@ -115,7 +116,7 @@
 		h2 { visibility: hidden; }
 		.now { display: flex; flex-direction: column; gap: 1.1rem; }
 		.cover { width: min(66vw, 38vh); aspect-ratio: 1; margin: 0 auto; }
-		.personal { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 1rem; background: rgb(255 255 255 / .1); }
+		.personal { display: grid; align-items: center; width: 100%; height: 100%; }
 		.names { display: flex; flex-direction: column; text-align: center; }
 		.title { color: #fff; font-size: var(--text-xl); font-weight: 700; line-height: 1.2; text-decoration: none; overflow-wrap: anywhere; }
 		.place, .times { color: var(--color-on-ink); font-size: var(--text-sm); }

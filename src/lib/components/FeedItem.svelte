@@ -6,6 +6,7 @@
 	import PostReactions from '$lib/components/PostReactions.svelte'
 	import PlayAllButton from '$lib/components/PlayAllButton.svelte'
 	import YouTubeEmbed from '$lib/components/YouTubeEmbed.svelte'
+	import { player } from '$lib/player.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import Avatar from '$lib/components/Avatar.svelte'
 	import Cassette from '$lib/components/Cassette.svelte'
@@ -19,7 +20,6 @@
 	import { commentParts } from '$lib/comment-content'
 	import {
 		formatSetlistDuration,
-		personalAudioUrl,
 		postKindLabel,
 		postTitle,
 		sessionTypeLabel,
@@ -198,16 +198,17 @@
 				{#if addError}<span class="error">{addError}</span>{/if}
 			</div>
 		{:else}
+			{@const audioId = post.recording_has_audio ? post.personal_recording_id : null}
 			<div class="object">
-				{#if post.recording_has_audio && post.personal_recording_id !== null}<span class="tape"><Cassette seed={post.personal_recording_id} /></span>{/if}
-				<a class="block-title" href="/posts/{post.id}">{postTitle(post)}</a>
+				{#if audioId !== null}<span class="tape"><Cassette seed={audioId} playing={player.isPersonal(audioId) && player.isPlaying} /></span>{/if}
+				<span class="block-text recording-text">
+					<a class="block-title" href="/posts/{post.id}">{postTitle(post)}</a>
+					{#if audioId !== null && post.recording_duration_s}<span class="facts">{formatTimecode(post.recording_duration_s)}</span>{/if}
+				</span>
+				{#if audioId !== null}
+					<PlayAllButton quiet label="Écouter {postTitle(post)}" tracks={[{ personal: true, recordingId: audioId, title: postTitle(post), durationS: post.recording_duration_s, sharedBy: { author: item.author, postId: post.id } }]} />
+				{/if}
 			</div>
-			{#if post.recording_has_audio && post.personal_recording_id !== null}
-				<!-- Lecteur natif, chargé au clic : un fil peut porter dix enregistrements, et une
-				     waveform par carte coûterait dix fichiers avant qu'on ait choisi quoi écouter.
-				     La page de la publication garde la waveform et l'ancrage des commentaires. -->
-				<audio class="audio" controls preload="none" src={personalAudioUrl(post.personal_recording_id)}></audio>
-			{/if}
 			{#if post.youtube_video_id}<YouTubeEmbed videoId={post.youtube_video_id} />{/if}
 		{/if}
 
@@ -358,7 +359,7 @@
 	.card-body { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-2) 0 0 calc(2.2rem + 0.75rem); }
 
 	.message { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
-	.audio { width: 100%; }
+	.recording-text { flex: 1; }
 
 	/* L'objet, reconnu à son visuel : le même que sur sa page et dans sa bibliothèque. */
 	.object { display: flex; align-items: center; gap: 1rem; min-width: 0; color: inherit; text-decoration: none; }

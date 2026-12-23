@@ -7,7 +7,6 @@
 	import PublishDialog, { type PublishChoice } from '$lib/components/PublishDialog.svelte'
 	import type { MentionMember } from '$lib/components/MentionTextarea.svelte'
 	import { dayHeading, localDateOnly } from '$lib/date'
-	import { player } from '$lib/player.svelte'
 	import type { FeedItem as FeedItemData, FeedPage } from '$lib/types'
 	import Icon from '$lib/components/Icon.svelte'
 
@@ -103,24 +102,6 @@
 			loading = false
 		}
 	}
-
-	// Un seul lecteur à la fois : un enregistrement lancé dans le fil coupe les autres et
-	// la barre du bas ; une prise lancée dans la barre du bas coupe le fil.
-	let feedEl = $state<HTMLElement | null>(null)
-
-	function onFeedPlay(event: Event) {
-		const target = event.target
-		if (!(target instanceof HTMLMediaElement)) return
-		if (player.isPlaying) player.pause()
-		feedEl?.querySelectorAll('audio').forEach((audio) => {
-			if (audio !== target) audio.pause()
-		})
-	}
-
-	$effect(() => {
-		if (!player.isPlaying) return
-		feedEl?.querySelectorAll('audio').forEach((audio) => audio.pause())
-	})
 </script>
 
 <svelte:head>
@@ -161,7 +142,7 @@
 				<span>Publier dans le groupe <span class="publish-hint">Un enregistrement, une vidéo, une suggestion de morceau</span></span>
 			</button>
 		{/if}
-		<div class="feed" bind:this={feedEl} onplaycapture={onFeedPlay}>
+		<div class="feed">
 			{#each days as d (d.day)}
 				<section aria-labelledby="jour-{d.day}">
 					<h2 id="jour-{d.day}">{dayHeading(d.day)}</h2>

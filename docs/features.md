@@ -1490,7 +1490,7 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
 ## Mini-lecteur
 
 La barre du bas (`MiniPlayer.svelte`), qui survit à la navigation : pochette, morceau, « prise n ·
-date », progression, ▶ / ⏸ et ⏭. Masquée quand la page pilote déjà la même prise.
+date » (la cassette d'un enregistrement perso), progression, ▶ / ⏸ et ⏭. Masquée quand la page pilote déjà la même prise.
 
 - **File d'attente** : un bouton, avec le nombre de pistes à suivre, ouvre un volet au-dessus de la
   barre (`PlayerPanel.svelte`). Toucher une piste y saute (`player.jumpTo`) : celles d'avant sont
@@ -2149,10 +2149,11 @@ travaillée seul, une vidéo repérée. Rien n'y est partagé tant qu'on ne le p
   `PersonalTrack` (`personal: true`) : son `recordingId` est l'id de `personal_recordings`,
   sans rapport avec celui d'une prise, donc **on compare les pistes par `sameTrack`**
   (`player.isRecording`, `isPersonal`, `isCurrent`), jamais par `recordingId` seul. La
-  barre montre « espace perso » à la place de « prise n » et mène à `/perso/[id]`. Une vidéo
-  seule n'y joue pas ; une playlist ne désigne toujours que des prises. Les pages d'une
-  publication et d'un lien d'écoute public gardent leur propre `<audio>` (`MediaPlayer`
-  sans `shared`)
+  barre montre « espace perso » à la place de « prise n » et mène à `/perso/[id]`. Lancée depuis
+  une publication (fil ou `/posts/[id]`), la piste porte `sharedBy` : la barre dit « partagé par
+  Julie » et mène à la publication, la page perso n'étant qu'à son propriétaire. Une vidéo
+  seule n'y joue pas ; une playlist ne désigne toujours que des prises. La page d'un lien
+  d'écoute public garde son propre `<audio>` (`MediaPlayer` sans `shared`)
 - Titre et note se modifient depuis `/perso/[id]`, par le propriétaire seul
 - L'en-tête de la liste affiche l'**espace disque** occupé par ses pistes audio. Un
   enregistrement publié compte chez son propriétaire, jamais dans le volume du groupe
@@ -2318,11 +2319,10 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
   pochette d'un morceau, mosaïque d'une playlist, scène d'une setlist, cassette d'un enregistrement
 - **Une publication** se montre en entier : message, lecteur, vignette YouTube (iframe au
   clic seulement), suggestion avec « Ajouter au référentiel », pouces, commentaires
-- **Lecteur natif** (`<audio preload="none">`) pour un enregistrement perso publié, pas de
-  waveform : un fil peut en porter dix, et rien n'est téléchargé avant qu'on lance la
-  lecture. La page de la publication garde la waveform et l'ancrage des commentaires
-- **Un seul lecteur à la fois** : lancer un enregistrement du fil coupe les autres et la
-  barre du bas ; lancer une prise dans la barre du bas coupe le fil
+- **Un enregistrement perso publié s'écoute comme une prise** : sa cassette, son titre, sa durée et un
+  ▶ qui le joue dans la barre du bas ; les bobines tournent pendant la lecture. Pas de waveform : un
+  fil peut en porter dix, et rien n'est téléchargé avant qu'on lance la lecture. La page de la
+  publication garde la waveform et l'ancrage des commentaires
 - **Commentaires sur place** sous les publications et les setlists : les 2 derniers, les
   précédents se déplient sur la carte. « Commenter », à côté des pouces, ouvre la zone de saisie,
   curseur dedans : ouverte sous chaque carte, elle prenait plus de place que la nouvelle (`CommentsPanel` en mode

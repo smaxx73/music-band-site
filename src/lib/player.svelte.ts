@@ -36,6 +36,8 @@ export type PersonalTrack = {
 	recordingId: number
 	title: string
 	durationS: number | null
+	/** Lancé depuis une publication : la barre y mène, `/perso/[id]` n'étant qu'à son propriétaire. */
+	sharedBy?: { author: string; postId: number }
 }
 
 export type PlayerTrack = RecordingTrack | PersonalTrack
@@ -219,7 +221,7 @@ class SharedPlayer {
 	/**
 	 * Position lue pendant la lecture (`timeupdate` du média). Une écoute acquise est
 	 * envoyée une fois ; un échec réseau la perd sans rien gêner. Les enregistrements
-	 * perso ne se comptent pas : ils ne sont qu'à leur propriétaire.
+	 * perso ne se comptent pas, même partagés dans un groupe.
 	 */
 	noteProgress(time: number, paused: boolean) {
 		const track = this.track
