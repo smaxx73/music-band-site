@@ -16,6 +16,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.26.0] — 2026-12-23
+
 Appliquer la migration `066_group_short_name.sql` **avant** de démarrer cette version : la lecture
 des groupes l'attend à chaque page.
 
