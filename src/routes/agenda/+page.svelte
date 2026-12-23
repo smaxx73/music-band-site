@@ -20,6 +20,7 @@
 	import SessionCover from '$lib/components/SessionCover.svelte'
 	import TimeGrid from '$lib/components/TimeGrid.svelte'
 	import CalendarViewSwitch from '$lib/components/CalendarViewSwitch.svelte'
+	import { canFold, fold } from '$lib/fold-transition'
 	import { rememberCalendar } from '$lib/calendar-memory'
 	import MonthPicker from '$lib/components/MonthPicker.svelte'
 	import { addDays, calendarDayUrl, calendarUrl, dayForKey, daysBetween, gridRange, periodLabel, periodRange, sessionUrl, shiftPeriod, type CalendarView } from '$lib/calendar-period'
@@ -161,8 +162,10 @@
 	}
 
 	function closeDay() {
-		selectedDay = null
-		rememberDay()
+		animateFold('close', () => {
+			selectedDay = null
+			rememberDay()
+		})
 	}
 
 	// Revenir en arrière recharge l'adresse d'arrivée, pas celle que `rememberDay` a posée :
@@ -178,11 +181,16 @@
 
 	/** Une date qu'on vient d'écrire, au besoin dans une autre période de la même vue. */
 	async function showWritten(day: string) {
-		openDayPanel(day, false)
 		if (inPeriod(day)) {
-			rememberDay()
+			await animateFold('close', () => {
+				openDayPanel(day, false)
+				rememberDay()
+			})
 			await invalidateAll()
-		} else await goto(calendarDayUrl(view, day), { replaceState: true, noScroll: true })
+		} else {
+			openDayPanel(day, false)
+			await goto(calendarDayUrl(view, day), { replaceState: true, noScroll: true })
+		}
 	}
 
 	// Form state
@@ -264,9 +272,11 @@
 			// Un jour du mois voisin, dans la semaine repliée : son mois se charge.
 			goto(calendarDayUrl('mois', day), { replaceState: true, noScroll: true, keepFocus: true })
 		} else {
-			openDayPanel(day)
-			rememberDay()
-			revealWeek()
+			animateFold('open', () => {
+				openDayPanel(day)
+				rememberDay()
+				return revealWeek()
+			}, day)
 		}
 	}
 
@@ -275,11 +285,12 @@
 	 * juste dessous. Si l'on avait fait défiler la grille, on remonte au titre du mois pour
 	 * que la bande de la semaine soit à l'écran.
 	 */
-	function revealWeek() {
+	async function revealWeek() {
 		if (!window.matchMedia(PHONE_QUERY).matches) return
-		tick().then(() => {
+		await tick().then(() => {
 			if (header && header.getBoundingClientRect().top < 0) {
-				const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+				// Dans une transition, c'est elle qui montre le trajet.
+				const smooth = foldedWeek === null && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 				header.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' })
 			}
 		})
@@ -291,6 +302,28 @@
 	// Au téléphone, un jour choisi replie le mois sur sa semaine : le titre et les flèches
 	// parlent alors de cette semaine, seule à l'écran.
 	const weekOnly = $derived(phone.current && view === 'mois' && selectedDay !== null)
+
+	// Au téléphone, replier et déplier s'animent : la semaine touchée glisse à sa nouvelle place, et
+	// c'est ce repère qui dit qu'on n'a pas changé de page. Nommée le temps du trajet seulement.
+	let foldedWeek = $state<number | null>(null)
+	let folds = 0
+
+	async function animateFold(direction: 'open' | 'close', change: () => void | Promise<void>, day = selectedDay) {
+		if (!phone.current || view !== 'mois' || day === null || !canFold()) return change()
+		const id = ++folds
+		foldedWeek = Math.floor(calDays.indexOf(day) / 7)
+		await tick()
+		try {
+			await fold(direction, change)
+		} finally {
+			// L'arrivée est photographiée à l'image suivante : les noms doivent y être encore.
+			setTimeout(() => { if (id === folds) foldedWeek = null }, 400)
+		}
+	}
+
+	const cancelEntry = () => animateFold('close', () => openDayPanel(selectedDay!, false))
+	const foldName = (index: number) => (Math.floor(index / 7) === foldedWeek ? `week-day-${index % 7}` : undefined)
+
 	const shownView = $derived<CalendarView>(weekOnly ? 'semaine' : view)
 
 	// Une saisie au téléphone est un écran de passage : il n'y reste que la semaine et les champs,
@@ -461,7 +494,7 @@
 
 	/** Rien de changé : rien à confirmer, le formulaire se referme comme sur « Annuler ». */
 	function requestSave(event: CalendarEventRow) {
-		if (changedFields(event).length === 0) openDayPanel(event.date, false)
+		if (changedFields(event).length === 0) cancelEntry()
 		else pendingEdit = event
 	}
 
@@ -577,8 +610,8 @@
 
 	{#if view === 'mois'}
 	<div class="calendar" class:week-only={selectedDay !== null} bind:this={calendar}>
-		{#each ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as dow}
-			<div class="dow-header">{dow}</div>
+		{#each ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as dow, index}
+			<div class="dow-header" style:view-transition-name={foldedWeek === null ? undefined : `week-head-${index}`}>{dow}</div>
 		{/each}
 
 		{#each calDays as day, index (day)}
@@ -591,6 +624,7 @@
 				class:day-outside={!inPeriod(day)}
 				class:day-today={day === today}
 				class:day-selected={selectedDay === day}
+				style:view-transition-name={foldName(index)}
 			>
 				{#if shown}
 					<button
@@ -677,7 +711,7 @@
 									{#if event.title}<span class="panel-event-name">{event.title}</span>{/if}
 									<div class="event-actions">
 										{#if !formOpen}
-											<button class="btn btn-ghost btn-sm" onclick={() => startEdit(event)}>Modifier</button>
+											<button class="btn btn-ghost btn-sm" onclick={() => animateFold('open', () => startEdit(event))}>Modifier</button>
 										{/if}
 										{#if canDelete(event)}
 											<button
@@ -763,7 +797,7 @@
 								</div>
 								<div class="event-actions">
 									{#if canEdit(event) && !formOpen}
-										<button class="btn btn-ghost btn-sm" onclick={() => startEdit(event)}>Modifier</button>
+										<button class="btn btn-ghost btn-sm" onclick={() => animateFold('open', () => startEdit(event))}>Modifier</button>
 									{/if}
 									{#if canDelete(event)}
 										<button
@@ -820,7 +854,7 @@
 				{#if !formOpen}
 					<button
 						class="btn btn-secondary btn-sm form-toggle"
-						onclick={() => { formOpen = true; tick().then(() => dayPanel?.querySelector<HTMLSelectElement>('.panel-form select')?.focus()) }}
+						onclick={() => animateFold('open', () => { formOpen = true; tick().then(() => dayPanel?.querySelector<HTMLSelectElement>('.panel-form select')?.focus()) })}
 					>
 						<Icon name="plus" /> Ajouter à ce jour
 					</button>
@@ -838,7 +872,7 @@
 						{#if moveNotice}<p class="form-hint">{moveNotice}</p>{/if}
 						{#if formError}<p class="message-error" role="alert">{formError}</p>{/if}
 						<div class="form-actions">
-							<button type="button" class="btn btn-ghost" onclick={() => openDayPanel(selectedDay!, false)} disabled={submitting}>
+							<button type="button" class="btn btn-ghost" onclick={cancelEntry} disabled={submitting}>
 								Annuler
 							</button>
 							<button type="submit" class="btn btn-primary" disabled={submitting || !draft.date}>Enregistrer</button>
@@ -852,7 +886,7 @@
 							type="indisponibilite"
 							options={data.dateForm}
 							oncreated={dateCreated}
-							oncancel={() => openDayPanel(selectedDay!, false)}
+							oncancel={cancelEntry}
 						/>
 					{/key}
 				{/if}

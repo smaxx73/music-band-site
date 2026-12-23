@@ -2457,7 +2457,10 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
   semaine, et les flèches de l'en-tête passent à la précédente ou à la suivante, au même jour — un
   autre mois se charge par `?date=`. « Tout le mois », ou la croix du panneau, rouvre la grille, où
   elles changent de mois. Une semaine à cheval sur deux mois s'y montre entière, les jours du mois
-  voisin en gris ; la grille du mois, elle, les laisse vides. Pas d'animation de repli.
+  voisin en gris ; la grille du mois, elle, les laisse vides. Replier et déplier s'animent : la semaine
+  touchée glisse à sa place, le panneau monte du bas, les barres sortent par leur bord (250 ms, 180 au
+  retour ; `src/lib/fold-transition.ts`, View Transitions). Rien ne s'anime si le navigateur ne sait
+  pas le faire ou si la réduction des animations est activée.
   **Pendant une saisie** (ajouter, modifier), un écran de
   passage : il ne reste que la semaine, le jour sur une ligne et les champs. En-tête, vues, titre et
   barres de l'application s'effacent (`data-entering`) ; « Annuler » ou la croix les fait revenir.

@@ -1342,3 +1342,61 @@ html:has(.modal-backdrop) {
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation-duration: 2s; }
 }
+
+/* ─── Calendrier du téléphone : replier le mois sur une semaine ── */
+/* Un seul trajet (src/lib/fold-transition.ts) : la semaine touchée glisse à sa place, le panneau
+   monte du bas, les barres sortent par leur bord, le reste se fond. Noms posés le temps du
+   trajet : le reste du temps, ils créeraient des contextes d'empilement pour rien. */
+html[data-folding] {
+  --fold-time: 250ms;
+  --fold-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+html[data-folding='close'] { --fold-time: 180ms; }
+
+html[data-folding] .app-top-bar { view-transition-name: top-bar; }
+html[data-folding] .tab-bar { view-transition-name: tab-bar; }
+html[data-folding] .mini-player { view-transition-name: mini-player; }
+html[data-folding] .day-panel { view-transition-name: day-panel; }
+
+/* L'écran d'arrivée répond au doigt sans attendre la fin. */
+html[data-folding]::view-transition { pointer-events: none; }
+
+html[data-folding]::view-transition-group(*) {
+  animation-duration: var(--fold-time);
+  animation-timing-function: var(--fold-ease);
+}
+html[data-folding]::view-transition-old(*),
+html[data-folding]::view-transition-new(*) { animation-duration: calc(var(--fold-time) * 0.4); }
+
+/* La semaine passe au-dessus des autres : sans fond, leurs chiffres se liraient au travers. */
+html[data-folding]::view-transition-group(week-head-0),
+html[data-folding]::view-transition-group(week-head-1),
+html[data-folding]::view-transition-group(week-head-2),
+html[data-folding]::view-transition-group(week-head-3),
+html[data-folding]::view-transition-group(week-head-4),
+html[data-folding]::view-transition-group(week-head-5),
+html[data-folding]::view-transition-group(week-head-6),
+html[data-folding]::view-transition-group(week-day-0),
+html[data-folding]::view-transition-group(week-day-1),
+html[data-folding]::view-transition-group(week-day-2),
+html[data-folding]::view-transition-group(week-day-3),
+html[data-folding]::view-transition-group(week-day-4),
+html[data-folding]::view-transition-group(week-day-5),
+html[data-folding]::view-transition-group(week-day-6) { background: var(--color-bg); }
+
+html[data-folding]::view-transition-group(day-panel) { z-index: 1; }
+html[data-folding]::view-transition-group(mini-player) { z-index: 2; }
+html[data-folding]::view-transition-group(top-bar),
+html[data-folding]::view-transition-group(tab-bar) { z-index: 3; }
+
+/* `:only-child` : l'élément n'existe que d'un côté, il entre ou il sort. Le panneau reste opaque et
+   parcourt tout l'écran : en fondu, ses champs se mêlaient aux jours du mois. */
+html[data-folding]::view-transition-new(day-panel):only-child { animation: fold-in var(--fold-time) var(--fold-ease) both; --fold-y: 100vh; }
+html[data-folding]::view-transition-old(day-panel):only-child { animation: fold-out var(--fold-time) var(--fold-ease) both; --fold-y: 100vh; }
+html[data-folding]::view-transition-new(top-bar):only-child { animation: fold-in var(--fold-time) var(--fold-ease) both; --fold-y: -100%; }
+html[data-folding]::view-transition-old(top-bar):only-child { animation: fold-out var(--fold-time) var(--fold-ease) both; --fold-y: -100%; }
+html[data-folding]::view-transition-new(tab-bar):only-child { animation: fold-in var(--fold-time) var(--fold-ease) both; --fold-y: 100%; }
+html[data-folding]::view-transition-old(tab-bar):only-child { animation: fold-out var(--fold-time) var(--fold-ease) both; --fold-y: 100%; }
+
+@keyframes fold-in { from { transform: translateY(var(--fold-y)); } }
+@keyframes fold-out { to { transform: translateY(var(--fold-y)); } }
