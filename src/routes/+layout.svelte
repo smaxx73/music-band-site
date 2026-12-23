@@ -299,7 +299,7 @@
 						</div>
 
 						<div class="sidebar-legal">
-							<LegalLinks compact />
+							<LegalLinks compact home />
 						</div>
 					</div>
 				</div>

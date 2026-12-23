@@ -123,7 +123,7 @@
 	</section>
 
 	<footer class="foot">
-		<LegalLinks compact />
+		<LegalLinks compact home />
 		<span>BandStash · v{APP_VERSION}</span>
 	</footer>
 </main>

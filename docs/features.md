@@ -2997,7 +2997,8 @@ du membre : avoir renseigné son nom ne l'oblige pas à l'afficher.
 - **Publiques** (`PUBLIC_PATHS`, `src/routes/+layout.server.ts`) : la LCEN exige des mentions
   « directement et facilement accessibles », y compris à qui n'a pas de compte
 - Liées depuis l'accueil public, `/login`, le bas de la barre latérale et la page « Plus »
-  (`LegalLinks.svelte`)
+  (`LegalLinks.svelte`). Dans ces deux derniers, « Page d'accueil » les précède (`home`) : connecté,
+  rien d'autre ne mène à `/accueil`, `/` et le logo ouvrant le tableau de bord
 - Éditeur, hébergeur et contact vivent dans `src/lib/legal.ts`, seul endroit à modifier.
   Un champ encore inconnu vaut `TO_COMPLETE` et s'affiche tel quel plutôt que d'être inventé
 - La politique de confidentialité décrit ce que fait **réellement** l'application : toute
