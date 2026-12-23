@@ -188,7 +188,7 @@ export function avatarUrl(userId: number, version: number, size: 'full' | 'thumb
 }
 
 /** Image d'aperçu par défaut, quand le groupe n'a pas de logo : 1200 × 630 px. */
-export const DEFAULT_SHARE_IMAGE = '/brand/record-og.jpg'
+export const DEFAULT_SHARE_IMAGE = '/brand/bandstash-apercu.jpg'
 
 export type UserGroup = {
 	user_id: number

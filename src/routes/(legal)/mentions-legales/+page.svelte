@@ -5,7 +5,7 @@
 </script>
 
 <svelte:head>
-	<title>Mentions légales — RE·CORD</title>
+	<title>Mentions légales — BandStash</title>
 </svelte:head>
 
 <h1>Mentions légales</h1>

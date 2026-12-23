@@ -6,11 +6,11 @@
 </script>
 
 <svelte:head>
-	<title>Connexion — RE·CORD</title>
+	<title>Connexion — BandStash</title>
 </svelte:head>
 
 <div class="wrapper">
-	<img src="/brand/record.svg" alt="RE·CORD" class="login-logo" />
+	<img src="/brand/bandstash.svg" alt="BandStash" class="login-logo" />
 	<h1>Connexion</h1>
 
 	<form method="POST">

@@ -124,7 +124,7 @@
 
 	<footer class="foot">
 		<LegalLinks compact />
-		<span>RE·CORD · v{APP_VERSION}</span>
+		<span>BandStash · v{APP_VERSION}</span>
 	</footer>
 </main>
 

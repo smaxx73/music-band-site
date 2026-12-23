@@ -351,7 +351,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.user ? 'Tableau de bord' : 'RE·CORD'}</title>
+	<title>{data.user ? 'Tableau de bord' : 'BandStash'}</title>
 </svelte:head>
 
 {#if !data.user}

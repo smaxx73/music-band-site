@@ -29,14 +29,14 @@
 </script>
 
 <svelte:head>
-	<title>Nouveautés — RE·CORD</title>
+	<title>Nouveautés — BandStash</title>
 </svelte:head>
 
 <main class="page page-narrow">
 	<div class="page-header">
 		<h1>Nouveautés</h1>
 	</div>
-	<p class="lead">L'évolution de RE·CORD, de la plus récente à la plus ancienne.</p>
+	<p class="lead">L'évolution de BandStash, de la plus récente à la plus ancienne.</p>
 
 	<!-- Une carte par version, sur un fil : on lit d'un coup d'œil ce qui est arrivé depuis la
 	     dernière visite (liseré et marque orangés), puis on remonte le temps. -->

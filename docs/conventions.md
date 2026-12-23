@@ -76,6 +76,7 @@ src/
 │       ├── SessionSleeve.svelte   # bandeau « Pochette » d'une fiche session
 │       ├── SleeveBackdrop.svelte  # fond des bandeaux « Pochette » : photo voilée, ou vinyle
 │       │                          #   (avec `.sleeve-banner`, src/app.css)
+│       ├── BandstashLogo.svelte   # logo animé de l'accueil public (joué une fois)
 │       ├── PublicLanding.svelte   # accueil public (`/`, `/accueil`) et connexion
 │       ├── YouTubePlayer.svelte   # lecteur de la vidéo YouTube d'une prise (API IFrame, chargée à la demande)
 │       ├── YouTubeEmbed.svelte    # vidéo YouTube citée dans un commentaire (vignette, iframe au clic)

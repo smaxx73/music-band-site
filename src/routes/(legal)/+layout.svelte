@@ -8,7 +8,7 @@
 
 <article class="legal">
 	<a href="/" class="legal-home">
-		<img src="/brand/record.svg" alt="RE·CORD" width="126" height="22" />
+		<img src="/brand/bandstash.svg" alt="BandStash" width="170" height="19" />
 	</a>
 	{@render children()}
 	<LegalLinks />

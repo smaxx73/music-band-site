@@ -1,4 +1,6 @@
-<!-- Les deux suffixes occupent les faces voisines d’un cube. Après un tour
+<!-- Option de marque RE·CORD, écartée au profit de BANDSTASH et gardée en réserve : ce
+     composant n'est affiché nulle part, comme static/brand/record*.svg et vinyle.svg.
+     Les deux suffixes occupent les faces voisines d’un cube. Après un tour
      de présentation, la marque reste sur RE·CORD. -->
 <div class="logo" role="img" aria-label="RE·CORD">
 	<svg class="prefix" viewBox="0 0 132 80" aria-hidden="true">

@@ -1,4 +1,4 @@
-# RE·CORD
+# BandStash
 
 Application web privée pour préparer les répétitions, archiver les prises et faire
 circuler les idées d'un groupe de musique. Chaque personne possède son compte et peut

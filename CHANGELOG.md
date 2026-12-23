@@ -16,6 +16,9 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+- **Nouveau logo** — BandStash change de visage : un vinyle rangé dans son bac, au milieu du nom.
+  Il s'anime à l'arrivée sur l'accueil.
+
 ## [3.23.0] — 2026-12-23
 
 Aucune migration.

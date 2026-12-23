@@ -1548,10 +1548,13 @@ Trois mises en page, toutes dans `src/routes/+layout.svelte` :
   « Morceaux » ouverte depuis son morceau (voir « Revenir à la session ou au morceau »). Le lien
   actif porte `aria-current` (`page` sur la page même, `true` dans sa section)
 - La cloche des notifications reste dans la barre du haut à toutes les largeurs ; le
-  logo RE·CORD mène au tableau de bord
-- Sur l’accueil public et `/accueil`, le vinyle tourne et RE·CORD laisse place à RE:PLAY
-  avant de revenir à RE·CORD. Le cycle dure six secondes et ne se répète pas. Le logo
-  reste fixe si la réduction des animations est activée, ainsi que sur `/login`
+  logo BandStash mène au tableau de bord
+- **La marque** est BandStash : `static/brand/bandstash.svg` (fond clair), `bandstash-inverse.svg`
+  (barre du haut), `bandstash-icone.svg` (onglet du navigateur). L'autre option, RE·CORD, est
+  gardée en réserve sans être affichée : `static/brand/record*`, `vinyle.svg` et `AnimatedLogo.svelte`
+- Sur l'accueil public et `/accueil`, le logo s'anime une fois à l'arrivée (`BandstashLogo.svelte`) :
+  le bac se pose, le vinyle y tombe, l'onde se dresse, le nom sort de part et d'autre. Moins de
+  deux secondes, fixe si la réduction des animations est activée, ainsi que sur `/login`
 - **« Agenda »** est une seule entrée pour la liste et le calendrier (voir « Agenda : liste et
   calendrier ») ; elle s'allume sur les deux. Au téléphone c'est un onglet, sans raccourci dans la
   barre du haut, qui ne porte que du contexte
@@ -1576,7 +1579,7 @@ peut viser des fichiers qui n'existent plus.
   La version est l'horodatage du build : tout redéploiement compte, même sans changement
   du numéro affiché
 - Une version différente fait paraître un **bandeau discret** en tête du contenu, dans le
-  style de celui de la bascule de groupe : « Une nouvelle version de RE·CORD est en
+  style de celui de la bascule de groupe : « Une nouvelle version de BandStash est en
   ligne. Actualiser la page »
 - Les bandeaux (mise à jour, bascule de groupe) sont **collés sous la barre du haut** : un
   bandeau qui défile avec la page se manque dès qu'on a quitté le haut. Leur hauteur est
@@ -1727,7 +1730,7 @@ membre. C'est la **seule** porte de l'application qui s'ouvre sans connexion.
   une messagerie (WhatsApp, Messenger, Slack, Discord…) ne la comptent pas
 - **Aperçu du lien** dans une messagerie : balises Open Graph avec le titre, le contexte
   (groupe, prise, date) et pour image la **miniature du logo du groupe**, ou à défaut
-  celle de RE·CORD (`static/brand/record-og.jpg`, 1200 × 630 px). Rien de plus que
+  celle de BandStash (`static/brand/bandstash-apercu.jpg`, 1200 × 630 px). Rien de plus que
   ce que la page montre déjà. L'URL de l'image est absolue, construite depuis le domaine de la requête (`url.origin`)
 
 ## Naviguer dans une prise très commentée
@@ -2945,7 +2948,7 @@ Annoncer ce qui change dans la plateforme, sans écrire un message à part : le
   orangé sur celles sorties depuis la dernière visite.
   Entrée « Nouveautés » dans « Moi » (barre latérale, rail) et dans « Plus »
 - **Bandeau** sous la barre du haut (comme celui de la mise à jour) quand une version est
-  sortie depuis la dernière visite de ce navigateur : « Du nouveau dans RE·CORD depuis la
+  sortie depuis la dernière visite de ce navigateur : « Du nouveau dans BandStash depuis la
   v1.13.0 ». Se ferme, ou disparaît en ouvrant la page
 - **Mémorisé par navigateur** (`localStorage`, clé `band_seen_version`), pas par compte :
   pas de table, pas de migration. Un navigateur qui n'a encore rien vu se place sur la
