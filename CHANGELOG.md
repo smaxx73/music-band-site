@@ -16,6 +16,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.29.0] — 2026-12-24
+
 Aucune migration.
 
 - **Des changements de page plus doux** — la page s'ouvre en glissant légèrement, et repart dans l'autre
