@@ -4,6 +4,7 @@
 	// quoi écouter, télécharger si le lien l'autorise, et savoir jusqu'à quand.
 	import type { PageData } from './$types'
 	import { page } from '$app/state'
+	import { siteOrigin } from '$lib/legal'
 	import { formatDateOnly } from '$lib/date'
 	import MediaPlayer from '$lib/components/MediaPlayer.svelte'
 	import Icon from '$lib/components/Icon.svelte'
@@ -13,6 +14,8 @@
 	import SleeveBanner from '$lib/components/SleeveBanner.svelte'
 
 	let { data }: { data: PageData } = $props()
+
+	const site = $derived(siteOrigin(page.url))
 
 	const audioSrc = $derived(`/ecoute/${page.params.token}/audio`)
 
@@ -54,7 +57,7 @@
 </svelte:head>
 
 <main class="listen">
-	<a href="/accueil" class="brand">
+	<a href="{site}/accueil" class="brand">
 		<img src="/brand/bandstash.svg" alt="BandStash" width="170" height="19" />
 	</a>
 
@@ -105,7 +108,12 @@
 		<p class="expiry">Lien valable jusqu'au {formatDateOnly(data.expires_at, longDate)}.</p>
 	</section>
 
-	<LegalLinks />
+	<p class="discover">
+		Écouté avec BandStash, l'espace privé des groupes de musique.
+		<a class="link-more" href="{site}/accueil">Découvrir BandStash <Icon name="chevron-right" /></a>
+	</p>
+
+	<LegalLinks origin={site} />
 </main>
 
 <style>
@@ -152,6 +160,13 @@
 		margin: 1rem 0 0;
 		font-size: var(--text-xs);
 		color: var(--color-text-muted);
+	}
+
+	.discover {
+		margin: 1.5rem 0 0;
+		text-align: center;
+		font-size: var(--text-sm);
+		color: var(--color-text-secondary);
 	}
 
 	@media (max-width: 640px) {

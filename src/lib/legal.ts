@@ -43,3 +43,11 @@ export const LEGAL = {
 	// Durée de conservation des journaux d'accès de Caddy (rotation par défaut : 90 jours).
 	accessLogRetentionDays: 90
 } as const
+
+/**
+ * À mettre devant un lien vers le reste du site : son adresse complète depuis le domaine
+ * d'écoute public, où un chemin relatif répond « Introuvable », rien ailleurs.
+ */
+export function siteOrigin(url: URL): string {
+	return url.host === new URL(LEGAL.publicListenUrl).host ? LEGAL.siteUrl : ''
+}

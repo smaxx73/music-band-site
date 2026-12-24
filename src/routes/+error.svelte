@@ -1,6 +1,10 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte'
 	import { page } from '$app/stores'
+	import { siteOrigin } from '$lib/legal'
+
+	// Un lien d'écoute expiré s'ouvre sur le domaine public, qui n'a pas d'accueil.
+	const homeHref = $derived(`${siteOrigin($page.url)}/`)
 
 	// Le contenu visé appartient à un autre groupe de l'utilisateur, et la requête ne
 	// permettait pas de basculer d'office (voir src/lib/server/group-scope.ts) : la
@@ -60,7 +64,7 @@
 			{#if switchError}<p class="switch-error">{switchError}</p>{/if}
 			<p class="switch-hint">Le groupe actif change pour tous vos onglets.</p>
 		{/if}
-		<a href="/" class="btn btn-secondary"><Icon name="chevron-left" /> Retour à l'accueil</a>
+		<a href={homeHref} class="btn btn-secondary"><Icon name="chevron-left" /> Retour à l'accueil</a>
 	</div>
 </main>
 
