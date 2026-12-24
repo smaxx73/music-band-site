@@ -16,6 +16,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.31.0] — 2026-12-24
+
 Aucune migration.
 
 - **Écoutes des prises, pour les admins de groupe** — la page montre maintenant le nombre de lectures et
