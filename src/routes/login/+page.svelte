@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ActionData } from './$types'
+	import Icon from '$lib/components/Icon.svelte'
 	import LegalLinks from '$lib/components/LegalLinks.svelte'
 
 	let { form }: { form: ActionData } = $props()
@@ -31,6 +32,8 @@
 		<button type="submit" class="btn btn-primary">Se connecter</button>
 	</form>
 
+	<a class="link-more discover" href="/accueil">Découvrir BandStash <Icon name="chevron-right" /></a>
+
 	<LegalLinks />
 </div>
 
@@ -60,6 +63,12 @@
 		flex-direction: column;
 		gap: 1rem;
 		width: 280px;
+	}
+
+	.discover {
+		min-height: 44px;
+		margin-top: 1rem;
+		font-size: var(--text-sm);
 	}
 
 	.btn {

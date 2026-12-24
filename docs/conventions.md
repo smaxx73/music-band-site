@@ -78,6 +78,8 @@ src/
 │       │                          #   (avec `.sleeve-banner`, src/app.css)
 │       ├── BandstashLogo.svelte   # logo animé de l'accueil public (joué une fois)
 │       ├── PublicLanding.svelte   # accueil public (`/`, `/accueil`) et connexion
+│       ├── LandingTour.svelte     # « Découvrir BandStash », sous l'accueil : trois usages en vidéo, demande d'accès
+│       ├── DemoVideo.svelte       # une de ces vidéos : image et ▶, chargée au clic, paysage ou verticale
 │       ├── YouTubePlayer.svelte   # lecteur de la vidéo YouTube d'une prise (API IFrame, chargée à la demande)
 │       ├── YouTubeEmbed.svelte    # vidéo YouTube citée dans un commentaire (vignette, iframe au clic)
 │       ├── CommentsPanel.svelte   # commentaires d'une prise + formulaire d'ajout (page lecteur)

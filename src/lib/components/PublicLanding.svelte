@@ -2,12 +2,14 @@
      Hors connexion, le formulaire de connexion (celui de /login, même action) ne se
      déplie qu'après un clic sur "Se connecter" — la description reste visible avant.
      Connecté, on y arrive par « Page d'accueil », près des liens légaux (LegalLinks) : la page propose alors
-     d'emblée le tableau de bord, plutôt que de laisser chercher la sortie dans le menu. -->
+     d'emblée le tableau de bord, plutôt que de laisser chercher la sortie dans le menu.
+     Dessous, la présentation en vidéos (LandingTour) : le premier écran reste à la connexion. -->
 <script lang="ts">
 	import BandstashLogo from '$lib/components/BandstashLogo.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import { enhance } from '$app/forms'
 	import { page } from '$app/state'
+	import LandingTour from '$lib/components/LandingTour.svelte'
 	import LegalLinks from '$lib/components/LegalLinks.svelte'
 
 	let {
@@ -20,48 +22,53 @@
 </script>
 
 <main class="landing">
-	<BandstashLogo />
-	<p class="landing-tagline">
-		L'espace privé de votre groupe pour partager vos enregistrements de répétition,
-		suivre vos morceaux et organiser vos sessions.
-	</p>
+	<div class="landing-hero">
+		<BandstashLogo />
+		<p class="landing-tagline">
+			L'espace privé de votre groupe pour partager vos enregistrements de répétition,
+			suivre vos morceaux et organiser vos sessions.
+		</p>
 
-	{#if loggedIn}
-		{#if userName}
-			<p class="landing-welcome">
-				Connecté en tant que <strong>{userName}</strong>{#if groupName}, groupe <strong>{groupName}</strong>{/if}
-			</p>
-		{/if}
-		<a href="/" class="btn btn-primary landing-cta">Aller au tableau de bord <Icon name="chevron-right" /></a>
-	{:else}
-		{#if !showLogin}
-			<button type="button" class="btn btn-primary landing-cta" onclick={() => (showLogin = true)}>
-				Se connecter
-			</button>
+		{#if loggedIn}
+			{#if userName}
+				<p class="landing-welcome">
+					Connecté en tant que <strong>{userName}</strong>{#if groupName}, groupe <strong>{groupName}</strong>{/if}
+				</p>
+			{/if}
+			<a href="/" class="btn btn-primary landing-cta">Aller au tableau de bord <Icon name="chevron-right" /></a>
 		{:else}
-			<form method="POST" action="/login" use:enhance class="landing-login-form">
-				{#if page.form?.error}
-					<p class="message-error">{page.form.error}</p>
-				{/if}
+			{#if !showLogin}
+				<button type="button" class="btn btn-primary landing-cta" onclick={() => (showLogin = true)}>
+					Se connecter
+				</button>
+			{:else}
+				<form method="POST" action="/login" use:enhance class="landing-login-form">
+					{#if page.form?.error}
+						<p class="message-error">{page.form.error}</p>
+					{/if}
 
-				<label class="form-label">
-					Pseudo
-					<input class="form-input" type="text" name="nickname" required autocomplete="username" />
-				</label>
+					<label class="form-label">
+						Pseudo
+						<input class="form-input" type="text" name="nickname" required autocomplete="username" />
+					</label>
 
-				<label class="form-label">
-					Mot de passe
-					<input class="form-input" type="password" name="password" required autocomplete="current-password" />
-				</label>
+					<label class="form-label">
+						Mot de passe
+						<input class="form-input" type="password" name="password" required autocomplete="current-password" />
+					</label>
 
-				<div class="landing-login-actions">
-					<button type="button" class="btn btn-ghost btn-sm" onclick={() => (showLogin = false)}>Annuler</button>
-					<button type="submit" class="btn btn-primary">Se connecter</button>
-				</div>
-			</form>
+					<div class="landing-login-actions">
+						<button type="button" class="btn btn-ghost btn-sm" onclick={() => (showLogin = false)}>Annuler</button>
+						<button type="submit" class="btn btn-primary">Se connecter</button>
+					</div>
+				</form>
+			{/if}
 		{/if}
-	{/if}
 
+		<a class="landing-more" href="#decouvrir">Découvrir BandStash <Icon name="chevron-down" /></a>
+	</div>
+
+	<LandingTour {loggedIn} />
 	<LegalLinks />
 </main>
 
@@ -70,12 +77,33 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		justify-content: center;
-		gap: 1rem;
-		min-height: 100%;
-		padding: 2rem 1.5rem;
+		padding: 0 1.5rem 2rem;
 		text-align: center;
 	}
+
+	/* Presque toute la hauteur : la suite dépasse assez pour se deviner. */
+	.landing-hero {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 1rem;
+		width: 100%;
+		min-height: 85svh;
+		padding: 2rem 0;
+	}
+
+	.landing-more {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		min-height: 44px;
+		margin-top: 1rem;
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.landing-more:hover { text-decoration: underline; }
 
 	.landing-tagline {
 		max-width: 32rem;

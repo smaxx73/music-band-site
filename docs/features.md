@@ -1682,7 +1682,8 @@ membre. C'est la **seule** porte de l'application qui s'ouvre sans connexion.
 
 - **Un fichier audio, rien d'autre.** La page montre le lecteur (waveform), le titre, la
   date, et pour une prise le nom du groupe et le numéro de prise. Ni commentaires, ni note,
-  ni participants, ni lien vers le reste de l'application. Un rappel de droits y figure toujours :
+  ni participants, ni lien vers le reste de l'application, sauf l'accueil public et les pages
+  légales. Un rappel de droits y figure toujours :
   écoute en ligne uniquement, contenu protégé par le droit d'auteur et les droits voisins,
   écoute personnelle depuis le site, tout autre usage interdit sans autorisation écrite
 - **Bandeau « Pochette »** compact, soudé au lecteur : « Brume · écoute privée » en surtitre,
@@ -3024,6 +3025,26 @@ Première annonce (`profil-prenom-nom`) : à tout compte dont le profil n'a pas 
 prénom et un nom. « Compléter mon profil » ouvre `/profile#informations`, la saisie déjà
 dépliée et le curseur dans le premier champ manquant. Le format d'affichage reste au choix
 du membre : avoir renseigné son nom ne l'oblige pas à l'afficher.
+
+## Accueil public (`/accueil`, et `/` hors connexion)
+
+- **Le premier écran reste à la connexion** (`PublicLanding.svelte`) : les membres passent par là pour
+  entrer. « Découvrir BandStash » mène à la présentation, dessous
+- **Trois usages** (`LandingTour.svelte`) : enregistrer les répétitions, écouter ensemble, garder ses
+  idées. Un titre, une phrase, une vidéo, trois points : le texte suffit sans la vidéo
+- **Une vidéo ne se charge qu'au clic** (`DemoVideo.svelte`) : avant, une image et un ▶. Jamais de
+  lecture automatique, elles ont de la musique. Une seule à la fois, et lecteur du navigateur. Pour un
+  membre connecté, elle met la barre du bas en pause, et inversement
+- **Deux montages** : paysage, et vertical sous 640 px, où les textes du premier seraient illisibles
+- Fichiers dans `src/lib/assets/decouverte/`, servis par l'application : ni cookie, ni service tiers.
+  Chaque remplacement alourdit l'historique Git : n'y mettre que des versions définitives et allégées
+  (2 à 4 Mo). Une nouvelle vidéo du même nom suffit, son adresse change au build
+- **On y arrive** par l'adresse du site hors connexion, par « Découvrir BandStash » sur `/login` et sous
+  un lien d'écoute public, et, connecté, par « Page d'accueil » (barre latérale, page « Plus »). Le
+  domaine d'écoute public ne sert que `/ecoute/*` : ses liens vers le reste du site portent l'adresse
+  complète (`siteOrigin`, `src/lib/legal.ts`), jamais un chemin relatif
+- **« Demander un accès »**, hors connexion seulement : un e-mail prérempli vers le contact des
+  mentions légales (`LEGAL.publisher.email`). Pas d'inscription : les comptes s'ouvrent par un admin
 
 ## Pages légales (`/mentions-legales`, `/confidentialite`)
 

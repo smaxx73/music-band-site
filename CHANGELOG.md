@@ -16,6 +16,14 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Aucune migration.
+
+- **Découvrir BandStash en vidéo** — la page d'accueil présente l'enregistrement des répétitions, l'écoute
+  à plusieurs et l'espace perso, avec une courte vidéo pour chacun. De quoi montrer l'application à un
+  autre groupe, qui peut y demander un accès.
+- **Liens d'écoute publics** — le logo et les mentions légales y menaient à une page introuvable. Ils
+  fonctionnent, et « Découvrir BandStash » y présente l'application à qui vient d'écouter.
+
 ## [3.27.0] — 2026-12-23
 
 Aucune migration.
