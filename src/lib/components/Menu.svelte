@@ -8,7 +8,7 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte'
-	import { cubicOut } from 'svelte/easing'
+	import { reveal } from '$lib/motion'
 
 	/**
 	 * Menu déroulant : un bouton, un panneau posé dessous. Le panneau se ferme au clic à
@@ -94,23 +94,18 @@
 	/**
 	 * Apparition en fondu, glissée de `--menu-enter-y` (le sens d'où vient le panneau).
 	 * Un panneau fixé à l'écran prend plus de temps qu'un menu déroulant : il couvre la
-	 * page, et son voile s'installe avec lui (l'opacité porte aussi l'ombre). Sans
-	 * mouvement si l'utilisateur l'a demandé : le fondu suffit.
+	 * page, et son voile s'installe avec lui (l'opacité porte aussi l'ombre).
 	 */
-	function reveal(node: HTMLElement, { leaving = false }: { leaving?: boolean } = {}) {
+	function revealPanel(node: HTMLElement, { leaving = false }: { leaving?: boolean } = {}) {
 		const style = getComputedStyle(node)
-		const sheet = style.position === 'fixed'
-		const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-		// Par défaut, un menu déroulant descend de quelques pixels vers sa place.
-		const y = still ? 0 : parseFloat(style.getPropertyValue('--menu-enter-y') || '-4')
 		const gone = leaving && swiped
 		if (gone) swiped = false
-		const duration = gone ? 0 : (sheet ? 220 : 120) * (leaving ? 0.7 : 1)
-		return {
-			duration,
-			easing: cubicOut,
-			css: (t: number, u: number) => `opacity: ${t}; transform: translateY(${u * y}px)`
-		}
+		return reveal(node, {
+			// Par défaut, un menu déroulant descend de quelques pixels vers sa place.
+			y: parseFloat(style.getPropertyValue('--menu-enter-y') || '-4'),
+			duration: gone ? 0 : style.position === 'fixed' ? 220 : 120,
+			leaving
+		})
 	}
 
 	// Quand un geste a fait sortir le panneau, la transition de sortie n'a plus rien à
@@ -218,8 +213,8 @@
 			aria-label={label}
 			bind:this={panel}
 			use:swipeAway
-			in:reveal
-			out:reveal={{ leaving: true }}
+			in:revealPanel
+			out:revealPanel={{ leaving: true }}
 		>
 			{@render children()}
 		</div>

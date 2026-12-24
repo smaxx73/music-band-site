@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { scrollBehavior } from '$lib/motion'
 	import { onMount, tick, untrack, type Snippet } from 'svelte'
 	import { chartSections, chordProTitle, chordRows, lyricLines, parseChordPro, type SheetView } from '$lib/chordpro'
 	import { moveAbcPitch } from '$lib/abc-editor'
@@ -830,8 +831,8 @@ K:D
 		const scroller = stageScroller
 		if (!scroller) return
 		const metrics = stagePaged ? columnMetrics(scroller) : null
-		if (metrics) scroller.scrollBy({ left: direction * Math.max(1, sheetColumns - 1) * metrics.stride, behavior: 'smooth' })
-		else scroller.scrollBy({ top: direction * scroller.clientHeight * 0.85, behavior: 'smooth' })
+		if (metrics) scroller.scrollBy({ left: direction * Math.max(1, sheetColumns - 1) * metrics.stride, behavior: scrollBehavior() })
+		else scroller.scrollBy({ top: direction * scroller.clientHeight * 0.85, behavior: scrollBehavior() })
 	}
 
 	// Les pédales de tourne-page Bluetooth envoient des flèches ou PageDown/PageUp.
@@ -1165,6 +1166,7 @@ K:D
 					compact
 					kicker="Feuille de répétition"
 					title={documentTitle}
+					visualKey="song-{songId}"
 					meta={updatedLabel && documentId ? [`Modifiée ${updatedLabel}`] : []}
 					coverUrl={songCoverVersion ? `/api/songs/${songId}/cover?v=${songCoverVersion}` : null}
 				>

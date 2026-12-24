@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte'
+	import { reveal } from '$lib/motion'
 	import { player, type PlayerTrack } from '$lib/player.svelte'
 	import Cassette from './Cassette.svelte'
 	import Icon from './Icon.svelte'
@@ -17,6 +18,10 @@
 		return () => opener?.focus()
 	})
 
+	// Plein écran au téléphone, il monte du bas ; posé au-dessus de la barre ailleurs.
+	const rise = (node: Element, { leaving = false } = {}) =>
+		reveal(node, { ...(matchMedia('(max-width: 640px)').matches ? { y: '100%', duration: 250 } : { y: 8 }), leaving })
+
 	const track = $derived(player.track)
 	const title = (t: PlayerTrack) => (t.personal ? t.title : t.songTitle)
 	const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
@@ -26,7 +31,7 @@
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') onClose() }} />
 
 <button type="button" class="veil" aria-label="Fermer" tabindex="-1" onclick={onClose}></button>
-<div class="panel" role="dialog" aria-label="Lecteur et file d'attente" tabindex="-1" bind:this={panel}>
+<div class="panel" role="dialog" aria-label="Lecteur et file d'attente" tabindex="-1" bind:this={panel} in:rise|global out:rise|global={{ leaving: true }}>
 	<header>
 		<h2>File d'attente</h2>
 		<button type="button" class="round close" onclick={onClose} aria-label="Réduire le lecteur" title="Réduire"><Icon name="chevron-down" size="1.2rem" /></button>

@@ -195,6 +195,7 @@
 	<SongSleeve
 		kicker={[credit.artist, credit.detail ?? (song.original_artist ? null : 'Composition')].filter(Boolean).join(' · ')}
 		title={song.title}
+		visualKey="song-{song.id}"
 		{meta}
 		coverUrl={song.cover_version ? `/api/songs/${song.id}/cover?v=${song.cover_version}` : null}
 	>

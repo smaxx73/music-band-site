@@ -4,6 +4,7 @@
 	import Icon from '$lib/components/Icon.svelte'
 	import PlayerPanel from '$lib/components/PlayerPanel.svelte'
 	import SongCover from '$lib/components/SongCover.svelte'
+	import { reveal } from '$lib/motion'
 	import { formatDateOnly } from '$lib/date'
 	import { afterNavigate } from '$app/navigation'
 
@@ -44,6 +45,11 @@
 	let panelOpen = $state(false)
 	afterNavigate(() => { panelOpen = false })
 	$effect(() => { if (!visible) panelOpen = false })
+
+	// Arrêté depuis son plein écran, c'est le volet qui redescend : une barre qui glisserait aussi
+	// lui servirait de cadre, et l'y réduirait.
+	const leave = (node: Element) =>
+		reveal(node, { y: '100%', duration: node.querySelector('[role=dialog]') ? 0 : 250, leaving: true })
 
 	const place = $derived.by(() => {
 		const track = player.track
@@ -104,7 +110,7 @@
 	{@const href = !track.personal ? `/recording/${track.recordingId}` : track.sharedBy ? `/posts/${track.sharedBy.postId}` : `/perso/${track.recordingId}`}
 	<!-- Comme la mini-barre d'une plateforme d'écoute : la pochette du morceau, ce qui
 	     joue, puis les commandes. -->
-	<div class="mini-player" bind:offsetHeight={barHeight}>
+	<div class="mini-player" bind:offsetHeight={barHeight} in:reveal={{ y: '100%', duration: 250 }} out:leave>
 		<a {href} class="mini-cover" tabindex="-1" aria-hidden="true">
 			{#if track.personal}
 				<span class="mini-personal"><Cassette seed={track.recordingId} playing={player.isPlaying} /></span>

@@ -1,15 +1,17 @@
 <script lang="ts">
-	import type { LibraryViewChoice } from '$lib/library-view.svelte'
+	import type { LibraryView, LibraryViewChoice } from '$lib/library-view.svelte'
+	import { fadeChange } from '$lib/view-transition'
 	import Icon from './Icon.svelte'
 
 	let { choice }: { choice: LibraryViewChoice } = $props()
+	const pick = (view: LibraryView) => { if (choice.view !== view) fadeChange(() => choice.set(view)) }
 </script>
 
 <div class="toggle" role="group" aria-label="Affichage">
-	<button type="button" aria-pressed={choice.view === 'grid'} title="Grille" aria-label="Grille" onclick={() => choice.set('grid')}>
+	<button type="button" aria-pressed={choice.view === 'grid'} title="Grille" aria-label="Grille" onclick={() => pick('grid')}>
 		<Icon name="grid" size="1rem" />
 	</button>
-	<button type="button" aria-pressed={choice.view === 'list'} title="Liste" aria-label="Liste" onclick={() => choice.set('list')}>
+	<button type="button" aria-pressed={choice.view === 'list'} title="Liste" aria-label="Liste" onclick={() => pick('list')}>
 		<Icon name="menu" size="1rem" />
 	</button>
 </div>

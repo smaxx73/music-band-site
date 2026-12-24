@@ -216,7 +216,7 @@
 	</PersonalSleeve>
 
 	{#if adding}
-	<form class="form-section add" id="ajouter" onsubmit={submitAdd}>
+	<form class="form-section add reveal" id="ajouter" onsubmit={submitAdd}>
 		<h2>Ajouter</h2>
 		<div class="source-tabs" role="tablist" aria-label="Source">
 			<button type="button" role="tab" aria-selected={source === 'file'} class:active={source === 'file'} onclick={() => selectSource('file')}>
@@ -311,7 +311,7 @@
 				{@const publishedHere = r.publications.some((p) => p.group_id === currentGroup?.id)}
 				{@const track = trackOf(r)}
 				<TrackRow current={player.isCurrent(track)}>
-					{#snippet lead()}<span class="tape"><Cassette seed={r.id} playing={player.isCurrent(track) && player.isPlaying} /></span>{/snippet}
+					{#snippet lead()}<span class="tape" data-visual="perso-{r.id}"><Cassette seed={r.id} playing={player.isCurrent(track) && player.isPlaying} /></span>{/snippet}
 					{#snippet title()}
 						{#if r.youtube_video_id}<Icon name="video" size="0.85rem" label="Vidéo" />{/if}
 						<a class="row-link" href="/perso/{r.id}">{r.title}</a>

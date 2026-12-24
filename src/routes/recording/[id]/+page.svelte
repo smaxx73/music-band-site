@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { scrollBehavior } from '$lib/motion'
 	import TakeChoice from '$lib/components/TakeChoice.svelte'
 	import TakeLabel from '$lib/components/TakeLabel.svelte'
 	import type { PageData } from './$types'
@@ -526,7 +527,7 @@
 	function expandPlayer() {
 		const top = parseFloat(getComputedStyle(miniDock ?? document.body).top) || 0
 		const y = (playerCard?.getBoundingClientRect().top ?? 0) + window.scrollY - top - 12
-		window.scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+		window.scrollTo({ top: Math.max(0, y), behavior: scrollBehavior() })
 	}
 
 	// --- Suppression ---
@@ -918,13 +919,13 @@
 	{#if (lyricsOpen && hasLyrics) || (chordsOpen && hasChords)}
 		<div class="song-texts">
 			{#if lyricsOpen && hasLyrics}
-				<section class="song-text" id="song-lyrics" aria-label="Paroles">
+				<section class="song-text reveal" id="song-lyrics" aria-label="Paroles">
 					<h2>Paroles</h2>
 					<div class="song-text-body">{recording.song_lyrics}</div>
 				</section>
 			{/if}
 			{#if chordsOpen && hasChords}
-				<section class="song-text" id="song-chords" aria-label="Accords et infos musicales">
+				<section class="song-text reveal" id="song-chords" aria-label="Accords et infos musicales">
 					<h2>Accords / infos musicales</h2>
 					<div class="song-text-body">{recording.song_music_notes}</div>
 				</section>

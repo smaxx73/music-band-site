@@ -16,6 +16,15 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Aucune migration.
+
+- **Des changements de page plus doux** — la page s'ouvre en glissant légèrement, et repart dans l'autre
+  sens au retour. Les barres restent en place, et l'onglet touché s'allume aussitôt.
+- **Pochettes qui suivent** — la pochette d'un morceau, la mosaïque d'une playlist ou la cassette d'un
+  enregistrement perso glisse de la liste à sa page.
+- **Fenêtres, lecteur et contenus dépliés** — ils apparaissent en douceur au lieu de surgir. Rien ne
+  bouge si ton appareil est réglé pour réduire les animations.
+
 ## [3.28.1] — 2026-12-24
 
 Aucune migration.

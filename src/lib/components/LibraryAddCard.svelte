@@ -28,7 +28,7 @@
 	}
 	.slot {
 		display: grid; place-items: center; flex-shrink: 0;
-		border: 1.5px dashed currentColor; border-radius: var(--radius-xl); transition: background .15s;
+		border: 1.5px dashed currentColor; border-radius: var(--radius-xl); transition: background var(--motion-fast);
 	}
 
 	:global(.library.grid) button { flex-direction: column; gap: .6rem; }

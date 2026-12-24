@@ -65,7 +65,7 @@
 	</div>
 
 	{#if showForm}
-		<form class="form-section create-form" onsubmit={create}>
+		<form class="form-section create-form reveal" onsubmit={create}>
 			{#if error}<p class="message-error">{error}</p>{/if}
 			<label class="form-label">
 				Nom <span class="req">*</span>
@@ -104,6 +104,7 @@
 			{#each playlists as p (p.id)}
 				<LibraryCard
 					href="/playlists/{p.id}"
+					visualKey="playlist-{p.id}"
 					title={p.name}
 					description={p.description}
 					facts={facts(p)}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { scrollBehavior } from '$lib/motion'
 	import { formatDateOnly, localDateOnly, relativeDayLabel } from '$lib/date'
 	import { type SessionType } from '$lib/types'
 	import type { PageData, Snapshot } from './$types'
@@ -20,7 +21,7 @@
 	import SessionCover from '$lib/components/SessionCover.svelte'
 	import TimeGrid from '$lib/components/TimeGrid.svelte'
 	import CalendarViewSwitch from '$lib/components/CalendarViewSwitch.svelte'
-	import { canFold, fold } from '$lib/fold-transition'
+	import { canTransition, runTransition } from '$lib/view-transition'
 	import { rememberCalendar } from '$lib/calendar-memory'
 	import MonthPicker from '$lib/components/MonthPicker.svelte'
 	import { addDays, calendarDayUrl, calendarUrl, dayForKey, daysBetween, gridRange, periodLabel, periodRange, sessionUrl, shiftPeriod, type CalendarView } from '$lib/calendar-period'
@@ -236,7 +237,7 @@
 		}
 		openDayPanel(day, event ? false : undefined)
 		rememberDay()
-		tick().then(() => (event ? document.getElementById(`date-${event.id}`) : dayPanel)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
+		tick().then(() => (event ? document.getElementById(`date-${event.id}`) : dayPanel)?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() }))
 	}
 
 	const PHONE_QUERY = '(max-width: 640px)'
@@ -290,8 +291,7 @@
 		await tick().then(() => {
 			if (header && header.getBoundingClientRect().top < 0) {
 				// Dans une transition, c'est elle qui montre le trajet.
-				const smooth = foldedWeek === null && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-				header.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' })
+				header.scrollIntoView({ block: 'start', behavior: foldedWeek === null ? scrollBehavior() : 'auto' })
 			}
 		})
 	}
@@ -309,12 +309,12 @@
 	let folds = 0
 
 	async function animateFold(direction: 'open' | 'close', change: () => void | Promise<void>, day = selectedDay) {
-		if (!phone.current || view !== 'mois' || day === null || !canFold()) return change()
+		if (!phone.current || view !== 'mois' || day === null || !canTransition()) return change()
 		const id = ++folds
 		foldedWeek = Math.floor(calDays.indexOf(day) / 7)
 		await tick()
 		try {
-			await fold(direction, change)
+			await runTransition(`fold-${direction}`, change)
 		} finally {
 			// L'arrivée est photographiée à l'image suivante : les noms doivent y être encore.
 			setTimeout(() => { if (id === folds) foldedWeek = null }, 400)
@@ -409,7 +409,7 @@
 			// Au téléphone, le panneau suit la semaine repliée : défiler jusqu'à lui la ferait
 			// sortir de l'écran.
 			if (window.matchMedia(PHONE_QUERY).matches) revealWeek()
-			else tick().then(() => dayPanel?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
+			else tick().then(() => dayPanel?.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() }))
 		})
 	})
 
@@ -1000,7 +1000,7 @@
 	   du numéro étend sa zone de clic sur elle. Une session s'ouvre depuis le panneau. */
 	.day-clickable {
 		position: relative;
-		transition: background 0.1s;
+		transition: background var(--motion-fast);
 	}
 
 	.day-number::after {
@@ -1034,7 +1034,7 @@
 		background: none;
 		cursor: pointer;
 		color: var(--color-text);
-		transition: background 0.1s;
+		transition: background var(--motion-fast);
 		padding: 0;
 	}
 
@@ -1287,6 +1287,11 @@
 		background: var(--color-bg);
 		box-shadow: var(--shadow-modal);
 	}
+	/* À l'ouverture seulement : passer d'un jour à l'autre garde le même panneau. */
+	@media (prefers-reduced-motion: no-preference) {
+		.day-panel.overlay { animation: panel-in var(--motion-base) var(--motion-ease); }
+	}
+	@keyframes panel-in { from { opacity: 0; transform: translateY(8px); } }
 
 	.overlay .panel-events { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 	.overlay .panel-header, .overlay .panel-form { flex-shrink: 0; }

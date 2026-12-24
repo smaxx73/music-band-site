@@ -316,7 +316,7 @@
 		line-height: 1;
 		cursor: pointer;
 		opacity: 0.75;
-		transition: background 0.1s, opacity 0.1s;
+		transition: background var(--motion-fast), opacity var(--motion-fast);
 	}
 
 	.notif-bell:hover,

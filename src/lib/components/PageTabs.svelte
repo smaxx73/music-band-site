@@ -1,4 +1,7 @@
 <script lang="ts" generics="T extends string">
+	import { scrollBehavior } from '$lib/motion'
+	import { fadeChange } from '$lib/view-transition'
+
 	// Les rubriques d'une page, sous son bandeau. Une seule est montrée à la fois ; le nombre
 	// dit ce qu'on y trouvera. Au téléphone, la rangée défile de côté plutôt que de passer
 	// à la ligne.
@@ -14,13 +17,13 @@
 		void value
 		const active = nav.querySelector<HTMLElement>('[aria-pressed=true]')
 		if (!active || nav.scrollWidth <= nav.clientWidth) return
-		nav.scrollTo({ left: active.offsetLeft - nav.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2, behavior: 'smooth' })
+		nav.scrollTo({ left: active.offsetLeft - nav.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2, behavior: scrollBehavior() })
 	})
 </script>
 
 <nav class="page-tabs" aria-label={label} bind:this={nav}>
 	{#each tabs as tab (tab.name)}
-		<button type="button" aria-pressed={value === tab.name} onclick={() => (value = tab.name)}>
+		<button type="button" aria-pressed={value === tab.name} onclick={() => { if (value !== tab.name) fadeChange(() => (value = tab.name)) }}>
 			{tab.name}{#if tab.count}{' · '}{tab.count}{/if}{#if tab.dot}<span class="dot" title={tab.dot}></span>{/if}
 		</button>
 	{/each}

@@ -309,7 +309,7 @@
 		<a href="/playlists">Playlists</a> / <span>{playlist.name}</span>
 	</nav>
 
-	<PlaylistSleeve name={playlist.name} description={playlist.description} {facts} songs={covers}>
+	<PlaylistSleeve id={playlist.id} name={playlist.name} description={playlist.description} {facts} songs={covers}>
 		{#snippet actions()}
 			{#if items.length > 0}
 				<PlayAllButton full {tracks} label="Écouter la playlist" />

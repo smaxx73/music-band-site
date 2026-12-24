@@ -296,7 +296,7 @@
 	{:else if item.kind === 'playlist'}
 		{@const playlist = item.playlist}
 		<a class="object object-link" href="/playlists/{playlist.id}">
-			<span class="visual"><PlaylistCover songs={playlist.covers} /></span>
+			<span class="visual" data-visual="playlist-{playlist.id}"><PlaylistCover songs={playlist.covers} /></span>
 			<span class="block-text">
 				<span class="block-title">{playlist.name}</span>
 				<span class="facts">{playlist.item_count} prise{playlist.item_count > 1 ? 's' : ''}</span>

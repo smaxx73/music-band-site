@@ -123,7 +123,7 @@
 		background: var(--color-accent-strong);
 		color: #fff;
 		box-shadow: var(--shadow-modal);
-		transition: transform 0.15s;
+		transition: transform var(--motion-fast);
 	}
 
 	button:hover .play { transform: scale(1.08); }

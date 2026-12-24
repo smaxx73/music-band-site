@@ -365,6 +365,11 @@ n'écrit dans son `<style>` que ce qui lui est propre.
   (`/fil`) fait de même en ligne, par `.list-add-row`
 - **Cases et boutons ronds** : prune, règle globale de `src/app.css` ; pas d'`accent-color` local.
   L'orange reste aux curseurs
+- **Mouvement** : durées et courbe par `--motion-fast`, `--motion-base`, `--motion-sheet`,
+  `--motion-ease`, jamais en dur. Un changement de page ou de vue passe par `runTransition` ou
+  `fadeChange` (`src/lib/view-transition.ts`), une surface par `reveal` (`src/lib/motion.ts`), un contenu
+  déplié par la classe `.reveal`, un défilement animé par `scrollBehavior()`. Tous s'effacent quand
+  l'utilisateur a demandé moins de mouvement. Voir « Transitions » dans docs/features.md
 - **Focus clavier** : l'anneau orange est global (`:focus-visible`). Un composant ne le
   retire que pour en dessiner un équivalent
 - **Menu déroulant** : `Menu.svelte`, jamais un panneau et ses écouteurs (clic à côté,

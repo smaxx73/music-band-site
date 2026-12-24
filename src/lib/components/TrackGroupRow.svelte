@@ -61,6 +61,7 @@
 		{/if}
 	</div>
 	{#if open}
+		<div class="reveal">
 		<div class="open-bar">
 			<a href={more.href}>{more.label}</a>
 			{#if tracks.length > 1}
@@ -71,6 +72,7 @@
 			{/if}
 		</div>
 		{@render children()}
+		</div>
 	{/if}
 </section>
 
@@ -94,7 +96,7 @@
 	/* L'onde n'a de place que sur une ligne large : au téléphone, le titre passe avant. */
 	.wave-slot { flex: 0 1 20rem; min-width: 6rem; }
 	.count { color: var(--color-text-secondary); white-space: nowrap; min-width: 4.6em; text-align: right; }
-	.chevron { display: grid; color: var(--color-text-muted); transition: transform .15s; }
+	.chevron { display: grid; color: var(--color-text-muted); transition: transform var(--motion-fast); }
 	.rotated { transform: rotate(180deg); }
 	.play-slot { width: 44px; flex-shrink: 0; }
 	.active .title { color: var(--color-accent-dark); }

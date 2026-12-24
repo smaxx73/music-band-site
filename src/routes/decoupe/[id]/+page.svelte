@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { scrollBehavior } from '$lib/motion'
 	import TakeChoice from '$lib/components/TakeChoice.svelte'
 	import type { PageData } from './$types'
 	import { onMount, untrack } from 'svelte'
@@ -109,7 +110,7 @@
 		const index = segments.findIndex((s) => s.kept && !s.song_id)
 		if (index < 0) return
 		const row = document.getElementById(`segment-${index}`)
-		row?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+		row?.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
 		row?.querySelector<HTMLSelectElement>('select')?.focus({ preventScroll: true })
 	}
 

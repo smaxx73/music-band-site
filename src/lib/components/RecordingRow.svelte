@@ -531,7 +531,7 @@
 			<Icon name="chevron-down" class="note-chevron" size="0.85rem" />
 		</button>
 		{#if noteOpen}
-			<a href={recordingHref(recording.id, origin, 'notes')} class="btn btn-secondary btn-sm drawer-action">
+			<a href={recordingHref(recording.id, origin, 'notes')} class="reveal btn btn-secondary btn-sm drawer-action">
 				<Icon name="pencil" size="0.85rem" /> Modifier dans le lecteur
 			</a>
 		{/if}
@@ -539,10 +539,12 @@
 {/snippet}
 
 {#snippet drawer()}
+	<div class="reveal">
 	<RecordingComments recordingId={recording.id} href={recordingHref(recording.id, origin)} onSeek={null} />
 	<a href={recordingHref(recording.id, origin, 'commenter')} class="btn btn-secondary btn-sm drawer-action">
 		<Icon name="comment" size="0.85rem" /> Commenter dans le lecteur
 	</a>
+	</div>
 {/snippet}
 
 <TrackRow
@@ -766,7 +768,7 @@
 		flex-shrink: 0;
 		margin-top: 0.2rem;
 		color: var(--color-text-muted);
-		transition: transform 0.12s;
+		transition: transform var(--motion-fast);
 	}
 
 	.row-note.open .note-toggle :global(.note-chevron) { transform: rotate(180deg); }

@@ -128,7 +128,7 @@
 		border-radius: var(--radius-xl);
 		text-decoration: none;
 		color: var(--color-text);
-		transition: background 0.1s;
+		transition: background var(--motion-fast);
 	}
 
 	.session-row:hover { background: var(--color-bg-muted); }

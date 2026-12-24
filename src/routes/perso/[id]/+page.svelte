@@ -163,6 +163,7 @@
 			kicker={recording.publications.length ? "Enregistrement perso · publié" : "Enregistrement perso · visible par toi seul"}
 			title={recording.title}
 			seed={recording.id}
+			visualKey="perso-{recording.id}"
 			label={recording.title}
 			playing={player.isPersonal(recording.id) && player.isPlaying}
 		>

@@ -100,7 +100,7 @@
 		border-radius: var(--radius-lg);
 		background: var(--color-bg-subtle);
 		gap: 1rem;
-		transition: opacity 0.15s;
+		transition: opacity var(--motion-fast);
 	}
 
 	.format-row.disabled { opacity: 0.6; pointer-events: none; }
@@ -135,7 +135,7 @@
 		font-size: var(--text-xs);
 		font-weight: 600;
 		cursor: pointer;
-		transition: filter 0.15s;
+		transition: filter var(--motion-fast);
 		background: var(--color-bg-muted);
 		color: var(--color-text-secondary);
 	}

@@ -308,6 +308,7 @@
 							<LibraryCard
 								href="/songs/{song.id}"
 								title={song.title}
+								visualKey={song.cover_version ? `song-${song.id}` : undefined}
 								facts={cardFacts(song)}
 								dimmed={song.status === 'abandonne'}
 								tracks={track ? [track] : []}

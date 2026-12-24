@@ -87,7 +87,7 @@
 
 	.chevron {
 		font-size: 0.7rem;
-		transition: transform 0.15s ease;
+		transition: transform var(--motion-fast);
 	}
 
 	details[open] .chevron {

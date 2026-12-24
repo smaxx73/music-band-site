@@ -258,7 +258,7 @@
 	.optional-details summary::before {
 		content: '▸';
 		font-size: 0.7rem;
-		transition: transform 0.15s;
+		transition: transform var(--motion-fast);
 	}
 
 	.optional-details[open] summary::before {

@@ -1042,7 +1042,7 @@
 		text-decoration: none;
 		color: inherit;
 		background: var(--color-bg);
-		transition: border-color 0.12s;
+		transition: border-color var(--motion-fast);
 	}
 
 	.prep-card:hover { border-color: var(--color-accent); }

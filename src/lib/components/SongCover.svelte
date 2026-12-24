@@ -62,7 +62,7 @@
 >
 	<span class="record"><span class="label"><span class="initial">{sleeve ? '' : initial}</span></span></span>
 	{#if sleeve}
-		<span class="art"><span class="initial">{initial}</span><img
+		<span class="art" data-visual="song-{songId}"><span class="initial">{initial}</span><img
 				src={coverUrl}
 				alt=""
 				loading="lazy"

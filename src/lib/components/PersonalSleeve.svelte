@@ -5,12 +5,12 @@
 
 	// Bandeau de l'espace perso et de ses enregistrements : la cassette. Le surtitre rappelle
 	// que rien ici n'est au groupe.
-	let { kicker, title, seed, label = '', playing = false, meta, actions }: {
-		kicker: string; title: string; seed: number; label?: string; playing?: boolean; meta: Snippet; actions?: Snippet
+	let { kicker, title, seed, label = '', playing = false, visualKey, meta, actions }: {
+		kicker: string; title: string; seed: number; label?: string; playing?: boolean; visualKey?: string; meta: Snippet; actions?: Snippet
 	} = $props()
 </script>
 
-<SleeveBanner {kicker} {title} artShape="free" {meta} {actions}>
+<SleeveBanner {kicker} {title} artShape="free" {visualKey} {meta} {actions}>
 	{#snippet backdrop()}<div class="glow"></div>{/snippet}
 	{#snippet art()}<div class="tape"><Cassette {seed} title={label} {playing} /></div>{/snippet}
 </SleeveBanner>

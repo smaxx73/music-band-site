@@ -6,6 +6,7 @@
 
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte'
+	import { reveal } from '$lib/motion'
 	import Icon from '$lib/components/Icon.svelte'
 
 	let {
@@ -40,10 +41,11 @@
 	}}
 />
 
-<div class="modal-backdrop" bind:this={backdrop}>
+<!-- `global` : la fenêtre s'ouvre et se ferme par un `{#if}` de son parent. -->
+<div class="modal-backdrop" bind:this={backdrop} in:reveal|global={{ duration: 160 }} out:reveal|global={{ duration: 160, leaving: true }}>
 	<!-- Bouton plein écran derrière la modale : fermeture au clic hors modale -->
 	<button type="button" class="modal-backdrop-close" aria-label="Fermer" onclick={onClose}></button>
-	<div class="modal" class:modal-sm={size === 'sm'} class:modal-lg={size === 'lg'} role="dialog" aria-modal="true" aria-label={title}>
+	<div class="modal" class:modal-sm={size === 'sm'} class:modal-lg={size === 'lg'} role="dialog" aria-modal="true" aria-label={title} in:reveal|global={{ y: 8 }} out:reveal|global={{ y: 8, duration: 160, leaving: true }}>
 		<div class="modal-header">
 			<h2>{title}</h2>
 			<button class="modal-close" aria-label="Fermer" onclick={onClose}><Icon name="close" size="0.95rem" /></button>

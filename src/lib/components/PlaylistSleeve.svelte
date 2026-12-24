@@ -6,12 +6,12 @@
 
 	// Bandeau d'une playlist : sa mosaïque nette à droite, et floutée en fond, qui donne au
 	// bandeau les couleurs de ce qu'elle contient.
-	let { name, description, facts, songs, actions }: {
-		name: string; description: string | null; facts: string; songs: CoverSong[]; actions?: Snippet
+	let { id, name, description, facts, songs, actions }: {
+		id: number; name: string; description: string | null; facts: string; songs: CoverSong[]; actions?: Snippet
 	} = $props()
 </script>
 
-<SleeveBanner kicker="Playlist" title={name} {actions}>
+<SleeveBanner kicker="Playlist" title={name} visualKey="playlist-{id}" {actions}>
 	{#snippet backdrop()}
 		<div class="blurred"><PlaylistCover {songs} /></div>
 		<div class="shade"></div>

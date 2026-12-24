@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { scrollBehavior } from '$lib/motion'
 	import { tick, untrack } from 'svelte'
 	import { page } from '$app/state'
 	import { formatTimecode, parseTimecode } from '$lib/youtube'
@@ -278,7 +279,7 @@
 		const el = commentEls[commentId]
 		if (!el) return
 
-		el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+		el.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
 		if (!flash) return
 		el.classList.add('highlight')
 		setTimeout(() => el.classList.remove('highlight'), 1500)

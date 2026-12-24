@@ -77,7 +77,7 @@
 		padding: 0.4rem 0.6rem 0.4rem 0.3rem;
 		margin-bottom: 2px;
 		border-radius: var(--radius-lg);
-		transition: background 0.12s;
+		transition: background var(--motion-fast);
 	}
 
 	/* Orangé très pâle : assez pour retrouver la piste en cours, sans concurrencer
@@ -226,7 +226,7 @@
 
 		.has-audio :global(.row-play) { display: none; }
 
-		.track-row :global(.row-quiet) { opacity: 0; transition: opacity 0.12s; }
+		.track-row :global(.row-quiet) { opacity: 0; transition: opacity var(--motion-fast); }
 		.track-row:hover :global(.row-quiet),
 		.track-row:focus-within :global(.row-quiet) { opacity: 1; }
 	}

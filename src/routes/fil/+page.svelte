@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { scrollBehavior } from '$lib/motion'
 	import type { PageData } from './$types'
 	import { afterNavigate, invalidateAll, replaceState } from '$app/navigation'
 	import { page } from '$app/state'
@@ -56,7 +57,7 @@
 		publishOpen = false
 		// La publication ouvre le fil : on recharge la première page et on y remonte.
 		await invalidateAll()
-		window.scrollTo({ top: 0, behavior: 'smooth' })
+		window.scrollTo({ top: 0, behavior: scrollBehavior() })
 	}
 
 	// $derived inscriptibles : « Charger plus » les prolonge, un rechargement les remet à zéro.

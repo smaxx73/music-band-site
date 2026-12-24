@@ -5,17 +5,20 @@
 	// Bandeau d'un morceau. Une session a son vinyle ; un morceau a un paysage au
 	// crépuscule. Une pochette déposée prend sa place : floutée en fond, nette à droite,
 	// comme un album.
-	let { kicker, title, meta: facts, coverUrl, compact = false, actions }: {
-		kicker: string; title: string; meta: string[]; coverUrl: string | null; compact?: boolean; actions?: Snippet
+	let { kicker, title, meta: facts, coverUrl, compact = false, visualKey, actions }: {
+		kicker: string; title: string; meta: string[]; coverUrl: string | null; compact?: boolean; visualKey?: string; actions?: Snippet
 	} = $props()
 	let failed = $state(false)
 	const cover = $derived(coverUrl && !failed ? coverUrl : null)
+	// La vignette que la liste vient de montrer, dessous le temps que la grande image arrive : même
+	// adresse que dans `SongCover`, donc déjà en cache.
+	const thumb = $derived(cover?.replace('/cover?', '/cover?size=thumb&'))
 </script>
 
-{#snippet art()}<img class="cover" src={cover} alt="" />{/snippet}
+{#snippet art()}<img class="cover" src={cover} alt="" style:background-image="url({thumb})" />{/snippet}
 {#snippet meta()}{facts.join(' · ')}{/snippet}
 
-<SleeveBanner {kicker} {title} {compact} {actions} art={cover ? art : undefined} meta={facts.length ? meta : undefined}>
+<SleeveBanner {kicker} {title} {compact} {visualKey} {actions} art={cover ? art : undefined} meta={facts.length ? meta : undefined}>
 	{#snippet backdrop()}
 	{#if cover}
 		<img class="blurred" src={cover} alt="" onerror={() => (failed = true)} />
@@ -68,7 +71,7 @@
 	.landscape, .blurred, .shade { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
 	.landscape { left: auto; width: min(100%, 64rem); }
 	.blurred { object-fit: cover; filter: blur(28px) saturate(1.2); transform: scale(1.25); }
-	.cover { display: block; width: 100%; height: 100%; object-fit: cover; }
+	.cover { display: block; width: 100%; height: 100%; object-fit: cover; background-size: cover; background-position: center; }
 	.shade {
 		z-index: -1;
 		background: linear-gradient(90deg, var(--sleeve-bg) 18%, color-mix(in srgb, var(--sleeve-bg) 80%, transparent) 42%, transparent 70%);

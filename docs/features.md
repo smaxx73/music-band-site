@@ -1582,6 +1582,33 @@ Trois mises en page, toutes dans `src/routes/+layout.svelte` :
   position de défilement comprise. Ouvertes directement : la session demandée, sinon le
   tableau de bord
 
+### Transitions
+
+Un petit nombre de mouvements, les mêmes partout, qui disent où l'on va sans faire attendre.
+
+| Mouvement | Quand | Durée |
+|---|---|---|
+| **Fondu** | d'une section à l'autre, de prise en prise, rubriques, grille / liste, vues, périodes | 120 ms |
+| **Entrer / revenir** | vers un objet plus profond, ou retour : fondu et glissement (24 px au téléphone, 8 px au-delà), en sens inverse au retour | 200 ms |
+| **Visuel partagé** | la mosaïque d'une playlist, la pochette d'un morceau, la cassette d'un enregistrement perso glissent de la liste à la page, et retour | 250 ms |
+| **Surface** | fenêtre, volet du lecteur, mini-lecteur, menu : arrive de son bord, repart plus vite | 120 à 250 ms |
+| **Dépli** | prises d'un morceau, commentaires, formulaire de création : fondu et 4 px ; se referme net | 120 ms |
+
+- **Les barres ne bougent pas** d'une page à l'autre : seul le contenu change. L'entrée touchée s'allume
+  tout de suite, sans attendre sa page
+- **Rien ne s'ajoute à l'attente du réseau** : le mouvement part une fois la page chargée. La lecture
+  continue, et un clic pendant le mouvement n'est pas perdu
+- Le sens vient de la profondeur de l'adresse (`src/lib/page-motion.ts`, testé) : une section, un objet,
+  une prise. « Précédent » et « suivant » du navigateur l'emportent
+- **Visuel partagé** : le même `data-visual` dans la liste et sur le bandeau. Hors de l'écran, ou absent
+  d'un côté (un morceau sans pochette), la page bouge seule. Ni les sessions ni les setlists, dont le
+  visuel n'est pas le même des deux côtés
+- **Aucun mouvement** quand l'utilisateur a demandé moins d'animations (une fenêtre garde son seul fondu), si le navigateur n'a pas l'API
+  View Transitions (les surfaces et les déplis, eux, s'animent sans elle), si une fenêtre est ouverte au
+  moment de partir, ou après un balayage de retour que le téléphone a déjà animé
+- Écartés : glissement plein écran, hauteurs animées (une session de vingt prises se recalculerait à
+  chaque image), listes en cascade
+
 ### Nouvelle version en ligne
 
 Un onglet reste ouvert des jours — le téléphone d'une répétition à l'autre. Après un
@@ -2461,7 +2488,7 @@ La vue « Calendrier » de l'agenda — voir « Agenda : liste et calendrier ».
   elles changent de mois. Une semaine à cheval sur deux mois s'y montre entière, les jours du mois
   voisin en gris ; la grille du mois, elle, les laisse vides. Replier et déplier s'animent : la semaine
   touchée glisse à sa place, le panneau monte du bas, les barres sortent par leur bord (250 ms, 180 au
-  retour ; `src/lib/fold-transition.ts`, View Transitions). Rien ne s'anime si le navigateur ne sait
+  retour ; `src/lib/view-transition.ts`, View Transitions). Rien ne s'anime si le navigateur ne sait
   pas le faire ou si la réduction des animations est activée.
   **Pendant une saisie** (ajouter, modifier), un écran de
   passage : il ne reste que la semaine, le jour sur une ligne et les champs. En-tête, vues, titre et

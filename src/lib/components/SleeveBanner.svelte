@@ -10,7 +10,7 @@
 	//
 	// Les commandes secondaires portent `mh-secondary` (et leur libellé `mh-label`) : des
 	// outils, pas l'action de la page. Réduites à leur icône, elles se rangent à droite.
-	let { kicker, title, compact = false, shadow = false, artShape = 'square', backdrop, art, meta, actions }: {
+	let { kicker, title, compact = false, shadow = false, artShape = 'square', visualKey, backdrop, art, meta, actions }: {
 		kicker: string
 		title: string
 		/** Titre moins grand : une phrase ou une date, plutôt qu'un nom. Un long titre l'est d'office. */
@@ -19,6 +19,8 @@
 		shadow?: boolean
 		/** Rond pour une personne ou un logo ; `free` pour un objet détouré, sans cadre ni ombre. */
 		artShape?: 'square' | 'round' | 'free'
+		/** `data-visual` : la clé qui relie `art` au même visuel dans une liste (src/lib/view-transition.ts). */
+		visualKey?: string
 		backdrop: Snippet
 		art?: Snippet
 		meta?: Snippet
@@ -29,7 +31,7 @@
 
 <header class="sleeve-banner" class:compact={small} class:shadow class:has-art={art}>
 	{@render backdrop()}
-	{#if art}<div class="art {artShape}">{@render art()}</div>{/if}
+	{#if art}<div class="art {artShape}" data-visual={visualKey}>{@render art()}</div>{/if}
 	<div class="kicker">{kicker}</div>
 	<h1 style:--word={widestWordEm(title)}>{title}</h1>
 	{#if meta}<div class="meta">{@render meta()}</div>{/if}

@@ -150,6 +150,16 @@
   --shadow-modal: 0 8px 30px rgba(0, 0, 0, 0.15);
   --disabled-opacity: 0.45;
 
+  /* Mouvement — trois durées, une courbe. Court : on n'attend jamais une animation.
+       fast   survols, fondus d'une page ou d'une rubrique, contenu qui se déplie
+       base   entrer dans un objet et en revenir, fenêtre modale
+       sheet  ce qui traverse l'écran : volet, visuel partagé */
+  --motion-fast:  120ms;
+  --motion-base:  200ms;
+  --motion-sheet: 250ms;
+  --motion-ease:  cubic-bezier(0.2, 0, 0, 1);
+  --page-shift:   8px;   /* glissement d'une page qui entre */
+
   /* Barre d'onglets du téléphone, fixée en bas sous 640px (valeur posée plus bas).
      Partagée avec le mini-lecteur pour empiler les deux sans se chevaucher. */
   --footer-actions-h: 0px;
@@ -176,6 +186,7 @@
   :root {
     --top-bar-h: 52px;
     --footer-actions-h: 60px;
+    --page-shift: 24px;
   }
 }
 
@@ -285,7 +296,7 @@ textarea:focus-visible {
   gap: 0.4rem;
   white-space: nowrap;
   line-height: 1.4;
-  transition: background 0.1s, border-color 0.1s;
+  transition: background var(--motion-fast), border-color var(--motion-fast);
 }
 
 .btn:disabled {
@@ -1203,7 +1214,7 @@ textarea:focus-visible {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: background 0.12s, color 0.12s;
+  transition: background var(--motion-fast), color var(--motion-fast);
 }
 
 .player-ctrl:hover:not(:disabled) {
@@ -1222,7 +1233,7 @@ textarea:focus-visible {
   color: #fff;
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(226, 94, 54, 0.35);
-  transition: transform 0.12s, filter 0.12s;
+  transition: transform var(--motion-fast), filter var(--motion-fast);
 }
 
 .player-play:hover:not(:disabled) { transform: scale(1.05); filter: brightness(1.05); }
@@ -1245,6 +1256,16 @@ textarea:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .player-play { transition: none; }
   .player-play:hover:not(:disabled) { transform: none; }
+}
+
+/* Le doigt n'a pas de survol : l'appui se voit sur la commande elle-même. `scale` s'ajoute à un
+   `transform` déjà posé. */
+@media (prefers-reduced-motion: no-preference) {
+  .btn:active:not(:disabled),
+  .player-play:active:not(:disabled),
+  .round-play:active,
+  .mini-play:active,
+  .tab:active .tab-pill { scale: 0.97; }
 }
 
 /* ─── Shell d'application (sidebar layout) ───────────── */
@@ -1343,60 +1364,111 @@ html:has(.modal-backdrop) {
   .spinner { animation-duration: 2s; }
 }
 
-/* ─── Calendrier du téléphone : replier le mois sur une semaine ── */
-/* Un seul trajet (src/lib/fold-transition.ts) : la semaine touchée glisse à sa place, le panneau
-   monte du bas, les barres sortent par leur bord, le reste se fond. Noms posés le temps du
-   trajet : le reste du temps, ils créeraient des contextes d'empilement pour rien. */
-html[data-folding] {
-  --fold-time: 250ms;
-  --fold-ease: cubic-bezier(0.2, 0, 0, 1);
+/* ─── Apparitions dans la page ───────────────────────── */
+/* Ce qui se déplie sous un geste : prises d'un morceau, note, formulaire de création. La hauteur ne
+   s'anime pas (une session de vingt prises se recalculerait à chaque image), et refermer est net.
+   Les surfaces posées par-dessus la page passent par `reveal` (src/lib/motion.ts). */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal { animation: reveal var(--motion-fast) var(--motion-ease); }
 }
-html[data-folding='close'] { --fold-time: 180ms; }
+@keyframes reveal { from { opacity: 0; transform: translateY(-4px); } }
 
-html[data-folding] .app-top-bar { view-transition-name: top-bar; }
-html[data-folding] .tab-bar { view-transition-name: tab-bar; }
-html[data-folding] .mini-player { view-transition-name: mini-player; }
-html[data-folding] .day-panel { view-transition-name: day-panel; }
+/* ─── Transitions entre deux écrans ──────────────────── */
+/* Lancées par src/lib/view-transition.ts, qui pose `data-motion` le temps du trajet. Les barres ont
+   leur nom, donc leur image à part : elles ne bougent pas pendant que la page change dessous.
+   Noms posés le temps du trajet : le reste du temps, ils créeraient des contextes d'empilement
+   pour rien. */
+html[data-motion] {
+  --move-time: var(--motion-base);
+}
+html[data-motion='fade'] { --move-time: var(--motion-fast); }
+html[data-motion='fold-open'] { --move-time: var(--motion-sheet); }
+html[data-motion='fold-close'] { --move-time: 180ms; }
+
+html[data-motion] .app-top-bar { view-transition-name: top-bar; }
+html[data-motion] .app-banners { view-transition-name: banners; }
+html[data-motion] .app-sidebar { view-transition-name: sidebar; }
+html[data-motion] .tab-bar { view-transition-name: tab-bar; }
+html[data-motion] .mini-player { view-transition-name: mini-player; }
 
 /* L'écran d'arrivée répond au doigt sans attendre la fin. */
-html[data-folding]::view-transition { pointer-events: none; }
+html[data-motion]::view-transition { pointer-events: none; background: var(--color-bg); }
 
-html[data-folding]::view-transition-group(*) {
-  animation-duration: var(--fold-time);
-  animation-timing-function: var(--fold-ease);
+html[data-motion]::view-transition-group(*) {
+  animation-duration: var(--move-time);
+  animation-timing-function: var(--motion-ease);
 }
-html[data-folding]::view-transition-old(*),
-html[data-folding]::view-transition-new(*) { animation-duration: calc(var(--fold-time) * 0.4); }
+html[data-motion]::view-transition-old(*),
+html[data-motion]::view-transition-new(*) { animation-duration: var(--move-time); }
+
+html[data-motion]::view-transition-group(visual) { z-index: 1; animation-duration: var(--motion-sheet); }
+html[data-motion]::view-transition-group(mini-player) { z-index: 2; }
+html[data-motion]::view-transition-group(top-bar),
+html[data-motion]::view-transition-group(banners),
+html[data-motion]::view-transition-group(sidebar),
+html[data-motion]::view-transition-group(tab-bar) { z-index: 3; }
+
+/* `:only-child` : l'élément n'existe que d'un côté, il entre ou il sort par son bord. */
+html[data-motion]::view-transition-new(top-bar):only-child { animation: move-in var(--move-time) var(--motion-ease) both; --move-y: -100%; }
+html[data-motion]::view-transition-old(top-bar):only-child { animation: move-out var(--move-time) var(--motion-ease) both; --move-y: -100%; }
+html[data-motion]::view-transition-new(tab-bar):only-child,
+html[data-motion]::view-transition-new(mini-player):only-child { animation: move-in var(--move-time) var(--motion-ease) both; --move-y: 100%; }
+html[data-motion]::view-transition-old(tab-bar):only-child,
+html[data-motion]::view-transition-old(mini-player):only-child { animation: move-out var(--move-time) var(--motion-ease) both; --move-y: 100%; }
+
+@keyframes move-in { from { transform: translateY(var(--move-y)); } }
+@keyframes move-out { to { transform: translateY(var(--move-y)); } }
+
+/* Entrer dans un objet, en revenir. L'ancienne page s'efface vite et sur place : deux textes qui
+   glissent l'un sur l'autre ne se lisent pas. */
+html[data-motion='forward'] { --page-from: var(--page-shift); }
+html[data-motion='back'] { --page-from: calc(-1 * var(--page-shift)); }
+html:is([data-motion='forward'], [data-motion='back'])::view-transition-old(root) {
+  animation: page-out 80ms linear both; mix-blend-mode: normal;
+}
+html:is([data-motion='forward'], [data-motion='back'])::view-transition-new(root) {
+  animation: page-in var(--move-time) var(--motion-ease) both; mix-blend-mode: normal;
+}
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateX(var(--page-from)); } }
+
+/* Le visuel d'un objet, de la liste à son bandeau : il change de taille, jamais de proportions. */
+html[data-motion]::view-transition-old(visual),
+html[data-motion]::view-transition-new(visual) { height: 100%; object-fit: cover; }
+
+/* Une page rechargée en entier (changer de groupe, se déconnecter) se fond aussi. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: var(--motion-fast); }
+
+/* ─── Calendrier du téléphone : replier le mois sur une semaine ── */
+/* Un seul trajet : la semaine touchée glisse à sa place, le panneau monte du bas, les barres
+   sortent par leur bord, le reste se fond. */
+html[data-motion^='fold'] .day-panel { view-transition-name: day-panel; }
+html[data-motion^='fold']::view-transition-old(*),
+html[data-motion^='fold']::view-transition-new(*) { animation-duration: calc(var(--move-time) * 0.4); }
 
 /* La semaine passe au-dessus des autres : sans fond, leurs chiffres se liraient au travers. */
-html[data-folding]::view-transition-group(week-head-0),
-html[data-folding]::view-transition-group(week-head-1),
-html[data-folding]::view-transition-group(week-head-2),
-html[data-folding]::view-transition-group(week-head-3),
-html[data-folding]::view-transition-group(week-head-4),
-html[data-folding]::view-transition-group(week-head-5),
-html[data-folding]::view-transition-group(week-head-6),
-html[data-folding]::view-transition-group(week-day-0),
-html[data-folding]::view-transition-group(week-day-1),
-html[data-folding]::view-transition-group(week-day-2),
-html[data-folding]::view-transition-group(week-day-3),
-html[data-folding]::view-transition-group(week-day-4),
-html[data-folding]::view-transition-group(week-day-5),
-html[data-folding]::view-transition-group(week-day-6) { background: var(--color-bg); }
+html[data-motion^='fold']::view-transition-group(week-head-0),
+html[data-motion^='fold']::view-transition-group(week-head-1),
+html[data-motion^='fold']::view-transition-group(week-head-2),
+html[data-motion^='fold']::view-transition-group(week-head-3),
+html[data-motion^='fold']::view-transition-group(week-head-4),
+html[data-motion^='fold']::view-transition-group(week-head-5),
+html[data-motion^='fold']::view-transition-group(week-head-6),
+html[data-motion^='fold']::view-transition-group(week-day-0),
+html[data-motion^='fold']::view-transition-group(week-day-1),
+html[data-motion^='fold']::view-transition-group(week-day-2),
+html[data-motion^='fold']::view-transition-group(week-day-3),
+html[data-motion^='fold']::view-transition-group(week-day-4),
+html[data-motion^='fold']::view-transition-group(week-day-5),
+html[data-motion^='fold']::view-transition-group(week-day-6) { background: var(--color-bg); }
 
-html[data-folding]::view-transition-group(day-panel) { z-index: 1; }
-html[data-folding]::view-transition-group(mini-player) { z-index: 2; }
-html[data-folding]::view-transition-group(top-bar),
-html[data-folding]::view-transition-group(tab-bar) { z-index: 3; }
+html[data-motion^='fold']::view-transition-group(day-panel) { z-index: 1; }
 
-/* `:only-child` : l'élément n'existe que d'un côté, il entre ou il sort. Le panneau reste opaque et
-   parcourt tout l'écran : en fondu, ses champs se mêlaient aux jours du mois. */
-html[data-folding]::view-transition-new(day-panel):only-child { animation: fold-in var(--fold-time) var(--fold-ease) both; --fold-y: 100vh; }
-html[data-folding]::view-transition-old(day-panel):only-child { animation: fold-out var(--fold-time) var(--fold-ease) both; --fold-y: 100vh; }
-html[data-folding]::view-transition-new(top-bar):only-child { animation: fold-in var(--fold-time) var(--fold-ease) both; --fold-y: -100%; }
-html[data-folding]::view-transition-old(top-bar):only-child { animation: fold-out var(--fold-time) var(--fold-ease) both; --fold-y: -100%; }
-html[data-folding]::view-transition-new(tab-bar):only-child { animation: fold-in var(--fold-time) var(--fold-ease) both; --fold-y: 100%; }
-html[data-folding]::view-transition-old(tab-bar):only-child { animation: fold-out var(--fold-time) var(--fold-ease) both; --fold-y: 100%; }
-
-@keyframes fold-in { from { transform: translateY(var(--fold-y)); } }
-@keyframes fold-out { to { transform: translateY(var(--fold-y)); } }
+/* Le panneau reste opaque et parcourt tout l'écran : en fondu, ses champs se mêlaient aux jours
+   du mois. */
+html[data-motion^='fold']::view-transition-new(day-panel):only-child { animation: move-in var(--move-time) var(--motion-ease) both; --move-y: 100vh; }
+html[data-motion^='fold']::view-transition-old(day-panel):only-child { animation: move-out var(--move-time) var(--motion-ease) both; --move-y: 100vh; }

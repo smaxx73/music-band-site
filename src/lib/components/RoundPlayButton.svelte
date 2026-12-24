@@ -28,7 +28,7 @@
 		color: #fff;
 		cursor: pointer;
 		box-shadow: 0 2px 8px rgba(226, 94, 54, 0.35);
-		transition: transform 0.12s, filter 0.12s;
+		transition: transform var(--motion-fast), filter var(--motion-fast);
 	}
 
 	.round-play:hover { transform: scale(1.05); filter: brightness(1.05); }

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css'
 	import type { LayoutData } from './$types'
+	import { onNavigate } from '$app/navigation'
 	import { navigating, page, updated } from '$app/state'
 	import { onMount } from 'svelte'
 	import { isAdmin } from '$lib/types'
@@ -15,6 +16,8 @@
 	import { loadSeen, markSeen, pendingReleases, whatsNew } from '$lib/whats-new.svelte'
 	import type { IconName } from '$lib/icons'
 	import { recordingOrigin } from '$lib/recording-origin'
+	import { pageMotion, sharedVisual } from '$lib/page-motion'
+	import { canTransition, runTransition } from '$lib/view-transition'
 
 	let { data, children }: { data: LayoutData; children: import('svelte').Snippet } = $props()
 
@@ -28,6 +31,31 @@
 		}
 		const timer = setTimeout(() => (slowNavigation = true), 250)
 		return () => clearTimeout(timer)
+	})
+
+	// D'une page à l'autre (voir « Transitions » dans docs/features.md). Appelé une fois les données
+	// chargées : l'animation ne s'ajoute pas à l'attente du réseau.
+	onNavigate((navigation) => {
+		const { from, to } = navigation
+		if (!from || !to || !canTransition()) return
+		// Le balayage de retour d'un téléphone a déjà montré le trajet.
+		if (navigation.type === 'popstate' && navigation.event.hasUAVisualTransition) return
+		// Les barres, photographiées à part, passeraient devant la fenêtre ouverte.
+		if (document.querySelector('.modal-backdrop, .mini-player [role=dialog]')) return
+
+		const motion = pageMotion(
+			{ path: from.url.pathname, route: from.route.id },
+			{ path: to.url.pathname, route: to.route.id },
+			navigation.type === 'popstate' ? navigation.delta : null
+		)
+		return new Promise<void>((resolve) => {
+			// `resolve` laisse SvelteKit changer la page, une fois l'ancienne photographiée.
+			runTransition(motion, () => {
+				resolve()
+				// Rejetée si une autre navigation prend la suite.
+				return navigation.complete.catch(() => {})
+			}, sharedVisual(from.url.pathname, to.url.pathname)).catch(() => resolve())
+		})
 	})
 
 	// Fermeture locale ; une nouvelle annonce du serveur réaffiche le bandeau.
@@ -127,28 +155,26 @@
 		}
 	})
 
-	function isActive(prefix: string) {
-		if (prefix === '/') return page.url.pathname === '/'
-		return page.url.pathname === prefix || page.url.pathname.startsWith(prefix + '/')
-	}
-
 	// Une prise appartient à la page d'où on l'a ouverte : sous « Morceaux » depuis son
 	// morceau, sous « Sessions » sinon (voir src/lib/recording-origin.ts).
-	const sectionPath = $derived(
-		page.url.pathname.startsWith('/recording/')
-			? (recordingOrigin(page.url) === 'song' ? '/songs/' : '/sessions/')
-			: page.url.pathname
-	)
-
-	function inSection(prefix: string) {
-		if (prefix === '/') return sectionPath === '/'
-		return sectionPath === prefix || sectionPath.startsWith(prefix + '/')
+	function sectionOf(url: URL) {
+		if (!url.pathname.startsWith('/recording/')) return url.pathname
+		return recordingOrigin(url) === 'song' ? '/songs/' : '/sessions/'
 	}
+	const sectionPath = $derived(sectionOf(page.url))
+	// À l'œil, l'entrée touchée s'allume sans attendre sa page ; `aria-current` attend l'arrivée.
+	const litPath = $derived(navigating.to ? sectionOf(navigating.to.url) : sectionPath)
+
+	function inSection(prefix: string, path = sectionPath) {
+		if (prefix === '/') return path === '/'
+		return path === prefix || path.startsWith(prefix + '/')
+	}
+	const isLit = (section: string[]) => section.some((prefix) => inSection(prefix, litPath))
 
 	// « page » sur la page même, « true » dans sa section (une session sous Sessions).
 	function ariaCurrent(prefix: string, section = [prefix]): 'page' | 'true' | undefined {
 		if (page.url.pathname === prefix) return 'page'
-		return section.some(inSection) ? 'true' : undefined
+		return section.some((prefix) => inSection(prefix)) ? 'true' : undefined
 	}
 
 	const currentGroup = $derived(
@@ -199,7 +225,7 @@
 
 {#snippet navLink(item: NavItem)}
 	<li>
-		<a href={item.href} class="sidebar-link" class:active={(item.section ?? [item.href]).some(isActive)} aria-current={ariaCurrent(item.href, item.section)}>
+		<a href={item.href} class="sidebar-link" class:active={isLit(item.section ?? [item.href])} aria-current={ariaCurrent(item.href, item.section)}>
 			<Icon name={item.icon} class="nav-icon" size="1rem" />
 			<span class="nav-label">{item.label}</span>
 			<span class="nav-short" aria-hidden="true">{item.short}</span>
@@ -208,7 +234,7 @@
 {/snippet}
 
 {#snippet tab(item: Tab)}
-	<a href={item.href} class="tab" aria-current={ariaCurrent(item.href, item.section)}>
+	<a href={item.href} class="tab" class:lit={isLit(item.section)} aria-current={ariaCurrent(item.href, item.section)}>
 		<span class="tab-pill"><Icon name={item.icon} size="1.35rem" /></span>
 		{item.label}
 	</a>
@@ -245,7 +271,7 @@
 			<a
 				href="/profile"
 				class="user-avatar"
-				class:active={isActive('/profile')}
+				class:active={isLit(['/profile'])}
 				aria-current={ariaCurrent('/profile')}
 				title="{data.user.display_name} — mon profil"
 			><Avatar userId={data.user.id} name={data.user.display_name} version={data.user.avatar_version} size="27px" /></a>
@@ -294,7 +320,7 @@
 						{/if}
 
 						<div class="sidebar-account">
-							<a href="/profile" class="sidebar-user" class:active={isActive('/profile')} aria-current={ariaCurrent('/profile')}>
+							<a href="/profile" class="sidebar-user" class:active={isLit(['/profile'])} aria-current={ariaCurrent('/profile')}>
 								<span class="sidebar-avatar"><Avatar userId={data.user.id} name={data.user.display_name} version={data.user.avatar_version} size="21px" /></span>
 								<span class="sidebar-username">{data.user.display_name}</span>
 							</a>
@@ -511,7 +537,7 @@
 		flex-shrink: 0;
 		border: 1.5px solid var(--color-accent);
 		text-decoration: none;
-		transition: filter 0.1s;
+		transition: filter var(--motion-fast);
 	}
 
 	.user-avatar:hover,
@@ -566,7 +592,7 @@
 		font-size: var(--text-sm);
 		color: var(--color-on-ink);
 		text-decoration: none;
-		transition: background 0.1s, color 0.1s;
+		transition: background var(--motion-fast), color var(--motion-fast);
 	}
 
 	.sidebar-link:hover {
@@ -642,7 +668,7 @@
 		color: var(--color-on-ink);
 		font-size: var(--text-sm);
 		cursor: pointer;
-		transition: background 0.1s, color 0.1s;
+		transition: background var(--motion-fast), color var(--motion-fast);
 	}
 
 	.sidebar-logout:hover {
@@ -857,8 +883,8 @@
 			border-radius: var(--radius-pill);
 		}
 
-		.tab[aria-current] { color: #fff; font-weight: 600; }
-		.tab[aria-current] .tab-pill {
+		.tab.lit { color: #fff; font-weight: 600; }
+		.tab.lit .tab-pill {
 			background: rgba(226, 94, 54, 0.28);
 			color: var(--color-nav-active);
 		}

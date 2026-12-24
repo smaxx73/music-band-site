@@ -855,7 +855,7 @@
 		border-radius: var(--radius-card);
 		background: var(--color-bg-subtle);
 		cursor: pointer;
-		transition: border-color 0.15s, background-color 0.15s;
+		transition: border-color var(--motion-fast), background-color var(--motion-fast);
 	}
 
 	.dropzone.compact { padding: 0.8rem 0.9rem; }

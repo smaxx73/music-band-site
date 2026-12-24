@@ -140,7 +140,7 @@
 
 	.item {
 		display: flex; align-items: center; gap: .25rem; padding: .45rem .3rem;
-		border-bottom: 1px solid var(--color-border-light); border-top: 2px solid transparent; transition: background .1s;
+		border-bottom: 1px solid var(--color-border-light); border-top: 2px solid transparent; transition: background var(--motion-fast);
 	}
 	/* Même « en cours » que les pistes en lecture (TrackRow). */
 	.item.active { background: color-mix(in srgb, var(--color-accent-light) 55%, var(--color-bg)); }
