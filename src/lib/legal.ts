@@ -15,7 +15,7 @@ export const LEGAL = {
 	// Domaine réservé aux liens d'écoute publics (`PUBLIC_SHARE_ORIGIN`, voir deploy.md) :
 	// il ne sert que `/ecoute/*`, pas l'application.
 	publicListenUrl: 'https://music.rockandmore.org',
-	lastUpdated: '22 octobre 2026',
+	lastUpdated: '24 décembre 2026',
 
 	publisher: {
 		name: 'Rock and More',

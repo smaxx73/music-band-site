@@ -4,8 +4,8 @@ import type { SessionType } from '$lib/types'
 
 /**
  * Écoutes d'une prise par les membres (`recording_listens`, migration 054). Le navigateur
- * dit qu'il y a eu écoute (`src/lib/listen-meter.ts`) ; ici on la range, une par membre,
- * par prise et par jour.
+ * dit qu'il y a eu écoute (`src/lib/listen-meter.ts`) ; ici on la range : une ligne par
+ * membre, par prise et par jour, avec le nombre de lectures de ce jour-là (`plays`).
  */
 
 /**
@@ -22,7 +22,7 @@ export async function recordListen(recordingId: number, groupId: number, userId:
 	await sql`
 		INSERT INTO recording_listens (recording_id, user_id)
 		VALUES (${recordingId}, ${userId})
-		ON CONFLICT DO NOTHING
+		ON CONFLICT (recording_id, user_id, day) DO UPDATE SET plays = recording_listens.plays + 1
 	`
 	return true
 }

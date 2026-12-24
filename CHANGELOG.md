@@ -16,10 +16,12 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
-Aucune migration.
+Migration `067_listen_plays.sql` à appliquer avant la mise à jour.
 
 - **Bandeau du lecteur allégé** — une fois la complétude d'une prise choisie, seule son étiquette reste
   affichée. Pour la changer : menu ⋮, « Modifier la complétude ».
+- **Écoutes d'une prise** — chaque réécoute est maintenant comptée, même le même jour. Le nombre affiché à
+  côté d'une prise reste celui des membres qui l'ont écoutée.
 
 ## [3.29.0] — 2026-12-24
 

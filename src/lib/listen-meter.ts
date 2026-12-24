@@ -17,6 +17,9 @@ export const LISTEN_MIN_SHARE = 0.5
 // sur la forme d'onde), pas du temps écouté.
 const MAX_STEP_S = 2
 
+// Lire de nouveau la première seconde d'une prise déjà comptée, c'est la relancer du début.
+const RESTART_MAX_S = 1
+
 export function listenThreshold(durationS: number | null | undefined): number {
 	if (!durationS || !Number.isFinite(durationS) || durationS <= 0) return LISTEN_MIN_S
 	return Math.min(LISTEN_MIN_S, durationS * LISTEN_MIN_SHARE)
@@ -29,14 +32,22 @@ export class ListenMeter {
 
 	/**
 	 * Position du lecteur pendant la lecture. Rend `true` une seule fois, au moment où le
-	 * temps lu atteint le seuil ; ensuite plus rien jusqu'à `reset()`.
+	 * temps lu atteint le seuil ; ensuite plus rien jusqu'à `reset()`, ou jusqu'à ce que la
+	 * prise soit relue depuis son début. Revenir sur un passage reste la même lecture.
 	 */
 	advance(time: number, durationS: number | null | undefined): boolean {
 		const last = this.#last
 		this.#last = time
-		if (this.#counted || last === null) return false
+		if (last === null) return false
 		const step = time - last
-		if (step > 0 && step <= MAX_STEP_S) this.#listened += step
+		const played = step > 0 && step <= MAX_STEP_S
+		if (this.#counted) {
+			// Il faut avoir lu ce début : une reconnexion y passe aussi, puis saute à sa position.
+			if (!played || last >= RESTART_MAX_S) return false
+			this.#listened = 0
+			this.#counted = false
+		}
+		if (played) this.#listened += step
 		if (this.#listened < listenThreshold(durationS)) return false
 		this.#counted = true
 		return true

@@ -414,6 +414,9 @@ CREATE TABLE recording_listens (
     recording_id INTEGER NOT NULL REFERENCES recordings(id) ON DELETE CASCADE,
     user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     day          DATE NOT NULL DEFAULT CURRENT_DATE,
+    plays        INTEGER NOT NULL DEFAULT 1 CHECK (plays > 0),
+                                             -- lectures de ce jour-là (migration 067) ; 1 au
+                                             -- minimum pour une ligne antérieure
     PRIMARY KEY (recording_id, user_id, day)
 );
 

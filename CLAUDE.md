@@ -150,7 +150,7 @@ NODE_ENV=production
 - Une écoute de prise se compte dans le navigateur (`ListenMeter`, `src/lib/listen-meter.ts`,
   branché sur le lecteur partagé), jamais dans `/audio/` : les requêtes par plages et le
   préchargement n'y disent rien de ce qui a été entendu. Une ligne par membre, prise et jour,
-  via `src/lib/server/listens.ts`. Le groupe n'en voit que le nombre, les noms restent dans
+  qui compte ses lectures (`plays`), via `src/lib/server/listens.ts`. Le groupe n'en voit que le nombre, les noms restent dans
   `/group/listens`, pour l'admin du groupe. Voir « Écoutes d'une prise » dans docs/features.md
 - Une annonce en bandeau se déclare dans `ANNOUNCEMENTS` (`src/lib/server/announcements.ts`),
   jamais en base ni par un bandeau écrit à la main dans le layout. Son `id` ne se réutilise

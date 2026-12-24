@@ -55,8 +55,8 @@
 	<li>
 		<strong>Écoutes des prises</strong> : quand vous écoutez au moins 30 secondes d'une prise
 		d'un groupe (ou la moitié d'une prise plus courte), le jour de cette écoute est enregistré,
-		une fois par jour au plus. Ni l'heure, ni la durée écoutée, ni les écoutes de votre espace
-		personnel ou d'un lien d'écoute public.
+		avec le nombre de fois où vous avez écouté la prise ce jour-là. Ni l'heure, ni la durée
+		écoutée, ni les écoutes de votre espace personnel ou d'un lien d'écoute public.
 	</li>
 	<li>
 		<strong>Notifications</strong> générées par l'activité de vos groupes.

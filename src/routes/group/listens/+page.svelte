@@ -57,7 +57,7 @@
 		<EmptyState
 			icon="headphones"
 			title="Aucune écoute pour l'instant"
-			text="Une écoute compte dès 30 secondes lues d'une prise, ou la moitié d'une prise courte : une par membre et par jour."
+			text="Une écoute compte dès 30 secondes lues d'une prise, ou la moitié d'une prise courte."
 		/>
 	{:else}
 		<div class="table-scroll">

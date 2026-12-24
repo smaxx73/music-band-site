@@ -196,7 +196,7 @@ Passer par `src/lib/server/audio-trim.ts`.
 Une **écoute** (`POST /api/recordings/[id]/listens`, sans corps) est envoyée par le lecteur
 partagé quand 30 s d'une prise ont été lues (`src/lib/listen-meter.ts`). Tout membre, pour une
 prise avec piste audio du groupe actif (`404` sinon) ; une ligne par membre, prise et jour,
-un second envoi le même jour ne change rien (`201` quand même). Passer par
+chaque envoi du même jour y ajoute une lecture (`plays`). Passer par
 `src/lib/server/listens.ts`.
 
 Une **demande de suppression** (`api/recordings/[id]/deletion-request`) est faite par un membre

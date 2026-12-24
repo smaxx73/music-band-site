@@ -1917,10 +1917,12 @@ que personne n'écoute plus — c'est le préalable à tout rangement pour gagne
   sur la forme d'onde) et l'écart d'une pause ne comptent pas. Toutes les prises jouées
   passent par ce lecteur, y compris depuis leur page
 - **Une écoute = 30 s lues**, ou la moitié d'une prise plus courte. Envoyée une fois par
-  lecture (`POST /api/recordings/[id]/listens`) ; finir la prise et la relancer en refait une
+  lecture (`POST /api/recordings/[id]/listens`) ; finir la prise, ou la reprendre
+  depuis son début, et l'écouter de nouveau en refait une. Revenir sur un passage reste la même lecture
 - **Une ligne par membre, par prise et par jour** (`recording_listens`, migration 054) :
-  réécouter dix fois le même passage un soir reste une écoute. Le jour suffit, ni l'heure ni
-  la durée écoutée ne sont gardées
+  elle porte le **nombre de lectures** de ce jour-là (`plays`, migration 067). Ni l'heure ni la
+  durée écoutée ne sont gardées. Ce nombre n'est affiché nulle part pour l'instant : il servira à
+  repérer les prises peu écoutées. Le 🎧 reste un nombre de **membres**
 - **Le déposant compte comme les autres** : une écoute est une écoute, quel que soit celui
   qui a déposé la prise
 - **Où ça se lit** : le groupe ne voit qu'un **nombre** — sur `/recording/[id]`, 🎧 4 dans
@@ -1939,7 +1941,8 @@ que personne n'écoute plus — c'est le préalable à tout rangement pour gagne
 - Les écoutes partent avec la prise et avec le compte (`ON DELETE CASCADE`). Un membre qui
   quitte le groupe reste parmi les auditeurs : il a écouté
 - **Rien avant la migration** : une prise ancienne n'est « jamais écoutée » que depuis le
-  déploiement. Un critère « pas écoutée depuis… » ne vaudra qu'après quelques mois
+  déploiement. Un critère « pas écoutée depuis… » ne vaudra qu'après quelques mois. De même, les
+  jours d'écoute antérieurs à la migration 067 valent une lecture chacun : c'est un minimum
 - Pas de notification, pas de classement des prises les plus écoutées
 
 ## Édition des commentaires

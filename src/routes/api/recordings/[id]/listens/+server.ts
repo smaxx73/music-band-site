@@ -3,7 +3,7 @@ import { json } from '@sveltejs/kit'
 import { recordListen } from '$lib/server/listens'
 
 // Envoyé par le lecteur partagé quand une écoute est acquise (`src/lib/listen-meter.ts`).
-// Plusieurs envois le même jour n'en font qu'une : la ligne est par membre, prise et jour.
+// Chaque envoi est une lecture de plus : la ligne est par membre, prise et jour, et les compte.
 export const POST: RequestHandler = async ({ locals, params }) => {
 	if (!locals.user) return json({ error: 'Non autorisé' }, { status: 401 })
 	if (!locals.user.current_group_id) return json({ error: 'Aucun groupe actif.' }, { status: 403 })

@@ -44,3 +44,31 @@ test('après une remise à zéro, une nouvelle lecture refait une écoute', () =
 	meter.reset()
 	assert.equal(play(meter, 0, 40, 240), 1)
 })
+
+test('reprendre une prise comptée depuis son début refait une écoute', () => {
+	const meter = new ListenMeter()
+	assert.equal(play(meter, 0, 60, 240), 1)
+	assert.equal(play(meter, 0, 29, 240), 0)
+	assert.equal(play(meter, 29.25, 60, 240), 1)
+})
+
+test('revenir au début en pause, puis relancer, refait une écoute', () => {
+	const meter = new ListenMeter()
+	assert.equal(play(meter, 0, 60, 240), 1)
+	meter.pause()
+	assert.equal(play(meter, 0, 60, 240), 1)
+})
+
+test('réécouter un passage ne refait pas une écoute', () => {
+	const meter = new ListenMeter()
+	assert.equal(play(meter, 0, 60, 240), 1)
+	assert.equal(play(meter, 20, 60, 240), 0)
+	assert.equal(play(meter, 20, 60, 240), 0)
+})
+
+test('une reconnexion qui repasse par 0 ne refait pas une écoute', () => {
+	const meter = new ListenMeter()
+	assert.equal(play(meter, 0, 60, 240), 1)
+	meter.advance(0, 240)
+	assert.equal(play(meter, 60, 120, 240), 0)
+})
