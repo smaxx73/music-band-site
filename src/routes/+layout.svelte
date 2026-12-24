@@ -217,7 +217,9 @@
 {#if data.user}
 	<div class="app-shell">
 		<header class="app-top-bar">
-			<a href="/" class="brand" class:brand-always={!currentGroup} aria-label="BandStash — tableau de bord">
+			<!-- Le logo mène à la présentation, à toutes les largeurs : le tableau de bord a déjà son
+			     entrée de menu et son onglet. -->
+			<a href="/accueil" class="brand" class:brand-always={!currentGroup} aria-label="Découvrir BandStash">
 				<!-- Version en service : c'est elle qu'on cite pour signaler un souci. -->
 				<span class="brand-text">
 					<img src="/brand/bandstash-inverse.svg" alt="" width="144" height="16" />
@@ -247,7 +249,6 @@
 				aria-current={ariaCurrent('/profile')}
 				title="{data.user.display_name} — mon profil"
 			><Avatar userId={data.user.id} name={data.user.display_name} version={data.user.avatar_version} size="27px" /></a>
-			<!-- Vers la présentation : le tableau de bord a déjà son onglet, « Accueil ». -->
 			{#if currentGroup}
 				<a href="/accueil" class="brand-mark" aria-label="Découvrir BandStash">
 					<img src="/brand/bandstash-icone-inverse.svg" alt="" width="30" height="30" />
