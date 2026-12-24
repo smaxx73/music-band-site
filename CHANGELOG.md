@@ -16,6 +16,12 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Aucune migration.
+
+- **Écoutes des prises, pour les admins de groupe** — la page montre maintenant le nombre de lectures et
+  toutes les prises, y compris celles que personne n'a écoutées. On peut les trier de la moins à la plus
+  écoutée.
+
 ## [3.30.0] — 2026-12-24
 
 Migration `067_listen_plays.sql` à appliquer avant la mise à jour.

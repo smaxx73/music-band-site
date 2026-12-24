@@ -46,40 +46,44 @@ export type GroupListens = {
 	session_id: number
 	session_type: SessionType
 	session_date: string
+	/** Lectures de tous les membres (`plays`), 0 pour une prise jamais écoutée. */
+	plays: number
+	/** Le plus récemment venu d'abord ; vide pour une prise jamais écoutée. */
 	listeners: { user_id: number; name: string; avatar_version: number | null; last_day: string }[]
 }
 
 /**
- * Qui a écouté quoi dans le groupe, les prises écoutées le plus récemment d'abord. Pour
- * `/group/listens` seulement : à l'écran du groupe, le nombre suffit, et des noms y
+ * Qui a écouté quoi dans le groupe : toutes ses prises avec piste audio, y compris celles que
+ * personne n'a écoutées, les premières à regarder avant un rangement. Écoutées le plus
+ * récemment d'abord ; la page les trie autrement à la demande. Pour `/group/listens` seulement : à l'écran du groupe, le nombre suffit, et des noms y
  * désigneraient par déduction ceux qui n'ont pas écouté.
  */
-export async function groupListens(groupId: number, limit: number): Promise<GroupListens[]> {
+export async function groupListens(groupId: number): Promise<GroupListens[]> {
 	return sql<GroupListens[]>`
 		SELECT r.id AS recording_id, r.take, so.id AS song_id, so.title AS song_title,
 		       floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS song_cover_version,
 		       ses.id AS session_id, ses.type AS session_type,
 		       to_char(ses.date, 'YYYY-MM-DD') AS session_date,
-		       json_agg(json_build_object(
+		       COALESCE(SUM(l.plays), 0)::int AS plays,
+		       COALESCE(json_agg(json_build_object(
 		           'user_id', l.user_id, 'name', l.name, 'avatar_version', l.avatar_version,
 		           'last_day', l.last_day
-		       ) ORDER BY l.last_day DESC, l.name) AS listeners
-		FROM (
+		       ) ORDER BY l.last_day DESC, l.name) FILTER (WHERE l.user_id IS NOT NULL), '[]') AS listeners
+		FROM recordings r
+		JOIN sessions ses ON ses.id = r.session_id
+		JOIN songs so ON so.id = r.song_id
+		LEFT JOIN song_covers sc ON sc.song_id = so.id
+		LEFT JOIN (
 			SELECT rl.recording_id, u.id AS user_id, u.display_name AS name,
 			       ${AVATAR_VERSION_SQL} AS avatar_version,
-			       to_char(MAX(rl.day), 'YYYY-MM-DD') AS last_day
+			       to_char(MAX(rl.day), 'YYYY-MM-DD') AS last_day, SUM(rl.plays) AS plays
 			FROM recording_listens rl
 			JOIN users u ON u.id = rl.user_id
 			LEFT JOIN user_avatars ua ON ua.user_id = u.id
 			GROUP BY rl.recording_id, u.id, ua.updated_at
-		) l
-		JOIN recordings r ON r.id = l.recording_id
-		JOIN sessions ses ON ses.id = r.session_id
-		JOIN songs so ON so.id = r.song_id
-		LEFT JOIN song_covers sc ON sc.song_id = so.id
-		WHERE ses.group_id = ${groupId}
+		) l ON l.recording_id = r.id
+		WHERE ses.group_id = ${groupId} AND r.file_path IS NOT NULL
 		GROUP BY r.id, so.id, sc.updated_at, ses.id, ses.type, ses.date
-		ORDER BY MAX(l.last_day) DESC, ses.date DESC, r.take
-		LIMIT ${limit}
+		ORDER BY MAX(l.last_day) DESC NULLS LAST, ses.date DESC, so.title, r.take
 	`
 }

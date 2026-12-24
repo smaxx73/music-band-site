@@ -1921,8 +1921,8 @@ que personne n'écoute plus — c'est le préalable à tout rangement pour gagne
   depuis son début, et l'écouter de nouveau en refait une. Revenir sur un passage reste la même lecture
 - **Une ligne par membre, par prise et par jour** (`recording_listens`, migration 054) :
   elle porte le **nombre de lectures** de ce jour-là (`plays`, migration 067). Ni l'heure ni la
-  durée écoutée ne sont gardées. Ce nombre n'est affiché nulle part pour l'instant : il servira à
-  repérer les prises peu écoutées. Le 🎧 reste un nombre de **membres**
+  durée écoutée ne sont gardées. Ce nombre sert à repérer les prises peu
+  écoutées, dans `/group/listens`. Le 🎧 reste un nombre de **membres**
 - **Le déposant compte comme les autres** : une écoute est une écoute, quel que soit celui
   qui a déposé la prise
 - **Où ça se lit** : le groupe ne voit qu'un **nombre** — sur `/recording/[id]`, 🎧 4 dans
@@ -1930,11 +1930,16 @@ que personne n'écoute plus — c'est le préalable à tout rangement pour gagne
   provenance, à côté du déposant. Rien tant que personne ne l'a écoutée. Nommer les
   auditeurs désignerait par déduction ceux qui n'ont pas écouté
 - **Le détail est dans `/group/listens`**, réservé aux admins du groupe (`canManageGroup`,
-  admins globaux compris), liée depuis `/group` et `/admin` : pour le groupe actif, les 100
-  prises écoutées le plus récemment, chaque auditeur avec le jour de sa dernière écoute.
+  admins globaux compris), liée depuis `/group` et `/admin` : **toutes** les prises
+  avec piste audio du groupe actif, chaque auditeur avec le jour de sa dernière écoute.
   Un tableau : la prise (pochette, morceau, numéro), sa session (feuillet, date), les
   auditeurs — photos en pile, noms regroupés par jour (« Julie, Marc (aujourd'hui) ·
-  Thomas (hier) ») — et leur nombre. La page rappelle que les noms ne se lisent qu'ici
+  Thomas (hier) ») —, leur nombre et celui des **lectures**, toutes personnes confondues : le
+  détail par membre n'est pas montré. Une prise sans écoute y figure aussi, « Jamais écoutée ».
+  La page rappelle que les noms ne se lisent qu'ici, et depuis quand les écoutes sont enregistrées
+- **Trois ordres** (`?tri=`) : Écoutées récemment (par défaut), **Moins écoutées** — à lectures
+  égales, la session la plus ancienne d'abord : une prise d'hier sans écoute n'est pas délaissée —,
+  Plus écoutées
 - **Pas compté** : les enregistrements perso (ils ne sont qu'à leur propriétaire), les liens
   d'écoute publics (voir « Lien d'écoute public » : la dernière ouverture suffit), la vidéo
   YouTube d'une prise, et l'écoute comparée de l'amélioration du son
@@ -1943,7 +1948,7 @@ que personne n'écoute plus — c'est le préalable à tout rangement pour gagne
 - **Rien avant la migration** : une prise ancienne n'est « jamais écoutée » que depuis le
   déploiement. Un critère « pas écoutée depuis… » ne vaudra qu'après quelques mois. De même, les
   jours d'écoute antérieurs à la migration 067 valent une lecture chacun : c'est un minimum
-- Pas de notification, pas de classement des prises les plus écoutées
+- Pas de notification, pas de classement montré au groupe : le tri n'existe que pour ses admins
 
 ## Édition des commentaires
 

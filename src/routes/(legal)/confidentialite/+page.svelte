@@ -91,7 +91,7 @@
 	<li>
 		Les <strong>administrateurs</strong> de la plateforme gèrent les comptes et les groupes.
 		Avec les administrateurs d'un groupe, ils voient qui a écouté les prises de ce groupe
-		(avec le jour de la dernière écoute). Ils n'ont pas accès aux espaces personnels.
+		(avec le jour de la dernière écoute) et combien de fois chaque prise a été lue. Ils n'ont pas accès aux espaces personnels.
 	</li>
 	<li>
 		<strong>Toute personne qui détient un lien d'écoute public</strong>, si un membre du

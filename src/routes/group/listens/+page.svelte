@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageData } from './$types'
+	import { page } from '$app/state'
 	import { formatDateOnly, nearDayLabel } from '$lib/date'
 	import Avatar from '$lib/components/Avatar.svelte'
 	import EmptyState from '$lib/components/EmptyState.svelte'
@@ -16,7 +17,21 @@
 		return nearDayLabel(day)?.toLowerCase() ?? formatDateOnly(day, { day: 'numeric', month: 'short' })
 	}
 
-	type Listener = PageData['recordings'][number]['listeners'][number]
+	type Take = PageData['recordings'][number]
+	type Listener = Take['listeners'][number]
+
+	// ─── Tri ───────────────────────────────────────────────────────────────
+	// Dans l'URL (`?tri=`), comme la vue du fil : il survit à l'aller-retour vers une prise.
+	// À lectures égales, la session la plus ancienne passe devant dans « Moins écoutées » : une
+	// prise d'hier sans écoute n'a rien d'une prise délaissée.
+	const SORTS: { param: string | null; label: string; compare?: (a: Take, b: Take) => number }[] = [
+		{ param: null, label: 'Écoutées récemment' }, // l'ordre du serveur
+		{ param: 'moins', label: 'Moins écoutées', compare: (a, b) => a.plays - b.plays || a.session_date.localeCompare(b.session_date) },
+		{ param: 'plus', label: 'Plus écoutées', compare: (a, b) => b.plays - a.plays }
+	]
+	const sort = $derived(SORTS.find((s) => s.param === page.url.searchParams.get('tri')) ?? SORTS[0])
+	const recordings = $derived(sort.compare ? [...data.recordings].sort(sort.compare) : data.recordings)
+	const neverCount = $derived(data.recordings.filter((r) => r.plays === 0).length)
 
 	// « Julie, Marc (aujourd'hui) · Thomas (hier) » : le jour une fois par groupe de noms,
 	// plutôt que répété après chacun.
@@ -46,20 +61,37 @@
 			<p class="kicker">{data.groupName ? `${data.groupName} · ` : ''}réservé aux admins du groupe</p>
 			<h1>Écoutes des prises</h1>
 		</div>
-		<p class="scope">Les {data.limit} prises écoutées le plus récemment</p>
+		{#if data.recordings.length > 0}
+			<p class="scope">
+				{data.recordings.length} prise{data.recordings.length > 1 ? 's' : ''}{neverCount > 0 ? `, dont ${neverCount} jamais écoutée${neverCount > 1 ? 's' : ''}` : ''}
+			</p>
+		{/if}
 	</div>
 
 	<p class="privacy">
-		Les membres ne voient que le nombre d'auditeurs d'une prise. Les noms ne se lisent qu'ici.
+		Les membres ne voient que le nombre d'auditeurs d'une prise. Les noms et les lectures ne se lisent qu'ici.
+		Les écoutes sont enregistrées depuis le 8 novembre 2026, et chaque lecture depuis le 24 décembre :
+		avant, un jour d'écoute compte pour une lecture. Les liens d'écoute publics et les vidéos n'y sont pas.
 	</p>
 
 	{#if data.recordings.length === 0}
 		<EmptyState
 			icon="headphones"
-			title="Aucune écoute pour l'instant"
-			text="Une écoute compte dès 30 secondes lues d'une prise, ou la moitié d'une prise courte."
+			title="Aucune prise pour l'instant"
+			text="Les prises du groupe apparaîtront ici avec leurs écoutes : une lecture compte dès 30 secondes, ou la moitié d'une prise courte."
 		/>
 	{:else}
+		<nav class="page-tabs" aria-label="Trier les prises">
+			{#each SORTS as s (s.label)}
+				<a
+					href={s.param ? `/group/listens?tri=${s.param}` : '/group/listens'}
+					aria-current={sort === s ? 'page' : undefined}
+					data-sveltekit-noscroll
+					data-sveltekit-replacestate
+				>{s.label}</a>
+			{/each}
+		</nav>
+
 		<div class="table-scroll">
 			<table class="data-table listens-table">
 				<thead>
@@ -67,11 +99,12 @@
 						<th>Prise</th>
 						<th>Session</th>
 						<th>Auditeurs</th>
-						<th class="total">Total</th>
+						<th class="total">Membres</th>
+						<th class="total">Lectures</th>
 					</tr>
 				</thead>
 				<tbody>
-					{#each data.recordings as recording (recording.recording_id)}
+					{#each recordings as recording (recording.recording_id)}
 						<tr>
 							<td class="take-cell">
 								<span class="take">
@@ -89,21 +122,26 @@
 								</a>
 							</td>
 							<td data-label="Auditeurs">
-								<span class="listeners">
-									<span class="faces" aria-hidden="true">
-										{#each recording.listeners.slice(0, AVATARS_SHOWN) as listener (listener.user_id)}
-											<span class="face"><Avatar userId={listener.user_id} name={listener.name} version={listener.avatar_version} size="1.6rem" /></span>
-										{/each}
-										{#if recording.listeners.length > AVATARS_SHOWN}
-											<span class="face more">+{recording.listeners.length - AVATARS_SHOWN}</span>
-										{/if}
+								{#if recording.listeners.length === 0}
+									<span class="never">Jamais écoutée</span>
+								{:else}
+									<span class="listeners">
+										<span class="faces" aria-hidden="true">
+											{#each recording.listeners.slice(0, AVATARS_SHOWN) as listener (listener.user_id)}
+												<span class="face"><Avatar userId={listener.user_id} name={listener.name} version={listener.avatar_version} size="1.6rem" /></span>
+											{/each}
+											{#if recording.listeners.length > AVATARS_SHOWN}
+												<span class="face more">+{recording.listeners.length - AVATARS_SHOWN}</span>
+											{/if}
+										</span>
+										<span class="names">
+											{#each byDay(recording.listeners) as group, i (i)}{i > 0 ? ' · ' : ''}{group.names} <span class="day">({group.day})</span>{/each}
+										</span>
 									</span>
-									<span class="names">
-										{#each byDay(recording.listeners) as group, i (i)}{i > 0 ? ' · ' : ''}{group.names} <span class="day">({group.day})</span>{/each}
-									</span>
-								</span>
+								{/if}
 							</td>
-							<td class="total" data-label="Total">{recording.listeners.length}</td>
+							<td class="total" data-label="Membres">{recording.listeners.length}</td>
+							<td class="total" data-label="Lectures">{recording.plays}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -193,6 +231,7 @@
 		box-sizing: content-box;
 	}
 
+	.never { font-size: var(--text-xs); font-style: italic; color: var(--color-text-secondary); }
 	.names { font-size: var(--text-xs); color: var(--color-text-secondary); }
 	.day { color: var(--color-text-muted); white-space: nowrap; }
 
@@ -200,6 +239,6 @@
 
 	@media (max-width: 640px) {
 		.take-cell { flex-basis: 100%; }
-		.listens-table td.total { margin-left: auto; }
+		.listens-table td.total { font-size: var(--text-xs); }
 	}
 </style>
