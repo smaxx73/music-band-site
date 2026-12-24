@@ -1487,8 +1487,8 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
   étroite (requête de conteneur, ≤ 600 px) : le lieu et le fichier s'effacent, « Partager »
   se réduit à son icône et la playlist passe dans le menu ⋮
 - **Menu ⋮** de l'en-tête : ajouter à une playlist (colonne étroite), ajouter ou modifier
-  la note, changer de morceau, voir sur YouTube. Ce qui se fait rarement n'occupe pas
-  l'en-tête. Un morceau « À nommer », lui, garde son champ « Renommer » sous le lecteur :
+  la note, modifier la complétude, changer de morceau, voir sur YouTube. Ce qui se fait
+  rarement n'occupe pas l'en-tête. Un morceau « À nommer », lui, garde son champ « Renommer » sous le lecteur :
   c'est le geste attendu
 - **Bandeau du lecteur**, en bas de sa carte : à gauche ce qui touche au son (« Son
   amélioré · Comparer », proposition d'amélioration, recadrage à rétablir), à droite
@@ -3095,8 +3095,10 @@ du membre : avoir renseigné son nom ne l'oblige pas à l'afficher.
 
 La qualité et la complétude sont indépendantes. Le sélecteur du lecteur permet de
 choisir Complète, Partielle, Passage travaillé ou Indéterminée. Automatique reprend
-l’estimation, sans perdre le résultat calculé lors d’une correction. La session et la
-fiche morceau se filtrent par étiquette. Les playlists affichent aussi ce repère.
+l’estimation, sans perdre le résultat calculé lors d’une correction. Une fois le choix
+fait, le sélecteur quitte le bandeau : l’étiquette suffit, et « Modifier la complétude »,
+dans le menu ⋮, le rouvre. En automatique, il reste en vue. La session et la fiche
+morceau se filtrent par étiquette. Les playlists affichent aussi ce repère.
 
 L’analyse compare chaque prise aux autres interprétations du même morceau, en
 excluant son identifiant et ses doublons. Elle croise la durée de référence de la

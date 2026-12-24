@@ -72,6 +72,18 @@
 	})
 	let savingLabel = $state(false)
 	let labelError = $state('')
+	// Une complétude choisie se lit dans son étiquette : le sélecteur ne reste en vue que tant
+	// que personne n'a tranché. Ensuite, le menu ⋮ le rouvre.
+	let editingLabel = $state(false)
+	let labelChoice = $state<HTMLElement | null>(null)
+	const showLabelChoice = $derived(!recording.completeness_manual || editingLabel)
+
+	async function startEditLabel() {
+		editingLabel = true
+		await tick()
+		labelChoice?.querySelector('select')?.focus()
+	}
+
 	async function saveLabel(value: string) {
 		const id = recording.id
 		savingLabel = true
@@ -83,8 +95,11 @@
 			})
 			if (!res.ok) throw new Error()
 			const updated = await res.json()
-			if (recording.id === id) recording = { ...recording, completeness_manual: updated.completeness_manual,
-				completeness_auto: updated.completeness_auto, coverage_pct: updated.coverage_pct }
+			if (recording.id === id) {
+				recording = { ...recording, completeness_manual: updated.completeness_manual,
+					completeness_auto: updated.completeness_auto, coverage_pct: updated.coverage_pct }
+				editingLabel = false
+			}
 		} catch {
 			labelError = 'Étiquette non enregistrée.'
 		} finally {
@@ -627,8 +642,13 @@
 					{#if recording.song_key}<span class="key">{recording.song_key}</span>{/if}
 					{#if recording.status}<span class="badge badge-quality-{qualityClass(recording.status)}" title="Qualité : se règle sur la page de la session">{recording.status}</span>{/if}
 				</h1>
-				<TakeChoice bind:value={() => recording.completeness_manual ?? '', (value) => void saveLabel(value)}
-					auto={recording.completeness_auto} coverage={recording.coverage_pct} disabled={savingLabel} />
+				{#if showLabelChoice}
+					<!-- Rouvert par le menu et laissé tel quel, il se referme en perdant le focus. -->
+					<div bind:this={labelChoice} onfocusout={() => { if (!savingLabel) editingLabel = false }}>
+						<TakeChoice bind:value={() => recording.completeness_manual ?? '', (value) => void saveLabel(value)}
+							auto={recording.completeness_auto} coverage={recording.coverage_pct} disabled={savingLabel} />
+					</div>
+				{/if}
 				{#if labelError}<span role="alert">{labelError}</span>{/if}
 				<div class="meta">
 					<span class="meta-text">
@@ -727,6 +747,9 @@
 					{/if}
 					<button class="menu-item" role="menuitem" onclick={() => actionFromMenu(startEditNotes)}>
 						<Icon name="pencil" /> {recording.notes ? 'Modifier la note' : 'Ajouter une note'}
+					</button>
+					<button class="menu-item" role="menuitem" onclick={() => actionFromMenu(startEditLabel)}>
+						<Icon name="check" /> Modifier la complétude
 					</button>
 					<button class="menu-item" role="menuitem" onclick={() => actionFromMenu(() => (moveOpen = true))}>
 						<Icon name="music" /> Changer de morceau

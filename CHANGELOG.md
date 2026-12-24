@@ -16,6 +16,11 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Aucune migration.
+
+- **Bandeau du lecteur allégé** — une fois la complétude d'une prise choisie, seule son étiquette reste
+  affichée. Pour la changer : menu ⋮, « Modifier la complétude ».
+
 ## [3.29.0] — 2026-12-24
 
 Aucune migration.
