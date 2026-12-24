@@ -16,6 +16,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.30.0] — 2026-12-24
+
 Migration `067_listen_plays.sql` à appliquer avant la mise à jour.
 
 - **Bandeau du lecteur allégé** — une fois la complétude d'une prise choisie, seule son étiquette reste
