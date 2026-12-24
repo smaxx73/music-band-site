@@ -21,6 +21,9 @@ Aucune migration.
 - **Découvrir BandStash en vidéo** — la page d'accueil présente l'enregistrement des répétitions, l'écoute
   à plusieurs et l'espace perso, avec une courte vidéo pour chacun. De quoi montrer l'application à un
   autre groupe, qui peut y demander un accès.
+- **Logo sur téléphone** — il passe en haut à droite, et mène à la présentation en vidéos.
+- **« Découvrir BandStash »** — c'est le nouveau nom du lien « Page d'accueil », en bas du menu et de la page
+  « Plus ». « Accueil » ne désigne plus que le tableau de bord.
 - **Liens d'écoute publics** — le logo et les mentions légales y menaient à une page introuvable. Ils
   fonctionnent, et « Découvrir BandStash » y présente l'application à qui vient d'écouter.
 

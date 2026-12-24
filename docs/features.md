@@ -1561,7 +1561,8 @@ Trois mises en page, toutes dans `src/routes/+layout.svelte` :
   actif porte `aria-current` (`page` sur la page même, `true` dans sa section)
 - La cloche des notifications reste dans la barre du haut à toutes les largeurs ; le
   logo BandStash mène au tableau de bord. Au téléphone, il se réduit à son vinyle dans le bac
-  (`bandstash-icone-inverse.svg`), à gauche du groupe
+  (`bandstash-icone-inverse.svg`), tout à droite, et mène à la présentation (`/accueil`) : le
+  tableau de bord a déjà son onglet
 - **La marque** est BandStash : `static/brand/bandstash.svg` (fond clair), `bandstash-inverse.svg`
   (barre du haut), `bandstash-icone.svg` (onglet du navigateur). L'autre option, RE·CORD, est
   gardée en réserve sans être affichée : `static/brand/record*`, `vinyle.svg` et `AnimatedLogo.svelte`
@@ -3040,9 +3041,11 @@ du membre : avoir renseigné son nom ne l'oblige pas à l'afficher.
   Chaque remplacement alourdit l'historique Git : n'y mettre que des versions définitives et allégées
   (2 à 4 Mo). Une nouvelle vidéo du même nom suffit, son adresse change au build
 - **On y arrive** par l'adresse du site hors connexion, par « Découvrir BandStash » sur `/login` et sous
-  un lien d'écoute public, et, connecté, par « Page d'accueil » (barre latérale, page « Plus »). Le
+  un lien d'écoute public, et, connecté, par le même libellé (barre latérale, page « Plus »). Le
   domaine d'écoute public ne sert que `/ecoute/*` : ses liens vers le reste du site portent l'adresse
   complète (`siteOrigin`, `src/lib/legal.ts`), jamais un chemin relatif
+- **Un mot par page** : à l'écran, « Accueil » est le tableau de bord (onglet du téléphone, rail) ;
+  cette page-ci s'appelle « Découvrir BandStash », même si son adresse est `/accueil`
 - **« Demander un accès »**, hors connexion seulement : un e-mail prérempli vers le contact des
   mentions légales (`LEGAL.publisher.email`). Pas d'inscription : les comptes s'ouvrent par un admin
 
@@ -3051,8 +3054,8 @@ du membre : avoir renseigné son nom ne l'oblige pas à l'afficher.
 - **Publiques** (`PUBLIC_PATHS`, `src/routes/+layout.server.ts`) : la LCEN exige des mentions
   « directement et facilement accessibles », y compris à qui n'a pas de compte
 - Liées depuis l'accueil public, `/login`, le bas de la barre latérale et la page « Plus »
-  (`LegalLinks.svelte`). Dans ces deux derniers, « Page d'accueil » les précède (`home`) : connecté,
-  rien d'autre ne mène à `/accueil`, `/` et le logo ouvrant le tableau de bord
+  (`LegalLinks.svelte`). Dans ces deux derniers, « Découvrir BandStash » les précède (`home`) : connecté,
+  `/` ouvre le tableau de bord, et seul le logo du téléphone mène aussi à `/accueil`
 - Éditeur, hébergeur et contact vivent dans `src/lib/legal.ts`, seul endroit à modifier.
   Un champ encore inconnu vaut `TO_COMPLETE` et s'affiche tel quel plutôt que d'être inventé
 - La politique de confidentialité décrit ce que fait **réellement** l'application : toute

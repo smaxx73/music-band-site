@@ -225,13 +225,8 @@
 				</span>
 			</a>
 			<!-- Au téléphone, la barre latérale n'existe plus : le groupe actif prend la
-			     place du nom BandStash ; du logo ne reste que le vinyle dans son bac. -->
+			     place du nom BandStash, et le logo se réduit à son vinyle, à droite. -->
 			<div class="bar-group">
-				{#if currentGroup}
-					<a href="/" class="brand-mark" aria-label="BandStash — tableau de bord">
-						<img src="/brand/bandstash-icone-inverse.svg" alt="" width="30" height="30" />
-					</a>
-				{/if}
 				<GroupSwitcher user={data.user} groups={data.user.groups} currentGroupId={data.user.current_group_id} {unreadByGroup} variant="bar" />
 			</div>
 			<div class="top-spacer"></div>
@@ -252,6 +247,12 @@
 				aria-current={ariaCurrent('/profile')}
 				title="{data.user.display_name} — mon profil"
 			><Avatar userId={data.user.id} name={data.user.display_name} version={data.user.avatar_version} size="27px" /></a>
+			<!-- Vers la présentation : le tableau de bord a déjà son onglet, « Accueil ». -->
+			{#if currentGroup}
+				<a href="/accueil" class="brand-mark" aria-label="Découvrir BandStash">
+					<img src="/brand/bandstash-icone-inverse.svg" alt="" width="30" height="30" />
+				</a>
+			{/if}
 		</header>
 
 		<div class="app-body">
@@ -491,7 +492,7 @@
 	.bar-group { display: none; align-items: center; min-width: 0; }
 
 	.brand-mark {
-		display: flex;
+		display: none;
 		align-items: center;
 		justify-content: center;
 		flex-shrink: 0;
@@ -813,7 +814,8 @@
 		.user-avatar,
 		.app-sidebar { display: none; }
 
-		.bar-group { display: flex; }
+		.bar-group,
+		.brand-mark { display: flex; }
 
 		.app-body { flex-direction: column; }
 

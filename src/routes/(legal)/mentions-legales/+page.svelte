@@ -54,7 +54,7 @@
 <p>
 	{LEGAL.siteName} est un outil privé, sans publicité et non commercial, mis à disposition par
 	l'association à ses membres pour partager les enregistrements de répétition de leurs groupes,
-	suivre leurs morceaux et organiser leurs sessions. En dehors de la page d'accueil et des
+	suivre leurs morceaux et organiser leurs sessions. En dehors de la page de présentation et des
 	présentes pages, son contenu n'est accessible qu'aux titulaires d'un compte, et seulement
 	pour les groupes dont ils sont membres.
 </p>

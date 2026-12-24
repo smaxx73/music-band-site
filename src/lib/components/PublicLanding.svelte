@@ -1,7 +1,7 @@
 <!-- Page d'accueil publique : montrée sur "/" hors connexion, et toujours sur "/accueil".
      Hors connexion, le formulaire de connexion (celui de /login, même action) ne se
      déplie qu'après un clic sur "Se connecter" — la description reste visible avant.
-     Connecté, on y arrive par « Page d'accueil », près des liens légaux (LegalLinks) : la page propose alors
+     Connecté, on y arrive par « Découvrir BandStash », près des liens légaux (LegalLinks) : la page propose alors
      d'emblée le tableau de bord, plutôt que de laisser chercher la sortie dans le menu.
      Dessous, la présentation en vidéos (LandingTour) : le premier écran reste à la connexion. -->
 <script lang="ts">
