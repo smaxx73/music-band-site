@@ -16,6 +16,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.28.0] — 2026-12-24
+
 Aucune migration.
 
 - **Découvrir BandStash en vidéo** — la page d'accueil présente l'enregistrement des répétitions, l'écoute
