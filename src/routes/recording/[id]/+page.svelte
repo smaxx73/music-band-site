@@ -773,16 +773,19 @@
 			</div>
 		{/if}
 		{#if showVideo && recording.youtube_video_id}
-			<YouTubePlayer
-				videoId={recording.youtube_video_id}
-				markers={commentMarkers}
-				seekRequest={seekRequest}
-				toggleRequest={videoToggleRequest}
-				onStateChange={(state) => {
-					playerState = state
-				}}
-				onMarkerSelect={selectMarker}
-			/>
+			{#key recording.id}
+				<YouTubePlayer
+					videoId={recording.youtube_video_id}
+					knownDuration={recording.duration_s}
+					markers={commentMarkers}
+					seekRequest={seekRequest}
+					toggleRequest={videoToggleRequest}
+					onStateChange={(state) => {
+						playerState = state
+					}}
+					onMarkerSelect={selectMarker}
+				/>
+			{/key}
 		{:else}
 			{#key `${sharedTrackMatches}-${audioGeneration}`}
 				<AudioPlayer

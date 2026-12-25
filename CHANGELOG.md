@@ -24,6 +24,10 @@ d'abord, puis `PUBLIC_SHARE_ORIGIN=https://ecoute.bandstash.app` dans le `.env` 
   récupère sur music.maximenguyen.fr/record.
 - **Nouvelle adresse de contact : contact@bandstash.app**, pour une question, une demande d'accès ou tes
   données personnelles.
+- **Vidéos YouTube** — une vidéo ne se charge plus à l'ouverture de la page, seulement quand tu la lances :
+  YouTube ne dépose plus de cookies avant. À l'envoi d'une vidéo, lance l'aperçu pour que sa durée s'enregistre.
+- **Politique de confidentialité** — cookies, réglages gardés dans le navigateur, liens d'écoute et journaux
+  y sont décrits plus précisément.
 
 ## [3.31.0] — 2026-12-24
 

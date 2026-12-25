@@ -101,7 +101,9 @@
 {/if}
 
 {#if view === 'video' && videoId}
-	<YouTubePlayer {videoId} {markers} {seekRequest} {onStateChange} {onMarkerSelect} />
+	{#key videoId}
+		<YouTubePlayer {videoId} knownDuration={duration} {markers} {seekRequest} {onStateChange} {onMarkerSelect} />
+	{/key}
 {:else if track}
 	<!-- Changer d'onglet détruit ce lecteur, et son `<audio>` avec lui : l'audio s'arrête. -->
 	{#key sharedMatches}

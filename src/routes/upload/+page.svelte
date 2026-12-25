@@ -539,10 +539,14 @@
 						<YouTubePlayer
 							{videoId}
 							onStateChange={(state) => {
-								if (state.duration) videoDurationS = state.duration
+								// Zéro compris : un autre lien ne garde pas la durée du précédent.
+								videoDurationS = state.duration
 							}}
 						/>
 					{/key}
+					{#if !videoDurationS}
+						<p class="hint">Lance l'aperçu pour vérifier la vidéo : sa durée s'enregistrera avec la prise.</p>
+					{/if}
 				{/if}
 
 				<div class="field">

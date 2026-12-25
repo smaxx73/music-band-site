@@ -73,8 +73,10 @@ Internet → Caddy système (80/443) → localhost:3000 → container app → co
   l'application après contrôle de la session et du groupe actif. Caddy doit proxyfier
   `/audio/*` vers l'application, sans règle `file_server` publique pour ce chemin.
 - `/ecoute/*` (liens d'écoute publics) est proxyfié comme le reste : le jeton y est
-  vérifié par l'application. Il figure dans l'URL, donc dans les journaux d'accès de Caddy —
-  les garder courts (voir `accessLogRetentionDays` dans `src/lib/legal.ts`).
+  vérifié par l'application. Il figure dans l'URL, donc dans les erreurs que journalise Caddy.
+  Ces journaux sont gardés 90 jours au plus (`roll_interval` et `roll_keep_for` du Caddyfile,
+  `accessLogRetentionDays` dans `src/lib/legal.ts`). Pas de journal d'accès : en activer un
+  (`log` dans un site) oblige à revoir la politique de confidentialité
 
 ## Domaine dédié aux liens publics
 

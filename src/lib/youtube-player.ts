@@ -1,8 +1,8 @@
 /**
  * Chargement de l'API IFrame de YouTube, côté navigateur uniquement.
  *
- * Le script est chargé à la demande, une seule fois, et seulement sur les pages qui
- * affichent une prise YouTube. Les types ci-dessous ne couvrent que ce que l'application
+ * Le script est chargé une seule fois, et seulement quand quelqu'un lance une vidéo : il
+ * vient de `youtube.com` et dépose des cookies dès son chargement. Les types ci-dessous ne couvrent que ce que l'application
  * utilise : pas de dépendance @types pour une poignée de méthodes.
  */
 

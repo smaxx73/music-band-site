@@ -12,7 +12,7 @@
 <p class="legal-updated">Dernière mise à jour : {LEGAL.lastUpdated}</p>
 
 <p>
-	Informations fournies en application de l'article 6 de la loi n° 2004-575 du 21 juin 2004
+	Informations fournies en application de l'article 1-1 de la loi n° 2004-575 du 21 juin 2004
 	pour la confiance dans l'économie numérique (LCEN).
 </p>
 

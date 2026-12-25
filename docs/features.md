@@ -726,8 +726,13 @@ audio, une vidéo YouTube, ou les deux (contrainte `recordings_source`, migratio
   la protège pas, et une vidéo privée ne s'intègre pas
 - `/recording/[id]` : avec les deux, onglets **Audio** (par défaut : c'est la piste que jouent
   la barre du bas et les playlists) et **Vidéo**. Vidéo seule : le lecteur YouTube directement
-  (`youtube-nocookie.com`, script chargé à la demande), avec une barre de progression qui porte
+  (`youtube-nocookie.com`), avec une barre de progression qui porte
   les marqueurs de commentaires. Lancer l'un des lecteurs met l'autre en pause
+- **YouTube ne se charge qu'au clic**, ici comme pour une publication ou l'aperçu de `/upload` :
+  avant, une image et un ▶, avec la mention des cookies que YouTube peut déposer. Son script en
+  pose dès son chargement, d'où l'absence de bandeau cookies ailleurs. Se déplacer ou ouvrir
+  `?t=` avant ce clic retient la position, sans rien charger. Dans `/upload`, la durée n'est
+  connue qu'une fois l'aperçu lancé
 - Avec les deux, la page pilote seule sa prise : la barre du bas reste masquée sur les deux
   onglets (elle y rejouerait la même prise en double, et l'ancrage des commentaires suit le
   lecteur affiché), et passer à l'onglet Vidéo met l'audio en pause. Une vidéo seule laisse
@@ -3097,7 +3102,7 @@ du membre : avoir renseigné son nom ne l'oblige pas à l'afficher.
   nouvelle donnée collectée, tout nouveau cookie ou service tiers (comme les vidéos YouTube)
   doit y être reporté
 - Pas de bandeau cookies : seuls des cookies strictement nécessaires sont posés
-  (`band_session`, `band_group`, `band_group_switched`)
+  (`band_session`, `band_group`, `band_group_switched`), et YouTube ne se charge qu'au clic
 
 ## Complétude des prises
 

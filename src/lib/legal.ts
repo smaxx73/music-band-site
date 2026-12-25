@@ -3,7 +3,7 @@
  *
  * Regroupées ici pour qu'un changement de bureau, d'adresse ou d'hébergeur se corrige
  * à un seul endroit. Les champs valant `TO_COMPLETE` sont exigés par la loi (LCEN
- * art. 6, RGPD art. 13) mais inconnus au moment de l'écriture : ils s'affichent tels
+ * art. 1-1, RGPD art. 13) mais inconnus au moment de l'écriture : ils s'affichent tels
  * quels tant qu'ils ne sont pas renseignés, plutôt que d'inventer une valeur.
  */
 
@@ -21,7 +21,8 @@ export const LEGAL = {
 		name: 'Rock and More',
 		legalForm: 'Association loi 1901',
 		website: 'https://rockandmore.org',
-		address: `${TO_COMPLETE} — Guichen (35580)`,
+		// Ville seule, par choix. À revoir si le siège change, ou si BandStash devient payant.
+		address: 'Guichen (35580)',
 		rna: 'W352006491',
 		siren: '988 190 054',
 		email: 'contact@bandstash.app'
@@ -35,12 +36,12 @@ export const LEGAL = {
 		address: '7 place de la Gare, BP 70109, 57201 Sarreguemines Cedex, France',
 		phone: '09 70 80 89 11',
 		website: 'https://www.ionos.fr',
-		// Pays du centre de données du VPS (espace client IONOS) : conditionne la mention
-		// d'un transfert hors Union européenne dans la politique de confidentialité.
-		serverLocation: TO_COMPLETE
+		// L'espace client IONOS ne dit que « Europe », pas le pays. Ne pas écrire « Union
+		// européenne » sans confirmation d'IONOS : un centre au Royaume-Uni n'en ferait pas partie.
+		serverLocation: 'Europe'
 	},
 
-	// Durée de conservation des journaux d'accès de Caddy (rotation par défaut : 90 jours).
+	// Journaux de Caddy : 30 jours par fichier, gardé 60 jours ensuite (vps-rockandmore/Caddyfile).
 	accessLogRetentionDays: 90
 } as const
 

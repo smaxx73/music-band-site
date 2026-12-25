@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { onDestroy, onMount, untrack } from 'svelte'
+	import { onDestroy, untrack } from 'svelte'
 	import { player as sharedPlayer } from '$lib/player.svelte'
-	import { formatTimecode } from '$lib/youtube'
+	import { formatTimecode, youtubeThumbnailUrl } from '$lib/youtube'
 	import Icon from '$lib/components/Icon.svelte'
 	import { loadYouTubeApi, youtubeErrorMessage, YT_STATE, type YTPlayer } from '$lib/youtube-player'
 
@@ -10,6 +10,7 @@
 
 	let {
 		videoId,
+		knownDuration = null,
 		markers = [],
 		seekRequest = null,
 		toggleRequest = null,
@@ -17,6 +18,8 @@
 		onMarkerSelect = () => {}
 	}: {
 		videoId: string
+		/** Durée déjà connue : place les repères avant que YouTube ne soit chargé. */
+		knownDuration?: number | null
 		markers?: Marker[]
 		seekRequest?: { seconds: number; token: number } | null
 		/** Lecture / pause demandée de l'extérieur (barre réduite de la page d'une prise). */
@@ -26,28 +29,41 @@
 	} = $props()
 
 	let hostEl = $state<HTMLElement | null>(null)
+	let playButton = $state<HTMLButtonElement | null>(null)
 	let yt: YTPlayer | null = null
+	// Tant qu'on n'a pas lancé la vidéo, il n'y a qu'une image : le script de YouTube dépose
+	// des cookies dès son chargement, avant toute lecture.
+	let started = $state(false)
 	let ready = $state(false)
 	let isPlaying = $state(false)
 	let currentTime = $state(0)
-	let duration = $state(0)
+	let duration = $state(untrack(() => knownDuration ?? 0))
 	let errorMessage = $state<string | null>(null)
 	let lastSeekToken: number | null = null
-	let lastToggleToken: number | null = null
+	// Une demande antérieure au montage (onglet quitté puis rouvert) ne relance rien.
+	let lastToggleToken = untrack(() => toggleRequest?.token ?? null)
+	let destroyed = false
 	let poll: ReturnType<typeof setInterval> | null = null
 
 	$effect(() => {
-		onStateChange({ currentTime, duration, isPlaying, ready })
+		// Avant le lancement aussi, il répond : lecture et déplacement sont pris en compte.
+		onStateChange({ currentTime, duration, isPlaying, ready: ready || !started })
 	})
 
 	// L'API IFrame n'émet aucun événement de progression : on relit la position.
 	function tick() {
 		if (!yt || !ready) return
 		currentTime = yt.getCurrentTime()
-		if (!duration) duration = yt.getDuration()
+		// Celle de YouTube l'emporte sur la durée connue, dès qu'il la donne.
+		duration = yt.getDuration() || duration
 	}
 
-	onMount(async () => {
+	async function start() {
+		if (started) return
+		started = true
+		sharedPlayer.pause()
+		// L'image cliquée disparaît : le focus passe au bouton qui pilote la vidéo.
+		playButton?.focus({ preventScroll: true })
 		let api
 		try {
 			api = await loadYouTubeApi()
@@ -55,7 +71,7 @@
 			errorMessage = 'Impossible de charger le lecteur YouTube (réseau ou bloqueur de contenu).'
 			return
 		}
-		if (!hostEl) return
+		if (destroyed || !hostEl) return
 
 		// YouTube remplace l'élément reçu par son iframe : on lui en donne un que Svelte ne gère pas.
 		const target = document.createElement('div')
@@ -71,7 +87,9 @@
 			events: {
 				onReady: () => {
 					ready = true
-					duration = yt?.getDuration() ?? 0
+					duration = yt?.getDuration() || duration
+					if (currentTime > 0) yt?.seekTo(currentTime, true)
+					yt?.playVideo()
 				},
 				onStateChange: (event) => {
 					isPlaying = event.data === YT_STATE.PLAYING
@@ -86,9 +104,10 @@
 		})
 
 		poll = setInterval(tick, 250)
-	})
+	}
 
 	onDestroy(() => {
+		destroyed = true
 		if (poll) clearInterval(poll)
 		yt?.destroy()
 		yt = null
@@ -105,27 +124,29 @@
 	})
 
 	$effect(() => {
-		if (!seekRequest || !ready) return
+		if (!seekRequest) return
 		if (seekRequest.token === lastSeekToken) return
 		lastSeekToken = seekRequest.token
-		seek(seekRequest.seconds)
+		const { seconds } = seekRequest
+		untrack(() => seek(seconds))
 	})
 
 	$effect(() => {
-		if (!toggleRequest || !ready) return
+		if (!toggleRequest) return
 		if (toggleRequest.token === lastToggleToken) return
 		lastToggleToken = toggleRequest.token
-		togglePlay()
+		untrack(togglePlay)
 	})
 
 	function seek(seconds: number) {
-		if (!yt || !ready) return
 		const target = Math.max(0, duration ? Math.min(seconds, duration) : seconds)
-		yt.seekTo(target, true)
+		// Pas encore lancée : la position est retenue, la vidéo partira de là.
+		if (ready) yt?.seekTo(target, true)
 		currentTime = target
 	}
 
 	function togglePlay() {
+		if (!started) return void start()
 		if (!yt || !ready) return
 		if (isPlaying) yt.pauseVideo()
 		else yt.playVideo()
@@ -140,8 +161,17 @@
 	<div class="yt-frame" bind:this={hostEl}>
 		{#if errorMessage}
 			<div class="yt-overlay error">{errorMessage}</div>
+		{:else if !started}
+			<button type="button" class="yt-facade" onclick={start} aria-label="Lire la vidéo YouTube">
+				<img src={youtubeThumbnailUrl(videoId)} alt="" referrerpolicy="no-referrer" />
+				<span class="yt-play" aria-hidden="true"><Icon name="play" size="1.4rem" /></span>
+				<span class="yt-notice">
+					{#if currentTime > 0}À partir de {formatTimecode(currentTime)}.{' '}{/if}En lançant la vidéo, tu
+					charges YouTube, qui peut déposer des cookies.
+				</span>
+			</button>
 		{:else if !ready}
-			<div class="yt-overlay">Chargement de la vidéo…</div>
+			<div class="yt-overlay" role="status">Chargement de la vidéo…</div>
 		{/if}
 	</div>
 
@@ -176,7 +206,7 @@
 			max={duration || 1}
 			step="1"
 			value={currentTime}
-			disabled={!ready || !duration}
+			disabled={!duration || (started && !ready)}
 			oninput={(e) => seek(parseFloat((e.currentTarget as HTMLInputElement).value))}
 			aria-label="Position dans la vidéo"
 		/>
@@ -190,7 +220,7 @@
 				<Icon name="skip-back" label="Retour au début" />
 			</button>
 			<button class="player-ctrl" onclick={() => seek(currentTime - 10)} title="−10 s" disabled={!ready}>−10</button>
-			<button class="player-play" onclick={togglePlay} disabled={!ready}>
+			<button class="player-play" bind:this={playButton} onclick={togglePlay} aria-busy={started && !ready && !errorMessage}>
 				<Icon name={isPlaying ? 'pause' : 'play'} size="1.15rem" label={isPlaying ? 'Pause' : 'Lecture'} />
 			</button>
 			<button class="player-ctrl" onclick={() => seek(currentTime + 10)} title="+10 s" disabled={!ready}>+10</button>
@@ -232,6 +262,51 @@
 		color: #ddd;
 		font-size: var(--text-sm);
 		z-index: 1;
+	}
+
+	.yt-facade {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: none;
+		background: none;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	/* hqdefault est en 4/3 avec des bandes : on recadre plutôt que de les afficher. */
+	.yt-facade img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+	.yt-play {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 4.2rem;
+		height: 3rem;
+		border-radius: var(--radius-lg);
+		background: rgb(0 0 0 / 65%);
+		color: #fff;
+	}
+
+	.yt-facade:hover .yt-play,
+	.yt-facade:focus-visible .yt-play { background: #ff0000; }
+
+	.yt-notice {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		padding: 0.4rem 0.75rem;
+		background: rgb(0 0 0 / 75%);
+		color: #fff;
+		font-size: var(--text-xs);
+		text-align: center;
 	}
 
 	.yt-overlay.error { background: #111; color: #fca5a5; }

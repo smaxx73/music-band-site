@@ -62,8 +62,9 @@
 		<strong>Notifications</strong> générées par l'activité de vos groupes.
 	</li>
 	<li>
-		<strong>Journaux techniques</strong> : adresse IP, date, page demandée et navigateur,
-		enregistrés par le serveur web à chaque requête.
+		<strong>Journaux techniques</strong> : les visites ne sont pas journalisées. En cas
+		d'erreur, le serveur web peut enregistrer l'adresse IP, la date, la page demandée et le
+		navigateur.
 	</li>
 </ul>
 <p>
@@ -104,7 +105,7 @@
 		écoutable en public et peuvent révoquer son lien.
 	</li>
 	<li>
-		<strong>{host.name}</strong>, hébergeur du serveur ({host.serverLocation}), en qualité de
+		<strong>{host.name}</strong>, hébergeur du serveur, situé en {host.serverLocation}, en qualité de
 		sous-traitant technique.
 	</li>
 	<li>
@@ -117,12 +118,12 @@
 
 <h2>Services tiers : YouTube</h2>
 <p>
-	Les vidéos YouTube ne sont jamais copiées sur nos serveurs. Lorsqu'une page affiche une
-	vidéo (prise vidéo, publication) ou la vignette d'une vidéo citée dans un commentaire,
-	votre navigateur contacte les serveurs de Google (YouTube), qui reçoivent alors votre
-	adresse IP. Nous utilisons le mode de confidentialité renforcée
-	(<code>youtube-nocookie.com</code>), et le lecteur d'une vidéo citée dans un commentaire
-	n'est chargé qu'au clic. En lançant une vidéo, vous êtes soumis à la
+	Les vidéos YouTube ne sont jamais copiées sur nos serveurs. Tant que vous ne lancez pas une
+	vidéo, seule son image est affichée : elle vient des serveurs de Google (YouTube), qui
+	reçoivent alors votre adresse IP. Le lecteur n'est chargé que lorsque vous lancez la vidéo.
+	Nous utilisons le mode de confidentialité renforcée (<code>youtube-nocookie.com</code>), mais
+	Google peut alors déposer des cookies et d'autres traceurs dans votre navigateur. Si vous ne
+	le souhaitez pas, ne lancez pas la vidéo. En la lançant, vous êtes soumis à la
 	<a href="https://policies.google.com/privacy" rel="noopener noreferrer" target="_blank">politique de confidentialité de Google</a>.
 </p>
 
@@ -170,9 +171,10 @@
 
 <h2>Cookies et stockage local</h2>
 <p>
-	{LEGAL.siteName} n'utilise que des cookies strictement nécessaires à son fonctionnement,
-	dispensés de consentement (article 82 de la loi Informatique et Libertés). Aucun cookie de
-	mesure d'audience ni de publicité n'est déposé.
+	{LEGAL.siteName} ne dépose que des cookies strictement nécessaires à son fonctionnement,
+	dispensés de consentement (article 82 de la loi Informatique et Libertés), et aucun cookie de
+	mesure d'audience ni de publicité. YouTube peut déposer les siens si vous lancez une vidéo
+	(voir plus haut).
 </p>
 <dl>
 	<dt><code>band_session</code></dt>
@@ -186,6 +188,13 @@
 		Copie de secours d'un enregistrement en cours, dans votre navigateur uniquement, effacée
 		dès que le fichier est reçu par le serveur.
 	</dd>
+	<dt>Réglages d'affichage (stockage local)</dt>
+	<dd>
+		Vos choix d'écran : grille ou liste, place du lecteur réduit, taille du texte des
+		feuilles, dernière version des nouveautés vue… Ils restent dans votre navigateur
+		jusqu'à ce que vous les effaciez, et ne nous sont pas envoyés. La période regardée dans le
+		calendrier n'est retenue que le temps de l'onglet.
+	</dd>
 </dl>
 
 <h2>Sécurité</h2>
@@ -193,7 +202,9 @@
 	Les échanges sont chiffrés (HTTPS), les mots de passe sont conservés sous forme d'empreinte
 	(scrypt) et chaque fichier audio n'est servi qu'après vérification de votre session et de
 	votre appartenance au groupe concerné — ou, pour un lien d'écoute public, d'un jeton
-	aléatoire dont seule l'empreinte est conservée, qui expire au plus tard après 6 mois.
+	aléatoire, qui expire au plus tard après 6 mois. Ce jeton n'est jamais conservé en clair :
+	nous en gardons une empreinte, pour le reconnaître, et une version chiffrée, pour que les
+	membres puissent recopier le lien.
 </p>
 
 <h2>Vos droits</h2>
