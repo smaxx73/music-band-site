@@ -107,6 +107,10 @@
 		<strong>{host.name}</strong>, hébergeur du serveur ({host.serverLocation}), en qualité de
 		sous-traitant technique.
 	</li>
+	<li>
+		<strong>OVHcloud</strong>, qui héberge notre messagerie : les messages que vous envoyez à
+		{publisher.email}, avec votre adresse e-mail.
+	</li>
 </ul>
 
 <h2>Services tiers : YouTube</h2>

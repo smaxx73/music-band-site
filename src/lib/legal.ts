@@ -24,7 +24,7 @@ export const LEGAL = {
 		address: `${TO_COMPLETE} — Guichen (35580)`,
 		rna: 'W352006491',
 		siren: '988 190 054',
-		email: 'ngmaxime@gmail.com'
+		email: 'contact@bandstash.app'
 	},
 
 	// Représentant légal de l'association, en principe son président ou sa présidente.

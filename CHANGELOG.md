@@ -22,6 +22,8 @@ d'abord, puis `PUBLIC_SHARE_ORIGIN=https://ecoute.bandstash.app` dans le `.env` 
 - **Nouvelle adresse : bandstash.app** — l'ancienne y mène toute seule, et les liens déjà partagés
   continuent de fonctionner. Il faut se reconnecter une fois. Un enregistrement resté non envoyé se
   récupère sur music.maximenguyen.fr/record.
+- **Nouvelle adresse de contact : contact@bandstash.app**, pour une question, une demande d'accès ou tes
+  données personnelles.
 
 ## [3.31.0] — 2026-12-24
 
