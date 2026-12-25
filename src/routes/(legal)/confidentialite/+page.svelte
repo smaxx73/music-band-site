@@ -108,8 +108,10 @@
 		sous-traitant technique.
 	</li>
 	<li>
-		<strong>OVHcloud</strong>, qui héberge notre messagerie : les messages que vous envoyez à
-		{publisher.email}, avec votre adresse e-mail.
+		<strong>OVHcloud</strong>, qui héberge notre messagerie, et <strong>Proton</strong>, qui en
+		reçoit une copie : les messages que vous envoyez à {publisher.email}, avec votre adresse
+		e-mail. Proton est une société suisse ; la Commission européenne reconnaît à la Suisse un
+		niveau de protection des données adéquat.
 	</li>
 </ul>
 
