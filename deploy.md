@@ -78,10 +78,10 @@ Internet → Caddy système (80/443) → localhost:3000 → container app → co
 
 ## Domaine dédié aux liens publics
 
-Les membres utilisent `music.maximenguyen.fr` ; les liens d'écoute diffusés au grand public
+Les membres utilisent `bandstash.app` ; les liens d'écoute diffusés au grand public
 vivent sur un second domaine, qui ne sert **que** le public.
 
-- `PUBLIC_SHARE_ORIGIN` (`.env`, ex. `https://music.rockandmore.org`) : domaine inscrit dans les
+- `PUBLIC_SHARE_ORIGIN` (`.env`, ex. `https://ecoute.bandstash.app`) : domaine inscrit dans les
   liens copiés, quel que soit le domaine d'où le membre les copie. Lu au démarrage, sans
   rebuild : `docker compose up -d` suffit. Vide, le lien reprend le domaine courant
 - Pas de variable `ORIGIN` : elle forcerait `url.origin` sur un seul domaine, et l'aperçu
@@ -93,6 +93,19 @@ vivent sur un second domaine, qui ne sert **que** le public.
   (`/api/groups/*/logo`, image d'aperçu). Tout le reste répond `404` : ni connexion, ni API
 - Les liens déjà envoyés sur l'ancien domaine restent valables : le jeton ne dépend pas du domaine
 - Les cookies de session restent propres au domaine des membres ; le domaine public n'en pose aucun
+
+### Anciennes adresses
+
+L'application était sur `music.maximenguyen.fr`, les liens d'écoute sur `music.rockandmore.org`.
+Caddy redirige les deux, chemin compris.
+
+- Tout ce que garde le navigateur est attaché à l'adresse : les membres se reconnectent une fois,
+  et retrouvent leurs réglages d'affichage par défaut
+- **Un enregistrement pas encore envoyé** (copie de secours de `/record`, IndexedDB) reste sur
+  l'ancienne adresse. `music.maximenguyen.fr/record` y est donc encore servi, pour le récupérer
+- Une fois ces copies récupérées, le bloc `music.maximenguyen.fr` du Caddyfile peut se réduire à
+  `redir https://bandstash.app{uri} permanent`. Garder `music.rockandmore.org` tant que des liens
+  créés avant la bascule sont valables (6 mois au plus)
 
 ## Reconnaissance musicale
 

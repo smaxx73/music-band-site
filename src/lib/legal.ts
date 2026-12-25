@@ -11,11 +11,11 @@ export const TO_COMPLETE = '[à compléter]'
 
 export const LEGAL = {
 	siteName: 'BandStash',
-	siteUrl: 'https://music.maximenguyen.fr',
+	siteUrl: 'https://bandstash.app',
 	// Domaine réservé aux liens d'écoute publics (`PUBLIC_SHARE_ORIGIN`, voir deploy.md) :
 	// il ne sert que `/ecoute/*`, pas l'application.
-	publicListenUrl: 'https://music.rockandmore.org',
-	lastUpdated: '24 décembre 2026',
+	publicListenUrl: 'https://ecoute.bandstash.app',
+	lastUpdated: '25 décembre 2026',
 
 	publisher: {
 		name: 'Rock and More',

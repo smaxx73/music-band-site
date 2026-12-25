@@ -16,6 +16,13 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Aucune migration. Reconstruire l'image de l'application. **Nouveau domaine** : DNS et `Caddyfile`
+d'abord, puis `PUBLIC_SHARE_ORIGIN=https://ecoute.bandstash.app` dans le `.env` (voir `deploy.md`).
+
+- **Nouvelle adresse : bandstash.app** — l'ancienne y mène toute seule, et les liens déjà partagés
+  continuent de fonctionner. Il faut se reconnecter une fois. Un enregistrement resté non envoyé se
+  récupère sur music.maximenguyen.fr/record.
+
 ## [3.31.0] — 2026-12-24
 
 Aucune migration.
