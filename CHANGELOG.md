@@ -28,6 +28,8 @@ d'abord, puis `PUBLIC_SHARE_ORIGIN=https://ecoute.bandstash.app` dans le `.env` 
   YouTube ne dépose plus de cookies avant. À l'envoi d'une vidéo, lance l'aperçu pour que sa durée s'enregistre.
 - **Politique de confidentialité** — cookies, réglages gardés dans le navigateur, liens d'écoute et journaux
   y sont décrits plus précisément.
+- **Comptes mieux protégés** — changer ton mot de passe déconnecte tes autres appareils, et trop d'essais
+  ratés font patienter 15 minutes. Tout le monde devra se reconnecter une fois après cette mise à jour.
 
 ## [3.31.0] — 2026-12-24
 

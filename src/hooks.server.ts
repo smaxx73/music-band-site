@@ -1,7 +1,7 @@
 import { classifyPending } from '$lib/server/music'
 import type { Handle, ServerInit } from '@sveltejs/kit'
 import { building, dev } from '$app/environment'
-import { verifyCookie } from '$lib/server/auth'
+import { readSessionToken, sessionMatchesPassword } from '$lib/server/auth'
 import sql from '$lib/server/db'
 import { authSecret } from '$lib/server/config'
 import { setActiveGroupCookie } from '$lib/server/group-scope'
@@ -20,15 +20,28 @@ export const init: ServerInit = () => {
 	}, BACKFILL_DELAY_MS).unref()
 }
 
+/**
+ * En-têtes de sécurité de toute réponse de l'application. La politique de contenu (CSP) est
+ * posée par SvelteKit sur les pages : voir `csp` dans svelte.config.js.
+ */
+function setSecurityHeaders(headers: Headers, https: boolean) {
+	headers.set('X-Content-Type-Options', 'nosniff')
+	headers.set('X-Frame-Options', 'DENY')
+	headers.set('Permissions-Policy', 'microphone=(self), camera=(), geolocation=(), payment=(), usb=()')
+	// La page d'un lien d'écoute pose la sienne, plus stricte. YouTube refuse de lire une vidéo
+	// sans origine : pas de `no-referrer` partout.
+	if (!headers.has('Referrer-Policy')) headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+	if (https) headers.set('Strict-Transport-Security', 'max-age=31536000')
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
 	// Valider la configuration dès la première requête, même sans cookie de session.
 	const secret = authSecret()
 	const signed = event.cookies.get('band_session')
 	if (signed) {
-		const session = verifyCookie(signed, secret)
-		const userId = session?.match(/^user:(\d+)$/)?.[1]
-		if (userId || session) {
-			const [user] = await sql<{
+		const session = readSessionToken(signed, secret)
+		if (session) {
+			const [account] = await sql<{
 				id: number
 				nickname: string
 				first_name: string | null
@@ -37,14 +50,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 				display_name: string
 				role: 'user' | 'admin' | 'superadmin'
 				avatar_version: number | null
+				password_hash: string
 			}[]>`
 				SELECT u.id, u.nickname, u.first_name, u.last_name, u.display_name_format, u.display_name, u.role,
-				       ${AVATAR_VERSION_SQL} AS avatar_version
+				       u.password_hash, ${AVATAR_VERSION_SQL} AS avatar_version
 				FROM users u
 				LEFT JOIN user_avatars ua ON ua.user_id = u.id
-				WHERE ${userId ? sql`u.id = ${Number(userId)}` : sql`u.nickname = ${session}`} AND u.active = true
+				WHERE u.id = ${session.userId} AND u.active = true
 			`
-			if (user) {
+			if (account && sessionMatchesPassword(session, account.password_hash, secret)) {
+				// `locals.user` part au navigateur avec les données du layout : jamais le hash.
+				const { password_hash: _hash, ...user } = account
 				const groups = await sql<{ id: number; name: string; short_name: string | null; role: 'admin' | 'member'; logo_version: number | null }[]>`
 					SELECT g.id, g.name, g.short_name, ug.role,
 					       floor(EXTRACT(EPOCH FROM gl.updated_at))::float8 AS logo_version
@@ -81,5 +97,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	} else {
 		event.locals.user = null
 	}
-	return resolve(event)
+
+	const response = await resolve(event)
+	setSecurityHeaders(response.headers, event.url.protocol === 'https:')
+	return response
 }

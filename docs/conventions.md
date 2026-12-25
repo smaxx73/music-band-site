@@ -265,7 +265,15 @@ sur « oui ».
 - Toute modification du schéma = nouveau fichier numéroté dans `migrations/`
 
 ## Auth
-- Cookie signé `band_session` vérifié dans `hooks.server.ts`
+- Cookie signé `band_session` vérifié dans `hooks.server.ts`, écrit seulement par `setSessionCookie`
+  (`src/lib/server/session.ts`). Il porte une empreinte du mot de passe enregistré : changer ou
+  réinitialiser un mot de passe annule toutes les sessions du compte, sans table. Il expire au
+  bout de 30 jours, côté serveur aussi
+- Essais de mot de passe limités par `AttemptLimiter` (`src/lib/server/attempt-limiter.ts`), en mémoire :
+  10 par adresse et pseudo, 50 par adresse, sur 15 minutes. L'adresse vient de `ADDRESS_HEADER`
+  (`docker-compose.yml`), que pose Caddy
+- En-têtes de sécurité dans `hooks.server.ts` ; ce que le navigateur peut charger d'un autre site
+  se déclare dans `csp` (`svelte.config.js`), sinon il est bloqué
 - Mot de passe individuel stocké en hash `scrypt` dans `users.password_hash`
 - Si absent ou invalide → redirect `/login`
 - L'utilisateur connecté fournit `author` / `uploaded_by`

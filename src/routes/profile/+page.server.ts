@@ -1,8 +1,9 @@
 import type { PageServerLoad, Actions } from './$types'
 import { error, fail, redirect } from '@sveltejs/kit'
 import sql from '$lib/server/db'
-import { hashPassword, signCookie, verifyPassword } from '$lib/server/auth'
-import { authSecret } from '$lib/server/config'
+import { AttemptLimiter, formatWait } from '$lib/server/attempt-limiter'
+import { hashPassword, verifyPassword } from '$lib/server/auth'
+import { setSessionCookie } from '$lib/server/session'
 import { loginRedirect } from '$lib/redirect'
 import { avatarRequestTooLarge, removeUserAvatar, setUserAvatar } from '$lib/server/avatars'
 import { setMemberInstruments, setMemberNotificationPrefs } from '$lib/server/groups'
@@ -14,6 +15,9 @@ const DISPLAY_NAME_FORMATS = [
 	'first_name_last_initial',
 	'first_name_last_name'
 ] as const
+
+// Une session laissée ouverte ne doit pas servir à deviner le mot de passe du compte.
+const passwordAttempts = new AttemptLimiter(10, 15 * 60 * 1000)
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!locals.user) redirect(302, loginRedirect(url))
@@ -36,7 +40,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 }
 
 export const actions: Actions = {
-	updateProfile: async ({ request, locals, cookies }) => {
+	updateProfile: async ({ request, locals }) => {
 		if (!locals.user) error(401, 'Non autorisé')
 
 		const data = await request.formData()
@@ -64,12 +68,6 @@ export const actions: Actions = {
 				return fail(409, { action: 'updateProfile', error: 'Ce pseudo est déjà utilisé.' })
 			throw err
 		}
-		// Les anciennes sessions signaient le pseudo. On les convertit ici vers un identifiant stable,
-		// afin qu'un futur changement de pseudo ne déconnecte pas l'utilisateur.
-		cookies.set('band_session', signCookie(`user:${locals.user.id}`, authSecret()), {
-			path: '/', httpOnly: true, sameSite: 'lax', maxAge: 60 * 60 * 24 * 30
-		})
-
 		return { action: 'updateProfile', success: true }
 	},
 
@@ -117,7 +115,7 @@ export const actions: Actions = {
 		return { action: 'notifications', groupId, success: true }
 	},
 
-	changePassword: async ({ request, locals }) => {
+	changePassword: async ({ request, locals, cookies }) => {
 		if (!locals.user) error(401, 'Non autorisé')
 
 		const data = await request.formData()
@@ -131,6 +129,12 @@ export const actions: Actions = {
 		if (newPassword !== confirmPassword)
 			return fail(400, { action: 'changePassword', error: 'Les deux mots de passe ne correspondent pas.' })
 
+		const attemptKey = String(locals.user.id)
+		const wait = passwordAttempts.waitMs(attemptKey)
+		if (wait > 0)
+			return fail(429, { action: 'changePassword', error: `Trop d'essais. Réessaie dans ${formatWait(wait)}.` })
+		passwordAttempts.take(attemptKey)
+
 		const [row] = await sql<{ password_hash: string }[]>`
 			SELECT password_hash FROM users WHERE id = ${locals.user.id}
 		`
@@ -140,6 +144,9 @@ export const actions: Actions = {
 
 		const hash = await hashPassword(newPassword)
 		await sql`UPDATE users SET password_hash = ${hash} WHERE id = ${locals.user.id}`
+		passwordAttempts.clear(attemptKey)
+		// Le changement annule toutes les sessions du compte : celle-ci repart à neuf.
+		setSessionCookie(cookies, locals.user.id, hash)
 
 		return { action: 'changePassword', success: true }
 	}

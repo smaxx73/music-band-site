@@ -400,7 +400,7 @@
 		{#if !changingPassword}
 			<!-- La saisie se referme au succès : c'est ici qu'il se dit. -->
 			{#if form?.action === 'changePassword' && form.success}
-				<p class="message-success">Mot de passe mis à jour.</p>
+				<p class="message-success">Mot de passe mis à jour. Tes autres appareils sont déconnectés.</p>
 			{/if}
 			<button class="btn btn-secondary" onclick={() => (changingPassword = true)}>
 				Modifier le mot de passe

@@ -89,7 +89,8 @@ vivent sur un second domaine, qui ne sert **que** le public.
 - Pas de variable `ORIGIN` : elle forcerait `url.origin` sur un seul domaine, et l'aperçu
   du lien (Open Graph) pointerait vers le mauvais. L'origine vient de `x-forwarded-proto` et
   `x-forwarded-host`, posés par Caddy ; le port 3000 n'est ouvert qu'en local, donc ces
-  en-têtes ne viennent que de lui
+  en-têtes ne viennent que de lui. `ADDRESS_HEADER: x-forwarded-for` donne de même l'adresse du
+  visiteur, dont dépend la limite des essais de connexion
 - Caddy (`vps-rockandmore/Caddyfile`) n'ouvre sur le domaine public que `/ecoute/*`
   (page et fichier audio), `/_app/*`, `/brand/*`, `/robots.txt` et le logo du groupe
   (`/api/groups/*/logo`, image d'aperçu). Tout le reste répond `404` : ni connexion, ni API

@@ -18,6 +18,9 @@ services:
       # domaines (membres et liens publics), l'origine est lue des en-têtes de Caddy.
       PROTOCOL_HEADER: x-forwarded-proto
       HOST_HEADER: x-forwarded-host
+      # Adresse réelle du visiteur, posée par Caddy : sans elle, tous les essais de connexion
+      # sembleraient venir de la même et se bloqueraient les uns les autres.
+      ADDRESS_HEADER: x-forwarded-for
       PUBLIC_SHARE_ORIGIN: ${PUBLIC_SHARE_ORIGIN:-}
     volumes:
       - audio_data:/data/audio

@@ -105,7 +105,7 @@ export function receiveMultipartAudio(
 				return
 			}
 
-			fileName = info.filename
+			fileName = info.filename ?? ''
 			mimeType = mime
 			tmpPath = join(tmpdir(), `band-raw-${randomUUID()}.tmp`)
 			const ws = createWriteStream(tmpPath)

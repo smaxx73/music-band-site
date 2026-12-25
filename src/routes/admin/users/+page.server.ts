@@ -2,6 +2,7 @@ import type { PageServerLoad, Actions } from './$types'
 import { error, fail } from '@sveltejs/kit'
 import sql from '$lib/server/db'
 import { hashPassword } from '$lib/server/auth'
+import { setSessionCookie } from '$lib/server/session'
 import { personalFileIds, removePersonalFiles } from '$lib/server/personal'
 import { isAdmin, isSuperadmin, type UserRole } from '$lib/types'
 
@@ -88,7 +89,7 @@ export const actions: Actions = {
 		if (!user) return fail(404, { action: 'update', id, error: 'Utilisateur introuvable.' })
 	},
 
-	resetPassword: async ({ request, locals }) => {
+	resetPassword: async ({ request, locals, cookies }) => {
 		if (!locals.user || !isAdmin(locals.user.role)) error(403, 'Accès réservé aux administrateurs')
 
 		const data = await request.formData()
@@ -111,6 +112,8 @@ export const actions: Actions = {
 			RETURNING id
 		`
 		if (!user) return fail(404, { action: 'resetPassword', id, error: 'Utilisateur introuvable.' })
+		// Les sessions du compte sont annulées ; s'il s'agit du sien, garder celle-ci ouverte.
+		if (id === locals.user.id) setSessionCookie(cookies, id, hash)
 	},
 
 	delete: async ({ request, locals }) => {

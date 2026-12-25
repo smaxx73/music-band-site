@@ -64,7 +64,8 @@
 	<li>
 		<strong>Journaux techniques</strong> : les visites ne sont pas journalisées. En cas
 		d'erreur, le serveur web peut enregistrer l'adresse IP, la date, la page demandée et le
-		navigateur.
+		navigateur. À la connexion, l'adresse IP est gardée 15 minutes en mémoire, pour bloquer
+		les essais répétés de mots de passe.
 	</li>
 </ul>
 <p>

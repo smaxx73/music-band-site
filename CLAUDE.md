@@ -84,6 +84,10 @@ NODE_ENV=production
 - IMPORTANT : les opérations sur les membres d'un groupe passent par `src/lib/server/groups.ts`,
   jamais par un `INSERT`/`UPDATE`/`DELETE` direct sur `user_groups`
 - Ne jamais exposer de mot de passe ou hash de mot de passe dans le code client ou les logs
+- IMPORTANT : le cookie `band_session` ne s'écrit qu'avec `setSessionCookie`
+  (`src/lib/server/session.ts`) : il est lié au mot de passe du compte, et se repose quand celui-ci
+  change. Une ressource d'un autre site se déclare dans `csp` (`svelte.config.js`), sinon le
+  navigateur la bloque. Voir « Auth » dans docs/conventions.md
 - `$lib/server/` ne doit jamais être importé dans un composant client
 - WaveSurfer.js doit être importé dynamiquement (`import()`) — accès à `window`
 - IMPORTANT : `/audio/` passe TOUJOURS par Node, qui vérifie la session et le groupe actif
