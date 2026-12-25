@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import type { AudioImport, AudioSegment } from '$lib/types'
 import sql from './db'
-import { proxyPath } from './imports'
+import { musicBlanks, proxyPath } from './imports'
 import { audioPath } from './storage'
 
 type Result = { segments: AudioSegment[]; references: number; duration_s: number }
@@ -20,9 +20,14 @@ async function analyze(groupId: number, path: string, trim: number[], whole: boo
 		WHERE s.group_id = ${groupId} AND s.status != 'abandonne'
 		  AND r.file_path IS NOT NULL
 	`
+	// Sans les niveaux, la détection musicale reste utilisable : elle coupe seulement moins.
+	const blanks = whole ? [] : await musicBlanks(path).catch((error) => {
+		console.error('[music] niveaux', error)
+		return []
+	})
 	const dir = resolve('scripts/music')
 	const input = {
-		path, whole, trim,
+		path, whole, trim, blanks,
 		cache: join(tmpdir(), 'band-music-v1', String(groupId)),
 		refs: refs.map((r) => ({ ...r, path: audioPath(r.id) }))
 	}

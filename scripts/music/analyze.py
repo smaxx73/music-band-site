@@ -15,6 +15,8 @@ from tflite_runtime.interpreter import Interpreter
 HERE = Path(__file__).resolve().parent
 FRAME = 15600
 STEP = FRAME / 16000
+# Même seuil que l'écran de découpe, qui écarte d'office les passages plus courts.
+MIN_TAKE = 45
 WINDOW = np.hanning(4096).astype('f')
 pitch = 69 + 12 * np.log2(np.arange(35, 1100) * 8000 / 4096 / 440)
 distance = abs((pitch[:, None] - np.arange(12) + 6) % 12 - 6)
@@ -72,6 +74,31 @@ def segments(scores, duration, trim):
             if trim and (end <= trim[0] or start >= trim[1]):
                 row['outside_trim'] = True
             result.append(row)
+    return result
+
+
+def split_blanks(rows, blanks):
+    """Couper un passage musical sur les blancs que le lissage de YAMNet a enjambés."""
+    result = []
+    for row in rows:
+        parts = [[row['start_s'], row['end_s']]]
+        for a, b in blanks:
+            if parts[-1][0] < a and b < row['end_s']:
+                # Laisser une seconde de résonance et d'attaque, sans chevauchement.
+                pad = min(1., (b - a) / 2)
+                parts[-1][1] = round(a + pad, 2)
+                parts.append([round(b - pad, 2), row['end_s']])
+        # Un blanc ne sépare que deux passages assez longs pour être des prises : une intro
+        # calme ou un accord final resterait sinon seul, et l'écran écarte moins de 45 s.
+        while len(parts) > 1:
+            i = min(range(len(parts)), key=lambda k: parts[k][1] - parts[k][0])
+            if parts[i][1] - parts[i][0] >= MIN_TAKE:
+                break
+            before = parts[i][0] - parts[i-1][1] if i else np.inf
+            after = parts[i+1][0] - parts[i][1] if i + 1 < len(parts) else np.inf
+            j = i if before <= after else i + 1
+            parts[j-1:j+1] = [[parts[j-1][0], parts[j][1]]]
+        result += [dict(row, start_s=a, end_s=b) for a, b in parts]
     return result
 
 
@@ -278,7 +305,7 @@ def analyze(job):
         rows = [dict(start_s=0, end_s=duration)]
     else:
         scores, duration = detect(job['path'])
-        rows = segments(scores, duration, job['trim'])
+        rows = split_blanks(segments(scores, duration, job['trim']), job.get('blanks', []))
     result = dict(segments=rows, duration_s=round(duration, 2), references=0)
     if not rows or not job['refs']:
         return result

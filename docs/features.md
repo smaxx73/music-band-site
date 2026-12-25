@@ -580,6 +580,14 @@ Premier des outils d'amélioration audio branchés à la suite de l'upload.
   un alignement local malgré des écarts de tempo. Le meilleur score par titre est comparé
   au suivant. Une correspondance solide présélectionne le morceau, une correspondance
   incertaine propose un bouton. Les scores ne sont pas des probabilités.
+- **Morceaux enchaînés** : YAMNet lisse sur plusieurs secondes et enjambe une pause courte. Un
+  passage musical se coupe donc aussi sur les blancs de 2 s ou plus, à 26 dB sous le niveau de jeu
+  (`musicBlanks`, `imports.ts` ; `split_blanks`, `analyze.py`). Seuil relatif et non −40 dB fixe :
+  une vraie pause garde le bruit de la salle, et un enregistrement faible serait coupé partout.
+  Un blanc ne sépare que deux passages d'au moins 45 s, sans quoi une intro calme ou un accord
+  final serait détaché de son morceau et écarté. **Limites** : un faux départ juste avant une prise
+  y reste attaché, et une vraie pause au milieu d'un morceau peut le couper (« Fusionner avec le
+  suivant »)
 - L’écoute, la correction des bornes et le sélecteur restent disponibles avant validation.
   Le découpage par volume reste accessible en cas d’erreur ou sur demande.
 - Le fichier part en **zone de transit** (`audio_imports`) et y attend d'être découpé.

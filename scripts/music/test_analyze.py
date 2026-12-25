@@ -1,6 +1,6 @@
 import unittest
 import numpy as np
-from analyze import segments, suggestion, compare, features
+from analyze import segments, split_blanks, suggestion, compare, features
 
 
 class MusicTest(unittest.TestCase):
@@ -16,6 +16,24 @@ class MusicTest(unittest.TestCase):
         self.assertEqual(first['start_s'], 0)
         self.assertLess(first['end_s'], second['start_s'])
         self.assertEqual(second['end_s'], 126.4)
+
+    def test_short_blank_between_songs(self):
+        # Le lissage de YAMNet enjambe trois secondes de blanc : c'est le niveau qui sépare.
+        scores = np.tile([1., 0.], (200, 1))
+        scores[100:103] = 0
+        rows = segments(scores, 195, [])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(split_blanks(rows, [[97.5, 100.5]]),
+                         [dict(start_s=0, end_s=98.5), dict(start_s=99.5, end_s=195)])
+
+    def test_blank_inside_a_song(self):
+        row = dict(start_s=0, end_s=200, outside_trim=True)
+        # Intro calme, accord final, blancs hors du passage : rien n'est coupé ni perdu.
+        for blanks in ([], [[30, 33]], [[190, 193]], [[30, 33], [190, 193]], [[198, 204]], [[210, 215]]):
+            self.assertEqual(split_blanks([row], blanks), [row])
+        # Quelques notes entre deux blancs suivent le morceau le plus proche.
+        self.assertEqual(split_blanks([row], [[90, 92], [100, 106]]),
+                         [dict(row, end_s=101), dict(row, start_s=105)])
 
     def test_trim_before_matching(self):
         rows = segments(np.tile([1., 0.], (100, 1)), 97.5, [20, 80])

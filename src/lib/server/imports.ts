@@ -219,6 +219,19 @@ export function mergeSilences(a: Silence[], b: Silence[], duration: number): Sil
 	return merged.map((s) => ({ start: s.start, end: s.end >= duration ? null : s.end }))
 }
 
+/**
+ * Blancs entre deux morceaux enchaînés, pour la détection musicale : elle lisse sur
+ * plusieurs secondes et enjambe une pause courte. Seuil purement relatif au niveau de jeu :
+ * une vraie pause garde le bruit de la salle, que `silencedetect` à −40 dB ne voit pas, et
+ * un enregistrement faible serait coupé partout par un seuil fixe. Plus strict que la
+ * découpe par volume (26 dB au lieu de 18), qui prend une intro calme pour une discussion.
+ * Calibré sur trois répétitions et 68 prises réelles.
+ */
+export async function musicBlanks(path: string): Promise<[number, number][]> {
+	const levels = await measureLevels(path)
+	return quietSilences(levels, -70, 26, 2).map((s) => [s.start, s.end ?? levels.length * LEVEL_WINDOW_S])
+}
+
 function round(seconds: number): number {
 	return Math.round(seconds * 100) / 100
 }
