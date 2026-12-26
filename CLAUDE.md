@@ -40,6 +40,8 @@ docker compose exec db psql -U band -d bandapp   # accès BDD
 docker compose up --build app        # rebuild app seule
 scripts/prod-to-dev.sh               # base et audio de prod → dev (PROD_SSH dans .env ; audio
                                      # dans data/audio-prod/, jamais data/audio/, suivi par git)
+scripts/backup-prod.sh               # sauvegarde de la prod sur cette machine (--activer, --etat,
+                                     # --tester) ; voir « Sauvegardes » dans deploy.md
 
 # Appliquer une migration (dev et prod — même commande)
 docker compose exec -T db psql -U band -d bandapp < migrations/006_calendar.sql

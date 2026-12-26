@@ -61,6 +61,33 @@ docker compose exec app node scripts/fix-single-channel.mjs --apply --backup=/tm
 docker compose cp app:/tmp/mono-backup ./mono-backup
 ```
 
+## Sauvegardes
+
+`scripts/backup-prod.sh`, lancé depuis la machine de dev, vient chercher la base et tous les
+enregistrements : le VPS n'a pas accès aux sauvegardes. Une par jour, gardées 30 jours dans
+`~/Sauvegardes/bandstash/` (`BACKUP_DIR` dans le `.env` pour changer), un dossier complet par date ;
+un enregistrement inchangé n'y prend pas de place.
+
+```bash
+scripts/backup-prod.sh --activer      # une par jour, rattrapée si la machine était éteinte
+scripts/backup-prod.sh --etat         # ce qui est gardé, prochaine exécution
+scripts/backup-prod.sh --tester       # restaure la dernière dans une base jetable et la vérifie
+scripts/backup-prod.sh                # une de plus, maintenant (avant une migration)
+```
+
+Le `.env` du VPS n'est pas sauvegardé : garder `AUTH_SECRET` ailleurs. Sans lui, les liens
+d'écoute marchent encore mais ne se recopient plus, et tout le monde doit se reconnecter.
+
+Restaurer sur un VPS neuf, application arrêtée et base vide (`docker compose up -d db`, puis
+supprimer et recréer `bandapp`, que les migrations ont remplie) :
+
+```bash
+S=~/Sauvegardes/bandstash/AAAA-MM-JJ-HHMM
+zcat $S/base.sql.gz | ssh utilisateur@hote 'cd music-band-site && docker compose exec -T db psql -U band -d bandapp -v ON_ERROR_STOP=1 -q'
+ssh utilisateur@hote 'cd music-band-site && docker compose up -d app'
+tar -C $S/audio -cf - . | ssh utilisateur@hote 'cd music-band-site && docker compose exec -T app tar -C /data/audio -xf -'
+```
+
 ## Architecture
 
 ```

@@ -42,7 +42,10 @@ export const LEGAL = {
 	},
 
 	// Journaux de Caddy : 30 jours par fichier, gardé 60 jours ensuite (vps-rockandmore/Caddyfile).
-	accessLogRetentionDays: 90
+	accessLogRetentionDays: 90,
+
+	// KEEP_DAYS de scripts/backup-prod.sh.
+	backupRetentionDays: 30
 } as const
 
 /**

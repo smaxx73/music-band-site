@@ -163,6 +163,11 @@
 	<li>Écoutes : tant que la prise existe ; supprimées avec votre compte.</li>
 	<li>Fichiers en attente de découpe : 7 jours au plus.</li>
 	<li>Journaux techniques du serveur web : {LEGAL.accessLogRetentionDays} jours au plus.</li>
+	<li>
+		Sauvegardes : une copie quotidienne des données et des enregistrements est gardée hors
+		du serveur, par l'éditeur, environ {LEGAL.backupRetentionDays} jours. Un contenu ou un
+		compte supprimé disparaît donc des sauvegardes au bout de ce délai.
+	</li>
 </ul>
 <p>
 	À la suppression d'un compte, les contenus partagés dans un groupe (prises, commentaires,
