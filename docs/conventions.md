@@ -36,6 +36,9 @@ src/
 │   │   ├── posts.ts       # publications dans le groupe (enregistrement perso, vidéo, suggestion) + pouces
 │   │   ├── feed.ts        # fil d'actualité : toutes les sources ordonnées, paginé par curseur
 │   │   ├── account-email.ts # adresse e-mail d'un compte : demande, lien de confirmation, retrait
+│   │   ├── password-reset.ts # « Mot de passe oublié ? » : demande, envoi par un admin, nouveau mot de passe
+│   │   ├── email-tokens.ts # liens envoyés par e-mail : création, empreinte, domaine
+│   │   ├── client-address.ts # adresse du visiteur, pour limiter les essais
 │   │   ├── mailer.ts      # envoi des e-mails par SMTP (rien ne part en dev : affiché dans le terminal)
 │   │   ├── email-templates.ts # texte des e-mails, sans ressource distante
 │   │   ├── password.ts    # mot de passe d'un compte : redemander l'actuel, le remplacer
@@ -176,6 +179,7 @@ src/
 │       ├── EnhanceSpectrumChart.svelte # graphique du timbre : spectre, bruit de fond, correction
 │       ├── EnhanceDynamicsChart.svelte # graphique de la compression : courbe, temps à chaque niveau
 │       ├── JourneySteps.svelte    # fil d'étapes d'un parcours (/record, /decoupe) : repère, non cliquable
+│       ├── AccessPage.svelte      # habillage des pages d'accès : connexion, mot de passe oublié, nouveau
 │       ├── EmailSettings.svelte   # adresse e-mail du compte (profil) : ajout, attente, retrait
 │       ├── AdminModeBanner.svelte # bandeau du mode admin en cours : temps restant, « Quitter »
 │       ├── MusicJobBanner.svelte  # bandeau d'une analyse de découpe laissée en route, sur toutes les pages
@@ -202,6 +206,8 @@ src/
 │       └── SongDetails.svelte     # paroles et notes musicales
 ├── routes/
 │   ├── mode-admin/+page.svelte    # activation du mode admin
+│   ├── mot-de-passe-oublie/+page.svelte # demande d'un lien, sans compte
+│   ├── reinitialiser/[token]/+page.svelte # nouveau mot de passe, par le lien reçu
 │   ├── verifier-email/[token]/+page.svelte # confirmation d'une adresse e-mail
 │   ├── nouveautes/+page.svelte    # journal des nouveautés (CHANGELOG.md lu au build)
 │   ├── +layout.svelte     # layout global + vérif auth
@@ -292,6 +298,7 @@ sur « oui ».
 - Mot de passe individuel stocké en hash `scrypt` dans `users.password_hash`
 - Un nouveau mot de passe se contrôle par `newPasswordError` (`src/lib/password.ts`, 12 caractères) et
   s'écrit par `setPassword` (`src/lib/server/password.ts`), qui annule aussi les liens envoyés par e-mail
+  et prévient l'adresse du compte
 - `users.email` ne porte qu'une adresse vérifiée ; elle n'est rendue qu'à son propriétaire. Voir « Adresse
   e-mail du compte » dans docs/features.md
 - Si absent ou invalide → redirect `/login`

@@ -2,6 +2,7 @@ import type { Actions, PageServerLoad } from './$types'
 import { fail, redirect } from '@sveltejs/kit'
 import { AttemptLimiter, formatWait } from '$lib/server/attempt-limiter'
 import { verifyPasswordOrDummy } from '$lib/server/auth'
+import { clientAddress } from '$lib/server/client-address'
 import sql from '$lib/server/db'
 import { setSessionCookie } from '$lib/server/session'
 import { safeRedirectTarget } from '$lib/redirect'
@@ -12,15 +13,6 @@ const WINDOW_MS = 15 * 60 * 1000
 const perAccount = new AttemptLimiter(10, WINDOW_MS)
 // Par adresse seule, plus large : tout un groupe peut partager celle du local.
 const perAddress = new AttemptLimiter(50, WINDOW_MS)
-
-function clientAddress(getClientAddress: () => string): string {
-	try {
-		return getClientAddress()
-	} catch {
-		// En-tête du proxy absent : requête faite sans passer par Caddy.
-		return 'inconnue'
-	}
-}
 
 export const load: PageServerLoad = ({ locals, url }) => {
 	// Déjà connecté : la destination du lien vaut toujours, on n'a fait que passer ici.

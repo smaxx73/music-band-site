@@ -8,10 +8,11 @@ import { pendingAnnouncement } from '$lib/server/announcements'
 // "/" (hors connexion) et "/accueil" (toujours) servent la page d'accueil publique —
 // voir +page.server.ts et routes/accueil — elles ne redirigent jamais vers /login.
 // Les pages légales doivent rester lisibles sans compte (LCEN art. 6 III).
-const PUBLIC_PATHS = new Set(['/login', '/', '/accueil', '/mentions-legales', '/confidentialite'])
+const PUBLIC_PATHS = new Set(['/login', '/mot-de-passe-oublie', '/', '/accueil', '/mentions-legales', '/confidentialite'])
 // Les liens d'écoute publics : le jeton de l'URL est l'autorisation, revérifiée par la
-// page elle-même (src/lib/server/share-links.ts).
-const PUBLIC_PREFIXES = ['/ecoute/']
+// page elle-même (src/lib/server/share-links.ts). De même pour un lien « mot de passe oublié »
+// (src/lib/server/password-reset.ts).
+const PUBLIC_PREFIXES = ['/ecoute/', '/reinitialiser/']
 
 function isPublicPath(pathname: string): boolean {
 	return PUBLIC_PATHS.has(pathname) || PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))

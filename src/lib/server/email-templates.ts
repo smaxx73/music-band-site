@@ -51,3 +51,21 @@ export function addressChangedEmail(nickname: string, contact: string): EmailCon
 		`Si ce n'est pas toi, change tout de suite ton mot de passe et écris-nous à ${contact}.`
 	])
 }
+
+export function resetPasswordEmail(nickname: string, url: string, minutes: number): EmailContent {
+	return compose(
+		'Choisis un nouveau mot de passe',
+		nickname,
+		[`Voici de quoi choisir un nouveau mot de passe BandStash. Ton pseudo pour te connecter : ${nickname}`],
+		{ label: 'Choisir un mot de passe', url },
+		[`Ce lien est valable ${minutes} minutes et ne sert qu'une fois. Si tu n'as rien demandé, ignore ce message : ton mot de passe ne change pas.`]
+	)
+}
+
+/** Après tout changement, d'où qu'il vienne : c'est ainsi qu'on apprend celui qu'on n'a pas fait. */
+export function passwordChangedEmail(nickname: string, contact: string): EmailContent {
+	return compose('Ton mot de passe a changé', nickname, [
+		"Le mot de passe de ton compte BandStash vient d'être changé. Les appareils qui y étaient connectés ne le sont plus.",
+		`Si ce n'est pas toi, ni un administrateur à ta demande, choisis-en un autre avec « Mot de passe oublié ? » sur la page de connexion, et écris-nous à ${contact}.`
+	])
+}

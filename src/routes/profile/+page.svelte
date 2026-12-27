@@ -488,6 +488,11 @@
 						Annuler
 					</button>
 				</div>
+				{#if data.user?.email && data.canSendMail}
+					<p class="form-hint">
+						Tu ne te souviens plus de l'actuel ? <a href="/mot-de-passe-oublie">Reçois un lien</a> pour en choisir un autre.
+					</p>
+				{/if}
 			</form>
 		{/if}
 	</section>

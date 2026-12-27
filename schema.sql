@@ -37,13 +37,13 @@ CREATE TABLE users (
 CREATE UNIQUE INDEX users_email ON users (lower(email));
 
 -- Liens envoyés par e-mail (migration 069), par empreinte, un seul en cours par compte et par
--- usage. Voir src/lib/server/account-email.ts.
+-- usage. Voir src/lib/server/email-tokens.ts.
 CREATE TABLE email_tokens (
     token_hash  TEXT PRIMARY KEY,            -- SHA-256 hex du jeton, jamais le jeton
     user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     purpose     TEXT NOT NULL CHECK (purpose IN ('verify', 'reset')),
-                                             -- 'verify' confirme une adresse ; 'reset' est réservé
-                                             -- au mot de passe oublié
+                                             -- 'verify' confirme une adresse ; 'reset' permet de
+                                             -- choisir un nouveau mot de passe
     email       TEXT NOT NULL,               -- où le lien a été envoyé
     expires_at  TIMESTAMPTZ NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),

@@ -103,6 +103,9 @@ NODE_ENV=production
   son propriétaire, admins compris (`has_email` leur suffit). Voir « Adresse e-mail du compte » dans
   docs/features.md
 - Un mot de passe se remplace par `setPassword` (`src/lib/server/password.ts`), jamais par un `UPDATE`
+- IMPORTANT : `/mot-de-passe-oublie` répond la même chose que le compte existe ou non, et AVANT de le
+  chercher : attendre l'envoi dirait qui est inscrit. Passer par `src/lib/server/password-reset.ts`.
+  Voir « Mot de passe oublié » dans docs/features.md
 - `$lib/server/` ne doit jamais être importé dans un composant client
 - WaveSurfer.js doit être importé dynamiquement (`import()`) — accès à `window`
 - IMPORTANT : `/audio/` passe TOUJOURS par Node, qui vérifie la session et le groupe actif
@@ -255,6 +258,8 @@ affiché, saisie du nom exigée, puis cascade complète (contenu + fichiers audi
 /ecoute/[token]     écoute publique d'un enregistrement, sans compte (lien à jeton)
 /accueil            page d'accueil publique (aussi sur `/` hors connexion)
 /login              connexion
+/mot-de-passe-oublie demande d'un lien par e-mail (publique)
+/reinitialiser/[token]  choix d'un nouveau mot de passe, par le lien reçu (publique)
 /nouveautes         journal des nouveautés (CHANGELOG.md) ; un bandeau annonce les versions
                     sorties depuis la dernière visite
 /mentions-legales   mentions légales (publique)
@@ -277,8 +282,8 @@ dans docs/features.md.
 
 ## Non implémenté — ne pas inventer
 - Notifications email (les notifications d'activité, elles, existent — voir docs/features.md). Seuls
-  partent les e-mails du compte : confirmer une adresse, prévenir qu'elle change
-- Mot de passe oublié : pas encore, prévu sur `email_tokens` (`purpose = 'reset'`)
+  partent les e-mails du compte : confirmer une adresse, choisir un nouveau mot de passe, prévenir que
+  l'un ou l'autre a changé
 - Purge / archivage des notifications
 - Pagination (à faire quand > 50 éléments) — seul le fil d'actualité (`/fil`) est paginé,
   par curseur : voir « Fil d'actualité » dans docs/features.md

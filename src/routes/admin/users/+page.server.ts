@@ -2,7 +2,9 @@ import type { PageServerLoad, Actions } from './$types'
 import { error, fail } from '@sveltejs/kit'
 import sql from '$lib/server/db'
 import { hashPassword } from '$lib/server/auth'
+import { canSendMail } from '$lib/server/mailer'
 import { setPassword } from '$lib/server/password'
+import { RESET_MINUTES, sendResetTo } from '$lib/server/password-reset'
 import { setSessionCookie } from '$lib/server/session'
 import { newPasswordError } from '$lib/password'
 import { personalFileIds, removePersonalFiles } from '$lib/server/personal'
@@ -17,7 +19,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		FROM users
 		ORDER BY nickname
 	`
-	return { users }
+	return { users, canSendMail: canSendMail() }
 }
 
 const VALID_ROLES: UserRole[] = ['user', 'admin', 'superadmin']
@@ -116,6 +118,24 @@ export const actions: Actions = {
 		if (id === locals.user.id) setSessionCookie(cookies, id, hash)
 	},
 
+	// Le membre choisit lui-même son mot de passe : l'admin n'a ni à l'inventer, ni à le connaître.
+	sendReset: async ({ request, locals, url }) => {
+		if (!locals.user || !isAdmin(locals.user.role)) error(403, 'Accès réservé aux administrateurs')
+
+		const data = await request.formData()
+		const id = parseInt(data.get('id') as string)
+		if (isNaN(id)) return fail(400, { action: 'sendReset', id, error: 'ID invalide.' })
+
+		const target = await getUser(id)
+		if (!target) return fail(404, { action: 'sendReset', id, error: 'Utilisateur introuvable.' })
+		if (!canAssignRole(locals.user.role, target.role))
+			return fail(403, { action: 'sendReset', id, error: 'Seul un super-admin peut gérer les comptes administrateur.' })
+
+		const result = await sendResetTo(id, url)
+		if (!result.ok) return fail(result.status, { action: 'sendReset', id, error: result.error })
+		return { action: 'sendReset', id, sentTo: target.nickname, minutes: RESET_MINUTES }
+	},
+
 	delete: async ({ request, locals }) => {
 		if (!locals.user || !isAdmin(locals.user.role)) error(403, 'Accès réservé aux administrateurs')
 
@@ -148,8 +168,8 @@ export const actions: Actions = {
 	}
 }
 
-async function getUser(id: number): Promise<{ role: UserRole } | null> {
-	const [u] = await sql<{ role: UserRole }[]>`SELECT role FROM users WHERE id = ${id}`
+async function getUser(id: number): Promise<{ role: UserRole; nickname: string } | null> {
+	const [u] = await sql<{ role: UserRole; nickname: string }[]>`SELECT role, nickname FROM users WHERE id = ${id}`
 	return u ?? null
 }
 

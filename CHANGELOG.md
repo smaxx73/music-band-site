@@ -16,6 +16,15 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Aucune migration. Reconstruire l'image de l'application.
+
+- **Mot de passe oublié** — la page de connexion propose « Mot de passe oublié ? » : tu reçois par e-mail un
+  lien, valable 30 minutes, pour en choisir un nouveau. Il faut avoir confirmé ton adresse e-mail dans ton
+  profil.
+- **Sécurité** — quand ton mot de passe change, un e-mail te prévient, si tu as confirmé une adresse.
+- **Administration** — un administrateur peut envoyer ce lien à un membre au lieu de lui choisir un mot de
+  passe. Modifier un compte met aussitôt la liste à jour.
+
 ## [3.35.0] — 2026-12-27
 
 Appliquer la migration `069_account_email.sql` avant la mise à jour, et renseigner `SMTP_HOST`,

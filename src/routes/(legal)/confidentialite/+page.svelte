@@ -80,8 +80,8 @@
 	Ces données servent uniquement à faire fonctionner l'outil : vous authentifier, partager
 	les contenus avec les membres de vos groupes, vous notifier de leur activité et assurer la
 	sécurité du service (journaux techniques). Votre adresse e-mail ne sert qu'à la gestion de votre
-	compte : la confirmer, vous prévenir si elle change et vous rendre l'accès en cas de mot de passe
-	oublié. Aucune lettre d'information ni publicité. Le traitement repose sur l'intérêt légitime de
+	compte : la confirmer, vous prévenir si elle change ou si votre mot de passe change, et vous rendre
+	l'accès en cas de mot de passe oublié. Aucune lettre d'information ni publicité. Le traitement repose sur l'intérêt légitime de
 	l'association à fournir à ses membres un outil de travail commun (article 6.1.f du RGPD).
 </p>
 

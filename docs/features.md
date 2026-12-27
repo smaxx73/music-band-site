@@ -2767,8 +2767,8 @@ Un membre n'était qu'un nom et ses initiales. Il peut se montrer, et dire ce qu
 
 ## Adresse e-mail du compte (`/profile#email`)
 
-Sans adresse, un mot de passe oublié ne se rattrape qu'auprès d'un admin. L'adresse est la base du
-« mot de passe oublié », pas encore développé.
+Sans adresse, un mot de passe oublié ne se rattrape qu'auprès d'un admin. Avec elle, le membre s'en
+charge seul — voir « Mot de passe oublié ».
 
 - **Facultative, et vérifiée avant d'être enregistrée** : le membre saisit l'adresse et son mot de passe
   actuel, reçoit un lien valable **24 h**, l'ouvre et confirme. D'ici là, elle attend dans `email_tokens`
@@ -2786,6 +2786,27 @@ Sans adresse, un mot de passe oublié ne se rattrape qu'auprès d'un admin. L'ad
 - Une annonce en bandeau (`adresse-email`) invite les comptes sans adresse, si l'envoi est configuré
 - **En dev, rien ne part** : le message et son lien s'affichent dans le terminal
 - Les e-mails n'ont ni image ni ressource distante : rien ne suit leur ouverture
+
+### Mot de passe oublié
+
+- **« Mot de passe oublié ? »** sur `/login` et sur l'accueil public, et dans le profil pour un membre
+  connecté qui a oublié l'actuel : `/mot-de-passe-oublie` demande le pseudo ou l'adresse, casse ignorée
+- **La même réponse dans tous les cas** — compte inconnu, inactif, sans adresse confirmée, limite
+  atteinte, envoi refusé —, rendue avant toute recherche : ni le texte ni la durée ne disent qui est
+  inscrit. Un échec d'envoi ne se lit que dans les journaux. L'écran donne le contact pour les autres cas
+- **Le lien** (`/reinitialiser/[token]`) vaut **30 minutes** et une fois. L'ouvrir ne l'use pas, un mot
+  de passe refusé non plus. Un nouveau lien, un mot de passe ou une adresse changés, un compte désactivé
+  l'annulent
+- **Le mot de passe changé** ferme toutes les sessions du compte. Pas de connexion d'office : le membre
+  se connecte avec son pseudo, que la page et l'e-mail lui rappellent
+- **Limites** : 10 demandes par heure et par visiteur (dit à l'écran), 5 liens par heure et par compte
+  (tu à l'écran, dit à un admin)
+- **Un admin envoie le lien** depuis `/admin/users` (« Mot de passe »), aux comptes qu'il peut gérer et
+  qui ont une adresse : il n'a ni à inventer un mot de passe, ni à le connaître. Sans adresse, il en pose
+  un à la main, comme avant
+- **Tout changement de mot de passe est annoncé** à l'adresse du compte, d'où qu'il vienne : profil, lien
+  ou admin
+- Il ne donne pas les droits d'admin global : le mode admin demande toujours son code
 
 ### Longueur des mots de passe
 

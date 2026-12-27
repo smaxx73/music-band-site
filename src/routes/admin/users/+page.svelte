@@ -25,6 +25,7 @@
 	let users = $derived(data.users as unknown as User[])
 	let editingId = $state<number | null>(null)
 	let resetId = $state<number | null>(null)
+	let sendingReset = $state(false)
 
 	// Un admin classique ne peut créer/gérer que des comptes 'user' — seul un super-admin
 	// peut attribuer ou toucher un compte admin/superadmin.
@@ -108,6 +109,14 @@
 			<p class="message-error">{form.error}</p>
 		{/if}
 
+		{#if form?.action === 'sendReset' && form.error}
+			<p class="message-error" role="alert">{form.error}</p>
+		{:else if form?.action === 'sendReset' && 'sentTo' in form}
+			<p class="message-success" role="status">
+				Lien envoyé à {form.sentTo}, valable {form.minutes} minutes. Passé ce délai, « Mot de passe oublié ? » lui en donnera un autre.
+			</p>
+		{/if}
+
 		{#if users.length === 0}
 			<p class="empty">Aucun utilisateur.</p>
 		{:else}
@@ -140,10 +149,9 @@
 											action="?/update"
 											class="inline-edit-form"
 											use:enhance={() => {
-												return ({ result }) => {
-													if (result.type === 'success' || result.type === 'redirect') {
-														editingId = null
-													}
+												return async ({ result, update }) => {
+													await update({ reset: false })
+													if (result.type === 'success') editingId = null
 												}
 											}}
 										>
@@ -183,6 +191,27 @@
 							{:else if isResetting}
 								<tr class="editing-row">
 									<td colspan="5">
+										{#if data.canSendMail && user.has_email && user.active}
+											<form
+												method="POST"
+												action="?/sendReset"
+												class="send-reset"
+												use:enhance={() => {
+													sendingReset = true
+													return async ({ update }) => {
+														await update()
+														sendingReset = false
+														// Le résultat, échec compris, se lit au-dessus de la liste.
+														resetId = null
+													}
+												}}
+											>
+												<input type="hidden" name="id" value={user.id} />
+												<p>Envoyer à {user.nickname} un lien pour choisir son mot de passe : tu n'as pas à le connaître.</p>
+												<button type="submit" class="btn btn-primary" disabled={sendingReset}>Envoyer un lien</button>
+											</form>
+											<p class="or">Ou choisis-le toi-même, puis transmets-le.</p>
+										{/if}
 										{#if resetError}
 											<p class="message-error">{resetError}</p>
 										{/if}
@@ -191,10 +220,10 @@
 											action="?/resetPassword"
 											class="inline-edit-form"
 											use:enhance={() => {
-												return ({ result }) => {
-													if (result.type === 'success' || result.type === 'redirect') {
-														resetId = null
-													}
+												return async ({ result, update }) => {
+													// Sans quoi un refus ne s'afficherait pas.
+													await update()
+													if (result.type === 'success') resetId = null
 												}
 											}}
 										>
@@ -213,7 +242,7 @@
 												</label>
 											</div>
 											<div class="inline-actions">
-												<button type="submit" class="btn btn-primary">Réinitialiser</button>
+												<button type="submit" class="btn {data.canSendMail && user.has_email && user.active ? 'btn-secondary' : 'btn-primary'}">Réinitialiser</button>
 												<button type="button" class="btn btn-ghost" onclick={() => (resetId = null)}>
 													Annuler
 												</button>
@@ -312,6 +341,9 @@
 
 	.inline-edit-form .fields { margin-bottom: 0.5rem; }
 	.inline-actions { display: flex; gap: 0.5rem; }
+
+	.send-reset p { margin: 0 0 0.5rem; }
+	.or { margin: 1.25rem 0 0.5rem; color: var(--color-text-secondary); }
 
 	.actions-cell {
 		display: flex;

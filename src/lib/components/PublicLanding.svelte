@@ -61,6 +61,7 @@
 						<button type="button" class="btn btn-ghost btn-sm" onclick={() => (showLogin = false)}>Annuler</button>
 						<button type="submit" class="btn btn-primary">Se connecter</button>
 					</div>
+					<a class="landing-forgot" href="/mot-de-passe-oublie">Mot de passe oublié ?</a>
 				</form>
 			{/if}
 		{/if}
@@ -127,6 +128,14 @@
 		max-width: 100%;
 		margin-top: 0.5rem;
 		text-align: left;
+	}
+
+	.landing-forgot {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+		font-size: var(--text-sm);
 	}
 
 	.landing-login-actions {

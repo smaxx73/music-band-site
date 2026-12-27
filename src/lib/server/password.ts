@@ -1,6 +1,9 @@
+import { LEGAL } from '$lib/legal'
 import { AttemptLimiter, formatWait } from './attempt-limiter'
 import { hashPassword, verifyPassword } from './auth'
 import sql from './db'
+import { passwordChangedEmail } from './email-templates'
+import { canSendMail, sendMailQuietly } from './mailer'
 
 // Une session laissée ouverte ne doit pas servir à deviner le mot de passe du compte.
 const attempts = new AttemptLimiter(10, 15 * 60 * 1000)
@@ -26,14 +29,30 @@ export async function checkCurrentPassword(
 /**
  * Remplace le mot de passe d'un compte et rend son empreinte, ou `null` si le compte n'existe
  * plus. Toutes ses sessions tombent (voir `createSessionToken`), et les liens envoyés par e-mail
- * avec : celui qui connaissait l'ancien mot de passe ne garde aucune porte ouverte.
+ * avec : celui qui connaissait l'ancien mot de passe ne garde aucune porte ouverte. Le compte en
+ * est prévenu à son adresse, d'où que vienne le changement.
+ *
+ * `resetTokenHash` : le lien « mot de passe oublié » qui autorise ce changement. Il est consommé
+ * dans la même transaction, et `null` est rendu s'il ne vaut plus.
  */
-export async function setPassword(userId: number, password: string): Promise<string | null> {
+export async function setPassword(userId: number, password: string, resetTokenHash?: string): Promise<string | null> {
 	const hash = await hashPassword(password)
-	return sql.begin(async (tx) => {
-		const [user] = await tx`UPDATE users SET password_hash = ${hash} WHERE id = ${userId} RETURNING id`
-		if (!user) return null
+	const user = await sql.begin(async (tx) => {
+		if (resetTokenHash) {
+			const [link] = await tx`
+				DELETE FROM email_tokens
+				WHERE token_hash = ${resetTokenHash} AND user_id = ${userId} AND purpose = 'reset' AND expires_at > now()
+				RETURNING user_id
+			`
+			if (!link) return null
+		}
+		const [row] = await tx<{ nickname: string; email: string | null }[]>`
+			UPDATE users SET password_hash = ${hash} WHERE id = ${userId} RETURNING nickname, email
+		`
 		await tx`DELETE FROM email_tokens WHERE user_id = ${userId}`
-		return hash
+		return row ?? null
 	})
+	if (!user) return null
+	if (user.email && canSendMail()) sendMailQuietly(user.email, passwordChangedEmail(user.nickname, LEGAL.publisher.email))
+	return hash
 }
