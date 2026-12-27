@@ -10,12 +10,15 @@ import {
 	updateGroupNames,
 	type GroupOpResult
 } from '$lib/server/groups'
-import { canAssignGroupAdmin, canDeleteGroup } from '$lib/types'
+import { canAssignGroupAdmin, canDeleteGroup, isAdmin } from '$lib/types'
 
-// L'accès à /admin est filtré par admin/+layout.server.ts (admin global).
-// Les actions repassent malgré tout par les helpers de $lib/server/groups, qui
-// portent les règles fines — notamment la réserve superadmin sur le rôle d'admin de groupe.
+// Chaque `load` d'administration vérifie le rôle : le layout ne suffit pas, une requête de
+// données peut demander la page sans lui. Les actions, elles, passent par les helpers de
+// $lib/server/groups, qui portent les règles fines — notamment la réserve superadmin sur le
+// rôle d'admin de groupe.
 export const load: PageServerLoad = async ({ locals, params }) => {
+	if (!isAdmin(locals.user?.role)) error(403, 'Accès réservé aux administrateurs')
+
 	const id = parseInt(params.id)
 	if (isNaN(id)) error(400, 'ID invalide')
 

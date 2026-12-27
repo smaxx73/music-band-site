@@ -3,7 +3,9 @@ import { error, fail } from '@sveltejs/kit'
 import sql from '$lib/server/db'
 import { isAdmin } from '$lib/types'
 
-export const load: PageServerLoad = async () => {
+export const load: PageServerLoad = async ({ locals }) => {
+	if (!isAdmin(locals.user?.role)) error(403, 'Accès réservé aux administrateurs')
+
 	const formats = await sql`
 		SELECT id, label, mime_types, enabled
 		FROM audio_formats

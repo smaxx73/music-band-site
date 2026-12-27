@@ -1,5 +1,5 @@
 import { classifyPending } from '$lib/server/music'
-import type { Handle, ServerInit } from '@sveltejs/kit'
+import { error, redirect, type Handle, type ServerInit } from '@sveltejs/kit'
 import { building, dev } from '$app/environment'
 import { readSessionToken, sessionMatchesPassword } from '$lib/server/auth'
 import sql from '$lib/server/db'
@@ -7,6 +7,8 @@ import { authSecret } from '$lib/server/config'
 import { setActiveGroupCookie } from '$lib/server/group-scope'
 import { measurePendingRecordings } from '$lib/server/audio-enhance'
 import { AVATAR_VERSION_SQL } from '$lib/server/avatars'
+import { loginRedirect } from '$lib/redirect'
+import { isAdmin } from '$lib/types'
 
 /** Laisse le serveur démarrer et servir ses premières pages avant de mesurer. */
 const BACKFILL_DELAY_MS = 60_000
@@ -96,6 +98,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 	} else {
 		event.locals.user = null
+	}
+
+	// Ici et pas seulement dans admin/+layout.server.ts : une requête de données peut demander
+	// une page sans exécuter ses layouts, et une action de formulaire ne les exécute jamais.
+	if (/^\/admin(\/|$)/.test(event.route.id ?? '') && !isAdmin(event.locals.user?.role)) {
+		if (!event.locals.user) redirect(302, loginRedirect(event.url))
+		error(403, 'Accès réservé aux administrateurs')
 	}
 
 	const response = await resolve(event)

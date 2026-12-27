@@ -6,7 +6,9 @@ import { setSessionCookie } from '$lib/server/session'
 import { personalFileIds, removePersonalFiles } from '$lib/server/personal'
 import { isAdmin, isSuperadmin, type UserRole } from '$lib/types'
 
-export const load: PageServerLoad = async () => {
+export const load: PageServerLoad = async ({ locals }) => {
+	if (!isAdmin(locals.user?.role)) error(403, 'Accès réservé aux administrateurs')
+
 	const users = await sql`
 		SELECT id, nickname, first_name, last_name, display_name, role, active, created_at
 		FROM users
