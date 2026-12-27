@@ -16,6 +16,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.36.0] — 2026-12-27
+
 Aucune migration. Reconstruire l'image de l'application.
 
 - **Mot de passe oublié** — la page de connexion propose « Mot de passe oublié ? » : tu reçois par e-mail un
