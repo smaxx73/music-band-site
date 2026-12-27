@@ -16,6 +16,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.36.1] — 2026-12-27
+
 Aucune migration. Reconstruire l'image de l'application.
 
 - **Connexion** — après l'ouverture d'un lien reçu par e-mail, se connecter ou se déconnecter dans le même
