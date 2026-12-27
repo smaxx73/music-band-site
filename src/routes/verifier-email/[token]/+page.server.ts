@@ -9,7 +9,7 @@ import { loginRedirect } from '$lib/redirect'
 export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) => {
 	if (!locals.user) redirect(302, loginRedirect(url))
 	// Le jeton est dans l'adresse : il ne doit pas suivre un lien sortant.
-	setHeaders({ 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' })
+	setHeaders({ 'Referrer-Policy': 'strict-origin', 'Cache-Control': 'no-store' })
 	return { verification: await readVerification(params.token, locals.user.id) }
 }
 

@@ -1795,7 +1795,8 @@ membre. C'est la **seule** porte de l'application qui s'ouvre sans connexion.
 - Le jeton est **revérifié à chaque requête**, page comme fichier : un lien révoqué coupe
   aussitôt, lecture en cours comprise. Lien expiré, révoqué ou inventé : même `404`, aucun
   ne doit se reconnaître
-- `Referrer-Policy: no-referrer` (le jeton ne fuit pas par un lien sortant),
+- `Referrer-Policy: strict-origin` (le jeton ne fuit pas par un lien sortant ; pas `no-referrer`, qui
+  ferait refuser les formulaires de l'application ouverte ensuite dans le même onglet),
   `X-Robots-Tag: noindex`, `Cache-Control: no-store`. Aucun cookie posé
 - **Vidéo seule** : pas de lien d'écoute (`400`) — le lien YouTube se partage déjà tel quel
 - Le lien tombe avec ce qu'il ouvre (`ON DELETE CASCADE`) : prise, session, groupe,

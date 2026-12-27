@@ -31,8 +31,9 @@ function setSecurityHeaders(headers: Headers, https: boolean) {
 	headers.set('X-Content-Type-Options', 'nosniff')
 	headers.set('X-Frame-Options', 'DENY')
 	headers.set('Permissions-Policy', 'microphone=(self), camera=(), geolocation=(), payment=(), usb=()')
-	// La page d'un lien d'écoute pose la sienne, plus stricte. YouTube refuse de lire une vidéo
-	// sans origine : pas de `no-referrer` partout.
+	// Une page dont l'adresse porte un jeton pose la sienne, `strict-origin` : jamais l'adresse,
+	// l'origine seule. Pas `no-referrer` : il vaut pour tout l'onglet jusqu'au rechargement, et
+	// fait envoyer les formulaires sans origine, que SvelteKit refuse (403). YouTube aussi en veut une.
 	if (!headers.has('Referrer-Policy')) headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
 	if (https) headers.set('Strict-Transport-Security', 'max-age=31536000')
 }

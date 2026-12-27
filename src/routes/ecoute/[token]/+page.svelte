@@ -40,7 +40,7 @@
 <svelte:head>
 	<title>{data.title}{data.group_name ? ` — ${data.group_name}` : ''}</title>
 	<meta name="robots" content="noindex, nofollow" />
-	<meta name="referrer" content="no-referrer" />
+	<meta name="referrer" content="strict-origin" />
 	<!-- Aperçu du lien dans une messagerie : titre, contexte, logo du groupe. Rien de plus
 	     que ce que la page montre déjà. -->
 	<meta property="og:type" content="website" />

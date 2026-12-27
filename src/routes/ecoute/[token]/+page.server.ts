@@ -11,7 +11,7 @@ import { DEFAULT_SHARE_IMAGE, groupLogoThumbnailUrl } from '$lib/types'
 export const load: PageServerLoad = async ({ params, setHeaders, isDataRequest, request, url }) => {
 	setHeaders({
 		// Le jeton est dans l'URL : un lien sortant le transmettrait dans le Referer.
-		'Referrer-Policy': 'no-referrer',
+		'Referrer-Policy': 'strict-origin',
 		// Un lien partagé peut finir sur une page publique ; il n'a pas à finir indexé.
 		'X-Robots-Tag': 'noindex, nofollow',
 		// Révoqué, le lien doit cesser de répondre tout de suite, pas après un cache.

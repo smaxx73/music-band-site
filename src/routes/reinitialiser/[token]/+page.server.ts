@@ -6,7 +6,7 @@ import { readReset, resetPassword } from '$lib/server/password-reset'
 // lien, les messageries les suivant pour les contrôler.
 export const load: PageServerLoad = async ({ params, setHeaders }) => {
 	// Il ne doit ni suivre un lien sortant, ni rester en cache.
-	setHeaders({ 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' })
+	setHeaders({ 'Referrer-Policy': 'strict-origin', 'Cache-Control': 'no-store' })
 	const account = await readReset(params.token)
 	return { nickname: account?.nickname ?? null }
 }
