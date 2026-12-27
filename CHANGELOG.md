@@ -16,6 +16,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.33.0] — 2026-12-27
+
 Aucune migration. Reconstruire l'image de l'application.
 
 - **Découpage des répétitions** — tu peux quitter la page pendant l'analyse et retrouver le résultat en
