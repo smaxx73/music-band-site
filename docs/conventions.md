@@ -168,6 +168,7 @@ src/
 │       ├── EnhanceSpectrumChart.svelte # graphique du timbre : spectre, bruit de fond, correction
 │       ├── EnhanceDynamicsChart.svelte # graphique de la compression : courbe, temps à chaque niveau
 │       ├── JourneySteps.svelte    # fil d'étapes d'un parcours (/record, /decoupe) : repère, non cliquable
+│       ├── MusicJobBanner.svelte  # bandeau d'une analyse de découpe laissée en route, sur toutes les pages
 │       ├── PendingImports.svelte  # fichiers encore en transit : reprendre ou refaire une découpe
 │       ├── UploadBatch.svelte     # envoi par lots (/upload) et prises en série (/record) :
 │       │                          #   un fichier par ligne, son morceau, son état

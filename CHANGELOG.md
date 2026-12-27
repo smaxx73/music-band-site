@@ -16,6 +16,14 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Aucune migration. Reconstruire l'image de l'application.
+
+- **Découpage des répétitions** — tu peux quitter la page pendant l'analyse et retrouver le résultat en
+  revenant. Un bandeau dit sur toutes les pages où elle en est, puis que la découpe est prête. L'écran dit
+  aussi quand une autre analyse passe avant la tienne, et « Arrêter » l'interrompt vraiment.
+- **Autres groupes** — le nombre de notifications non lues de tes autres groupes se met de nouveau à jour
+  sans changer de page.
+
 ## [3.32.0] — 2026-12-27
 
 Aucune migration. Reconstruire l'image de l'application. **Nouveau domaine** : DNS et `Caddyfile`

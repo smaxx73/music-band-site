@@ -11,9 +11,11 @@
 	import AddMenu from '$lib/components/AddMenu.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import Avatar from '$lib/components/Avatar.svelte'
+	import MusicJobBanner from '$lib/components/MusicJobBanner.svelte'
 	import LegalLinks from '$lib/components/LegalLinks.svelte'
 	import { APP_VERSION } from '$lib/version'
 	import { loadSeen, markSeen, pendingReleases, whatsNew } from '$lib/whats-new.svelte'
+	import { isPending, shareMusicJobs, type MusicJobInfo } from '$lib/music-jobs'
 	import type { IconName } from '$lib/icons'
 	import { recordingOrigin } from '$lib/recording-origin'
 	import { pageMotion, sharedVisual } from '$lib/page-motion'
@@ -100,12 +102,41 @@
 
 	// Les non lues des autres groupes : rendues avec la page, puis sondées comme la cloche.
 	// Une nouvelle valeur du serveur (navigation) reprend la main.
-	let polledUnread = $state<{ from: unknown; value: Record<number, number> } | null>(null)
+	// `raw` : un `$state` enveloppe ce qu'il garde, et `from` ne serait jamais égal à sa source.
+	let polledUnread = $state.raw<{ from: unknown; value: Record<number, number> } | null>(null)
 	const unreadByGroup = $derived(
 		polledUnread && polledUnread.from === data.unread_by_group
 			? polledUnread.value
 			: (data.unread_by_group ?? {})
 	)
+
+	// Analyses de découpe laissées en route : rendues avec la page, puis suivies de près tant
+	// qu'il en reste une en cours et que l'onglet se voit. Sinon, aucune requête.
+	let polledJobs = $state.raw<{ from: unknown; value: MusicJobInfo[] } | null>(null)
+	const musicJobs = $derived(
+		polledJobs && polledJobs.from === data.music_jobs ? polledJobs.value : (data.music_jobs ?? [])
+	)
+	shareMusicJobs(() => musicJobs)
+	const musicPending = $derived(musicJobs.some(isPending))
+	$effect(() => {
+		if (!musicPending) return
+		async function refresh() {
+			if (document.visibilityState !== 'visible') return
+			const from = data.music_jobs
+			try {
+				const res = await fetch('/api/imports/music', { cache: 'no-store' })
+				if (res.ok) polledJobs = { from, value: (await res.json()).jobs }
+			} catch {
+				// Hors ligne : le prochain tour réessaiera.
+			}
+		}
+		const timer = setInterval(refresh, 5000)
+		document.addEventListener('visibilitychange', refresh)
+		return () => {
+			clearInterval(timer)
+			document.removeEventListener('visibilitychange', refresh)
+		}
+	})
 
 	// Le cookie du groupe est commun aux onglets. Au retour dans cet onglet, on
 	// recharge l'ensemble de la page si un autre onglet l'a changé.
@@ -362,6 +393,7 @@
 						</button>
 					</div>
 				{/if}
+				<MusicJobBanner jobs={musicJobs} />
 				{#if newReleases.length > 0}
 					<!-- Une version est sortie depuis la dernière visite de ce navigateur : le dire une
 					     fois, le détail vit sur /nouveautes (qui marque aussi la version comme vue). -->
@@ -698,26 +730,12 @@
 	/* ─── Barre d'onglets (téléphone) ────────────── */
 	.tab-bar { display: none; }
 
-	/* ─── Bandeaux d'information (bascule de groupe, mise à jour, annonces) ─ */
+	/* ─── Bandeaux d'information (`.app-banner`, src/app.css) ─ */
 	.app-banners {
 		position: sticky;
 		top: var(--top-bar-h);
 		z-index: 30;
 	}
-
-	.app-banner {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		background: var(--color-bg-subtle);
-		border-bottom: 1px solid var(--color-border);
-		padding: 0.5rem 1rem;
-		font-size: var(--text-sm);
-		text-align: center;
-		color: var(--color-text-muted);
-	}
-
-	.app-banner strong { color: var(--color-text); }
 
 	/* Une annonce s'adresse au membre : teintée, pour ne pas se lire comme un avis système. */
 	.app-banner-announcement {
@@ -725,25 +743,6 @@
 		color: var(--color-text);
 	}
 	.app-banner-announcement > :global(svg) { flex-shrink: 0; color: var(--color-accent-dark); }
-	.app-banner > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-
-	.app-banner-close {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		flex-shrink: 0;
-		width: 32px;
-		height: 32px;
-		padding: 0;
-		border: none;
-		border-radius: var(--radius-md);
-		background: transparent;
-		color: inherit;
-		cursor: pointer;
-	}
-
-	.app-banner-close:hover { background: var(--color-border); color: var(--color-text); }
-	.app-banner-close:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
 	/* ─── No-group banner ────────────────────────── */
 	.no-group-banner {

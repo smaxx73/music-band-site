@@ -8,6 +8,7 @@ import {
 	loadImport,
 	paramsFromQuery
 } from '$lib/server/imports'
+import { forgetMusicJob } from '$lib/server/music'
 
 /**
  * Relance la détection des silences avec d'autres réglages. Le fichier reste où il
@@ -43,6 +44,7 @@ export const DELETE: RequestHandler = async ({ locals, params }) => {
 	const audioImport = await loadAnyImport(locals.user, params.id)
 	if (!audioImport) return json({ error: 'Import introuvable.' }, { status: 404 })
 
+	forgetMusicJob(audioImport.id)
 	await discardImport(audioImport.id)
 	return json({ success: true })
 }

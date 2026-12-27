@@ -2,6 +2,7 @@ import type { LayoutServerLoad } from './$types'
 import { redirect } from '@sveltejs/kit'
 import { unreadCount, unreadByGroup } from '$lib/server/notifications'
 import { loginRedirect } from '$lib/redirect'
+import { listMusicJobs } from '$lib/server/music'
 import { pendingAnnouncement } from '$lib/server/announcements'
 
 // "/" (hors connexion) et "/accueil" (toujours) servent la page d'accueil publique —
@@ -48,5 +49,8 @@ export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
 	// Une annonce à la fois, la suivante une fois celle-ci fermée (src/lib/server/announcements.ts).
 	const announcement = locals.user ? await pendingAnnouncement(locals.user, url.pathname) : null
 
-	return { user: locals.user, unread_notifications, unread_by_group, group_switched_to, announcement }
+	// Analyses de découpe laissées en route (en mémoire, sans requête).
+	const music_jobs = locals.user ? listMusicJobs(locals.user) : []
+
+	return { user: locals.user, unread_notifications, unread_by_group, group_switched_to, announcement, music_jobs }
 }

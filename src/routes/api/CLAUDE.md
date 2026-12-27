@@ -20,8 +20,10 @@ Ne jamais faire confiance aux données du body sans vérification.
 ```
 api/upload/+server.ts
 api/imports/+server.ts
+api/imports/music/+server.ts
 api/imports/[id]/+server.ts
 api/imports/[id]/audio/+server.ts
+api/imports/[id]/music/+server.ts
 api/imports/[id]/split/+server.ts
 api/imports/[id]/redo/+server.ts
 api/sessions/+server.ts

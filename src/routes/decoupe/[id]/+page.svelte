@@ -192,6 +192,7 @@
 	let musical = $state(false)
 	let references = $state(0)
 	let musicRequest = $state<AbortController | null>(null)
+	let queued = $state(false)
 	let notice = $state('')
 	let showDropped = $state(false)
 	function onlyComplete() {
@@ -208,26 +209,29 @@
 		return () => musicRequest?.abort()
 	})
 
-	async function recognize() {
+	async function recognize(restart = false) {
 		if (analysing || creating || naming) return
 		const controller = new AbortController()
 		musicRequest = controller
 		analysing = true
+		queued = false
 		notice = ''
 		stopPreview()
 		editingIndex = null
 		try {
 			while (!controller.signal.aborted) {
-				const response = await fetch(`/api/imports/${data.audioImport.id}/music`, {
+				const response = await fetch(`/api/imports/${data.audioImport.id}/music${restart ? '?restart' : ''}`, {
 					method: 'POST', signal: controller.signal
 				})
+				restart = false
 				if (response.status === 202) {
+					queued = (await response.json()).queued
 					await new Promise((resolve) => setTimeout(resolve, 2000))
 					continue
 				}
 				if (!response.ok) throw new Error()
 				const result = await response.json()
-				if (controller.signal.aborted) return
+				if (controller.signal.aborted || result.stopped) return
 				if (!result.segments.length) {
 					notice = 'Aucun passage musical détecté. Le découpage actuel reste disponible.'
 					return
@@ -255,7 +259,9 @@
 		}
 	}
 
+	/** Arrêt voulu : le serveur cesse le calcul. Quitter la page ne le demande pas. */
 	function cancelMusic() {
+		void fetch(`/api/imports/${data.audioImport.id}/music`, { method: 'DELETE', keepalive: true }).catch(() => {})
 		musicRequest?.abort()
 		musicRequest = null
 		analysing = false
@@ -593,8 +599,11 @@
 		<fieldset>
 			<legend>Reconnaissance musicale</legend>
 			{#if musicRequest}
-				<p role="status">Recherche des passages musicaux et comparaison avec les prises du groupe…</p>
-				<button type="button" class="btn btn-secondary btn-sm" onclick={cancelMusic}>Garder le découpage actuel</button>
+				<p role="status">
+					{queued ? 'En attente : une autre analyse est en cours…' : 'Recherche des passages musicaux et comparaison avec les prises du groupe…'}
+					Tu peux quitter cette page, l’analyse continue.
+				</p>
+				<button type="button" class="btn btn-secondary btn-sm" onclick={cancelMusic}>Arrêter et garder le découpage actuel</button>
 			{:else if musical}
 				<p role="status">{references ? `${references} prise${references > 1 ? 's' : ''} de référence analysée${references > 1 ? 's' : ''}.` : 'Aucune prise de référence disponible.'}
 					Les titres proposés restent modifiables. Les passages de moins de 45 s sont écartés au départ.</p>
@@ -608,7 +617,7 @@
 				{/if}
 			{:else}
 				<button type="button" class="btn btn-secondary btn-sm" disabled={analysing || creating || naming}
-					onclick={() => { if (confirm('Remplacer les coupures et les titres actuels par la détection musicale ?')) void recognize() }}>
+					onclick={() => { if (confirm('Remplacer les coupures et les titres actuels par la détection musicale ?')) void recognize(true) }}>
 					Détecter la musique et reconnaître les titres
 				</button>
 			{/if}

@@ -572,7 +572,20 @@ Premier des outils d'amélioration audio branchés à la suite de l'upload.
   lance l’analyse musicale à l’ouverture de l’éditeur. La découpe perso garde la détection des blancs.
 - `POST /api/imports/[id]/music` vérifie à chaque appel le déposant, le groupe actif et
   l’état de l’import. La réponse 202 invite à redemander le résultat. Un seul calcul à la fois
-  par processus Node. Les résultats restent en mémoire 30 minutes.
+  par processus Node, dans l'ordre des demandes ; l'écran dit s'il attend derrière une autre analyse.
+  **Quitter la page n'arrête rien** : on retrouve le résultat en revenant, il reste en mémoire 24 h. Seuls
+  « Arrêter et garder le découpage actuel » (`DELETE` de la même adresse) et l'abandon de l'import
+  l'arrêtent, en file comme en cours. Une analyse arrêtée ne repart pas d'elle-même en rouvrant la page,
+  mais par « Détecter la musique et reconnaître les titres »
+- **On retrouve l'analyse de partout** : un bandeau sous la barre du haut (`MusicJobBanner.svelte`) dit
+  sur toutes les pages « En attente d'une autre analyse », « Analyse en cours », « Découpe prête » ou
+  « Analyse interrompue », avec le nom du fichier et le lien vers la découpe. Une analyse à la fois,
+  celle qui est prête d'abord, « + 1 autre » sinon. Fermé pendant le calcul, il revient quand la
+  découpe est prête. Il s'efface une fois le résultat ouvert, et ne paraît pas sur la page de cette
+  découpe. Même état sur les lignes « Fichiers à découper encore disponibles » de `/upload`. Le déposant
+  seul le voit, dans le groupe de l'import. Suivi toutes les 5 s tant qu'une analyse est en route et
+  l'onglet visible. Pas de notification dans la cloche. L'état est en mémoire : un redémarrage du
+  serveur l'efface, et rouvrir la découpe relance l'analyse
 - YAMNet distingue musique et parole sur le proxy. Les passages d’au moins 10 secondes
   sont proposés, ceux de moins de 45 secondes sont écartés mais rétablissables. Un recadrage
   sépare les parties avant comparaison. Les prises audio des morceaux non abandonnés du

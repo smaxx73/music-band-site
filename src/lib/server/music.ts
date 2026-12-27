@@ -3,12 +3,26 @@ import { execFile } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import type { AudioImport, AudioSegment } from '$lib/types'
+import type { MusicJobInfo } from '$lib/music-jobs'
 import sql from './db'
-import { musicBlanks, proxyPath } from './imports'
+import { musicBlanks, proxyPath, type ImportRequester } from './imports'
 import { audioPath } from './storage'
 
 type Result = { segments: AudioSegment[]; references: number; duration_s: number }
-type Job = { result?: Result; failed?: boolean }
+type Job = {
+	userId: number
+	groupId: number
+	fileName: string
+	result?: Result
+	failed?: boolean
+	/** Le calcul a commencé : il n'attend plus derrière un autre. */
+	started?: boolean
+	/** Arrêté par le membre : rouvrir la page ne le relance pas. */
+	stopped?: boolean
+	/** Résultat ou échec remis à l'écran de découpe : le bandeau n'a plus à l'annoncer. */
+	seen?: boolean
+	control: AbortController
+}
 const jobs = new Map<string, Job>()
 let queue = Promise.resolve()
 
@@ -25,6 +39,7 @@ async function analyze(groupId: number, path: string, trim: number[], whole: boo
 		console.error('[music] niveaux', error)
 		return []
 	})
+	signal?.throwIfAborted()
 	const dir = resolve('scripts/music')
 	const input = {
 		path, whole, trim, blanks,
@@ -52,24 +67,62 @@ async function analyze(groupId: number, path: string, trim: number[], whole: boo
 }
 
 // Un seul calcul à la fois sur le VPS. Les requêtes de suivi partagent le même travail.
-// Ne conserver que les repères, jamais le son ou les titres, pendant la consultation.
-export function musicJob(row: AudioImport): Job {
+// Une page quittée n'arrête rien : on vient reprendre le résultat plus tard, d'où une journée.
+// Ne conserver que les repères et le nom du fichier, jamais le son ou les titres.
+export function musicJob(row: AudioImport, userId: number, restart = false): Job {
 	const previous = jobs.get(row.id)
-	if (previous) return previous
-	const job: Job = {}
+	const again = previous?.stopped ? restart : previous?.failed && (restart || previous.seen)
+	if (previous && !again) return previous
+	const job: Job = {
+		userId, groupId: row.group_id!, fileName: row.file_name, control: new AbortController()
+	}
 	jobs.set(row.id, job)
 	queue = queue.then(async () => {
 		try {
+			if (job.stopped) return
+			job.started = true
 			const trim = row.trim_start_s !== null && row.trim_end_s !== null ? [row.trim_start_s, row.trim_end_s] : []
-			job.result = await analyze(row.group_id!, proxyPath(row.id), trim, false)
+			job.result = await analyze(row.group_id!, proxyPath(row.id), trim, false, job.control.signal)
 		} catch (error) {
+			if (job.stopped) return
 			console.error('[music]', error)
 			job.failed = true
 		} finally {
-			setTimeout(() => jobs.delete(row.id), job.failed ? 10_000 : 30 * 60_000).unref()
+			setTimeout(() => {
+				if (jobs.get(row.id) === job) jobs.delete(row.id)
+			}, 24 * 60 * 60_000).unref()
 		}
 	})
 	return job
+}
+
+/** Arrêt demandé, en file comme en cours : la place revient aux autres analyses. */
+export function stopMusicJob(importId: string) {
+	const job = jobs.get(importId)
+	if (!job || job.result || job.failed) return
+	job.stopped = true
+	job.control.abort()
+}
+
+/** L'import n'existe plus : son analyse non plus. */
+export function forgetMusicJob(importId: string) {
+	stopMusicJob(importId)
+	jobs.delete(importId)
+}
+
+/**
+ * Ce que le membre a lancé et pas encore retrouvé, dans son groupe actif : comme un import,
+ * une analyse ne regarde que lui.
+ */
+export function listMusicJobs(requester: ImportRequester): MusicJobInfo[] {
+	return [...jobs]
+		.filter(([, job]) => job.userId === requester.id && job.groupId === requester.current_group_id
+			&& !job.stopped && !job.seen)
+		.map(([id, job]) => ({
+			id,
+			file_name: job.fileName,
+			state: job.result ? 'ready' : job.failed ? 'failed' : job.started ? 'running' : 'queued'
+		}))
 }
 
 // Même file de calcul pour les prises entières et les répétitions à découper.

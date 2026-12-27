@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation'
 	import { formatDateOnly } from '$lib/date'
+	import { sharedMusicJobs } from '$lib/music-jobs'
 
 	/**
 	 * Fichiers longs encore en zone de transit : reprendre une découpe sans renvoyer
@@ -18,6 +19,20 @@
 	}
 
 	let { imports, disabled = false }: { imports: ImportRow[]; disabled?: boolean } = $props()
+
+	const musicJobs = sharedMusicJobs()
+	const JOB_LABELS = {
+		queued: 'en attente d’une autre analyse',
+		running: 'analyse en cours…',
+		ready: 'découpe prête à vérifier',
+		failed: 'analyse interrompue'
+	}
+
+	function stateLabel(row: ImportRow) {
+		if (row.consumed_at) return 'découpe validée'
+		const job = musicJobs().find((job) => job.id === row.id)
+		return job ? JOB_LABELS[job.state] : 'découpe en attente'
+	}
 
 	let resuming = $state<string | null>(null)
 	let error = $state<string | null>(null)
@@ -73,7 +88,7 @@
 						{row.file_name}
 						<span class="hint">
 							{formatDate(row.created_at)}{formatLength(row.duration_s)}
-							· {row.consumed_at ? 'découpe validée' : 'découpe en attente'}
+							· {stateLabel(row)}
 						</span>
 					</span>
 					<button
