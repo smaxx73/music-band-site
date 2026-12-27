@@ -3,6 +3,8 @@
 	import { enhance } from '$app/forms'
 	import { formatDateOnly } from '$lib/date'
 	import Icon from '$lib/components/Icon.svelte'
+	import EmailSettings from '$lib/components/EmailSettings.svelte'
+	import { MIN_PASSWORD_LENGTH } from '$lib/password'
 	import MemberSleeve from '$lib/components/MemberSleeve.svelte'
 	import PageTabs from '$lib/components/PageTabs.svelte'
 	import InstrumentsInput from '$lib/components/InstrumentsInput.svelte'
@@ -58,6 +60,16 @@
 			})
 			return
 		}
+		// L'annonce « adresse e-mail » : la saisie s'ouvre s'il n'y a rien à montrer encore.
+		if (to?.url.hash === '#email') {
+			tab = 'Informations'
+			if (!data.user?.email && !data.pendingEmail && data.canSendMail) emailMode = 'edit'
+			tick().then(() => {
+				document.getElementById('email')?.scrollIntoView({ block: 'start' })
+				setTimeout(() => document.querySelector<HTMLInputElement>('#email input[type="email"]')?.focus({ preventScroll: true }))
+			})
+			return
+		}
 		if (to?.url.hash === '#groupes') tab = 'Groupes'
 		const id = Number(to?.url.hash.match(/^#notifications-(\d+)$/)?.[1])
 		if (id && data.user?.groups.some((g) => g.id === id)) {
@@ -71,6 +83,7 @@
 	let passwordFormEl = $state<HTMLFormElement>()
 
 	let editingProfile = $state(false)
+	let emailMode = $state<'edit' | 'remove' | null>(null)
 
 	const DISPLAY_NAME_FORMAT_LABELS: Record<string, string> = {
 		nickname: 'Pseudo',
@@ -268,6 +281,18 @@
 		</dl>
 	</section>
 
+	<section class="section" id="email">
+		<div class="section-header"><h2 class="section-title">Adresse e-mail</h2></div>
+		<EmailSettings
+			email={data.user?.email ?? null}
+			pending={data.pendingEmail}
+			nickname={data.user?.nickname ?? ''}
+			available={data.canSendMail}
+			result={form?.action === 'email' ? form : null}
+			bind:mode={emailMode}
+		/>
+	</section>
+
 	{:else if tab === 'Groupes'}
 	<!-- Groupe par groupe : ce que le membre y joue (on tient la basse dans l'un et on
 	     chante dans l'autre, les autres le lisent sur /group), et ce qui lui en parvient. -->
@@ -441,9 +466,10 @@
 						type="password"
 						name="new_password"
 						required
-						minlength="6"
+						minlength={MIN_PASSWORD_LENGTH}
 						autocomplete="new-password"
 					/>
+					<span class="form-hint">{MIN_PASSWORD_LENGTH} caractères au moins. Une phrase facile à retenir convient très bien.</span>
 				</label>
 				<label class="form-label">
 					Confirmer le nouveau mot de passe <span class="required">*</span>
@@ -452,7 +478,7 @@
 						type="password"
 						name="confirm_password"
 						required
-						minlength="6"
+						minlength={MIN_PASSWORD_LENGTH}
 						autocomplete="new-password"
 					/>
 				</label>

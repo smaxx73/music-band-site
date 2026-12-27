@@ -16,6 +16,15 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Appliquer la migration `069_account_email.sql` avant la mise à jour, et renseigner `SMTP_HOST`,
+`SMTP_PORT`, `SMTP_USER` et `SMTP_PASSWORD` dans le `.env` (voir « Envoi des e-mails » dans `deploy.md`).
+
+- **Adresse e-mail** — tu peux relier ton adresse à ton compte, depuis ton profil, et la confirmer par un
+  lien reçu par e-mail. Elle servira à te rendre l'accès si tu oublies ton mot de passe. Personne
+  d'autre ne la voit.
+- **Mots de passe** — un nouveau mot de passe doit faire au moins 12 caractères. Le tien reste valable,
+  même plus court.
+
 ## [3.34.0] — 2026-12-27
 
 Appliquer la migration `068_admin_second_factors.sql` avant la mise à jour. Aussitôt après, chaque

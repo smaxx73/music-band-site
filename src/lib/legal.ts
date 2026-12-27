@@ -15,7 +15,7 @@ export const LEGAL = {
 	// Domaine réservé aux liens d'écoute publics (`PUBLIC_SHARE_ORIGIN`, voir deploy.md) :
 	// il ne sert que `/ecoute/*`, pas l'application.
 	publicListenUrl: 'https://ecoute.bandstash.app',
-	lastUpdated: '25 décembre 2026',
+	lastUpdated: '27 décembre 2026',
 
 	publisher: {
 		name: 'Rock and More',

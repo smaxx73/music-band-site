@@ -2,7 +2,9 @@ import type { PageServerLoad, Actions } from './$types'
 import { error, fail } from '@sveltejs/kit'
 import sql from '$lib/server/db'
 import { hashPassword } from '$lib/server/auth'
+import { setPassword } from '$lib/server/password'
 import { setSessionCookie } from '$lib/server/session'
+import { newPasswordError } from '$lib/password'
 import { personalFileIds, removePersonalFiles } from '$lib/server/personal'
 import { isAdmin, isSuperadmin, type UserRole } from '$lib/types'
 
@@ -10,7 +12,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 	if (!isAdmin(locals.user?.role)) error(403, 'Accès réservé aux administrateurs')
 
 	const users = await sql`
-		SELECT id, nickname, first_name, last_name, display_name, role, active, created_at
+		SELECT id, nickname, first_name, last_name, display_name, role, active, created_at,
+		       email IS NOT NULL AS has_email -- jamais l'adresse : elle n'est qu'au membre
 		FROM users
 		ORDER BY nickname
 	`
@@ -36,8 +39,8 @@ export const actions: Actions = {
 
 		if (!nickname || nickname.length > 50)
 			return fail(400, { action: 'create', error: 'Le pseudo est obligatoire et ne peut pas dépasser 50 caractères.' })
-		if (!password || password.length < 6)
-			return fail(400, { action: 'create', error: 'Le mot de passe doit faire au moins 6 caractères.' })
+		const invalid = newPasswordError(password)
+		if (!password || invalid) return fail(400, { action: 'create', error: invalid })
 		if (!VALID_ROLES.includes(role))
 			return fail(400, { action: 'create', error: 'Rôle invalide.' })
 		if (!canAssignRole(locals.user.role, role))
@@ -99,21 +102,16 @@ export const actions: Actions = {
 		const password = data.get('password') as string | null
 
 		if (isNaN(id)) return fail(400, { action: 'resetPassword', id, error: 'ID invalide.' })
-		if (!password || password.length < 6)
-			return fail(400, { action: 'resetPassword', id, error: 'Le mot de passe doit faire au moins 6 caractères.' })
+		const invalid = newPasswordError(password)
+		if (!password || invalid) return fail(400, { action: 'resetPassword', id, error: invalid })
 
 		const target = await getUser(id)
 		if (!target) return fail(404, { action: 'resetPassword', id, error: 'Utilisateur introuvable.' })
 		if (!canAssignRole(locals.user.role, target.role))
 			return fail(403, { action: 'resetPassword', id, error: 'Seul un super-admin peut gérer les comptes administrateur.' })
 
-		const hash = await hashPassword(password)
-		const [user] = await sql`
-			UPDATE users SET password_hash = ${hash}
-			WHERE id = ${id}
-			RETURNING id
-		`
-		if (!user) return fail(404, { action: 'resetPassword', id, error: 'Utilisateur introuvable.' })
+		const hash = await setPassword(id, password)
+		if (!hash) return fail(404, { action: 'resetPassword', id, error: 'Utilisateur introuvable.' })
 		// Les sessions du compte sont annulées ; s'il s'agit du sien, garder celle-ci ouverte.
 		if (id === locals.user.id) setSessionCookie(cookies, id, hash)
 	},

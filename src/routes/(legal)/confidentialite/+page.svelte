@@ -25,7 +25,8 @@
 <h2>Données traitées</h2>
 <ul>
 	<li>
-		<strong>Compte</strong> : pseudo, prénom et nom (facultatifs), format d'affichage du nom,
+		<strong>Compte</strong> : pseudo, prénom et nom (facultatifs), adresse e-mail (facultative, reliée au
+		compte une fois confirmée par un lien reçu à cette adresse), format d'affichage du nom,
 		photo de profil et instruments joués dans chaque groupe (facultatifs), préférences de
 		notification, annonces de l'application que vous avez fermées (et quand), mot de passe (conservé uniquement sous forme d'empreinte chiffrée, jamais en clair), rôle
 		(et, pour les administrateurs de la plateforme, la clé chiffrée de leur application d'authentification),
@@ -78,7 +79,9 @@
 <p>
 	Ces données servent uniquement à faire fonctionner l'outil : vous authentifier, partager
 	les contenus avec les membres de vos groupes, vous notifier de leur activité et assurer la
-	sécurité du service (journaux techniques). Le traitement repose sur l'intérêt légitime de
+	sécurité du service (journaux techniques). Votre adresse e-mail ne sert qu'à la gestion de votre
+	compte : la confirmer, vous prévenir si elle change et vous rendre l'accès en cas de mot de passe
+	oublié. Aucune lettre d'information ni publicité. Le traitement repose sur l'intérêt légitime de
 	l'association à fournir à ses membres un outil de travail commun (article 6.1.f du RGPD).
 </p>
 
@@ -94,7 +97,8 @@
 	<li>
 		Les <strong>administrateurs</strong> de la plateforme gèrent les comptes et les groupes.
 		Avec les administrateurs d'un groupe, ils voient qui a écouté les prises de ce groupe
-		(avec le jour de la dernière écoute) et combien de fois chaque prise a été lue. Ils n'ont pas accès aux espaces personnels.
+		(avec le jour de la dernière écoute) et combien de fois chaque prise a été lue. Ils n'ont pas accès aux espaces personnels, et l'application
+		leur dit si un compte a une adresse e-mail, sans la montrer. Aucun autre membre ne la voit.
 	</li>
 	<li>
 		<strong>Toute personne qui détient un lien d'écoute public</strong>, si un membre du
@@ -114,7 +118,8 @@
 		<strong>OVHcloud</strong>, qui héberge notre messagerie, et <strong>Proton</strong>, qui en
 		reçoit une copie : les messages que vous envoyez à {publisher.email}, avec votre adresse
 		e-mail. Proton est une société suisse ; la Commission européenne reconnaît à la Suisse un
-		niveau de protection des données adéquat.
+		niveau de protection des données adéquat. OVHcloud achemine aussi les messages que {LEGAL.siteName}
+		envoie à votre adresse e-mail.
 	</li>
 </ul>
 
@@ -160,6 +165,11 @@
 		Contenus : tant qu'ils ne sont pas supprimés par leur auteur, par un administrateur ou
 		avec le groupe auquel ils appartiennent. Votre espace personnel est supprimé avec votre
 		compte.
+	</li>
+	<li>
+		Adresse e-mail : jusqu'à ce que vous la retiriez de votre profil, ou à la suppression de votre
+		compte. Une adresse saisie et jamais confirmée n'est plus utilisable après 24 heures, et s'efface
+		à la demande suivante, si vous l'annulez ou avec votre compte.
 	</li>
 	<li>Écoutes : tant que la prise existe ; supprimées avec votre compte.</li>
 	<li>Fichiers en attente de découpe : 7 jours au plus.</li>
@@ -220,7 +230,7 @@
 <p>
 	Vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation,
 	d'opposition et de portabilité sur vos données. Vous pouvez modifier vous-même votre pseudo,
-	vos nom et prénom, votre photo, vos instruments et votre mot de passe depuis votre
+	vos nom et prénom, votre adresse e-mail, votre photo, vos instruments et votre mot de passe depuis votre
 	<a href="/profile">profil</a>, et
 	supprimer vos enregistrements, publications, sessions et setlists depuis l'application.
 	Pour toute autre demande (copie de vos données, suppression d'un commentaire ou du

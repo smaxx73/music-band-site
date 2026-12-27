@@ -22,6 +22,11 @@ services:
       # sembleraient venir de la même et se bloqueraient les uns les autres.
       ADDRESS_HEADER: x-forwarded-for
       PUBLIC_SHARE_ORIGIN: ${PUBLIC_SHARE_ORIGIN:-}
+      # Envoi des e-mails ; vides, l'application n'en envoie pas (voir deploy.md).
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     volumes:
       - audio_data:/data/audio
     networks:

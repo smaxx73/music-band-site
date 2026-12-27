@@ -1,6 +1,7 @@
 import { eligibleAnnouncements, nextAnnouncement, type Announcement, type AnnouncementUser, type PendingAnnouncement } from './announcement-rules'
 import sql from '$lib/server/db'
 import { localDateOnly } from '$lib/date'
+import { canSendMail } from './mailer'
 
 // Annonces : un message adressé à certains membres, affiché en bandeau sous la barre du haut
 // jusqu'à ce qu'ils le ferment. Là où `/nouveautes` dit « il y a du nouveau » à tout le
@@ -14,6 +15,15 @@ import { localDateOnly } from '$lib/date'
 
 // Dans l'ordre d'affichage : une seule à la fois, la suivante après fermeture.
 export const ANNOUNCEMENTS: Announcement[] = [
+	{
+		id: 'adresse-email',
+		since: '2026-12-27',
+		appliesTo: (user) => !user.email && canSendMail(),
+		message:
+			'Ajoute ton adresse e-mail à ton compte : elle servira à te rendre l’accès si tu oublies ' +
+			'ton mot de passe. Les membres de tes groupes ne la voient pas.',
+		link: { href: '/profile#email', label: 'Ajouter mon adresse' }
+	},
 	{
 		id: 'profil-prenom-nom',
 		since: '2026-12-20',

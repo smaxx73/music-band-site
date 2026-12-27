@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageData, ActionData } from './$types'
 	import { enhance } from '$app/forms'
+	import { MIN_PASSWORD_LENGTH } from '$lib/password'
 	import { isSuperadmin } from '$lib/types'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import { createSubmitConfirm } from '$lib/confirm-submit.svelte'
@@ -17,6 +18,7 @@
 		display_name: string
 		role: string
 		active: boolean
+		has_email: boolean
 		created_at: string
 	}
 
@@ -80,7 +82,8 @@
 				</label>
 				<label class="form-label">
 					Mot de passe <span class="required">*</span>
-					<input class="form-input" type="password" name="password" required minlength="6" autocomplete="new-password" />
+					<input class="form-input" type="password" name="password" required minlength={MIN_PASSWORD_LENGTH} autocomplete="new-password" />
+					<span class="form-hint">{MIN_PASSWORD_LENGTH} caractères au moins.</span>
 				</label>
 				<label class="form-label">
 					Rôle
@@ -115,6 +118,7 @@
 							<th>Pseudo</th>
 							<th>Rôle</th>
 							<th>Statut</th>
+							<th>E-mail</th>
 							<th>Actions</th>
 						</tr>
 					</thead>
@@ -127,7 +131,7 @@
 
 							{#if isEditing}
 								<tr class="editing-row">
-									<td colspan="4">
+									<td colspan="5">
 										{#if updateError}
 											<p class="message-error">{updateError}</p>
 										{/if}
@@ -178,7 +182,7 @@
 								</tr>
 							{:else if isResetting}
 								<tr class="editing-row">
-									<td colspan="4">
+									<td colspan="5">
 										{#if resetError}
 											<p class="message-error">{resetError}</p>
 										{/if}
@@ -203,7 +207,7 @@
 														type="password"
 														name="password"
 														required
-														minlength="6"
+														minlength={MIN_PASSWORD_LENGTH}
 														autocomplete="new-password"
 													/>
 												</label>
@@ -230,6 +234,7 @@
 											{user.active ? 'Actif' : 'Inactif'}
 										</span>
 									</td>
+									<td data-label="E-mail">{user.has_email ? 'Vérifié' : 'Aucun'}</td>
 									<td class="actions-cell">
 										{#if canManage(user.role)}
 											<button class="btn btn-secondary btn-sm" onclick={() => (editingId = user.id)}>
@@ -294,6 +299,7 @@
 	}
 
 	.required { color: var(--color-error); }
+	.form-label .form-hint { font-weight: 400; }
 
 	tr.inactive td { opacity: 0.5; }
 

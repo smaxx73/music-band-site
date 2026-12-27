@@ -2765,6 +2765,34 @@ Un membre n'était qu'un nom et ses initiales. Il peut se montrer, et dire ce qu
 - « Groupes » porte aussi, groupe par groupe, les **préférences de notification** —
   voir « Notifications d'activité »
 
+## Adresse e-mail du compte (`/profile#email`)
+
+Sans adresse, un mot de passe oublié ne se rattrape qu'auprès d'un admin. L'adresse est la base du
+« mot de passe oublié », pas encore développé.
+
+- **Facultative, et vérifiée avant d'être enregistrée** : le membre saisit l'adresse et son mot de passe
+  actuel, reçoit un lien valable **24 h**, l'ouvre et confirme. D'ici là, elle attend dans `email_tokens`
+  et `users.email` ne bouge pas (migration 069)
+- **Le lien ne vaut que pour le compte qui l'a demandé, connecté** : une adresse mal tapée ne donne rien à
+  qui reçoit le lien. L'ouvrir ne confirme rien non plus, c'est le bouton de `/verifier-email/[token]` :
+  les messageries suivent les liens pour les contrôler
+- Un seul lien en cours, à usage unique, gardé par empreinte. En demander un autre, changer de mot de
+  passe ou d'adresse l'annule. **5 envois par heure** et par compte
+- **Une adresse, un compte** (casse ignorée). Celle d'un autre compte donne la même réponse à l'écran, et
+  c'est son propriétaire qui reçoit un message, sans lien : le formulaire ne dit pas qui est inscrit
+- **Changer ou retirer** demande le mot de passe, et l'ancienne adresse est prévenue
+- **Privée** : ni les membres, ni les admins ne la voient ; `/admin/users` dit seulement « Vérifié » ou
+  « Aucun »
+- Une annonce en bandeau (`adresse-email`) invite les comptes sans adresse, si l'envoi est configuré
+- **En dev, rien ne part** : le message et son lien s'affichent dans le terminal
+- Les e-mails n'ont ni image ni ressource distante : rien ne suit leur ouverture
+
+### Longueur des mots de passe
+
+Un **nouveau** mot de passe fait 12 caractères au moins (`src/lib/password.ts`), au profil comme dans
+`/admin/users` et `scripts/create-user.mjs`. Sans autre règle : une phrase vaut mieux qu'un caractère
+spécial. Les mots de passe déjà enregistrés, plus courts, restent valables.
+
 ## Page d'un membre (`/members/[id]`)
 
 Qui est qui, et qui a fait quoi, dans le groupe actif.

@@ -30,7 +30,24 @@ CREATE TABLE users (
                                                   -- superadmin = tous les pouvoirs d'admin,
                                                   -- + seul rôle pouvant gérer les comptes admin/superadmin
     active              BOOLEAN NOT NULL DEFAULT true,
-    created_at          TIMESTAMPTZ DEFAULT now()
+    created_at          TIMESTAMPTZ DEFAULT now(),
+    email               TEXT                 -- adresse VÉRIFIÉE seulement (migration 069) : saisie,
+                                             -- elle attend dans email_tokens ; jamais montrée à un autre
+);
+CREATE UNIQUE INDEX users_email ON users (lower(email));
+
+-- Liens envoyés par e-mail (migration 069), par empreinte, un seul en cours par compte et par
+-- usage. Voir src/lib/server/account-email.ts.
+CREATE TABLE email_tokens (
+    token_hash  TEXT PRIMARY KEY,            -- SHA-256 hex du jeton, jamais le jeton
+    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    purpose     TEXT NOT NULL CHECK (purpose IN ('verify', 'reset')),
+                                             -- 'verify' confirme une adresse ; 'reset' est réservé
+                                             -- au mot de passe oublié
+    email       TEXT NOT NULL,               -- où le lien a été envoyé
+    expires_at  TIMESTAMPTZ NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (user_id, purpose)
 );
 
 CREATE TABLE groups (

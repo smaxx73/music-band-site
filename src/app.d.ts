@@ -16,6 +16,8 @@ declare global {
 				last_name: string | null
 				display_name_format: 'nickname' | 'first_name' | 'first_name_last_initial' | 'first_name_last_name'
 				display_name: string
+				/** Adresse vérifiée, `null` sans adresse. Au seul compte connecté : jamais celle d'un autre membre. */
+				email: string | null
 				/** Rôle effectif : `user` tant que le mode admin est éteint. C'est lui qui décide des droits. */
 				role: 'user' | 'admin' | 'superadmin'
 				/** Rôle du compte. Ne sert qu'à proposer le mode admin, jamais à autoriser. */
@@ -36,6 +38,8 @@ declare global {
 				last_name: string | null
 				display_name_format: 'nickname' | 'first_name' | 'first_name_last_initial' | 'first_name_last_name'
 				display_name: string
+				/** Adresse vérifiée, `null` sans adresse. Au seul compte connecté : jamais celle d'un autre membre. */
+				email: string | null
 				/** Rôle effectif : `user` tant que le mode admin est éteint. C'est lui qui décide des droits. */
 				role: 'user' | 'admin' | 'superadmin'
 				/** Rôle du compte. Ne sert qu'à proposer le mode admin, jamais à autoriser. */

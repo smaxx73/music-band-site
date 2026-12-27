@@ -53,10 +53,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 				display_name: string
 				role: 'user' | 'admin' | 'superadmin'
 				avatar_version: number | null
+				email: string | null
 				password_hash: string
 			}[]>`
 				SELECT u.id, u.nickname, u.first_name, u.last_name, u.display_name_format, u.display_name, u.role,
-				       u.password_hash, ${AVATAR_VERSION_SQL} AS avatar_version
+				       u.email, u.password_hash, ${AVATAR_VERSION_SQL} AS avatar_version
 				FROM users u
 				LEFT JOIN user_avatars ua ON ua.user_id = u.id
 				WHERE u.id = ${session.userId} AND u.active = true

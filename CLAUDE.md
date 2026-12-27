@@ -59,6 +59,7 @@ DATABASE_URL=postgresql://band:secret@db:5432/bandapp
 AUDIO_DIR=/data/audio
 AUTH_SECRET=chaine_aleatoire_pour_cookies
 PUBLIC_SHARE_ORIGIN=https://domaine-public.exemple   # domaine des liens d'écoute, voir deploy.md
+SMTP_HOST= / SMTP_PORT= / SMTP_USER= / SMTP_PASSWORD=   # envoi des e-mails, voir deploy.md
 NODE_ENV=production
 ```
 
@@ -96,6 +97,12 @@ NODE_ENV=production
   (`src/lib/server/session.ts`) : il est lié au mot de passe du compte, et se repose quand celui-ci
   change. Une ressource d'un autre site se déclare dans `csp` (`svelte.config.js`), sinon le
   navigateur la bloque. Voir « Auth » dans docs/conventions.md
+- IMPORTANT : un e-mail part par `sendMail` (`src/lib/server/mailer.ts`), qui n'envoie rien en dev : la
+  base y est souvent une copie de la prod, avec les vraies adresses. `users.email` ne porte qu'une
+  adresse **vérifiée**, passe par `src/lib/server/account-email.ts` et n'est jamais rendue à un autre que
+  son propriétaire, admins compris (`has_email` leur suffit). Voir « Adresse e-mail du compte » dans
+  docs/features.md
+- Un mot de passe se remplace par `setPassword` (`src/lib/server/password.ts`), jamais par un `UPDATE`
 - `$lib/server/` ne doit jamais être importé dans un composant client
 - WaveSurfer.js doit être importé dynamiquement (`import()`) — accès à `window`
 - IMPORTANT : `/audio/` passe TOUJOURS par Node, qui vérifie la session et le groupe actif
@@ -224,8 +231,9 @@ affiché, saisie du nom exigée, puis cascade complète (contenu + fichiers audi
 /upload             formulaire d'upload (fichier audio ou vidéo YouTube)
 /record             enregistrement en direct (micro, interface audio), classé après coup
 /decoupe/[id]       découpe automatique d'un enregistrement long sur les blancs
-/profile            infos du compte connecté : photo, instruments et notifications par groupe,
-                    mot de passe
+/profile            infos du compte connecté : photo, adresse e-mail, instruments et notifications
+                    par groupe, mot de passe
+/verifier-email/[token]  confirmation d'une adresse e-mail, par le lien reçu
 /plus               ce que la barre d'onglets (téléphone) et le rail (tablette) ne portent pas :
                     sections secondaires (fil en tête), autres groupes, compte, pages légales
 /members/[id]       un membre du groupe actif : photo, instruments, ses prises, commentaires,
@@ -268,14 +276,16 @@ du haut, alimentée par `src/lib/server/notifications.ts`, et se règlent par gr
 dans docs/features.md.
 
 ## Non implémenté — ne pas inventer
-- Notifications email (les notifications d'activité, elles, existent — voir docs/features.md)
+- Notifications email (les notifications d'activité, elles, existent — voir docs/features.md). Seuls
+  partent les e-mails du compte : confirmer une adresse, prévenir qu'elle change
+- Mot de passe oublié : pas encore, prévu sur `email_tokens` (`purpose = 'reset'`)
 - Purge / archivage des notifications
 - Pagination (à faire quand > 50 éléments) — seul le fil d'actualité (`/fil`) est paginé,
   par curseur : voir « Fil d'actualité » dans docs/features.md
 - Tests automatisés couvrant l'application : seuls quelques modules purs sont testés
   (`tests/` : éditeur ABC, ChordPro, chaîne d'amélioration du son, courbes et profil de son
   mode expert, reconnexion audio, coupe
-  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page),
+  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails),
   lancés par `pnpm test`. Ni routes, ni composants, ni SQL
 - Autres outils d'amélioration audio (fondus, déclippage) : seules la découpe sur les
   blancs, la recopie d'un canal muet et l'amélioration du son d'une prise (loudness,

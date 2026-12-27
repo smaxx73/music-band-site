@@ -1,8 +1,10 @@
 import type { PageServerLoad, Actions } from './$types'
 import { error, fail, redirect } from '@sveltejs/kit'
 import sql from '$lib/server/db'
-import { AttemptLimiter, formatWait } from '$lib/server/attempt-limiter'
-import { hashPassword, verifyPassword } from '$lib/server/auth'
+import { cancelPendingEmail, pendingEmail, removeEmail, requestEmail, resendEmail } from '$lib/server/account-email'
+import { canSendMail } from '$lib/server/mailer'
+import { checkCurrentPassword, setPassword } from '$lib/server/password'
+import { newPasswordError } from '$lib/password'
 import { setSessionCookie } from '$lib/server/session'
 import { loginRedirect } from '$lib/redirect'
 import { avatarRequestTooLarge, removeUserAvatar, setUserAvatar } from '$lib/server/avatars'
@@ -15,9 +17,6 @@ const DISPLAY_NAME_FORMATS = [
 	'first_name_last_initial',
 	'first_name_last_name'
 ] as const
-
-// Une session laissée ouverte ne doit pas servir à deviner le mot de passe du compte.
-const passwordAttempts = new AttemptLimiter(10, 15 * 60 * 1000)
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!locals.user) redirect(302, loginRedirect(url))
@@ -32,6 +31,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	return {
 		created_at: account?.created_at ?? null,
+		pendingEmail: await pendingEmail(locals.user.id),
+		canSendMail: canSendMail(),
 		instruments: Object.fromEntries(memberships.map((row) => [row.group_id, row.instruments])) as Record<number, string[]>,
 		notificationPrefs: Object.fromEntries(
 			memberships.map((row) => [row.group_id, readNotificationPrefs(row.notification_prefs)])
@@ -115,6 +116,39 @@ export const actions: Actions = {
 		return { action: 'notifications', groupId, success: true }
 	},
 
+	// Adresse e-mail : le mot de passe est redemandé, puisqu'elle rendra l'accès au compte.
+	requestEmail: async ({ request, locals, url }) => {
+		if (!locals.user) error(401, 'Non autorisé')
+		const data = await request.formData()
+		const checked = await checkCurrentPassword(locals.user.id, data.get('current_password') as string | null)
+		if (!checked.ok) return fail(checked.status, { action: 'email', error: checked.error })
+		const result = await requestEmail(locals.user, data.get('email'), url)
+		if (!result.ok) return fail(result.status, { action: 'email', error: result.error })
+		return { action: 'email', success: 'sent' }
+	},
+
+	resendEmail: async ({ locals, url }) => {
+		if (!locals.user) error(401, 'Non autorisé')
+		const result = await resendEmail(locals.user, url)
+		if (!result.ok) return fail(result.status, { action: 'email', error: result.error })
+		return { action: 'email', success: 'sent' }
+	},
+
+	cancelEmail: async ({ locals }) => {
+		if (!locals.user) error(401, 'Non autorisé')
+		await cancelPendingEmail(locals.user.id)
+		return { action: 'email', success: 'cancelled' }
+	},
+
+	removeEmail: async ({ request, locals }) => {
+		if (!locals.user) error(401, 'Non autorisé')
+		const data = await request.formData()
+		const checked = await checkCurrentPassword(locals.user.id, data.get('current_password') as string | null)
+		if (!checked.ok) return fail(checked.status, { action: 'email', error: checked.error })
+		await removeEmail(locals.user)
+		return { action: 'email', success: 'removed' }
+	},
+
 	changePassword: async ({ request, locals, cookies }) => {
 		if (!locals.user) error(401, 'Non autorisé')
 
@@ -124,27 +158,16 @@ export const actions: Actions = {
 		const confirmPassword = data.get('confirm_password') as string | null
 
 		if (!currentPassword) return fail(400, { action: 'changePassword', error: 'Mot de passe actuel requis.' })
-		if (!newPassword || newPassword.length < 6)
-			return fail(400, { action: 'changePassword', error: 'Le nouveau mot de passe doit faire au moins 6 caractères.' })
+		const invalid = newPasswordError(newPassword)
+		if (!newPassword || invalid) return fail(400, { action: 'changePassword', error: invalid })
 		if (newPassword !== confirmPassword)
 			return fail(400, { action: 'changePassword', error: 'Les deux mots de passe ne correspondent pas.' })
 
-		const attemptKey = String(locals.user.id)
-		const wait = passwordAttempts.waitMs(attemptKey)
-		if (wait > 0)
-			return fail(429, { action: 'changePassword', error: `Trop d'essais. Réessaie dans ${formatWait(wait)}.` })
-		passwordAttempts.take(attemptKey)
+		const checked = await checkCurrentPassword(locals.user.id, currentPassword)
+		if (!checked.ok) return fail(checked.status, { action: 'changePassword', error: checked.error })
 
-		const [row] = await sql<{ password_hash: string }[]>`
-			SELECT password_hash FROM users WHERE id = ${locals.user.id}
-		`
-		if (!row || !(await verifyPassword(currentPassword, row.password_hash))) {
-			return fail(400, { action: 'changePassword', error: 'Mot de passe actuel incorrect.' })
-		}
-
-		const hash = await hashPassword(newPassword)
-		await sql`UPDATE users SET password_hash = ${hash} WHERE id = ${locals.user.id}`
-		passwordAttempts.clear(attemptKey)
+		const hash = await setPassword(locals.user.id, newPassword)
+		if (!hash) error(404, 'Compte introuvable')
 		// Le changement annule toutes les sessions du compte : celle-ci repart à neuf.
 		setSessionCookie(cookies, locals.user.id, hash)
 

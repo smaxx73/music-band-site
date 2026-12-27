@@ -61,6 +61,22 @@ docker compose exec app node scripts/fix-single-channel.mjs --apply --backup=/tm
 docker compose cp app:/tmp/mono-backup ./mono-backup
 ```
 
+## Envoi des e-mails
+
+L'application écrit depuis `no-reply@bandstash.app`, une boîte Zimbra d'OVH (environ 200 envois par heure).
+Dans le `.env` du VPS :
+
+```bash
+SMTP_HOST=smtp.mail.ovh.net
+SMTP_PORT=465
+SMTP_USER=no-reply@bandstash.app
+SMTP_PASSWORD='…'   # entre apostrophes : un $ ou un # y serait sinon interprété
+```
+
+Puis `docker compose up -d app`. Tant qu'il en manque une, rien ne part et le profil ne propose pas
+d'ajouter une adresse. Un échec d'envoi se lit dans les journaux : `docker compose logs app | grep '\[mail\]'`.
+Zone DNS du domaine : SPF, DKIM (posé par OVH) et DMARC (`_dmarc`, `p=none`).
+
 ## Mode admin : téléphone et codes de secours perdus
 
 ```bash

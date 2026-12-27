@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Crée ou met à jour un utilisateur dans la base de données.
- * Usage : node scripts/create-user.mjs --nickname=Alice --password=secret --role=admin
+ * Usage : node scripts/create-user.mjs --nickname=Alice --password='douze caractères au moins' --role=admin
  */
 import { randomBytes, scrypt } from 'crypto'
 import { promisify } from 'util'
@@ -42,6 +42,11 @@ function parseArgs() {
 	}
 	if (!args.nickname || !args.password) {
 		console.error('Usage: node scripts/create-user.mjs --nickname=<pseudo> --password=<motdepasse> [--role=admin|user]')
+		process.exit(1)
+	}
+	// Même règle que l'application (src/lib/password.ts).
+	if (args.password.length < 12) {
+		console.error('Erreur : le mot de passe doit faire au moins 12 caractères.')
 		process.exit(1)
 	}
 	return {

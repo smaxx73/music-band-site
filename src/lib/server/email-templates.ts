@@ -1,0 +1,53 @@
+// Le texte des e-mails. Sans base ni configuration : ce module se teste seul.
+
+export type EmailContent = { subject: string; text: string; html: string }
+
+function escapeHtml(value: string): string {
+	return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+}
+
+/**
+ * Un message court : des paragraphes, au plus un bouton, et la version texte qui dit la même
+ * chose. Aucune image ni ressource distante : rien ne signale l'ouverture, et rien n'est bloqué.
+ */
+function compose(subject: string, nickname: string, before: string[], action?: { label: string; url: string }, after: string[] = []): EmailContent {
+	const hello = `Bonjour ${nickname},`
+	const text = [hello, ...before, ...(action ? [`${action.label} :\n${action.url}`] : []), ...after, 'BandStash'].join('\n\n')
+
+	const paragraph = (value: string) => `<p style="margin:0 0 16px">${escapeHtml(value)}</p>`
+	const html = `<!doctype html><html lang="fr"><body style="margin:0;padding:24px;background:#f6f3ef">
+<div style="max-width:520px;margin:0 auto;padding:24px;background:#fff;border-radius:12px;font:16px/1.5 system-ui,sans-serif;color:#2b2130">
+${[hello, ...before].map(paragraph).join('\n')}
+${action ? `<p style="margin:0 0 16px"><a href="${escapeHtml(action.url)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#351e38;color:#fff;text-decoration:none;font-weight:600">${escapeHtml(action.label)}</a></p>
+<p style="margin:0 0 16px;font-size:13px;color:#6b6070">Si le bouton ne marche pas, copie cette adresse dans ton navigateur :<br><span style="word-break:break-all">${escapeHtml(action.url)}</span></p>` : ''}
+${after.map(paragraph).join('\n')}
+<p style="margin:0;color:#6b6070">BandStash</p>
+</div></body></html>`
+	return { subject, text, html }
+}
+
+export function verifyAddressEmail(nickname: string, url: string): EmailContent {
+	return compose(
+		'Confirme ton adresse e-mail',
+		nickname,
+		['Confirme cette adresse pour la relier à ton compte BandStash.'],
+		{ label: 'Confirmer mon adresse', url },
+		["Ce lien est valable 24 heures. Si tu n'as rien demandé, ignore ce message : rien ne changera."]
+	)
+}
+
+/** À une adresse déjà reliée ailleurs : à l'écran, rien ne le dit à qui l'a saisie. */
+export function addressTakenEmail(nickname: string): EmailContent {
+	return compose('Ton adresse e-mail est déjà utilisée', nickname, [
+		"Quelqu'un a voulu relier cette adresse à un autre compte BandStash. Elle l'est déjà au tien, et rien n'a changé.",
+		"Si c'était toi, retire-la d'abord de ce compte, dans « Mon profil ». Sinon, tu n'as rien à faire."
+	])
+}
+
+/** À l'ancienne adresse : c'est par elle que le propriétaire apprend un changement qu'il n'a pas fait. */
+export function addressChangedEmail(nickname: string, contact: string): EmailContent {
+	return compose('Ton adresse e-mail a changé', nickname, [
+		"Cette adresse n'est plus reliée à ton compte BandStash.",
+		`Si ce n'est pas toi, change tout de suite ton mot de passe et écris-nous à ${contact}.`
+	])
+}
