@@ -30,6 +30,10 @@ d'abord, puis `PUBLIC_SHARE_ORIGIN=https://ecoute.bandstash.app` dans le `.env` 
   y sont décrits plus précisément.
 - **Comptes mieux protégés** — changer ton mot de passe déconnecte tes autres appareils, et trop d'essais
   ratés font patienter 15 minutes. Tout le monde devra se reconnecter une fois après cette mise à jour.
+- **Découpage des répétitions** — deux morceaux enchaînés après une courte pause, dès 2 secondes, sont
+  maintenant proposés séparément, chacun avec son titre. Une pause au milieu d'un morceau est
+  recollée toute seule quand le groupe en a déjà une autre prise : l'écran le signale, et « Séparer »
+  l'annule.
 
 ## [3.31.0] — 2026-12-24
 
