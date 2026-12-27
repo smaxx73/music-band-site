@@ -16,6 +16,14 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Migration à appliquer : `070_group_invitations.sql`. Reconstruire l'image de l'application.
+
+- **Invitations** — l'admin d'un groupe invite un nouveau membre avec son adresse e-mail, depuis « Mon
+  groupe » › « Gestion ». La personne reçoit un lien valable 7 jours, choisit son pseudo et son mot de passe,
+  et arrive directement dans le groupe. Si elle a déjà un compte, elle rejoint avec le sien.
+- **Suivi des invitations** — celles qui attendent une réponse se lisent au même endroit, et peuvent être
+  renvoyées ou retirées.
+
 ## [3.36.1] — 2026-12-27
 
 Aucune migration. Reconstruire l'image de l'application.

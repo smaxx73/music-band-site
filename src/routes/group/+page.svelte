@@ -29,6 +29,7 @@
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import { createSubmitConfirm } from '$lib/confirm-submit.svelte'
 	import { groupRoleChangeRequest, removeMemberRequest } from '$lib/group-roles'
+	import GroupInvitations from '$lib/components/GroupInvitations.svelte'
 	import GroupPlaces from '$lib/components/GroupPlaces.svelte'
 	import type { GroupPlace } from '$lib/places'
 
@@ -221,7 +222,7 @@
 				{/each}
 			</ul>
 			{#if data.canManage}
-				<button type="button" class="btn btn-secondary" onclick={() => (tab = 'Gestion')}><Icon name="plus" /> Ajouter un membre</button>
+				<button type="button" class="btn btn-secondary" onclick={() => (tab = 'Gestion')}><Icon name="plus" /> Inviter un membre</button>
 			{/if}
 		{:else if tab === 'Lieux'}
 			<GroupPlaces
@@ -351,10 +352,18 @@
 				{/if}
 			</section>
 
+			<GroupInvitations
+				invitations={data.invitations}
+				canAssignAdmin={data.canAssignAdmin}
+				available={data.canSendMail}
+				days={data.invitationDays}
+				result={form?.action === 'invitations' ? form : null}
+			/>
+
 			<!-- Ajout par pseudo exact : un admin de groupe n'a pas à voir l'annuaire
 			     des comptes des autres groupes de la plateforme. -->
 			<section class="section">
-				<h2 class="section-title">Ajouter un membre</h2>
+				<h2 class="section-title">Ajouter un compte existant</h2>
 				<form method="POST" action="?/addMember" use:enhance class="add-form">
 					<input
 						name="nickname"

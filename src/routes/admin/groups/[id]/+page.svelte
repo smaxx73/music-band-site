@@ -3,6 +3,7 @@
 	import { enhance } from '$app/forms'
 	import { formatBytes, GROUP_SHORT_NAME_MAX } from '$lib/types'
 	import Icon from '$lib/components/Icon.svelte'
+	import GroupInvitations from '$lib/components/GroupInvitations.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import { createSubmitConfirm } from '$lib/confirm-submit.svelte'
 	import { groupRoleChangeRequest, removeMemberRequest } from '$lib/group-roles'
@@ -184,10 +185,18 @@
 		{/if}
 	</section>
 
+	<GroupInvitations
+		invitations={data.invitations}
+		canAssignAdmin={data.canAssignAdmin}
+		available={data.canSendMail}
+		days={data.invitationDays}
+		result={form?.action === 'invitations' ? form : null}
+	/>
+
 	<!-- Ajouter un membre -->
 	{#if nonMembers.length > 0}
 		<section class="section">
-			<h2 class="section-title">Ajouter un membre</h2>
+			<h2 class="section-title">Ajouter un compte existant</h2>
 			<form method="POST" action="?/addMember" use:enhance class="add-form">
 				<select name="user_id" class="form-input user-select" aria-label="Utilisateur à ajouter" required>
 					<option value="">— Choisir un utilisateur —</option>

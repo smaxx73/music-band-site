@@ -8,11 +8,13 @@ import { setActiveGroupCookie } from '$lib/server/group-scope'
 import { measurePendingRecordings } from '$lib/server/audio-enhance'
 import { AVATAR_VERSION_SQL } from '$lib/server/avatars'
 import { adminModeUntil } from '$lib/server/admin-mode'
+import { purgeInvitations } from '$lib/server/invitations'
 import { adminModeRedirect, loginRedirect } from '$lib/redirect'
 import { isAdmin } from '$lib/types'
 
 /** Laisse le serveur démarrer et servir ses premières pages avant de mesurer. */
 const BACKFILL_DELAY_MS = 60_000
+const DAY_MS = 24 * 60 * 60 * 1000
 
 export const init: ServerInit = () => {
 	// Pas en dev : chaque rechargement du serveur relancerait le rattrapage.
@@ -21,6 +23,9 @@ export const init: ServerInit = () => {
 	setTimeout(() => {
 		measurePendingRecordings().catch((err) => console.error('[enhance] mesure d’avance', err))
 	}, BACKFILL_DELAY_MS).unref()
+	const purge = () => purgeInvitations().catch((err) => console.error('[invitations] effacement', err))
+	setTimeout(purge, BACKFILL_DELAY_MS).unref()
+	setInterval(purge, DAY_MS).unref()
 }
 
 /**

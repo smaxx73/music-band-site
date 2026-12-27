@@ -5,7 +5,10 @@ import sql from './db'
 
 // Liens envoyés par e-mail : confirmer une adresse (`verify`, account-email.ts) ou choisir un
 // nouveau mot de passe (`reset`, password-reset.ts). Un seul en cours par compte et par usage,
-// gardé par empreinte : la base ne permet pas de reconstituer un lien.
+// gardé par empreinte : la base ne permet pas de reconstituer un lien. Une invitation a la même
+// forme, mais sa propre table (invitations.ts) : elle ne vise pas encore de compte.
+
+export const newEmailToken = () => randomBytes(32).toString('base64url')
 
 export const hashEmailToken = (token: string) => createHash('sha256').update(token).digest('hex')
 
@@ -22,7 +25,7 @@ export async function createEmailToken(
 	email: string,
 	minutes: number
 ): Promise<string> {
-	const token = randomBytes(32).toString('base64url')
+	const token = newEmailToken()
 	await sql`
 		INSERT INTO email_tokens (token_hash, user_id, purpose, email, expires_at)
 		VALUES (${hashEmailToken(token)}, ${userId}, ${purpose}, ${email}, now() + make_interval(mins => ${minutes}))

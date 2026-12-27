@@ -37,6 +37,8 @@ src/
 │   │   ├── feed.ts        # fil d'actualité : toutes les sources ordonnées, paginé par curseur
 │   │   ├── account-email.ts # adresse e-mail d'un compte : demande, lien de confirmation, retrait
 │   │   ├── password-reset.ts # « Mot de passe oublié ? » : demande, envoi par un admin, nouveau mot de passe
+│   │   ├── invitations.ts # invitations à rejoindre un groupe : envoi, liste, acceptation, compte créé
+│   │   ├── invitation-actions.ts # leurs actions de formulaire, communes à /group et /admin/groups/[id]
 │   │   ├── email-tokens.ts # liens envoyés par e-mail : création, empreinte, domaine
 │   │   ├── client-address.ts # adresse du visiteur, pour limiter les essais
 │   │   ├── mailer.ts      # envoi des e-mails par SMTP (rien ne part en dev : affiché dans le terminal)
@@ -195,6 +197,7 @@ src/
 │       ├── SessionEditor.svelte   # édition des métadonnées de session
 │       ├── LocationInput.svelte   # lieu d'une session ou d'un événement : lieu du groupe ou adresse
 │       ├── AddressField.svelte    # adresse d'un lieu du groupe (Base Adresse Nationale), dans /group
+│       ├── GroupInvitations.svelte # inviter par e-mail, invitations en attente (/group, /admin/groups/[id])
 │       ├── GroupPlaces.svelte     # section « Lieux » de /group : liste, gestion par l'admin du groupe
 │       ├── SuggestInput.svelte    # champ libre avec suggestions (combobox ARIA), générique
 │       ├── BannerPhotoAdd.svelte   # ajouter une photo de bandeau depuis l'en-tête (session ou setlist sans photo)
@@ -208,6 +211,7 @@ src/
 │   ├── mode-admin/+page.svelte    # activation du mode admin
 │   ├── mot-de-passe-oublie/+page.svelte # demande d'un lien, sans compte
 │   ├── reinitialiser/[token]/+page.svelte # nouveau mot de passe, par le lien reçu
+│   ├── invitation/[token]/+page.svelte # rejoindre un groupe par le lien reçu
 │   ├── verifier-email/[token]/+page.svelte # confirmation d'une adresse e-mail
 │   ├── nouveautes/+page.svelte    # journal des nouveautés (CHANGELOG.md lu au build)
 │   ├── +layout.svelte     # layout global + vérif auth

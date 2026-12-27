@@ -10,8 +10,8 @@ function escapeHtml(value: string): string {
  * Un message court : des paragraphes, au plus un bouton, et la version texte qui dit la même
  * chose. Aucune image ni ressource distante : rien ne signale l'ouverture, et rien n'est bloqué.
  */
-function compose(subject: string, nickname: string, before: string[], action?: { label: string; url: string }, after: string[] = []): EmailContent {
-	const hello = `Bonjour ${nickname},`
+function compose(subject: string, nickname: string | null, before: string[], action?: { label: string; url: string }, after: string[] = []): EmailContent {
+	const hello = nickname ? `Bonjour ${nickname},` : 'Bonjour,'
 	const text = [hello, ...before, ...(action ? [`${action.label} :\n${action.url}`] : []), ...after, 'BandStash'].join('\n\n')
 
 	const paragraph = (value: string) => `<p style="margin:0 0 16px">${escapeHtml(value)}</p>`
@@ -68,4 +68,21 @@ export function passwordChangedEmail(nickname: string, contact: string): EmailCo
 		"Le mot de passe de ton compte BandStash vient d'être changé. Les appareils qui y étaient connectés ne le sont plus.",
 		`Si ce n'est pas toi, ni un administrateur à ta demande, choisis-en un autre avec « Mot de passe oublié ? » sur la page de connexion, et écris-nous à ${contact}.`
 	])
+}
+
+/** À une personne qui n'a peut-être rien à voir avec BandStash : dire qui l'invite, et ce que devient son adresse. */
+export function groupInvitationEmail(inviter: string, group: string, role: 'admin' | 'member', url: string, days: number): EmailContent {
+	return compose(
+		`${inviter} t'invite à rejoindre ${group}`,
+		null,
+		[
+			`${inviter} t'invite à rejoindre le groupe ${group}${role === 'admin' ? ', pour en être administrateur,' : ''} sur BandStash.`,
+			'BandStash est un espace privé pour partager les enregistrements de répétition, les morceaux et les dates du groupe.'
+		],
+		{ label: "Voir l'invitation", url },
+		[
+			`Ce lien est valable ${days} jours et ne sert qu'une fois.`,
+			"Ton adresse n'a servi qu'à t'envoyer cette invitation. Sans réponse de ta part, elle sera effacée : tu peux ignorer ce message."
+		]
+	)
 }

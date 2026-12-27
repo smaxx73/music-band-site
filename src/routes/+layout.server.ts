@@ -11,8 +11,8 @@ import { pendingAnnouncement } from '$lib/server/announcements'
 const PUBLIC_PATHS = new Set(['/login', '/mot-de-passe-oublie', '/', '/accueil', '/mentions-legales', '/confidentialite'])
 // Les liens d'écoute publics : le jeton de l'URL est l'autorisation, revérifiée par la
 // page elle-même (src/lib/server/share-links.ts). De même pour un lien « mot de passe oublié »
-// (src/lib/server/password-reset.ts).
-const PUBLIC_PREFIXES = ['/ecoute/', '/reinitialiser/']
+// (src/lib/server/password-reset.ts) et pour une invitation (src/lib/server/invitations.ts).
+const PUBLIC_PREFIXES = ['/ecoute/', '/reinitialiser/', '/invitation/']
 
 function isPublicPath(pathname: string): boolean {
 	return PUBLIC_PATHS.has(pathname) || PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))

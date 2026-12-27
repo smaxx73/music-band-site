@@ -37,8 +37,8 @@ function isUniqueViolation(err: unknown): boolean {
 	)
 }
 
-const FORBIDDEN = "Vous n'administrez pas ce groupe."
-const ADMIN_ROLE_RESERVED = 'Seul un super-admin peut gérer les administrateurs de groupe.'
+export const FORBIDDEN = "Vous n'administrez pas ce groupe."
+export const ADMIN_ROLE_RESERVED = 'Seul un super-admin peut gérer les administrateurs de groupe.'
 
 async function currentMemberRole(groupId: number, userId: number): Promise<GroupRole | null> {
 	const [row] = await sql<{ role: GroupRole }[]>`
@@ -602,6 +602,7 @@ export async function deleteGroup(
 		await tx`DELETE FROM notifications WHERE group_id = ${groupId}`
 		await tx`DELETE FROM group_logos WHERE group_id = ${groupId}`
 		await tx`DELETE FROM group_photos WHERE group_id = ${groupId}`
+		await tx`DELETE FROM group_invitations WHERE group_id = ${groupId}`
 		await tx`DELETE FROM user_groups WHERE group_id = ${groupId}`
 		await tx`DELETE FROM groups WHERE id = ${groupId}`
 	})

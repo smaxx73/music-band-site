@@ -102,6 +102,11 @@ NODE_ENV=production
   adresse **vérifiée**, passe par `src/lib/server/account-email.ts` et n'est jamais rendue à un autre que
   son propriétaire, admins compris (`has_email` leur suffit). Voir « Adresse e-mail du compte » dans
   docs/features.md
+- IMPORTANT : une invitation à rejoindre un groupe passe par `src/lib/server/invitations.ts` : le jeton de
+  `/invitation/[token]` crée un compte ou fait rejoindre un groupe, et ne vaut que tant que son auteur
+  peut encore inviter. Seul un superadmin invite un admin de groupe. Voir « Invitations » dans docs/features.md
+- Une page dont l'adresse porte un jeton répond `Referrer-Policy: strict-origin`, jamais `no-referrer`,
+  qui ferait refuser tous les formulaires ouverts ensuite dans l'onglet, et `Cache-Control: no-store`
 - Un mot de passe se remplace par `setPassword` (`src/lib/server/password.ts`), jamais par un `UPDATE`
 - IMPORTANT : `/mot-de-passe-oublie` répond la même chose que le compte existe ou non, et AVANT de le
   chercher : attendre l'envoi dirait qui est inscrit. Passer par `src/lib/server/password-reset.ts`.
@@ -194,7 +199,7 @@ Deux axes indépendants, à ne pas confondre :
   setlists, publications, commentaires, agenda. Crée et révoque les liens d'écoute publics
   des prises du groupe (`canSharePublicly`) ; ceux de son espace perso, lui seul. Ne supprime que les sessions, les prises,
   les playlists, les setlists et les publications dont il est l'auteur. Seul à voir son espace perso.
-- **admin de groupe** — en plus, sur SON groupe : ajouter/retirer des membres, renommer le
+- **admin de groupe** — en plus, sur SON groupe : inviter (par e-mail), ajouter et retirer des membres, renommer le
   groupe, changer son logo, sa photo et ses liens réseaux, voir qui a écouté les prises, supprimer les
   sessions, prises, playlists, setlists et publications créées par d'autres.
 - **admin global** — tout ce qui précède sur tous les groupes, plus la création de groupes
@@ -260,6 +265,7 @@ affiché, saisie du nom exigée, puis cascade complète (contenu + fichiers audi
 /login              connexion
 /mot-de-passe-oublie demande d'un lien par e-mail (publique)
 /reinitialiser/[token]  choix d'un nouveau mot de passe, par le lien reçu (publique)
+/invitation/[token] rejoindre un groupe par le lien reçu, en créant son compte ou avec le sien (publique)
 /nouveautes         journal des nouveautés (CHANGELOG.md) ; un bandeau annonce les versions
                     sorties depuis la dernière visite
 /mentions-legales   mentions légales (publique)
@@ -282,8 +288,10 @@ dans docs/features.md.
 
 ## Non implémenté — ne pas inventer
 - Notifications email (les notifications d'activité, elles, existent — voir docs/features.md). Seuls
-  partent les e-mails du compte : confirmer une adresse, choisir un nouveau mot de passe, prévenir que
-  l'un ou l'autre a changé
+  partent les e-mails du compte — confirmer une adresse, choisir un nouveau mot de passe, prévenir que
+  l'un ou l'autre a changé —, et les invitations à rejoindre un groupe
+- Inscription libre, création d'un groupe par un nouveau venu, paiement : on entre par une invitation, ou
+  par un compte qu'ouvre un admin
 - Purge / archivage des notifications
 - Pagination (à faire quand > 50 éléments) — seul le fil d'actualité (`/fil`) est paginé,
   par curseur : voir « Fil d'actualité » dans docs/features.md

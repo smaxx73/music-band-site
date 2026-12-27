@@ -11,13 +11,16 @@ import {
 	type GroupOpResult
 } from '$lib/server/groups'
 import { canAssignGroupAdmin, canDeleteGroup, isAdmin } from '$lib/types'
+import { invitationActions } from '$lib/server/invitation-actions'
+import { INVITATION_DAYS, listInvitations } from '$lib/server/invitations'
+import { canSendMail } from '$lib/server/mailer'
 
 // Chaque `load` d'administration vérifie le rôle : le layout ne suffit pas, une requête de
 // données peut demander la page sans lui. Les actions, elles, passent par les helpers de
 // $lib/server/groups, qui portent les règles fines — notamment la réserve superadmin sur le
 // rôle d'admin de groupe.
 export const load: PageServerLoad = async ({ locals, params }) => {
-	if (!isAdmin(locals.user?.role)) error(403, 'Accès réservé aux administrateurs')
+	if (!locals.user || !isAdmin(locals.user.role)) error(403, 'Accès réservé aux administrateurs')
 
 	const id = parseInt(params.id)
 	if (isNaN(id)) error(400, 'ID invalide')
@@ -46,6 +49,9 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		group,
 		members,
 		allUsers,
+		invitations: await listInvitations(locals.user, id),
+		canSendMail: canSendMail(),
+		invitationDays: INVITATION_DAYS,
 		canAssignAdmin: canAssignGroupAdmin(locals.user),
 		canDelete,
 		deletionImpact
@@ -61,6 +67,8 @@ function toFail(
 }
 
 export const actions: Actions = {
+	...invitationActions(({ params }) => Number(params.id) || null),
+
 	rename: async ({ request, locals, params }) => {
 		if (!locals.user) error(403, 'Accès réservé aux administrateurs')
 

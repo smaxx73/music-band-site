@@ -460,7 +460,8 @@
 					</div>
 				{/if}
 				</div>
-				{#if data.user.groups.length === 0}
+				<!-- Pas sur une invitation, qui propose justement d'entrer dans un groupe. -->
+				{#if data.user.groups.length === 0 && !page.url.pathname.startsWith('/invitation/')}
 					<div class="no-group-banner">
 						{#if isAdmin(data.user.granted_role)}
 							Aucun groupe configuré. <a href="/admin/groups">Créer un groupe</a>

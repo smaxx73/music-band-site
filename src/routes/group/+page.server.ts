@@ -19,6 +19,9 @@ import {
 	type GroupOpResult
 } from '$lib/server/groups'
 import { canAssignGroupAdmin, canManageGroup, isAdmin } from '$lib/types'
+import { invitationActions } from '$lib/server/invitation-actions'
+import { INVITATION_DAYS, listInvitations } from '$lib/server/invitations'
+import { canSendMail } from '$lib/server/mailer'
 import { createGroupPlace, deleteGroupPlace, listGroupPlaces, updateGroupPlace } from '$lib/server/places'
 import { parsePlaceAddress } from '$lib/places'
 import { loginRedirect } from '$lib/redirect'
@@ -34,7 +37,7 @@ import { sessionPhotoUrl } from '$lib/session-photo'
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!locals.user) redirect(302, loginRedirect(url))
 	if (!locals.user.current_group_id) {
-		return { group: null, members: [], places: [], next: null, lastSessions: [], audioBytes: 0, canSeeGlobalRole: false, canManage: false, canAssignAdmin: false }
+		return { group: null, members: [], places: [], next: null, lastSessions: [], audioBytes: 0, canSeeGlobalRole: false, canManage: false, canAssignAdmin: false, invitations: [], canSendMail: false, invitationDays: INVITATION_DAYS }
 	}
 
 	const groupId = locals.user.current_group_id
@@ -104,6 +107,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		next,
 		lastSessions,
 		places: await listGroupPlaces(groupId),
+		invitations: await listInvitations(locals.user, groupId),
+		canSendMail: canSendMail(),
+		invitationDays: INVITATION_DAYS,
 		audioBytes: await groupAudioBytes(groupId),
 		canSeeGlobalRole,
 		canManage: canManageGroup(locals.user, groupId),
@@ -122,6 +128,8 @@ function toFail(action: string, result: Extract<GroupOpResult<never>, { ok: fals
 }
 
 export const actions: Actions = {
+	...invitationActions(({ locals }) => activeGroup(locals)),
+
 	rename: async ({ locals, request }) => {
 		const groupId = activeGroup(locals)
 		if (!locals.user || !groupId) return fail(403, { action: 'rename', error: 'Aucun groupe actif.' })

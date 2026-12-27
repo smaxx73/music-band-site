@@ -116,6 +116,22 @@ CREATE TABLE user_avatars (
                                              -- sert aussi de version dans l'URL, pour le cache
 );
 
+-- Invitations par e-mail à rejoindre un groupe (migration 070) : une ligne par adresse, effacée
+-- une fois acceptée, annulée, ou expirée depuis une semaine. Voir src/lib/server/invitations.ts.
+CREATE TABLE group_invitations (
+    id                 SERIAL PRIMARY KEY,
+    group_id           INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    email              TEXT NOT NULL,
+    role               TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('admin', 'member')),
+                                                 -- 'admin' : invité par un superadmin seulement
+    token_hash         TEXT NOT NULL UNIQUE,     -- SHA-256 hex du jeton, jamais le jeton
+    invited_by_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                                                 -- l'invitation ne vaut que s'il peut encore inviter
+    created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at         TIMESTAMPTZ NOT NULL
+);
+CREATE UNIQUE INDEX group_invitations_address ON group_invitations (group_id, lower(email));
+
 -- Code à 6 chiffres du mode admin (migration 068) : le rôle global ne vaut qu'une fois activé,
 -- voir src/lib/server/admin-mode.ts. Une ligne par admin qui a relié son application.
 CREATE TABLE admin_second_factors (

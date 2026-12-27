@@ -2721,7 +2721,8 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
 - Un **admin de groupe** (`user_groups.role = 'admin'`) y gère son groupe sans passer par `/admin`, dans l'onglet « Gestion » :
   renommer le groupe, ajouter un membre, retirer un membre, changer le logo, la photo et les liens réseaux,
   gérer les lieux
-- Ajout **par pseudo exact**, pas par liste déroulante : un admin de groupe n'a pas à voir
+- Inviter par e-mail : voir « Invitations »
+- Ajout d'un compte existant **par pseudo exact**, pas par liste déroulante : un admin de groupe n'a pas à voir
   l'annuaire des comptes des autres groupes de la plateforme
 - Un membre ajouté depuis `/group` l'est toujours en rôle `member`
 - Le sélecteur de rôle dans le groupe n'apparaît qu'au superadmin. Un admin de groupe ne peut
@@ -2873,6 +2874,33 @@ Qui est qui, et qui a fait quoi, dans le groupe actif.
 - L'archive JSON d'un groupe embarque le logo et la photo en base64 ; la suppression du groupe
   les emporte
 
+## Invitations (`/invitation/[token]`)
+
+Faire entrer quelqu'un sans lui fabriquer un compte ni un mot de passe : il reçoit un lien et s'en charge.
+
+- **Qui invite** : l'admin du groupe invite des **membres**, sans rien demander à personne ; un admin
+  global aussi. Un **admin de groupe** ne s'invite que par un superadmin, qui choisit alors le rôle
+- **Où** : « Inviter par e-mail », dans l'onglet « Gestion » de `/group` et sur `/admin/groups/[id]`
+  (`GroupInvitations.svelte`). L'ajout par pseudo reste, pour un compte existant
+- **Le lien** vaut **7 jours** et une fois. « Renvoyer » en fait partir un nouveau, qui annule le
+  précédent ; « Retirer » l'éteint. Une invitation par adresse et par groupe, 50 en attente au plus
+- **Il ne vaut que tant que son auteur peut encore inviter** : un admin de groupe écarté, ou un compte
+  désactivé, ne laisse pas de porte ouverte. L'invitation est alors marquée « plus valable », et un autre
+  admin peut la renvoyer
+- **La page du lien** dit qui invite et dans quel groupe, avec son logo. L'ouvrir n'engage à rien :
+  - **sans compte** : un pseudo (ni espace ni `@`, pour rester mentionnable ; pris ou non, casse ignorée)
+    et un mot de passe. L'adresse invitée devient celle du compte, sans autre confirmation puisque le
+    lien y est arrivé. Le membre est connecté aussitôt, dans son groupe
+  - **un compte porte déjà cette adresse** : il s'y connecte et revient sur l'invitation
+  - **déjà connecté** : la page nomme le compte ouvert et propose « Rejoindre le groupe », même si le compte n'a pas cette adresse. C'est le lien reçu
+    qui autorise ; il vaut donc aussi pour qui on le transfère, une seule fois
+- Rejoindre ne rétrograde jamais. Un membre invité comme admin le devient
+- **Les adresses invitées** ne se lisent que par ceux qui gèrent le groupe. Inviter une adresse qui a déjà
+  un compte donne la même réponse qu'une autre. Elles sont effacées dès l'acceptation ou le retrait, et
+  7 jours après l'expiration (`purgeInvitations`)
+- **Limites** : 20 invitations par heure et par personne qui invite, 3 par heure et par adresse
+- Pas de notification au groupe. L'archive JSON d'un groupe n'emporte pas les invitations
+
 ## Rôles dans un groupe
 
 - `user_groups.role` vaut `member` ou `admin` et porte de vrais droits (migration 019)
@@ -2941,7 +2969,7 @@ autre par mégarde, ou laisser son téléphone ouvert, engageait toute la platef
   `playlists` → `setlists` → `posts` → `calendar_events` → `sessions` (les prises, commentaires, réactions,
   entrées de playlist et photos de bandeau tombent en cascade), et les adresses des lieux
   (`group_places`) avec le groupe → `songs` → `notifications` → `group_logos` → `group_photos`
-  → `user_groups` → `groups`
+  → `group_invitations` → `user_groups` → `groups`
 - Les fichiers `.mp3` sont supprimés **après** le commit : un fichier orphelin se rattrape,
   une ligne pointant vers un fichier disparu non
 - Les **comptes utilisateurs sont conservés** — seule l'appartenance au groupe disparaît.
@@ -3196,7 +3224,7 @@ du membre : avoir renseigné son nom ne l'oblige pas à l'afficher.
 - **Un mot par page** : à l'écran, « Accueil » est le tableau de bord (onglet du téléphone, rail) ;
   cette page-ci s'appelle « Découvrir BandStash », même si son adresse est `/accueil`
 - **« Demander un accès »**, hors connexion seulement : un e-mail prérempli vers le contact des
-  mentions légales (`LEGAL.publisher.email`). Pas d'inscription : les comptes s'ouvrent par un admin
+  mentions légales (`LEGAL.publisher.email`). Pas d'inscription libre : on entre par une invitation, ou par un compte qu'ouvre un admin
 
 ## Pages légales (`/mentions-legales`, `/confidentialite`)
 

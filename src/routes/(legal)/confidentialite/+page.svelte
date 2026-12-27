@@ -30,8 +30,14 @@
 		photo de profil et instruments joués dans chaque groupe (facultatifs), préférences de
 		notification, annonces de l'application que vous avez fermées (et quand), mot de passe (conservé uniquement sous forme d'empreinte chiffrée, jamais en clair), rôle
 		(et, pour les administrateurs de la plateforme, la clé chiffrée de leur application d'authentification),
-		groupes dont vous êtes membre. Les comptes sont créés par un administrateur : il n'y a pas
+		groupes dont vous êtes membre. Les comptes sont créés sur invitation ou par un administrateur : il n'y a pas
 		d'inscription libre.
+	</li>
+	<li>
+		<strong>Invitations</strong> : l'adresse e-mail d'une personne invitée dans un groupe, le nom de
+		celle qui l'invite et la date. Seuls les administrateurs du groupe et de la plateforme la voient. Elle est effacée si
+		l'invitation est retirée, et au plus tard 15 jours après le dernier envoi ; une fois l'invitation
+		acceptée, elle devient l'adresse du compte créé.
 	</li>
 	<li>
 		<strong>Contenus que vous déposez</strong> : enregistrements audio (et nom du fichier
