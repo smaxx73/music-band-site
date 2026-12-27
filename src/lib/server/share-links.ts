@@ -1,6 +1,6 @@
-import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from 'crypto'
+import { createHash, randomBytes } from 'crypto'
 import sql from './db'
-import { authSecret } from './config'
+import { sealer } from './seal'
 import type { ShareDurationDays, ShareLinkView, ShareTarget } from '$lib/types'
 
 // Liens d'écoute publics : la seule porte de l'application qui s'ouvre sans compte.
@@ -28,31 +28,7 @@ function hashToken(token: string): string {
  * ne publie toujours rien. Changer AUTH_SECRET rend les jetons scellés illisibles — les
  * liens marchent encore (recherche par empreinte), mais ne se recopient plus.
  */
-let sealKey: Buffer | null = null
-function getSealKey(): Buffer {
-	sealKey ??= Buffer.from(hkdfSync('sha256', authSecret(), '', 'bandstash:share-link-token', 32))
-	return sealKey
-}
-
-/** `iv (12) | tag (16) | chiffré`, en base64url. */
-function sealToken(token: string): string {
-	const iv = randomBytes(12)
-	const cipher = createCipheriv('aes-256-gcm', getSealKey(), iv)
-	const encrypted = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()])
-	return Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString('base64url')
-}
-
-function unsealToken(sealed: string | null): string | null {
-	if (!sealed) return null
-	try {
-		const raw = Buffer.from(sealed, 'base64url')
-		const decipher = createDecipheriv('aes-256-gcm', getSealKey(), raw.subarray(0, 12))
-		decipher.setAuthTag(raw.subarray(12, 28))
-		return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString('utf8')
-	} catch {
-		return null
-	}
-}
+const { seal: sealToken, unseal: unsealToken } = sealer('bandstash:share-link-token')
 
 function targetFilter(target: ShareTarget) {
 	return target.kind === 'recording'

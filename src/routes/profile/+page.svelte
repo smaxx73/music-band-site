@@ -258,8 +258,8 @@
 
 			<dt>Rôle</dt>
 			<dd>
-				<span class="badge badge-{data.user?.role}">
-					{ROLE_LABELS[data.user?.role ?? ''] ?? data.user?.role}
+				<span class="badge badge-{data.user?.granted_role}">
+					{ROLE_LABELS[data.user?.granted_role ?? ''] ?? data.user?.granted_role}
 				</span>
 			</dd>
 

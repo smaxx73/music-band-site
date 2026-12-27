@@ -45,7 +45,11 @@
 		{ href: '/perso', label: 'Mon espace perso', icon: 'user' },
 		{ href: '/profile', label: 'Mon profil', icon: 'settings' },
 		{ href: '/nouveautes', label: 'Nouveautés', icon: 'info' },
-		...(isAdmin(user.role) ? [{ href: '/admin', label: 'Administration', icon: 'settings' } satisfies Entry] : []),
+		...(isAdmin(user.granted_role)
+			? [(user.admin_until
+				? { href: '/admin', label: 'Administration', icon: 'settings' }
+				: { href: '/mode-admin', label: 'Passer en mode admin', icon: 'lock' }) satisfies Entry]
+			: []),
 	])
 
 	function initials(name: string) {

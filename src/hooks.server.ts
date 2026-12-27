@@ -7,7 +7,8 @@ import { authSecret } from '$lib/server/config'
 import { setActiveGroupCookie } from '$lib/server/group-scope'
 import { measurePendingRecordings } from '$lib/server/audio-enhance'
 import { AVATAR_VERSION_SQL } from '$lib/server/avatars'
-import { loginRedirect } from '$lib/redirect'
+import { adminModeUntil } from '$lib/server/admin-mode'
+import { adminModeRedirect, loginRedirect } from '$lib/redirect'
 import { isAdmin } from '$lib/types'
 
 /** Laisse le serveur démarrer et servir ses premières pages avant de mesurer. */
@@ -89,7 +90,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 					setActiveGroupCookie(event.cookies, current_group_id)
 				}
 
-				event.locals.user = { ...user, current_group_id, groups }
+				// Éteint, le mode admin fait de l'admin un membre comme un autre, partout : toute
+				// décision de droit lit `role`.
+				const admin_until = isAdmin(user.role) ? await adminModeUntil(event.cookies, user.id) : null
+				event.locals.user = {
+					...user,
+					role: admin_until ? user.role : 'user',
+					granted_role: user.role,
+					admin_until,
+					current_group_id,
+					groups
+				}
 			} else {
 				event.locals.user = null
 			}
@@ -104,6 +115,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// une page sans exécuter ses layouts, et une action de formulaire ne les exécute jamais.
 	if (/^\/admin(\/|$)/.test(event.route.id ?? '') && !isAdmin(event.locals.user?.role)) {
 		if (!event.locals.user) redirect(302, loginRedirect(event.url))
+		if (isAdmin(event.locals.user.granted_role)) redirect(302, adminModeRedirect(event.url))
 		error(403, 'Accès réservé aux administrateurs')
 	}
 

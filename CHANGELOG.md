@@ -16,6 +16,14 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Appliquer la migration `068_admin_second_factors.sql` avant la mise à jour. Aussitôt après, chaque
+admin global ouvre « Mode admin » et relie son application d'authentification.
+
+- **Administration** — les droits d'administration de la plateforme ne s'activent plus qu'à la demande,
+  avec un code à usage unique, pour 30 minutes. Le reste du temps, un administrateur est un membre
+  comme les autres.
+- **Sécurité** — les pages d'administration vérifient le rôle à chaque requête.
+
 ## [3.33.0] — 2026-12-27
 
 Aucune migration. Reconstruire l'image de l'application.

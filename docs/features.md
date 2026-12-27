@@ -1902,8 +1902,8 @@ ils peuvent **demander** qu'on la supprime.
   (200 caractères) en extrait. Elle mène à `/recording/[id]#supprimer`, où les demandes
   reçues s'affichent au-dessus de « Supprimer la prise », motif compris
 - **Destinataires** : ceux qui peuvent supprimer la prise et sont membres actifs du groupe —
-  son déposant, les admins du groupe, les admins globaux qui en sont membres (la règle de
-  `canDeleteGroupContent`). La fenêtre les nomme avant l'envoi. S'il n'y en a aucun (déposant
+  son déposant et les admins du groupe. Pas un admin global à ce titre : hors du mode admin, il
+  n'est qu'un membre. La fenêtre les nomme avant l'envoi. S'il n'y en a aucun (déposant
   parti, groupe sans admin), elle le dit et n'envoie rien (`409`)
 - **Non désactivable**, comme une mention : elle attend une décision de qui la reçoit
 - **Redemander remplace** la demande précédente du même membre sur la même prise : motif du
@@ -2835,6 +2835,36 @@ Qui est qui, et qui a fait quoi, dans le groupe actif.
   `canDeleteGroupContent` (`src/lib/types.ts`), utilisés à l'identique côté écran et côté API
 - Les opérations d'appartenance passent toutes par `src/lib/server/groups.ts`
 
+## Mode admin (`/mode-admin`)
+
+Un admin global est aussi un musicien. Ses droits le suivaient partout : supprimer la prise d'un
+autre par mégarde, ou laisser son téléphone ouvert, engageait toute la plateforme.
+
+- **Éteint par défaut** : l'admin global et le superadmin ont alors les droits d'un simple membre,
+  à l'écran comme dans l'API. Leur rôle d'admin **de groupe**, s'ils l'ont, reste : c'est lui qui
+  sert au quotidien dans son propre groupe
+- **S'active par un code à 6 chiffres** d'une application d'authentification (TOTP, RFC 6238).
+  « Mode admin » dans la barre latérale, « Passer en mode admin » dans « Plus », ou toute
+  adresse `/admin`, qui y mène et rouvre ensuite la page demandée
+- **30 minutes**, sans prolongation : il s'éteint de lui-même. Un bandeau le dit sur toutes les
+  pages, avec le temps restant et « Quitter » ; il ne se ferme pas autrement
+- **Première activation** : le mot de passe du compte, puis un QR code à scanner (ou un lien qui
+  ouvre l'application, sur téléphone, ou la clé à recopier), puis un premier code. Rien n'est
+  enregistré avant. Le QR code est dessiné par le serveur (`src/lib/server/qr.ts`) : la clé ne
+  passe par aucun service tiers
+- **Dix codes de secours** à usage unique, montrés une seule fois. Relier une nouvelle application
+  en donne dix autres ; cela demande le mode admin **et** le mot de passe, sans quoi un mot de passe
+  volé suffirait à contourner le code
+- **Tout perdu** : `scripts/reset-admin-code.mjs` délie l'application, depuis le VPS (voir `deploy.md`)
+- Un code ne sert qu'une fois ; 5 essais par compte en 30 minutes
+- Le mode tient à **la session qui l'a ouvert** : ni un autre appareil, ni un cookie copié n'en
+  profitent. Se déconnecter, changer de mot de passe ou d'application l'éteint
+- En base (`admin_second_factors`, migration 068), la clé est chiffrée et les codes de secours
+  gardés par empreinte, l'une et l'autre par `AUTH_SECRET` : une sauvegarde seule n'en dit rien.
+  Changer `AUTH_SECRET` oblige à relier son application de nouveau
+- Côté code, `hooks.server.ts` pose le rôle effectif dans `locals.user.role`, que lisent toutes les
+  décisions de droit : rien d'autre n'a à savoir que le mode existe
+
 ## Suppression d'un groupe (`/admin/groups/[id]`)
 
 - **Superadmin uniquement** (`canDeleteGroup`), dans une section « Zone dangereuse » isolée
@@ -3131,7 +3161,7 @@ du membre : avoir renseigné son nom ne l'oblige pas à l'afficher.
   nouvelle donnée collectée, tout nouveau cookie ou service tiers (comme les vidéos YouTube)
   doit y être reporté
 - Pas de bandeau cookies : seuls des cookies strictement nécessaires sont posés
-  (`band_session`, `band_group`, `band_group_switched`), et YouTube ne se charge qu'au clic
+  (`band_session`, `band_group`, `band_group_switched`, `band_admin`), et YouTube ne se charge qu'au clic
 
 ## Complétude des prises
 

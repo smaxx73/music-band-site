@@ -16,7 +16,12 @@ declare global {
 				last_name: string | null
 				display_name_format: 'nickname' | 'first_name' | 'first_name_last_initial' | 'first_name_last_name'
 				display_name: string
+				/** Rôle effectif : `user` tant que le mode admin est éteint. C'est lui qui décide des droits. */
 				role: 'user' | 'admin' | 'superadmin'
+				/** Rôle du compte. Ne sert qu'à proposer le mode admin, jamais à autoriser. */
+				granted_role: 'user' | 'admin' | 'superadmin'
+				/** Fin du mode admin (ms), `null` s'il est éteint. */
+				admin_until: number | null
 				/** Version de la photo de profil (`avatarUrl`), `null` sans photo. */
 				avatar_version: number | null
 				current_group_id: number | null
@@ -31,7 +36,12 @@ declare global {
 				last_name: string | null
 				display_name_format: 'nickname' | 'first_name' | 'first_name_last_initial' | 'first_name_last_name'
 				display_name: string
+				/** Rôle effectif : `user` tant que le mode admin est éteint. C'est lui qui décide des droits. */
 				role: 'user' | 'admin' | 'superadmin'
+				/** Rôle du compte. Ne sert qu'à proposer le mode admin, jamais à autoriser. */
+				granted_role: 'user' | 'admin' | 'superadmin'
+				/** Fin du mode admin (ms), `null` s'il est éteint. */
+				admin_until: number | null
 				/** Version de la photo de profil (`avatarUrl`), `null` sans photo. */
 				avatar_version: number | null
 				current_group_id: number | null

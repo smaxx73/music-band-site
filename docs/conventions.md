@@ -35,6 +35,10 @@ src/
 │   │   │                  #   classement d'un enregistrement en prise d'une session
 │   │   ├── posts.ts       # publications dans le groupe (enregistrement perso, vidéo, suggestion) + pouces
 │   │   ├── feed.ts        # fil d'actualité : toutes les sources ordonnées, paginé par curseur
+│   │   ├── admin-mode.ts  # mode admin : application reliée, codes, cookie `band_admin`
+│   │   ├── totp.ts        # codes à 6 chiffres (RFC 6238) et codes de secours, calcul seul
+│   │   ├── qr.ts          # QR code en tracé SVG (mode admin), par `uqr`
+│   │   ├── seal.ts        # chiffrement de ce qui se relit (jetons d'écoute, clé des codes)
 │   │   ├── share-links.ts # liens d'écoute publics : jeton, résolution, ce qui est exposé
 │   │   ├── songs.ts       # référentiel : lecture du formulaire de fiche, modification,
 │   │   │                  #   suppression d'un morceau (scopée au groupe, sans prise)
@@ -168,6 +172,7 @@ src/
 │       ├── EnhanceSpectrumChart.svelte # graphique du timbre : spectre, bruit de fond, correction
 │       ├── EnhanceDynamicsChart.svelte # graphique de la compression : courbe, temps à chaque niveau
 │       ├── JourneySteps.svelte    # fil d'étapes d'un parcours (/record, /decoupe) : repère, non cliquable
+│       ├── AdminModeBanner.svelte # bandeau du mode admin en cours : temps restant, « Quitter »
 │       ├── MusicJobBanner.svelte  # bandeau d'une analyse de découpe laissée en route, sur toutes les pages
 │       ├── PendingImports.svelte  # fichiers encore en transit : reprendre ou refaire une découpe
 │       ├── UploadBatch.svelte     # envoi par lots (/upload) et prises en série (/record) :
@@ -191,6 +196,7 @@ src/
 │       │                          #   répétition) ; moteur : src/lib/metronome.svelte.ts
 │       └── SongDetails.svelte     # paroles et notes musicales
 ├── routes/
+│   ├── mode-admin/+page.svelte    # activation du mode admin
 │   ├── nouveautes/+page.svelte    # journal des nouveautés (CHANGELOG.md lu au build)
 │   ├── +layout.svelte     # layout global + vérif auth
 │   ├── +page.svelte       # tableau de bord
@@ -273,6 +279,8 @@ sur « oui ».
 - Essais de mot de passe limités par `AttemptLimiter` (`src/lib/server/attempt-limiter.ts`), en mémoire :
   10 par adresse et pseudo, 50 par adresse, sur 15 minutes. L'adresse vient de `ADDRESS_HEADER`
   (`docker-compose.yml`), que pose Caddy
+- Rôle d'admin global effectif seulement en mode admin (cookie `band_admin`, 30 minutes, lié à la
+  session et à la clé des codes) : `src/lib/server/admin-mode.ts`, voir « Mode admin » dans docs/features.md
 - En-têtes de sécurité dans `hooks.server.ts` ; ce que le navigateur peut charger d'un autre site
   se déclare dans `csp` (`svelte.config.js`), sinon il est bloqué
 - Mot de passe individuel stocké en hash `scrypt` dans `users.password_hash`

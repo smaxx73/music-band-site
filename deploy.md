@@ -61,6 +61,16 @@ docker compose exec app node scripts/fix-single-channel.mjs --apply --backup=/tm
 docker compose cp app:/tmp/mono-backup ./mono-backup
 ```
 
+## Mode admin : téléphone et codes de secours perdus
+
+```bash
+docker compose exec app node scripts/reset-admin-code.mjs --nickname=PSEUDO
+```
+
+L'application est déliée ; la suivante se relie depuis `/mode-admin`, avec le mot de passe du compte.
+Le faire aussitôt : d'ici là, ce mot de passe suffit à en relier une. Même commande si `AUTH_SECRET`
+a changé, la clé enregistrée étant devenue illisible.
+
 ## Sauvegardes
 
 `scripts/backup-prod.sh`, lancé depuis la machine de dev, vient chercher la base et tous les

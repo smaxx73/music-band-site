@@ -27,7 +27,8 @@
 	<li>
 		<strong>Compte</strong> : pseudo, prénom et nom (facultatifs), format d'affichage du nom,
 		photo de profil et instruments joués dans chaque groupe (facultatifs), préférences de
-		notification, annonces de l'application que vous avez fermées (et quand), mot de passe (conservé uniquement sous forme d'empreinte chiffrée, jamais en clair), rôle,
+		notification, annonces de l'application que vous avez fermées (et quand), mot de passe (conservé uniquement sous forme d'empreinte chiffrée, jamais en clair), rôle
+		(et, pour les administrateurs de la plateforme, la clé chiffrée de leur application d'authentification),
 		groupes dont vous êtes membre. Les comptes sont créés par un administrateur : il n'y a pas
 		d'inscription libre.
 	</li>
@@ -189,6 +190,8 @@
 	<dd>Mémorise le groupe actif. 1 an.</dd>
 	<dt><code>band_group_switched</code></dt>
 	<dd>Annonce une fois le changement de groupe actif après l'ouverture d'un lien. 30 secondes.</dd>
+	<dt><code>band_admin</code></dt>
+	<dd>Pour les administrateurs de la plateforme seulement : maintient le mode admin. 30 minutes.</dd>
 	<dt>Stockage local (IndexedDB)</dt>
 	<dd>
 		Copie de secours d'un enregistrement en cours, dans votre navigateur uniquement, effacée

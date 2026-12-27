@@ -61,8 +61,8 @@ export function parseDeletionReason(value: unknown): string | null | undefined {
 
 /**
  * Ceux qui recevront la demande : les membres actifs du groupe qui peuvent supprimer la
- * prise — son déposant s'il est encore membre, les admins du groupe, et les admins
- * globaux qui en sont membres (la règle de `canDeleteGroupContent`). Jamais le demandeur.
+ * prise — son déposant s'il est encore membre, et les admins du groupe. Jamais le demandeur,
+ * ni un admin global à ce titre : hors du mode admin, il n'est qu'un membre.
  * Une notification appartient à un groupe : qui n'en est pas membre ne la verrait pas.
  */
 function recipientsQuery<T extends Record<string, unknown>>(
@@ -79,7 +79,7 @@ function recipientsQuery<T extends Record<string, unknown>>(
 		WHERE ug.group_id = ${groupId}
 		  AND u.active
 		  AND u.id <> ${requesterId}
-		  AND (u.id = ${target.uploaded_by_user_id} OR ug.role = 'admin' OR u.role IN ('admin', 'superadmin'))
+		  AND (u.id = ${target.uploaded_by_user_id} OR ug.role = 'admin')
 	`
 }
 

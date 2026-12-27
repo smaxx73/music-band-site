@@ -11,6 +11,7 @@
 	import AddMenu from '$lib/components/AddMenu.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import Avatar from '$lib/components/Avatar.svelte'
+	import AdminModeBanner from '$lib/components/AdminModeBanner.svelte'
 	import MusicJobBanner from '$lib/components/MusicJobBanner.svelte'
 	import LegalLinks from '$lib/components/LegalLinks.svelte'
 	import { APP_VERSION } from '$lib/version'
@@ -244,7 +245,7 @@
 			href: '/plus',
 			label: 'Plus',
 			icon: 'grid',
-			section: ['/plus', '/fil', '/playlists', '/setlists', '/perso', '/posts', '/group', '/members', '/profile', '/admin'],
+			section: ['/plus', '/fil', '/playlists', '/setlists', '/perso', '/posts', '/group', '/members', '/profile', '/admin', '/mode-admin'],
 		},
 	]
 </script>
@@ -344,9 +345,13 @@
 					</ul>
 
 					<div class="full-only">
-						{#if isAdmin(data.user?.role)}
+						{#if isAdmin(data.user.granted_role)}
 							<ul class="sidebar-nav">
-								{@render navLink({ href: '/admin', label: 'Admin', short: 'Admin', icon: 'settings' })}
+								{#if data.user.admin_until}
+									{@render navLink({ href: '/admin', label: 'Admin', short: 'Admin', icon: 'settings' })}
+								{:else}
+									{@render navLink({ href: '/mode-admin', label: 'Mode admin', short: 'Admin', icon: 'lock' })}
+								{/if}
 							</ul>
 						{/if}
 
@@ -374,6 +379,7 @@
 				     manque dès qu'on a quitté le haut. Leur hauteur est publiée pour que
 				     les éléments collés des pages (lecteur d'une prise) se calent dessous. -->
 				<div class="app-banners" bind:clientHeight={bannersHeight}>
+				{#if data.user.admin_until}<AdminModeBanner until={data.user.admin_until} />{/if}
 				{#if updated.current && !updateNoticeDismissed}
 					<!-- L'application chargée dans l'onglet n'est plus celle du serveur : ses
 					     liens peuvent viser des fichiers qui n'existent plus. -->
@@ -456,7 +462,7 @@
 				</div>
 				{#if data.user.groups.length === 0}
 					<div class="no-group-banner">
-						{#if isAdmin(data.user.role)}
+						{#if isAdmin(data.user.granted_role)}
 							Aucun groupe configuré. <a href="/admin/groups">Créer un groupe</a>
 						{:else}
 							Vous n'appartenez à aucun groupe. Contactez un administrateur.

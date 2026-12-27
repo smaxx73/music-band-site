@@ -25,3 +25,11 @@ export function loginRedirect(url: URL): string {
 	const target = safeRedirectTarget(url.pathname + url.search)
 	return target ? `/login?redirectTo=${encodeURIComponent(target)}` : '/login'
 }
+
+/** Page d'activation du mode admin, qui ramènera à `url`. */
+export function adminModeRedirect(url: URL): string {
+	// Une action de formulaire (`?/create`) ne se rejoue pas : on revient à sa page.
+	const search = url.search.startsWith('?/') ? '' : url.search
+	const target = safeRedirectTarget(url.pathname + search)
+	return target ? `/mode-admin?redirectTo=${encodeURIComponent(target)}` : '/mode-admin'
+}

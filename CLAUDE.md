@@ -86,6 +86,12 @@ NODE_ENV=production
 - IMPORTANT : les opérations sur les membres d'un groupe passent par `src/lib/server/groups.ts`,
   jamais par un `INSERT`/`UPDATE`/`DELETE` direct sur `user_groups`
 - Ne jamais exposer de mot de passe ou hash de mot de passe dans le code client ou les logs
+- IMPORTANT : `locals.user.role` est le rôle **effectif** : `user` tant que le mode admin est éteint,
+  même pour un superadmin. C'est lui, par les helpers ci-dessus, qui décide des droits. Le rôle du
+  compte (`granted_role`) ne sert qu'à proposer le mode admin, jamais à autoriser. Passer par
+  `src/lib/server/admin-mode.ts`. Voir « Mode admin » dans docs/features.md
+- IMPORTANT : une page de `/admin` vérifie le rôle dans son propre `load` : une requête de données
+  peut la demander sans exécuter `admin/+layout.server.ts`
 - IMPORTANT : le cookie `band_session` ne s'écrit qu'avec `setSessionCookie`
   (`src/lib/server/session.ts`) : il est lié au mot de passe du compte, et se repose quand celui-ci
   change. Une ressource d'un autre site se déclare dans `csp` (`svelte.config.js`), sinon le
@@ -186,6 +192,9 @@ Deux axes indépendants, à ne pas confondre :
 - **superadmin** — en plus, seul à pouvoir gérer les comptes `admin`/`superadmin`, à attribuer
   ou retirer le rôle d'admin de groupe, et à **supprimer un groupe**.
 
+Les droits d'un admin global et du superadmin ne valent que **mode admin activé** (code à 6 chiffres,
+30 minutes) ; le reste du temps, ils sont de simples membres. L'admin de groupe n'est pas concerné.
+
 Le rôle d'admin de groupe s'attribue depuis `/admin/groups/[id]` (superadmin uniquement).
 Un admin de groupe gère son groupe depuis `/group`, sans accès à `/admin`.
 
@@ -227,6 +236,7 @@ affiché, saisie du nom exigée, puis cascade complète (contenu + fichiers audi
 /admin/users        gestion des comptes
 /admin/groups       gestion des groupes et membres
 /admin/settings     formats audio acceptés à l'import (admin global)
+/mode-admin         activation du mode admin par un code à 6 chiffres (admins globaux)
 /admin/partition    laboratoire des feuilles de répétition (superadmin, prototype)
 /agenda             agenda, vue Calendrier : le mois du groupe, indisponibilités comprises ;
                     `?vue=semaine` ou `?vue=jour` (avec `&date=`) pour la grille horaire

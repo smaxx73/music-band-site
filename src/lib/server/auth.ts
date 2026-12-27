@@ -82,6 +82,35 @@ export function sessionMatchesPassword(session: SessionToken, passwordHash: stri
 	return given.length === expected.length && timingSafeEqual(given, expected)
 }
 
+/** Durée du mode admin. Fixe, et non prolongée à chaque page : il doit s'éteindre de lui-même. */
+export const ADMIN_MODE_MAX_AGE_S = 60 * 30
+
+/**
+ * Ce à quoi tient le mode admin : la session qui l'a ouvert et la clé des codes. Un cookie
+ * copié seul ne sert donc à rien, et se déconnecter ou refaire sa clé éteint le mode.
+ */
+export type AdminModeBinding = { userId: number; sessionToken: string; factor: string }
+
+function adminModeStamp({ sessionToken, factor }: AdminModeBinding, secret: string): string {
+	return createHmac('sha256', secret).update(`admin-mode:${sessionToken}:${factor}`).digest('base64url')
+}
+
+export function createAdminModeToken(binding: AdminModeBinding, secret: string, now = Date.now()): string {
+	const expiresAt = Math.floor(now / 1000) + ADMIN_MODE_MAX_AGE_S
+	return signCookie(`admin1:${binding.userId}:${expiresAt}:${adminModeStamp(binding, secret)}`, secret)
+}
+
+/** Fin du mode admin (ms), ou NULL : jeton faux, expiré, ou d'une autre session. */
+export function readAdminModeToken(token: string, binding: AdminModeBinding, secret: string, now = Date.now()): number | null {
+	const match = verifyCookie(token, secret)?.match(/^admin1:(\d+):(\d+):([\w-]+)$/)
+	if (!match || Number(match[1]) !== binding.userId) return null
+	const expiresAt = Number(match[2]) * 1000
+	if (expiresAt <= now) return null
+	const given = Buffer.from(match[3])
+	const expected = Buffer.from(adminModeStamp(binding, secret))
+	return given.length === expected.length && timingSafeEqual(given, expected) ? expiresAt : null
+}
+
 // Un compte inconnu coûte le même calcul qu'un mauvais mot de passe : sans cela, le temps de
 // réponse dirait quels pseudos existent.
 const UNKNOWN_ACCOUNT_HASH = `${'0'.repeat(32)}:${'0'.repeat(128)}`

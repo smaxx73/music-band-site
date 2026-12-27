@@ -99,6 +99,19 @@ CREATE TABLE user_avatars (
                                              -- sert aussi de version dans l'URL, pour le cache
 );
 
+-- Code à 6 chiffres du mode admin (migration 068) : le rôle global ne vaut qu'une fois activé,
+-- voir src/lib/server/admin-mode.ts. Une ligne par admin qui a relié son application.
+CREATE TABLE admin_second_factors (
+    user_id         INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    secret_sealed   TEXT NOT NULL,           -- clé chiffrée (AES-256-GCM, clé dérivée d'AUTH_SECRET)
+    last_step       INTEGER NOT NULL DEFAULT 0,
+                                             -- dernière période de 30 s acceptée : un même code
+                                             -- ne sert pas deux fois
+    recovery_hashes TEXT[] NOT NULL DEFAULT '{}',
+                                             -- codes de secours restants, par empreinte
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE songs (
     id          SERIAL PRIMARY KEY,
     group_id    INTEGER NOT NULL REFERENCES groups(id),

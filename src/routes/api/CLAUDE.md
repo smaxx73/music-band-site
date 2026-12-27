@@ -104,7 +104,7 @@ Les routes qui manipulent du contenu partagé vérifient aussi `locals.user.curr
 
 Deux niveaux de droits au-delà de l'authentification :
 - **admin global** (`isAdmin(locals.user.role)`) → création/suppression de groupes, comptes,
-  sauvegardes, statistiques
+  sauvegardes, statistiques. `role` est le rôle effectif : `user` hors du mode admin, d'où un `403`
 - **admin du groupe visé** (`canManageGroup(locals.user, groupId)`) → membres, nom, logo, liens
   et lieux du groupe, suppression du contenu d'autrui. Vrai aussi pour un admin global.
   `PATCH /api/groups/[id]` accepte `name`, `short_name` (16 caractères au plus, vide ou `null` = retiré), `youtube_url`, `facebook_url`, `instagram_url`

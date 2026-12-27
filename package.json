@@ -30,6 +30,7 @@
 		"busboy": "^1.6.0",
 		"fflate": "^0.8.4",
 		"postgres": "^3.4.11",
+		"uqr": "^0.1.3",
 		"wavesurfer.js": "^7.12.12"
 	}
 }
