@@ -16,6 +16,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.35.0] — 2026-12-27
+
 Appliquer la migration `069_account_email.sql` avant la mise à jour, et renseigner `SMTP_HOST`,
 `SMTP_PORT`, `SMTP_USER` et `SMTP_PASSWORD` dans le `.env` (voir « Envoi des e-mails » dans `deploy.md`).
 
