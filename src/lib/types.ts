@@ -749,6 +749,8 @@ export type AudioSegment = {
 	original_end_s?: number
 	start_s: number
 	end_s: number
+	/** Pauses au milieu du morceau, recollées par l'analyse musicale : fin d'avant, début d'après. */
+	rejoined?: [number, number][]
 	/** Écarté par le recadrage fait avant l'envoi : proposé, mais pas retenu d'office. */
 	outside_trim?: boolean
 }

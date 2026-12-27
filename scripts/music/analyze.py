@@ -176,6 +176,41 @@ def suggestion(ranking):
     return dict(song_id=song, strong=score >= 15 and score >= 1.6 * second and b-a >= 40)
 
 
+def continues(first, second, length):
+    """La seconde partie reprend-elle là où la première s'arrête, sur une même référence ?
+
+    `length` : durée de la première, en demi-secondes. Ce que les alignements laissent de
+    côté autour du blanc compte comme joué, sinon une fin floue passerait pour un saut.
+    """
+    best, gap = 0., None
+    for (_, x, _), (_, y, _) in zip(first, second):
+        score = min(x[0], y[0])
+        if score >= 15 and score > best:
+            best, gap = score, (y[3] - y[1]) - (x[4] + length - x[2])
+    # Fenêtre étroite : repartir quelques secondes plus tôt est une reprise, pas une pause.
+    return gap is not None and -8 <= gap <= 12
+
+
+def rejoin(rows, passages, rankings, details):
+    """Défaire une coupure de `split_blanks` quand le même morceau continue après le blanc.
+
+    Les autres séparations (discussion, recadrage) ne sont jamais touchées.
+    """
+    starts = {row['start_s'] for row in passages}
+    result = rows[:1]
+    for i in range(1, len(rows)):
+        before, row = rows[i-1], rows[i]
+        a, b = suggestion(rankings[i-1]), suggestion(rankings[i])
+        if (row['start_s'] not in starts and a and b and a['song_id'] == b['song_id'] and
+                continues(details[i-1][a['song_id']], details[i][a['song_id']],
+                          round(before['end_s'] * 2) - round(before['start_s'] * 2))):
+            pauses = result[-1].get('rejoined', []) + [[before['end_s'], row['start_s']]]
+            result[-1] = dict(result[-1], end_s=row['end_s'], rejoined=pauses)
+        else:
+            result.append(row)
+    return result
+
+
 def reference_features(ref, cache):
     path = Path(ref['path'])
     stat = path.stat()
@@ -302,30 +337,45 @@ def analyze(job):
             return dict(segments=[], duration_s=0, references=0)
         query = features(chroma(job['path']))
         duration = len(query) / 2
-        rows = [dict(start_s=0, end_s=duration)]
+        rows = passages = [dict(start_s=0, end_s=duration)]
     else:
         scores, duration = detect(job['path'])
-        rows = split_blanks(segments(scores, duration, job['trim']), job.get('blanks', []))
+        passages = segments(scores, duration, job['trim'])
+        rows = split_blanks(passages, job.get('blanks', []))
     result = dict(segments=rows, duration_s=round(duration, 2), references=0)
     if not rows or not job['refs']:
         return result
     if not job.get('whole'):
         raw = chroma(job['path'])
         query = features(raw)
-    rankings = [{} for _ in rows]
-    details = [{} for _ in rows]
-    for ref in job['refs']:
-        try:
-            x = reference_features(ref, cache)
-        except (OSError, ValueError, EOFError):
-            continue
-        result['references'] += 1
-        song = ref['song_id']
-        for row, rank, detail in zip(rows, rankings, details):
-            q = query[round(row['start_s'] * 2):round(row['end_s'] * 2)]
-            alignment = compare(q, x)
-            detail.setdefault(song, []).append((ref, alignment, len(x)))
-            rank[song] = max(rank.get(song, (0., 0, 0)), alignment)
+
+    def rank_rows(rows):
+        rankings = [{} for _ in rows]
+        details = [{} for _ in rows]
+        count = 0
+        for ref in job['refs']:
+            try:
+                x = reference_features(ref, cache)
+            except (OSError, ValueError, EOFError):
+                continue
+            count += 1
+            song = ref['song_id']
+            for row, rank, detail in zip(rows, rankings, details):
+                q = query[round(row['start_s'] * 2):round(row['end_s'] * 2)]
+                alignment = compare(q, x)
+                detail.setdefault(song, []).append((ref, alignment, len(x)))
+                rank[song] = max(rank.get(song, (0., 0, 0)), alignment)
+        return rankings, details, count
+
+    rankings, details, result['references'] = rank_rows(rows)
+    joined = rejoin(rows, passages, rankings, details)
+    if len(joined) < len(rows):
+        # Titre et complétude d'un passage recollé se jugent sur le passage entier.
+        known = {row['start_s']: found for row, *found in zip(rows, rankings, details)}
+        fresh = [row for row in joined if 'rejoined' in row]
+        known.update((row['start_s'], found) for row, *found in zip(fresh, *rank_rows(fresh)[:2]))
+        rows = result['segments'] = joined
+        rankings, details = zip(*(known[row['start_s']] for row in rows))
     for row, rank, detail in zip(rows, rankings, details):
         if match := suggestion(rank):
             row['match'] = match

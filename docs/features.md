@@ -585,9 +585,17 @@ Premier des outils d'amélioration audio branchés à la suite de l'upload.
   (`musicBlanks`, `imports.ts` ; `split_blanks`, `analyze.py`). Seuil relatif et non −40 dB fixe :
   une vraie pause garde le bruit de la salle, et un enregistrement faible serait coupé partout.
   Un blanc ne sépare que deux passages d'au moins 45 s, sans quoi une intro calme ou un accord
-  final serait détaché de son morceau et écarté. **Limites** : un faux départ juste avant une prise
-  y reste attaché, et une vraie pause au milieu d'un morceau peut le couper (« Fusionner avec le
-  suivant »)
+  final serait détaché de son morceau et écarté. **Limite** : un faux départ juste avant une prise
+  y reste attaché
+- **Pause au milieu d'un morceau** : une coupure faite sur un blanc court se défait d'elle-même quand
+  le même titre est reconnu des deux côtés et que la suite reprend, sur une même prise de référence,
+  là où la première partie s'arrête (de 4 s plus tôt à 6 s plus loin ; `rejoin`, `analyze.py`). Repartir
+  du début, ou du pont, reste une autre prise. Le segment le dit (« Recollé : pause à 1:04 »), l'heure
+  fait écouter la pause et « Séparer » défait le recollage, le morceau restant sur les deux moitiés.
+  Une séparation due à une discussion ou à un recadrage n'est jamais défaite. Calibré sur 20 prises
+  réelles avec une pause de 3 s ajoutée : 18 recollées, contre aucune des reprises 8 ou 16 s plus tôt.
+  **Limites** : rien à comparer pour un morceau sans autre prise, la coupure reste (« Fusionner avec
+  le suivant ») ; un morceau qui tourne en boucle peut être recollé à tort
 - L’écoute, la correction des bornes et le sélecteur restent disponibles avant validation.
   Le découpage par volume reste accessible en cas d’erreur ou sur demande.
 - Le fichier part en **zone de transit** (`audio_imports`) et y attend d'être découpé.

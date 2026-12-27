@@ -23,7 +23,9 @@ d'abord, puis `PUBLIC_SHARE_ORIGIN=https://ecoute.bandstash.app` dans le `.env` 
   continuent de fonctionner. Il faut se reconnecter une fois. Un enregistrement resté non envoyé se
   récupère sur music.maximenguyen.fr/record.
 - **Découpage des répétitions** — deux morceaux enchaînés après une courte pause, dès 2 secondes, sont
-  maintenant proposés séparément, chacun avec son titre.
+  maintenant proposés séparément, chacun avec son titre. Une pause au milieu d'un morceau est
+  recollée toute seule quand le groupe en a déjà une autre prise : l'écran le signale, et « Séparer »
+  l'annule.
 
 ## [3.31.0] — 2026-12-24
 

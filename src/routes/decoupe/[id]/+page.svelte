@@ -393,9 +393,39 @@
 		segments.splice(
 			index,
 			1,
-			{ ...segment, end_s: at, match: undefined, original_start_s: undefined, original_end_s: undefined, completeness: '' },
-			{ ...segment, start_s: at, song_id: '', title: '', match: undefined, original_start_s: undefined, original_end_s: undefined, completeness: '' }
+			withOwnPauses({ ...segment, end_s: at, match: undefined, original_start_s: undefined, original_end_s: undefined, completeness: '' }),
+			withOwnPauses({ ...segment, start_s: at, song_id: '', title: '', match: undefined, original_start_s: undefined, original_end_s: undefined, completeness: '' })
 		)
+		stopPreview()
+		editingIndex = null
+	}
+
+	/** Pauses recollées encore à l'intérieur du segment, une fois ses bornes retouchées. */
+	function pausesOf(segment: AudioSegment): [number, number][] {
+		return (segment.rejoined ?? []).filter(([before, after]) =>
+			before - segment.start_s >= MIN_SEGMENT_LENGTH_S && segment.end_s - after >= MIN_SEGMENT_LENGTH_S
+		)
+	}
+
+	/** Chaque moitié d'un segment coupé ne garde que ses pauses : fusionnées, elles reviendraient en double. */
+	function withOwnPauses(segment: EditableSegment): EditableSegment {
+		return { ...segment, rejoined: pausesOf(segment) }
+	}
+
+	/**
+	 * Défait un recollage de l'analyse. Contrairement à une coupe à la main, le morceau reste
+	 * sur les deux moitiés : c'est parce qu'on l'y a reconnu qu'elles avaient été recollées.
+	 */
+	function separateAt(index: number, [before, after]: [number, number]) {
+		const segment = segments[index]
+		const half = {
+			...segment,
+			match: segment.match && { song_id: segment.match.song_id, strong: segment.match.strong },
+			original_start_s: undefined,
+			original_end_s: undefined,
+			completeness: ''
+		}
+		segments.splice(index, 1, withOwnPauses({ ...half, end_s: before }), withOwnPauses({ ...half, start_s: after }))
 		stopPreview()
 		editingIndex = null
 	}
@@ -404,6 +434,7 @@
 	function mergeWithNext(index: number) {
 		if (index >= segments.length - 1) return
 		segments[index].end_s = segments[index + 1].end_s
+		segments[index].rejoined = [...(segments[index].rejoined ?? []), ...(segments[index + 1].rejoined ?? [])]
 		segments[index].match = undefined
 		segments[index].original_start_s = undefined
 		segments[index].original_end_s = undefined
@@ -811,6 +842,16 @@
 								{@const prediction = segment.song_id === String(segment.match?.song_id) ? segment.match : undefined}
 								<TakeChoice bind:value={segment.completeness} auto={prediction?.completeness}
 									coverage={prediction?.coverage_pct} disabled={!segment.kept || creating} />
+								{#each pausesOf(segment) as pause (pause[0])}
+									<span class="hint rejoined">
+										Recollé : pause à
+										<button type="button" class="edge" title="Écouter la pause"
+											onclick={() => playRange(pause[0] - BOUNDARY_MARGIN_S, pause[1] + BOUNDARY_MARGIN_S, { kind: 'segment', index: i })}
+										>{formatTime(pause[0])}</button>
+										· <button type="button" class="btn-link" disabled={creating}
+											onclick={() => separateAt(i, pause)}>Séparer</button>
+									</span>
+								{/each}
 								{#if segment.original_start_s != null && segment.original_end_s != null}
 									<button type="button" class="btn-link" disabled={creating}
 										onclick={() => {
@@ -1169,6 +1210,7 @@
 	}
 
 	.song { min-width: 0; }
+	.rejoined { display: block; margin: 0.3rem 0; }
 	.same-song {
 		display: block;
 		max-width: 100%;
