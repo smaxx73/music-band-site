@@ -16,6 +16,10 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.43.0] — 2026-12-28
+
+Aucune migration. Reconstruire l'image de l'application.
+
 - **Écoutes des prises** — les admins d'un groupe les trouvent en tête de l'onglet « Gestion », avec le nombre de
   prises jamais écoutées. Une prise s'y supprime directement, par exemple parmi les moins écoutées, et la
   liste est plus compacte, surtout au téléphone.
