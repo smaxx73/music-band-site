@@ -15,6 +15,7 @@
 	import SessionCover from '$lib/components/SessionCover.svelte'
 	import SetlistPoster from '$lib/components/SetlistPoster.svelte'
 	import SongCover from '$lib/components/SongCover.svelte'
+	import SuggestionNote from '$lib/components/SuggestionNote.svelte'
 	import type { MentionMember } from '$lib/components/MentionTextarea.svelte'
 	import { formatTimecode } from '$lib/youtube'
 	import { commentParts } from '$lib/comment-content'
@@ -178,9 +179,9 @@
 
 		{#if post.type === 'song_suggestion'}
 			<div class="object">
-				<!-- En pointillés tant qu'il n'est pas au référentiel : une place à prendre. -->
+				<!-- Un mot scotché au mur, tant qu'il n'est pas au référentiel. -->
 				{#if suggestionSongId !== null}<SongCover songId={suggestionSongId} title={post.song_title ?? ''} size={64} />
-				{:else}<span class="visual slot"><Icon name="music" size="1.4rem" /></span>{/if}
+				{:else}<span class="visual free"><SuggestionNote title={post.song_title ?? ''} artist={post.song_artist} /></span>{/if}
 				<span class="block-text">
 					<a class="block-title" href={suggestionSongId !== null ? `/songs/${suggestionSongId}` : `/posts/${post.id}`}>{post.song_title}</a>
 					{#if post.song_artist}<span class="facts">{post.song_artist}</span>{/if}
@@ -296,7 +297,7 @@
 	{:else if item.kind === 'playlist'}
 		{@const playlist = item.playlist}
 		<a class="object object-link" href="/playlists/{playlist.id}">
-			<span class="visual" data-visual="playlist-{playlist.id}"><PlaylistCover songs={playlist.covers} /></span>
+			<span class="visual free" data-visual="playlist-{playlist.id}"><PlaylistCover songs={playlist.covers} /></span>
 			<span class="block-text">
 				<span class="block-title">{playlist.name}</span>
 				<span class="facts">{playlist.item_count} prise{playlist.item_count > 1 ? 's' : ''}</span>
@@ -364,8 +365,8 @@
 	/* L'objet, reconnu à son visuel : le même que sur sa page et dans sa bibliothèque. */
 	.object { display: flex; align-items: center; gap: 1rem; min-width: 0; color: inherit; text-decoration: none; }
 	.visual { display: block; flex-shrink: 0; width: 64px; height: 64px; border-radius: var(--radius-lg); overflow: hidden; }
+	.visual.free { border-radius: 0; overflow: visible; }
 	.visual.poster { width: 60px; height: 80px; }
-	.visual.slot { display: grid; place-items: center; border: 1.5px dashed currentColor; color: var(--color-text-secondary); }
 	.tape { flex-shrink: 0; width: 88px; }
 	.block-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
 	.block-title { font-size: var(--text-lg); font-weight: 650; line-height: 1.25; color: inherit; text-decoration: none; overflow-wrap: anywhere; }

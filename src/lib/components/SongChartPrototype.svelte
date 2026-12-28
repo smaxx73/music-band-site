@@ -1164,6 +1164,7 @@ K:D
 			<div class="sheet-band">
 				<SongSleeve
 					compact
+					songId={songId ?? null}
 					kicker="Feuille de répétition"
 					title={documentTitle}
 					visualKey="song-{songId}"

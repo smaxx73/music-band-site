@@ -87,8 +87,8 @@ src/
 │       ├── NextActivity.svelte    # prochaine activité du groupe, en grand (tableau de bord) ;
 │       │                          #   ses actions selon le moment : src/lib/next-activity.ts
 │       ├── SessionSleeve.svelte   # bandeau « Pochette » d'une fiche session
-│       ├── SleeveBackdrop.svelte  # fond des bandeaux « Pochette » : photo voilée, ou vinyle
-│       │                          #   (avec `.sleeve-banner`, src/app.css)
+│       ├── SleeveBackdrop.svelte  # fond des bandeaux « Pochette » : photo voilée, décor de session
+│       │                          #   ou vinyle au nom du groupe (avec `.sleeve-banner`, src/app.css)
 │       ├── BandstashLogo.svelte   # logo animé de l'accueil public (joué une fois)
 │       ├── PublicLanding.svelte   # accueil public (`/`, `/accueil`) et connexion
 │       ├── LandingTour.svelte     # « Découvrir BandStash », sous l'accueil : trois usages en vidéo, demande d'accès
@@ -121,10 +121,12 @@ src/
 │       ├── RoundPlayButton.svelte # le ▶ rond orange des en-têtes (affichage seul)
 │       ├── SleeveBanner.svelte    # structure commune des bandeaux « Pochette » : surtitre, titre,
 │       │                          #   précisions, commandes, et le visuel de chaque objet (`backdrop`, `art`)
-│       ├── SongSleeve.svelte      # bandeau « Pochette » d'un morceau : paysage, ou sa pochette
-│       ├── PlaylistSleeve.svelte  # bandeau d'une playlist : sa mosaïque
-│       ├── PlaylistCover.svelte   # mosaïque des quatre premiers morceaux d'une playlist
-│       ├── SongTile.svelte        # un morceau en tuile carrée, pour composer une mosaïque
+│       ├── SongSleeve.svelte      # bandeau « Pochette » d'un morceau : son disque, ou sa pochette
+│       ├── SleeveDisc.svelte      # le grand vinyle d'un bandeau (morceau, écoute publique)
+│       ├── SessionScene.svelte    # décor d'une session sans photo, selon son type
+│       ├── PlaylistSleeve.svelte  # bandeau d'une playlist : sa pile de pochettes
+│       ├── PlaylistCover.svelte   # pile de pochettes d'une playlist, ses quatre premiers morceaux dessus
+│       ├── SongTile.svelte        # un morceau en tuile carrée : son disque sur un carton, ou sa pochette
 │       ├── LibraryCard.svelte     # un objet d'une bibliothèque, carte ou ligne selon `.library`
 │       ├── LibraryAddCard.svelte  # l'emplacement vide en pointillés, en tête d'une bibliothèque : en créer un
 │       ├── LibraryToolbar.svelte  # recherche, filtres en pastilles, tri et affichage d'une bibliothèque
@@ -132,7 +134,9 @@ src/
 │       ├── Cassette.svelte        # visuel d'un enregistrement perso, à sa teinte ; tourne quand il joue
 │       ├── SessionCard.svelte     # la prochaine date (/sessions, /group) : un bandeau de session, en réduction
 │       ├── UpcomingRow.svelte     # une date à venir après la prochaine, en une ligne (/sessions)
-│       ├── GroupSleeve.svelte     # bandeau du groupe (/group) : sa photo, ou le vinyle à son logo
+│       ├── GroupSleeve.svelte     # bandeau du groupe (/group) : sa photo, ou son visuel
+│       ├── GroupEmblem.svelte     # visuel d'un groupe sans photo : caisse, pass ou t-shirt (src/lib/group-emblem.ts)
+│       ├── SuggestionNote.svelte  # un morceau suggéré : un mot scotché au mur (publication, fil)
 │       ├── MemberSleeve.svelte    # bandeau d'un membre : sa fiche, son profil
 │       ├── PageTabs.svelte        # rubriques d'une page, sous son bandeau (src/lib/page-tabs.ts)
 │       ├── AvatarStack.svelte     # membres en pastilles superposées, avec leur réponse au contour
@@ -140,7 +144,7 @@ src/
 │       ├── TrackGroupRow.svelte   # groupe de prises repliable sur une ligne : un morceau dans une
 │       │                          #   session, une session dans un morceau (onglets, tête de liste
 │       │                          #   et ligne d'ajout : `.page-tabs`, `.list-head`, `.list-add-row`)
-│       ├── SessionCover.svelte    # visuel d'une session : feuillet d'éphéméride teinté par le type
+│       ├── SessionCover.svelte    # visuel d'une session : feuillet d'éphéméride, papier clair, bandeau à la couleur du type
 │       ├── RecordingComments.svelte # commentaires d'une prise chargés à la demande (hors lecteur)
 │       ├── NotificationsMenu.svelte # cloche + menu des notifications (barre du haut)
 │       ├── AttendanceButtons.svelte # Présent / Peut-être / Absent : cloche, tableau de bord, agenda
@@ -197,7 +201,7 @@ src/
 │       ├── SessionEditor.svelte   # édition des métadonnées de session
 │       ├── LocationInput.svelte   # lieu d'une session ou d'un événement : lieu du groupe ou adresse
 │       ├── AddressField.svelte    # adresse d'un lieu du groupe (Base Adresse Nationale), dans /group
-│       ├── GroupIdentity.svelte   # nom, logo, photo et réseaux du groupe, en lecture puis en saisie (/group)
+│       ├── GroupIdentity.svelte   # nom, logo, photo, visuel et réseaux du groupe, en lecture puis en saisie (/group)
 │       ├── GroupInvitations.svelte # inviter par e-mail, invitations en attente (/group, /admin/groups/[id])
 │       ├── GroupPlaces.svelte     # section « Lieux » de /group : liste, gestion par l'admin du groupe
 │       ├── SuggestInput.svelte    # champ libre avec suggestions (combobox ARIA), générique
@@ -346,7 +350,7 @@ n'écrit dans son `<style>` que ce qui lui est propre.
 - **Couleurs, tailles, rayons, ombres** : toujours un token (`var(--color-…)`, `--text-…`,
   `--radius-…`, `--shadow-popover` / `--shadow-modal`), jamais une valeur en dur. Un besoin
   nouveau (une teinte d'avertissement, un rouge de danger) devient un token, pas un hexadécimal
-- **Teinte d'un visuel sans image** (disque, tuile, cassette, arcs) : une des dix classes `.tint-n` de
+- **Teinte d'un visuel sans image** (disque, tuile, cassette, halo) : une des dix classes `.tint-n` de
   `src/app.css`, attribuée par `tintClass(id)` (`src/lib/songs.ts`), jamais un `hsl()` calculé
 - **Contraste** : 4,5:1 au moins pour tout texte. L'orange vif (`--color-accent`) n'est pas une couleur
   de texte : en texte, `--color-accent-dark` ; plein sous du texte blanc, `--color-accent-strong`.

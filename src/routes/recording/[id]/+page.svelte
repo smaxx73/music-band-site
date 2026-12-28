@@ -27,7 +27,7 @@
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import DeletionRequestDialog from '$lib/components/DeletionRequestDialog.svelte'
 	import TrimRestore from '$lib/components/TrimRestore.svelte'
-	import { isPlaceholderSongTitle, sortedWithSong } from '$lib/songs'
+	import { isPlaceholderSongTitle, sortedWithSong, tintClass } from '$lib/songs'
 	import type { EnhanceState } from '$lib/audio-enhance'
 	import RecordingContextBar from '$lib/components/RecordingContextBar.svelte'
 	import RecordingFollowUp from '$lib/components/RecordingFollowUp.svelte'
@@ -629,7 +629,11 @@
 	<div class="header-wrap">
 		<div class="header" class:has-cover={recording.song_cover_version !== null}>
 			<div class="backdrop" aria-hidden="true">
-				<SongTile song={{ id: recording.song_id, title: recording.song_title, cover_version: recording.song_cover_version }} />
+				{#if recording.song_cover_version !== null}
+					<SongTile song={{ id: recording.song_id, title: recording.song_title, cover_version: recording.song_cover_version }} />
+				{:else}
+					<div class="wash {tintClass(recording.song_id)}"></div>
+				{/if}
 			</div>
 			<a href="/songs/{recording.song_id}" class="header-cover" tabindex="-1" aria-hidden="true">
 				<SongCover songId={recording.song_id} title={recording.song_title} coverVersion={recording.song_cover_version} />
@@ -1065,14 +1069,10 @@
 	}
 	.header :focus-visible { outline-color: var(--sleeve-focus); }
 	.backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; }
-	/* Les arcs du morceau à droite, ou sa pochette floutée sur tout le fond. */
-	.backdrop :global(.tile) { position: absolute; inset: -40% 0 auto auto; width: 24rem; height: 24rem; opacity: .75; mask-image: linear-gradient(90deg, transparent, #000 55%); }
-	.has-cover .backdrop :global(.tile) { inset: -30%; width: auto; height: auto; opacity: 1; mask-image: none; filter: blur(30px) saturate(1.2); }
-	.backdrop::after {
-		content: ''; position: absolute; inset: 0;
-		background: linear-gradient(90deg, var(--sleeve-bg) 35%, color-mix(in srgb, var(--sleeve-bg) 72%, transparent));
-	}
-	.has-cover .backdrop::after { background: linear-gradient(90deg, color-mix(in srgb, var(--sleeve-bg-deep) 88%, transparent), color-mix(in srgb, var(--sleeve-bg-deep) 62%, transparent)); }
+	/* La teinte du morceau à droite, ou sa pochette floutée sur tout le fond. */
+	.wash { position: absolute; inset: 0; background: linear-gradient(90deg, var(--sleeve-bg) 30%, var(--tint-deep) 70%, var(--tint)); }
+	.backdrop :global(.tile) { position: absolute; inset: -30%; width: auto; height: auto; filter: blur(30px) saturate(1.2); }
+	.has-cover .backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--sleeve-bg-deep) 88%, transparent), color-mix(in srgb, var(--sleeve-bg-deep) 62%, transparent)); }
 	.header :global(.header-actions .btn-secondary) { background: var(--sleeve-glass); border-color: var(--sleeve-edge); color: inherit; }
 	.header :global(.header-actions .btn-secondary:hover) { background: var(--sleeve-glass-hover); }
 	.header .badge { font-size: var(--text-xs); }

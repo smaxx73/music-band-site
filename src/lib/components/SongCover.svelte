@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { isPlaceholderSongTitle, tintClass } from '$lib/songs'
+	import { songInitial, tintClass } from '$lib/songs'
 
 	// Un morceau se dessine en disque, une session en feuillet carré : côte à côte (page
 	// d'une prise, classement, cartes de suite), ils ne se confondent plus, même à 22 px.
@@ -46,10 +46,7 @@
 	// son cadre. Version inconnue : le disque d'abord, la pochette seulement si elle arrive.
 	const sleeve = $derived(!!coverUrl && !failed && (coverVersion !== undefined || loaded))
 
-	// Un morceau « À nommer — … » commencerait par « À » comme tous ses semblables.
-	const initial = $derived(
-		isPlaceholderSongTitle(title) ? '?' : (title.match(/[\p{L}\p{N}]/u)?.[0] ?? '♪').toLocaleUpperCase('fr')
-	)
+	const initial = $derived(songInitial(title))
 </script>
 
 <span

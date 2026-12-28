@@ -54,6 +54,11 @@ export function isPlaceholderSongTitle(title: string): boolean {
 	return title.startsWith(PLACEHOLDER_SONG_PREFIX)
 }
 
+/** Ce qu'un disque porte sur son étiquette. « À nommer — … » commencerait toujours par « À ». */
+export function songInitial(title: string): string {
+	return isPlaceholderSongTitle(title) ? '?' : (title.match(/[\p{L}\p{N}]/u)?.[0] ?? '♪').toLocaleUpperCase('fr')
+}
+
 /** Ce qu'il faut d'un morceau pour dessiner sa vignette. */
 export type CoverSong = { id: number; title: string; cover_version: number | null }
 

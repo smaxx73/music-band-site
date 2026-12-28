@@ -17,7 +17,7 @@
 <SleeveBanner kicker={['Setlist', groupName].filter(Boolean).join(' · ')} title={name} shadow={!!photoUrl} {actions}>
 	{#snippet backdrop()}
 		{#if photoUrl}
-			<SleeveBackdrop {photoUrl} {veil} {groupName} />
+			<SleeveBackdrop {photoUrl} {veil} />
 		{:else}
 			<div class="scene"><ConcertScene seed={id} wide /></div>
 			<div class="shade"></div>

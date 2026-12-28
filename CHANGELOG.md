@@ -16,6 +16,18 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Appliquer `migrations/072_group_emblem.sql`, puis reconstruire l'image de l'application.
+
+- **Visuels plus parlants** — chaque objet a sa forme, la même partout : un disque pour un morceau, une pile de
+  pochettes pour une playlist, un feuillet de calendrier en papier clair pour une session. Vos
+  images déposées passent toujours devant.
+- **Sessions sans photo** — le décor dit de quoi il s'agit : des amplis pour une répétition, une enseigne pour
+  un concert, une console pour le studio.
+- **Visuel du groupe** — sans photo, la page du groupe montre une caisse de tournée, un pass de coulisses ou un
+  t-shirt, à son logo ou à son nom. L'admin du groupe choisit dans « Gestion », rubrique « Identité ».
+- **Suggestions de morceaux** — un mot scotché au mur, « Et si on jouait… », jusqu'à ce que le morceau entre au
+  référentiel.
+
 ## [3.44.0] — 2026-12-28
 
 Aucune migration. Reconstruire l'image de l'application.

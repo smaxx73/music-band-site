@@ -7,7 +7,7 @@
 	// Une carte en grille, une ligne en liste ; c'est le conteneur (`.library.grid` ou
 	// `.library.list`, src/app.css) qui décide. Toute la carte mène à l'objet, et le ▶
 	// passe au-dessus. Le visuel remplit un carré, ou une affiche avec `poster`.
-	let { href, title, facts, description = null, badge, note, dimmed = false, visual, tracks = [], playLabel = '', follow, poster = false, visualKey }: {
+	let { href, title, facts, description = null, badge, note, dimmed = false, visual, tracks = [], playLabel = '', follow, poster = false, free = false, visualKey }: {
 		href: string
 		title: string
 		/** Une ligne de précisions sous le titre. */
@@ -23,12 +23,14 @@
 		playLabel?: string
 		follow?: PlayerTrack[]
 		poster?: boolean
+		/** Objet détouré (pile d'une playlist) : ni cadre ni ombre. */
+		free?: boolean
 		/** `data-visual` : la même clé que sur le bandeau de l'objet, si son visuel y est le même. */
 		visualKey?: string
 	} = $props()
 </script>
 
-<li class="library-card" class:poster class:dimmed>
+<li class="library-card" class:poster class:free class:dimmed>
 	<div class="visual" data-visual={visualKey}>{@render visual()}</div>
 	<div class="text">
 		<a class="title" {href}>{title}</a>
@@ -57,6 +59,7 @@
 
 	:global(.library.grid) .visual { aspect-ratio: 1; box-shadow: 0 1px 3px rgb(44 43 40 / .18); transition: box-shadow var(--motion-fast), transform var(--motion-fast); }
 	:global(.library.grid) .poster .visual { aspect-ratio: 3 / 4; }
+	:global(.library) .free .visual { overflow: visible; border-radius: 0; box-shadow: none; }
 	:global(.library.grid) .text { display: flex; flex-direction: column; gap: .15rem; margin-top: .6rem; }
 	:global(.library.grid) .description { display: none; }
 	/* Sur le visuel, le ▶ prend un fond : l'image dessous n'a pas de ton garanti. */
@@ -74,7 +77,8 @@
 
 	@media (hover: hover) {
 		.library-card:hover .title { color: var(--color-accent-dark); }
-		:global(.library.grid) .library-card:hover .visual { transform: translateY(-2px); box-shadow: 0 8px 20px rgb(44 43 40 / .22); }
+		:global(.library.grid) .library-card:hover .visual { transform: translateY(-2px); }
+		:global(.library.grid) .library-card:not(.free):hover .visual { box-shadow: 0 8px 20px rgb(44 43 40 / .22); }
 	}
 	@media (prefers-reduced-motion: reduce) { :global(.library.grid) .visual { transition: none; } }
 </style>

@@ -897,7 +897,7 @@ date ». Rien n'y change de place d'une vue à l'autre ; au téléphone, « Nouv
   largeur de celle du calendrier ; en dessous, elle vient avant elles
 - **Une session passée tient sur une ligne** (`SessionListRow.svelte`), pas en bandeau : un
   groupe qui répète deux fois par semaine en fait une centaine par an, et à 150 px le
-  bandeau rendait la liste interminable. Un petit feuillet teinté du type (jour de la
+  bandeau rendait la liste interminable. Un petit feuillet à la couleur du type (jour de la
   semaine, quantième), le titre — le type s'il n'y en a pas — et le lieu, puis les
   **morceaux joués** sur la seconde ligne, et à droite le nombre de prises et la durée. Les
   morceaux remplacent les présents : c'est ce qui distingue une répétition d'une autre. La
@@ -978,12 +978,14 @@ date ». Rien n'y change de place d'une vue à l'autre ; au téléphone, « Nouv
   uniquement dans cette vue ; l'historique d'un morceau est en lecture seule. La note d'une
   prise, elle, s'écrit dans le lecteur — voir « Note d'une prise »
 - **Bandeau « Pochette »** (`SessionSleeve.svelte`, sur `SleeveBanner.svelte`) : type et groupe en
-  surtitre, titre ou date en grand, date, horaire et lieu ; en fond, la photo de la session ou le
-  vinyle du groupe, dont l'étiquette et les anneaux prennent la couleur du type (orange, or,
-  prune, beige), sur un fond nuit commun. Le logo du groupe, s'il en a un, tient au centre de
-  l'étiquette, à la place du nom. Ailleurs, une session se reconnaît à son **feuillet d'éphéméride**
-  (`SessionCover.svelte` : mois, jour, jour de la semaine, et l'année hors de l'année en cours),
-  teinté comme son type ; il annonce la date en entier aux lecteurs d'écran (`role="img"`)
+  surtitre, titre ou date en grand, date, horaire et lieu ; en fond, la photo de la session ou un **décor
+  selon son type** (`SessionScene.svelte`) : des amplis pour une répétition, une enseigne pour un
+  concert, une console pour le studio. Seule la couleur distinguait les types. Sans photo, son
+  feuillet se pose dessus
+- **Une session se reconnaît partout à son feuillet d'éphéméride** (`SessionCover.svelte`) : papier
+  clair, bandeau à la couleur du type, mois, jour, jour de la semaine, et l'année hors de l'année
+  en cours. Plus petit, il retire le jour de la semaine et l'année, puis le mois. Il annonce la date
+  en entier aux lecteurs d'écran (`role="img"`)
 - Le bandeau d'une session ne porte plus de chiffres : le nombre de prises est dans
   l'onglet « Prises · 18 », celui des participants dans « Participants · 6 ». Son ▶
   (« Tout écouter », « Pause ») enchaîne toute la session, morceau après morceau, dans le
@@ -1053,7 +1055,7 @@ date ». Rien n'y change de place d'une vue à l'autre ; au téléphone, « Nouv
 
 ### Photo de bandeau d'une session
 
-Sans photo, le vinyle du bandeau prend la couleur du type de la session. Tout membre du groupe peut y poser
+Sans photo, le bandeau montre le décor du type de la session et son feuillet. Tout membre du groupe peut y poser
 une photo — la salle, la scène, le groupe en répétition —, comme il modifie le titre ou le lieu.
 
 - **Tant qu'il n'y a pas de photo**, « Photo » dans les actions de l'en-tête
@@ -1158,8 +1160,8 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
   page à l'autre : bandeau, carte sous le bandeau, onglets, lignes repliables
 - **Bandeau** (`SongSleeve.svelte`, `.sleeve-banner` comme celui d'une session) : en
   surtitre l'interprète et l'origine (« Brume · Composition », « Brume · Reprise de Beth
-  Gibbons »), le titre en grand, puis statut, tempo et tonalité. Une session a son vinyle,
-  un morceau un **paysage au crépuscule** dessiné en SVG. Une pochette déposée prend sa
+  Gibbons »), le titre en grand, puis statut, tempo et tonalité. En fond, le **disque du
+  morceau**, à la teinte et à l'initiale qu'il a dans les listes (`SleeveDisc.svelte`). Une pochette déposée prend sa
   place : floutée en fond, nette à droite comme un album, le texte s'arrêtant avant elle
   (en haut à droite au téléphone). Ses commandes : « Tout écouter » (« Pause »,
   « Reprendre »), la prise en cours nommée à côté, puis en icônes la feuille de répétition,
@@ -1210,6 +1212,12 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
 
 ## Pochette d'un morceau
 
+**Un objet, une forme**, à toutes les tailles ; la couleur ne sépare que deux objets de même nature
+(ou le type d'une session). Le morceau est un disque, la session un feuillet, la playlist une pile de
+pochettes, la setlist une affiche, l'enregistrement perso une cassette, le groupe l'objet choisi par son
+admin (caisse, pass ou t-shirt), le morceau suggéré un mot scotché au mur. Une image déposée passe toujours
+devant. Avant, un même vinyle désignait un morceau, une session et le groupe.
+
 Sans pochette, un morceau est un **disque** : un vinyle, l'étiquette au centre dans sa
 teinte (`tintClass`, l'une des dix de la palette) avec son initiale. Tout membre du groupe peut lui donner une vraie image,
 comme il gère le reste du référentiel : elle devient une **pochette carrée d'où dépasse le
@@ -1220,6 +1228,8 @@ disque**, comme un album.
   enregistrement, dans les cartes de suite. À 28 px, un morceau orange se confondait avec
   une répétition. Le rond (ou le disque qui dépasse) se distingue du carré quelle que soit
   la teinte, et une image déposée garde sa forme d'album
+- **En tuile** (`SongTile.svelte` : grille de `/songs`, pochette d'une playlist), le même disque sur un
+  carton à sa teinte
 - **L'encombrement reste un carré** : la pochette y prend 82 %, le disque dépasse dans le
   reste. Aucune mise en page n'a changé de place
 
@@ -1512,7 +1522,7 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
 - Un commentaire est **général par défaut** ; l'ancrer est un choix, et le repère se
   **fige à la première frappe** — voir « Boîte d'ajout d'un commentaire »
 - Auteur pré-rempli depuis l'utilisateur connecté
-- **Bandeau compact**, aux couleurs du morceau (sa pochette floutée, ou les arcs de sa teinte),
+- **Bandeau compact**, aux couleurs du morceau (sa pochette floutée, ou sa teinte),
   soudé à la carte du lecteur : pochette, titre, « Prise n », tonalité et **qualité** en
   pastilles, puis une seule ligne — date de la session (lien vers elle), lieu, déposant, nombre
   d'écoutes, nom du fichier déposé (tronqué, en entier au survol) —, la note dessous. Plus court
@@ -1628,7 +1638,7 @@ Un petit nombre de mouvements, les mêmes partout, qui disent où l'on va sans f
 |---|---|---|
 | **Fondu** | d'une section à l'autre, de prise en prise, rubriques, grille / liste, vues, périodes | 120 ms |
 | **Entrer / revenir** | vers un objet plus profond, ou retour : fondu et glissement (24 px au téléphone, 8 px au-delà), en sens inverse au retour | 200 ms |
-| **Visuel partagé** | la mosaïque d'une playlist, la pochette d'un morceau, la cassette d'un enregistrement perso glissent de la liste à la page, et retour | 250 ms |
+| **Visuel partagé** | la pile d'une playlist, la pochette d'un morceau, la cassette d'un enregistrement perso glissent de la liste à la page, et retour | 250 ms |
 | **Surface** | fenêtre, volet du lecteur, mini-lecteur, menu : arrive de son bord, repart plus vite | 120 à 250 ms |
 | **Dépli** | prises d'un morceau, commentaires, formulaire de création : fondu et 4 px ; se referme net | 120 ms |
 
@@ -2064,7 +2074,7 @@ que personne n'écoute plus — c'est le préalable à tout rangement pour gagne
 
 ### Bibliothèque (`/playlists`)
 
-- **Une grille de pochettes**, comme une bibliothèque musicale : la mosaïque de la playlist,
+- **Une grille de pochettes**, comme une bibliothèque musicale : la pile de la playlist,
   son nom, le nombre de prises et la durée, et un ▶ posé sur la pochette qui l'enchaîne sans
   quitter la page. Une bascule **grille / liste** (`ViewToggle.svelte`), gardée dans le
   navigateur (`src/lib/library-view.svelte.ts`) ; la liste montre en plus la description
@@ -2076,13 +2086,11 @@ que personne n'écoute plus — c'est le préalable à tout rangement pour gagne
 
 ### Fiche d'une playlist
 
-- **Bandeau** (`PlaylistSleeve.svelte`) : la **mosaïque des quatre premiers morceaux
-  distincts** (`PlaylistCover.svelte`), nette à droite et floutée en fond, nom, description,
-  prises et durée. Un, deux ou trois morceaux se partagent le carré : jamais de case vide ni
-  de pochette répétée. Un morceau sans pochette y est une **tuile à arcs** dans sa teinte
-  (`SongTile.svelte`), pas un disque : c'est le cas le plus fréquent, un groupe n'ayant
-  souvent aucune pochette. La mosaïque avait d'abord été écartée, de peur que la page semble
-  parler d'un morceau ; à plusieurs, elle dit au contraire ce qu'est une playlist
+- **Bandeau** (`PlaylistSleeve.svelte`) : une **pile de pochettes** (`PlaylistCover.svelte`), nom,
+  description, prises et durée ; ses morceaux floutés en fond. Celle du dessus porte les quatre
+  premiers morceaux distincts. Un, deux ou trois se partagent le carré : jamais de case vide ni de
+  pochette répétée. La pile se voit dès le premier morceau : à plat, une playlist d'un seul morceau
+  était identique à la tuile de ce morceau
 - Commandes : « Tout écouter », la prise en cours nommée à côté, puis en icônes « Créer une
   setlist » et « Modifier »
 - **Onglets** : Pistes · n, Paroles, Infos (auteur, dates, contenu, durée)
@@ -2147,7 +2155,8 @@ prise du 12 mars, on programme « Sunny », et le jour venu on la jouera.
 ### Bibliothèque et fiche
 
 - **`/setlists`** : une grille d'**affiches de concert** (`SetlistPoster.svelte`) — le groupe, le
-  nom, les quatre premiers titres — ou une liste, au choix (`ViewToggle.svelte`)
+  nom, les quatre premiers titres — ou une liste, au choix (`ViewToggle.svelte`). Trop petite pour son
+  texte, l'affiche garde des lignes à la place des titres
 - **Bandeau** (`SetlistSleeve.svelte`) : la scène où elle sera jouée, projecteurs et public
   (`ConcertScene.svelte`, le même décor que l'affiche ; quatre éclairages, selon l'id). Le nombre
   de morceaux et la durée s'y lisent en grand : c'est ce qu'on vérifie avant un concert
@@ -2334,8 +2343,9 @@ Chacune porte un **message** facultatif (« écoutez le pont, j'ai changé les a
 - **Bandeau « Pochette »** selon le type, avec l'auteur, la date et les commandes (« Modifier
   le message », et pour une suggestion « Ajouter au référentiel » ou « Voir le morceau ») :
   la cassette pour un enregistrement, la vignette de la vidéo nette à droite et floutée en
-  fond pour une vidéo, le paysage d'un morceau pour une suggestion — ou sa pochette, une fois
-  au référentiel. Le message suit le bandeau ; « Supprimer la publication » est en bas de
+  fond pour une vidéo, un mot scotché au mur pour une suggestion (« Et si on jouait… »,
+  `SuggestionNote.svelte`, aussi sur sa carte du fil) — ou le disque ou la pochette du morceau, une fois au
+  référentiel. Le message suit le bandeau ; « Supprimer la publication » est en bas de
   page, à l'écart
 - **Commentaires** : même espace que ceux d'une prise ou d'une setlist (`CommentsPanel`,
   réactions, mentions, édition). La table `comments` gagne une troisième cible, `post_id`
@@ -2418,7 +2428,7 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
   découpée en douze prises est une nouvelle, pas douze. La carte en montre 5 et renvoie
   à la session pour la suite ; chaque prise s'écoute dans la barre du bas
 - **Chaque carte montre l'objet dont elle parle**, avec le visuel de sa page : feuillet d'une session,
-  pochette d'un morceau, mosaïque d'une playlist, scène d'une setlist, cassette d'un enregistrement
+  pochette d'un morceau, pile d'une playlist, scène d'une setlist, cassette d'un enregistrement
 - **Une publication** se montre en entier : message, lecteur, vignette YouTube (iframe au
   clic seulement), suggestion avec « Ajouter au référentiel », pouces, commentaires
 - **Un enregistrement perso publié s'écoute comme une prise** : sa cassette, son titre, sa durée et un
@@ -2470,8 +2480,8 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
   un répertoire se parcourant à ses titres et statuts :
   - **Liste** (`SongListRow.svelte`) : pochette, titre, compositeur / reprise / année, tonalité et
     tempo s'ils sont connus, statut, nombre de prises et **dernière session** où il a été joué
-  - **Grille** (`LibraryCard.svelte`) : la pochette bord à bord, ou des arcs dans la teinte du
-    morceau (`SongTile.svelte`)
+  - **Grille** (`LibraryCard.svelte`) : la pochette bord à bord, ou le disque du morceau sur un
+    carton à sa teinte (`SongTile.svelte`)
 - **« Nouveau morceau »** est la première case, vide et en pointillés, comme dans les autres
   bibliothèques. Elle s'efface dès qu'une recherche ou un filtre est actif, pour ne pas se lire comme
   un résultat, et en mode édition ; quand rien ne correspond, l'ajout se propose sous le message
@@ -2718,7 +2728,8 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
 ## Groupe actif (`/group`)
 
 - **Bandeau** (`GroupSleeve.svelte`) : la photo du groupe sous un voile, son logo en pastille, ses
-  chiffres et ses réseaux (nouvel onglet). Sans photo, le vinyle, dont le logo devient l'étiquette
+  chiffres et ses réseaux (nouvel onglet). Sans photo, le **visuel** du groupe, qui porte
+  son logo ou son nom — voir « Logo, photo et réseaux du groupe »
 - **Consulter d'un côté, gérer de l'autre**, en onglets (`#membres`, `#lieux`, `#gestion`) :
   - **Aperçu** : morceaux au répertoire, prises (vidéos seules au survol), durée enregistrée,
     playlists ; la prochaine activité avec qui vient (`SessionCard.svelte`), les quatre dernières
@@ -2731,14 +2742,14 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
 - **Membres**, dans « Gestion » : une ligne chacun, rôle et compte « Inactif » compris. « Retirer du
   groupe » est dans son menu ⋮, absent sur une ligne qu'on ne peut pas retirer. « Inviter un membre », dans
   l'onglet Membres, amène au champ de l'adresse
-- **Identité** (`GroupIdentity.svelte`) **se lit d'abord** : nom, logo, photo et réseaux. Le nom et les
-  réseaux s'ouvrent par un crayon, une image part dès qu'elle est choisie. **Renommer le groupe demande
+- **Identité** (`GroupIdentity.svelte`) **se lit d'abord** : nom, logo, photo, visuel et réseaux. Le nom, le
+  visuel et les réseaux s'ouvrent par un crayon, une image part dès qu'elle est choisie. **Renommer le groupe demande
   confirmation** (`renameGroupRequest`, `src/lib/group-roles.ts`, aussi sur `/admin/groups/[id]`) : le nom se
   lit jusque sur les liens d'écoute et les invitations déjà envoyés. Le nom court seul n'en demande pas
 - Le rôle **global** d'un membre (`users.role`) n'est affiché qu'aux admins globaux, et n'est
   pas sélectionné en base sinon — le masquer côté client le laisserait dans le payload
 - Un **admin de groupe** (`user_groups.role = 'admin'`) y gère son groupe sans passer par `/admin`, dans l'onglet « Gestion » :
-  renommer le groupe, ajouter un membre, retirer un membre, changer le logo, la photo et les liens réseaux,
+  renommer le groupe, ajouter un membre, retirer un membre, changer le logo, la photo, le visuel et les liens réseaux,
   gérer les lieux
 - Inviter par e-mail : voir « Invitations »
 - Ajout d'un compte existant **par pseudo exact** (« Déjà un compte ? », replié sous l'invitation), pas par liste déroulante : un admin de groupe n'a pas à voir
@@ -2858,7 +2869,7 @@ spécial. Les mots de passe déjà enregistrés, plus courts, restent valables.
 Qui est qui, et qui a fait quoi, dans le groupe actif.
 
 - **Bandeau** (`MemberSleeve.svelte`) : son portrait, net à droite et flouté en fond — sans photo,
-  ses initiales sur des arcs dans une teinte à lui —, nom affiché, `@pseudo` (celui des mentions),
+  ses initiales sur un halo uni, dans une teinte à lui —, nom affiché, `@pseudo` (celui des mentions),
   rôle, ancienneté dans le groupe, instruments. « Modifier mon profil » sur la sienne. Pas de totaux :
   une fiche n'est pas un tableau de scores
 - **En onglets, ce qui vient de lui d'abord** ; une rubrique vide n'a pas d'onglet :
@@ -2902,14 +2913,19 @@ Qui est qui, et qui a fait quoi, dans le groupe actif.
   métadonnées. Cadre 3:2, parce que la carte est large sur ordinateur et haute au téléphone
   - **Pas publique**, contrairement au logo : on y voit des gens. `GET /api/groups/[id]/photo`
     ne la sert qu'aux membres du groupe et aux admins globaux (`404` sinon)
-  - Retirée sans confirmation : le vinyle revient, et la photo se redépose
+  - Retirée sans confirmation : le visuel choisi revient, et la photo se redépose
+- **Visuel** (`groups.emblem`, migration 072), en tête de `/group` quand le groupe n'a pas de photo : une
+  **caisse de tournée** (d'office), un **pass de coulisses** ou un **t-shirt**, au choix de l'admin du
+  groupe. Il porte le logo, sinon le nom — le nom court s'il y en a un —, à la plus grande taille qui
+  tienne (`fitText`, `src/lib/display-title.ts`). Dessiné par `GroupEmblem.svelte`, il n'y a pas d'image à
+  servir. Un groupe qui a une photo garde son choix, caché derrière elle
 - **Liens** : YouTube, Facebook, Instagram (`groups.youtube_url`, `facebook_url`, `instagram_url`).
   Saisie tolérante (« youtube.com/@groupe » est complété en https), mais le domaine doit être
   celui du réseau (sous-domaines compris, `youtu.be` et `fb.com` acceptés) et le lien doit
   mener à une page, pas à l'accueil du site. Toujours stockés en https. Champ vide = lien retiré
 - Modification réservée à `canManageGroup` (admin du groupe ou admin global), via
   `src/lib/server/groups.ts` (`updateGroupLinks`, `setGroupLogo`, `removeGroupLogo`,
-  `setGroupPhoto`, `removeGroupPhoto`)
+  `setGroupPhoto`, `removeGroupPhoto`, `setGroupEmblem`)
 - L'archive JSON d'un groupe embarque le logo et la photo en base64 ; la suppression du groupe
   les emporte
 
@@ -3119,7 +3135,7 @@ répétition à réécouter, puis seulement l'activité.
   programme (5 titres au plus). Toute la carte mène à l'activité
   - **En fond, une photo** (`activityPhoto`, `src/lib/server/session-photos.ts`) : celle de sa
     session, sinon la **photo du groupe** (voir « Logo, photo et réseaux du groupe »), sinon le
-    vinyle de la fiche session. Jamais celle d'une autre session : l'annonce se confondait avec
+    décor de son type (voir « Vue session »). Jamais celle d'une autre session : l'annonce se confondait avec
     la dernière répétition. Le voile y est d'au moins 85 %, même réglé plus clair pour la session
   - **Qui vient** : contour plein pour présent, en tirets pour peut-être et sans réponse, éteint
     pour absent ; le texte à côté compte les présents, nomme les « peut-être » et les absents.

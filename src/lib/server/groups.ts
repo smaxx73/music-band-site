@@ -18,6 +18,7 @@ import {
 	type RoleBearer
 } from '$lib/types'
 import { detectImageMime, imageRequestTooLarge, type ImageMime } from './images'
+import { isGroupEmblem, type GroupEmblem } from '$lib/group-emblem'
 import { MAX_INSTRUMENT_LENGTH, MAX_INSTRUMENTS, normalizeInstruments } from '$lib/instruments'
 import { readNotificationPrefs, type NotificationPrefs } from '$lib/notification-prefs'
 
@@ -533,6 +534,22 @@ export async function getGroupPhoto(viewer: RoleBearer, groupId: number): Promis
 		: []
 	if (!photo) return fail(404, 'Photo introuvable.')
 	return { ok: true, value: photo.image }
+}
+
+/** Le visuel du groupe sans photo : caisse de tournée, pass de coulisses ou t-shirt. */
+export async function setGroupEmblem(
+	actor: RoleBearer,
+	groupId: number,
+	emblem: unknown
+): Promise<GroupOpResult<{ emblem: GroupEmblem }>> {
+	if (!canManageGroup(actor, groupId)) return fail(403, FORBIDDEN)
+	if (!isGroupEmblem(emblem)) return fail(400, 'Visuel inconnu.')
+
+	const [group] = await sql<{ emblem: GroupEmblem }[]>`
+		UPDATE groups SET emblem = ${emblem} WHERE id = ${groupId} RETURNING emblem
+	`
+	if (!group) return fail(404, 'Groupe introuvable.')
+	return { ok: true, value: group }
 }
 
 // ─── Suppression d'un groupe ──────────────────────────────────────────────

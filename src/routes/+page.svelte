@@ -16,7 +16,6 @@
 	import type { PlayerTrack } from '$lib/player.svelte'
 	import { findPendingTakes } from '$lib/recording-store'
 	import {
-		groupLogoThumbnailUrl,
 		formatDurationLong,
 		postKindLabel,
 		postTitle,
@@ -84,9 +83,6 @@
 		await invalidateAll()
 	}
 	const hasGroup = $derived(!!data.user?.current_group_id)
-	const activeGroup = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id) ?? null)
-	const groupName = $derived(activeGroup?.name ?? null)
-	const groupLogo = $derived(activeGroup?.logo_version ? groupLogoThumbnailUrl(activeGroup.id, activeGroup.logo_version) : null)
 
 	// Un enregistrement resté dans la copie de secours n'existe que dans ce navigateur :
 	// c'est le seul « à toi » que le serveur ne peut pas connaître.
@@ -364,7 +360,7 @@
 
 	{#if nextActivity && data.user}
 		{#key nextActivity.event_id}
-			<NextActivity activity={nextActivity} userId={data.user.id} {groupName} {groupLogo} onanswer={() => invalidateAll()} />
+			<NextActivity activity={nextActivity} userId={data.user.id} onanswer={() => invalidateAll()} />
 		{/key}
 	{/if}
 

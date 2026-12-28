@@ -11,6 +11,7 @@ import {
 	removeGroupMember,
 	removeGroupPhoto,
 	groupAudioBytes,
+	setGroupEmblem,
 	setGroupLogo,
 	setGroupMemberRole,
 	setGroupPhoto,
@@ -243,6 +244,15 @@ export const actions: Actions = {
 
 		const result = await removeGroupPhoto(locals.user, groupId)
 		if (!result.ok) return toFail('removePhoto', result)
+	},
+
+	setEmblem: async ({ locals, request }) => {
+		const groupId = activeGroup(locals)
+		if (!locals.user || !groupId) return fail(403, { action: 'setEmblem', error: 'Aucun groupe actif.' })
+
+		const data = await request.formData()
+		const result = await setGroupEmblem(locals.user, groupId, data.get('emblem'))
+		if (!result.ok) return toFail('setEmblem', result)
 	},
 
 	// Lieux du groupe : admin du groupe (vérifié par places.ts, comme groups.ts le fait

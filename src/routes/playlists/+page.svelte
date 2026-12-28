@@ -103,6 +103,7 @@
 			{#if !showForm}<LibraryAddCard label="Nouvelle playlist" onclick={openForm} />{/if}
 			{#each playlists as p (p.id)}
 				<LibraryCard
+					free
 					href="/playlists/{p.id}"
 					visualKey="playlist-{p.id}"
 					title={p.name}

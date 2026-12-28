@@ -7,7 +7,6 @@
 		formatBytes,
 		formatDurationLong,
 		GROUP_LINK_LABELS,
-		groupLogoThumbnailUrl,
 		isAdmin,
 		type GroupLinkField,
 		type SessionType
@@ -143,6 +142,8 @@
 		<GroupSleeve
 			id={data.group.id}
 			name={data.group.name}
+			shortName={data.group.short_name}
+			emblem={data.group.emblem}
 			photoVersion={data.group.photo_version}
 			logoVersion={data.group.logo_version}
 			{facts}
@@ -182,8 +183,6 @@
 						location={data.next.location}
 						until={relativeDayLabel(data.next.date)}
 						stats={null}
-						groupName={data.group.name}
-						groupLogo={data.group.logo_version ? groupLogoThumbnailUrl(data.group.id, data.group.logo_version) : null}
 						photo={data.next.photo}
 						members={data.next.members}
 					/>

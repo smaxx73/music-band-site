@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { formatDateOnly } from '$lib/date'
 	import { formatDurationLong, sessionTypeLabel, type SessionType } from '$lib/types'
+	import SessionCover from './SessionCover.svelte'
 
 	/**
 	 * Une session passée en une ligne (/sessions). Le bandeau complet faisait 150 px :
@@ -36,8 +37,6 @@
 		photoUrl?: string | null
 	} = $props()
 
-	const day = $derived(formatDateOnly(date, { day: 'numeric' }))
-	const weekday = $derived(formatDateOnly(date, { weekday: 'short' }).replace('.', ''))
 	const fullDate = $derived(
 		formatDateOnly(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 	)
@@ -87,10 +86,7 @@
 </script>
 
 <a href="/sessions/{id}" class="session-row" class:with-photo={photoUrl}>
-	<span class="cover session-type-{type}" role="img" aria-label={coverLabel}>
-		<span class="weekday">{weekday}</span>
-		<span class="day">{day}</span>
-	</span>
+	<span class="cover"><SessionCover {date} {type} head="weekday" label={coverLabel} /></span>
 	<span class="title">
 		{#if time}{time}{' · '}{/if}{title || sessionTypeLabel(type)}{#if location}<span class="place">{' · '}{location}</span>{/if}
 	</span>
@@ -137,15 +133,6 @@
 		grid-area: cover;
 		width: 48px;
 		height: 48px;
-		border-radius: var(--radius-lg);
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		line-height: 1;
-		color: var(--type-on);
-		/* Couleurs du type (`.session-type-*`, src/app.css), comme le grand feuillet. */
-		background: linear-gradient(135deg, var(--type-from), var(--type-to));
 	}
 
 	.photo {
@@ -155,20 +142,6 @@
 		border-radius: var(--radius-lg);
 		object-fit: cover;
 		background: var(--color-bg-subtle);
-	}
-
-	.weekday {
-		font-size: var(--text-2xs);
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-	}
-
-	.day {
-		font-size: var(--text-lg);
-		font-weight: 700;
-		margin-top: 0.15rem;
-		font-variant-numeric: tabular-nums;
 	}
 
 	.title,

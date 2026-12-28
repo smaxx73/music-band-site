@@ -4,7 +4,7 @@
 
 	// Bandeau « Pochette » : l'en-tête des pages d'un objet musical. Une seule structure —
 	// surtitre, titre, précisions, commandes — et, par objet, une illustration qui le fait
-	// reconnaître : le vinyle d'une session, le paysage d'un morceau, la mosaïque d'une
+	// reconnaître : le feuillet et le décor d'une session, le disque d'un morceau, la pile d'une
 	// playlist. `backdrop` occupe tout le fond ; `art` est un visuel net, carré, à droite :
 	// le texte s'arrête avant lui, et il monte en haut à droite au téléphone.
 	//

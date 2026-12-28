@@ -9,15 +9,13 @@
 
 	// La prochaine activité (/sessions, /group) : le bandeau de sa fiche, en réduction. On
 	// reconnaît ce qu'on va ouvrir, et toute la carte y mène.
-	let { href, date, type, title, time, location, until, stats, groupName, groupLogo = null, photo, members }: {
+	let { href, date, type, title, time, location, until, stats, photo, members }: {
 		href: string; date: string; type: SessionType; title: string | null
 		time: string | null; location: string | null
 		/** « Demain », « Dans 5 jours ». */
 		until: string
 		/** Ses prises, si le jour même en a déjà. */
 		stats: string | null
-		groupName: string | null
-		groupLogo?: string | null
 		photo: { url: string; veil: number } | null
 		/** Qui vient, si la question a été posée. */
 		members: (AttendanceMember & { avatar_version: number | null })[]
@@ -32,7 +30,7 @@
 
 <article class="sleeve-banner card" class:photo>
 	<!-- Une carte porte plus de texte sur moins de place que la fiche : le voile y est plus dense. -->
-	<SleeveBackdrop photoUrl={photo?.url ?? null} veil={Math.max(photo?.veil ?? SESSION_PHOTO_VEIL.default, 80)} {groupName} {groupLogo} {type} />
+	<SleeveBackdrop photoUrl={photo?.url ?? null} veil={Math.max(photo?.veil ?? SESSION_PHOTO_VEIL.default, 80)} {type} />
 	<div class="top">
 		<span class="type session-type-{type}">{sessionTypeLabel(type)}</span>
 		<span class="until">{until}</span>
@@ -55,7 +53,7 @@
 <style>
 	.card { display: flex; flex-direction: column; height: 100%; padding: clamp(1.15rem, 3vw, 1.75rem); --stack-ring: var(--sleeve-text); }
 	.photo { text-shadow: 0 1px 5px var(--sleeve-ink); }
-	/* À gauche tous les deux : à droite, la pastille couvrirait le logo du vinyle. */
+	/* À gauche tous les deux : à droite, la pastille couvrirait le décor. */
 	.top { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 	.type {
 		padding: .15rem .55rem; border-radius: var(--radius-pill); background: var(--type-bg); color: var(--type-text);

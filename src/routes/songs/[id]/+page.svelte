@@ -193,6 +193,7 @@
 	</nav>
 
 	<SongSleeve
+		songId={song.id}
 		kicker={[credit.artist, credit.detail ?? (song.original_artist ? null : 'Composition')].filter(Boolean).join(' · ')}
 		title={song.title}
 		visualKey="song-{song.id}"

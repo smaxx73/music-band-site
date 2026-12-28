@@ -18,7 +18,7 @@
 	import SessionCard from '$lib/components/SessionCard.svelte'
 	import SessionListRow from '$lib/components/SessionListRow.svelte'
 	import Menu from '$lib/components/Menu.svelte'
-	import { groupLogoThumbnailUrl, SESSION_TYPES, formatDurationLong, sessionTypeLabel, type SessionType } from '$lib/types'
+	import { SESSION_TYPES, formatDurationLong, sessionTypeLabel, type SessionType } from '$lib/types'
 
 	let { data }: { data: PageData } = $props()
 
@@ -42,9 +42,6 @@
 	}
 
 	const sessions = $derived(data.sessions as unknown as SessionRow[])
-	const activeGroup = $derived(data.user?.groups.find((g) => g.id === data.user?.current_group_id) ?? null)
-	const groupName = $derived(activeGroup?.name ?? null)
-	const groupLogo = $derived(activeGroup?.logo_version ? groupLogoThumbnailUrl(activeGroup.id, activeGroup.logo_version) : null)
 
 	// ─── À venir / passées ───
 	// Jour civil de l'appareil : une session datée d'aujourd'hui est encore à venir —
@@ -353,8 +350,6 @@
 					location={next.location}
 					until={untilLabel(next.date)}
 					stats={session && session.recording_count > 0 ? sessionStats(session) : null}
-					{groupName}
-					{groupLogo}
 					photo={next.photo}
 					members={next.members}
 				/>

@@ -114,7 +114,8 @@ Deux niveaux de droits au-delà de l'authentification :
   d'écoute. `?size=thumb` sert la miniature JPEG 512 px (`getGroupLogoThumbnail`).
   `GET /api/groups/[id]/photo` sert la photo du groupe à ses **seuls membres** (`canViewGroup`,
   `404` sinon) ; son dépôt et son retrait sont des actions de `/group` (`uploadPhoto`,
-  `removePhoto`), par `setGroupPhoto` et `removeGroupPhoto`.
+  `removePhoto`), par `setGroupPhoto` et `removeGroupPhoto`. Le visuel d'un groupe sans photo
+  (`emblem`) se choisit de même par une action de `/group` (`setEmblem`), par `setGroupEmblem`.
 - **superadmin** (`canDeleteGroup`) → suppression et export d'un groupe.
   `DELETE /api/groups/[id]` exige en plus `?confirm=<nom exact du groupe>` et supprime tout
   le contenu en cascade ; `GET /api/groups/[id]/export` en fournit l'archive JSON préalable.

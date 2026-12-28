@@ -15,7 +15,7 @@
 
 	type Member = AttendanceMember & { avatar_version: number | null }
 
-	let { activity, userId, groupName, groupLogo = null, onanswer }: {
+	let { activity, userId, onanswer }: {
 		activity: Omit<ActivityMoment, 'program_count'> & {
 			title: string | null; location: string | null
 			start_time: string | null; duration_min: number | null
@@ -25,12 +25,10 @@
 			/** On peut y répondre. */
 			open: boolean
 			program: string[]
-			/** Celle de la session, sinon celle du groupe ; sans aucune, le vinyle. */
+			/** Celle de la session, sinon celle du groupe ; sans aucune, le décor de son type. */
 			photo: { url: string; veil: number } | null
 		}
 		userId: number
-		groupName: string | null
-		groupLogo?: string | null
 		onanswer?: () => void
 	} = $props()
 
@@ -71,8 +69,6 @@
 	<SleeveBackdrop
 		photoUrl={activity.photo?.url ?? null}
 		veil={Math.max(activity.photo?.veil ?? SESSION_PHOTO_VEIL.default, MIN_VEIL)}
-		{groupName}
-		{groupLogo}
 		type={activity.type}
 	/>
 
@@ -139,7 +135,7 @@
 	.next { margin-bottom: 1.75rem; }
 	.photo { text-shadow: 0 1px 5px #140d0d; }
 
-	/* À gauche tous les deux : à droite, la pastille couvrirait le logo du vinyle. */
+	/* À gauche tous les deux : à droite, la pastille couvrirait le décor. */
 	.top { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 	.type {
 		padding: .2rem .6rem; border-radius: var(--radius-pill); background: var(--type-bg); color: var(--type-text);

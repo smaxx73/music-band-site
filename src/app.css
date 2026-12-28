@@ -31,6 +31,7 @@
   --color-bg-muted:       #EEE9DF;
   --color-border:         #C8C4BB;
   --color-border-light:   #D8D4CC;
+  --color-paper:          #FFFDF7;  /* feuillet d'une session */
   --color-vinyl:          #1B1A19;  /* disque d'un morceau (SongCover) : le noir et ses sillons */
   --color-vinyl-groove:   #2E2D2A;
   --color-border-input:   #C0BCB3;
@@ -556,10 +557,10 @@ textarea:focus-visible {
   --type-text: var(--type-indisponibilite-text);
 }
 
-/* Teintes des visuels sans image : disque et tuile d'un morceau, cassette, arcs d'un membre.
+/* Teintes des visuels sans image : disque et tuile d'un morceau, cassette, halo d'un membre.
    Une palette choisie plutôt que tout le cercle chromatique, pour rester dans la famille
    du bandeau. `tintClass(id)` (src/lib/songs.ts) attribue la classe. `--tint` porte du
-   blanc (4,5:1), `--tint-deep` termine les dégradés, `--tint-light` éclaire les arcs.
+   blanc (4,5:1), `--tint-deep` termine les dégradés, `--tint-light` les éclaire.
    Deux voisines dans la liste s'opposent : les ids se suivent, leurs teintes non. */
 .tint-0 { --tint: #4A6A8C; --tint-deep: #243A54; --tint-light: #93AECB; }  /* ardoise */
 .tint-1 { --tint: #B4532F; --tint-deep: #6A2A1C; --tint-light: #E3A083; }  /* terracotta */
@@ -577,6 +578,11 @@ textarea:focus-visible {
 .sleeve-banner {
   position: relative; isolation: isolate; overflow: hidden; background: var(--sleeve-bg); color: var(--sleeve-text);
   border-radius: 1rem; padding: clamp(1.15rem, 3vw, 2rem); overflow-wrap: anywhere;
+}
+/* Fond d'un bandeau dont le visuel est un objet détouré : une lueur derrière lui, le texte sur l'aplat. */
+.sleeve-halo {
+  position: absolute; inset: 0; z-index: -3;
+  background: radial-gradient(45% 130% at 84% 45%, #6B4A6E, transparent), linear-gradient(90deg, var(--sleeve-bg), var(--sleeve-bg-deep));
 }
 .sleeve-banner :focus-visible { outline-color: var(--sleeve-focus); }
 

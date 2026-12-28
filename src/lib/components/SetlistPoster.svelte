@@ -3,7 +3,8 @@
 	import ConcertScene from './ConcertScene.svelte'
 
 	// Une setlist en affiche de concert : le groupe, le nom, les premiers titres. Remplit
-	// son conteneur, en 3:4. Sa photo, si elle en a une, remplace la scène dessinée. Trop petite pour son texte (vue liste), elle garde le décor.
+	// son conteneur, en 3:4. Sa photo, si elle en a une, remplace la scène dessinée. Trop petite pour son
+	// texte (vue liste), des lignes le remplacent : c'est l'ordre des morceaux qui la fait reconnaître.
 	const TITLES_SHOWN = 4
 	let { id, name, groupName, songTitles, photoUrl = null }: {
 		id: number; name: string; groupName: string | null; songTitles: string[]; photoUrl?: string | null
@@ -23,6 +24,7 @@
 			</span>
 		{/if}
 	</span>
+	<span class="lines">{#each [78, 56, 68, 44] as width}<i style:width="{width}%"></i>{/each}</span>
 </span>
 
 <style>
@@ -44,5 +46,7 @@
 	.titles { display: flex; flex-direction: column; gap: .8cqi; max-width: 100%; font-size: max(.6875rem, 6cqi); }
 	.titles span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.titles .more { opacity: .8; }
-	@container (max-width: 90px) { .ink, .shade { display: none; } }
+	.lines { display: none; position: absolute; inset: 18% 16% auto; flex-direction: column; gap: 9cqi; }
+	.lines i { height: max(2px, 8cqi); border-radius: 1px; background: var(--sleeve-text); }
+	@container (max-width: 90px) { .ink { display: none; } .lines { display: flex; } }
 </style>

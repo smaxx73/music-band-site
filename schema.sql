@@ -60,7 +60,10 @@ CREATE TABLE groups (
     created_at  TIMESTAMPTZ DEFAULT now(),
     youtube_url   TEXT,                      -- liens normalisés en https par src/lib/server/groups.ts
     facebook_url  TEXT,
-    instagram_url TEXT
+    instagram_url TEXT,
+    emblem        TEXT NOT NULL DEFAULT 'case' CHECK (emblem IN ('pass', 'case', 'tee'))
+                                             -- visuel du groupe sans photo (migration 072) : pass de
+                                             -- coulisses, caisse de tournée, t-shirt
 );
 
 -- Logo du groupe, en base : il suit le groupe dans pg_dump et part avec lui.

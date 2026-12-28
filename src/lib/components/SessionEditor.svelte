@@ -61,14 +61,12 @@
 		editing = $bindable(false),
 		usualTimes = {},
 		groupName,
-		groupLogo = null,
 		participantDraft,
 		actions: outerActions,
 		dangerActions
 	}: {
 		session: SessionData
 		groupName: string | null
-		groupLogo?: string | null
 		participantDraft: boolean
 		program: EventProgramSong[]
 		songs: EventProgramSong[]
@@ -255,7 +253,7 @@
 <!-- Le même bandeau sert à la lecture et, en édition, d'aperçu fidèle : titre, type et
      voile s'y voient changer avant d'être enregistrés. -->
 {#snippet banner(b: Banner, actions?: Snippet)}
-	<SessionSleeve {groupName} {groupLogo} time={editing ? [editStart, editEnd].filter(Boolean).join(' – ') : formatEventTime(session.start_time, session.duration_min)} {...b} {actions} />
+	<SessionSleeve {groupName} time={editing ? [editStart, editEnd].filter(Boolean).join(' – ') : formatEventTime(session.start_time, session.duration_min)} {...b} {actions} />
 {/snippet}
 
 {#snippet viewActions()}

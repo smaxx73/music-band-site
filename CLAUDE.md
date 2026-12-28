@@ -11,7 +11,7 @@
 Application web privée pour partager les enregistrements de répétitions d'un groupe de musique.
 Accès restreint par comptes individuels. Les contenus sont isolés par groupe actif ; le référentiel de
 morceaux est géré par tout membre du groupe actif. Chaque groupe a ses propres administrateurs
-(`user_groups.role`), qui gèrent ses membres, son nom (et son nom court), son logo, sa photo et ses liens (YouTube, Facebook,
+(`user_groups.role`), qui gèrent ses membres, son nom (et son nom court), son logo, sa photo, son visuel et ses liens (YouTube, Facebook,
 Instagram) et la suppression du contenu d'autrui — le logo est public, image d'aperçu des liens
 d'écoute ; les admins
 globaux (`users.role`) gèrent en plus les comptes et les groupes eux-mêmes. Voir « Rôles et droits ».
@@ -201,7 +201,7 @@ Deux axes indépendants, à ne pas confondre :
   les playlists, les setlists et les publications dont il est l'auteur. Seul à voir son espace perso.
   Quitte un groupe de lui-même, sauf s'il en est le dernier membre ou le seul admin (`leaveGroup`).
 - **admin de groupe** — en plus, sur SON groupe : inviter (par e-mail), ajouter et retirer des membres, renommer le
-  groupe, changer son logo, sa photo et ses liens réseaux, voir qui a écouté les prises, supprimer les
+  groupe, changer son logo, sa photo, son visuel et ses liens réseaux, voir qui a écouté les prises, supprimer les
   sessions, prises, playlists, setlists et publications créées par d'autres.
 - **admin global** — tout ce qui précède sur tous les groupes, plus la création de groupes
   et la gestion des comptes `user`.
@@ -248,7 +248,7 @@ affiché, saisie du nom exigée, puis cascade complète (contenu + fichiers audi
 /members/[id]       un membre du groupe actif : photo, instruments, ses prises, commentaires,
                     publications et indisponibilités à venir dans ce groupe
 /group              infos + membres du groupe actif (consultation pour tout membre,
-                    gestion des membres, du nom, du logo, de la photo et des liens pour l'admin du groupe)
+                    gestion des membres, du nom, du logo, de la photo, du visuel et des liens pour l'admin du groupe)
 /group/listens      qui a écouté les prises du groupe actif (admin du groupe)
 /admin/users        gestion des comptes
 /admin/groups       gestion des groupes et membres
@@ -299,7 +299,7 @@ dans docs/features.md.
 - Tests automatisés couvrant l'application : seuls quelques modules purs sont testés
   (`tests/` : éditeur ABC, ChordPro, chaîne d'amélioration du son, courbes et profil de son
   mode expert, reconnexion audio, coupe
-  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails),
+  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, texte ajusté à un cadre),
   lancés par `pnpm test`. Ni routes, ni composants, ni SQL
 - Autres outils d'amélioration audio (fondus, déclippage) : seules la découpe sur les
   blancs, la recopie d'un canal muet et l'amélioration du son d'une prise (loudness,

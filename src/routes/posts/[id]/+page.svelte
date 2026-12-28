@@ -13,6 +13,7 @@
 	import PersonalSleeve from '$lib/components/PersonalSleeve.svelte'
 	import SleeveBanner from '$lib/components/SleeveBanner.svelte'
 	import SongSleeve from '$lib/components/SongSleeve.svelte'
+	import SuggestionNote from '$lib/components/SuggestionNote.svelte'
 	import type { MentionMember } from '$lib/components/MentionTextarea.svelte'
 	import { parseTimecode, youtubeThumbnailUrl } from '$lib/youtube'
 	import {
@@ -37,6 +38,10 @@
 	const playable = $derived(postPlayable(post))
 	// Une suggestion porte sa vidéo comme une citation : pas de lecteur à ancrer, une vignette.
 	const isSuggestion = $derived(post.type === 'song_suggestion')
+	/** Le morceau du référentiel, une fois la suggestion ajoutée ou si son titre y est déjà. */
+	const suggestedSongId = $derived(isSuggestion ? (post.song_id ?? data.existingSongId ?? null) : null)
+	const suggestionKicker = $derived(['Suggestion de morceau', post.song_artist].filter(Boolean).join(' · '))
+	const suggestionByline = $derived(`Proposé par ${post.author} le ${formatDateTimeFull(post.created_at)}${post.edited_at ? ' (modifié)' : ''}`)
 
 	const canEdit = $derived(canEditPost(data.user, post.author_user_id))
 	const canDelete = $derived(canDeleteGroupContent(data.user, data.user?.current_group_id, post.author_user_id))
@@ -185,8 +190,8 @@
 	{/snippet}
 	{#snippet headerActions()}
 		{#if isSuggestion}
-			{#if post.song_id !== null || data.existingSongId}
-				<a class="sleeve-btn" href="/songs/{post.song_id ?? data.existingSongId}"><Icon name="music" size="0.9rem" /> Voir le morceau</a>
+			{#if suggestedSongId !== null}
+				<a class="sleeve-btn" href="/songs/{suggestedSongId}"><Icon name="music" size="0.9rem" /> Voir le morceau</a>
 			{:else}
 				<button type="button" class="sleeve-btn" onclick={addToSongs} disabled={addingSong}>
 					<Icon name="plus" size="0.9rem" /> {addingSong ? 'Ajout…' : 'Ajouter au référentiel'}
@@ -200,14 +205,22 @@
 
 	{#if post.type === 'recording' && post.personal_recording_id !== null}
 		<PersonalSleeve kicker="Enregistrement perso · {post.author}" {title} seed={post.personal_recording_id} label={title} meta={byline} actions={headerActions} />
-	{:else if isSuggestion}
+	{:else if suggestedSongId !== null}
 		<SongSleeve
-			kicker={['Suggestion de morceau', post.song_artist].filter(Boolean).join(' · ')}
+			songId={suggestedSongId}
+			kicker={suggestionKicker}
 			{title}
-			meta={[`Proposé par ${post.author} le ${formatDateTimeFull(post.created_at)}${post.edited_at ? ' (modifié)' : ''}`]}
-			coverUrl={data.songCoverVersion ? `/api/songs/${post.song_id ?? data.existingSongId}/cover?v=${data.songCoverVersion}` : null}
+			meta={[suggestionByline]}
+			coverUrl={data.songCoverVersion ? `/api/songs/${suggestedSongId}/cover?v=${data.songCoverVersion}` : null}
 			actions={headerActions}
 		/>
+	{:else if isSuggestion}
+		<!-- Pas encore un morceau, donc pas encore de disque : un mot scotché au mur du local. -->
+		<SleeveBanner kicker={suggestionKicker} {title} artShape="free" actions={headerActions}>
+			{#snippet backdrop()}<div class="sleeve-halo"></div>{/snippet}
+			{#snippet art()}<SuggestionNote {title} artist={post.song_artist} />{/snippet}
+			{#snippet meta()}{suggestionByline}{/snippet}
+		</SleeveBanner>
 	{:else}
 		<SleeveBanner kicker="Vidéo · {post.author}" {title} meta={byline} actions={headerActions}>
 			{#snippet backdrop()}

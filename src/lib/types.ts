@@ -1,6 +1,7 @@
 import type { IconName } from '$lib/icons'
 import type { CoverSong } from '$lib/songs'
 import type { AttendanceResponse } from '$lib/attendance'
+import type { GroupEmblem } from '$lib/group-emblem'
 export type UserRole = 'user' | 'admin' | 'superadmin'
 
 export type User = {
@@ -160,6 +161,7 @@ export type Group = {
 	youtube_url: string | null
 	facebook_url: string | null
 	instagram_url: string | null
+	emblem: GroupEmblem
 }
 
 export type GroupLinkField = 'youtube_url' | 'facebook_url' | 'instagram_url'
