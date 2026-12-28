@@ -197,6 +197,7 @@ src/
 │       ├── SessionEditor.svelte   # édition des métadonnées de session
 │       ├── LocationInput.svelte   # lieu d'une session ou d'un événement : lieu du groupe ou adresse
 │       ├── AddressField.svelte    # adresse d'un lieu du groupe (Base Adresse Nationale), dans /group
+│       ├── GroupIdentity.svelte   # nom, logo, photo et réseaux du groupe, en lecture puis en saisie (/group)
 │       ├── GroupInvitations.svelte # inviter par e-mail, invitations en attente (/group, /admin/groups/[id])
 │       ├── GroupPlaces.svelte     # section « Lieux » de /group : liste, gestion par l'admin du groupe
 │       ├── SuggestInput.svelte    # champ libre avec suggestions (combobox ARIA), générique

@@ -206,8 +206,7 @@ export const actions: Actions = {
 			GROUP_LINK_FIELDS.map((field) => [field, (data.get(field) as string | null) ?? ''])
 		)
 		const result = await updateGroupLinks(locals.user, groupId, links)
-		// Les saisies sont renvoyées pour ne pas faire retaper les trois champs sur une erreur.
-		if (!result.ok) return toFail('updateLinks', result, { links })
+		if (!result.ok) return toFail('updateLinks', result)
 
 		return { action: 'updateLinks', saved: true }
 	},

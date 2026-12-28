@@ -6,7 +6,7 @@
 	import GroupInvitations from '$lib/components/GroupInvitations.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import { createSubmitConfirm } from '$lib/confirm-submit.svelte'
-	import { groupRoleChangeRequest, removeMemberRequest } from '$lib/group-roles'
+	import { groupRoleChangeRequest, removeMemberRequest, renameGroupRequest } from '$lib/group-roles'
 
 	let { data, form }: { data: PageData; form: ActionData } = $props()
 
@@ -70,7 +70,9 @@
 			<form
 				method="POST"
 				action="?/rename"
-				use:enhance={() => {
+				use:enhance={({ formElement, cancel }) => {
+					const name = newName.trim()
+					if (name && name !== data.group.name && ask.intercept(formElement, cancel, renameGroupRequest(data.group.name, name))) return
 					saving = true
 					return ({ result, update }) => {
 						saving = false

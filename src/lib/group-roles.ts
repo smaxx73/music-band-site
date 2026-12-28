@@ -40,3 +40,16 @@ export function removeMemberRequest(memberName: string, shareCount = 0): Confirm
 		} : undefined
 	}
 }
+
+/**
+ * Question posée avant de changer le nom d'un groupe, depuis `/group` comme depuis
+ * `/admin/groups/[id]` : il se lit aussi hors du groupe.
+ */
+export function renameGroupRequest(currentName: string, newName: string): ConfirmRequest {
+	return {
+		level: 'warning',
+		title: 'Renommer le groupe ?',
+		message: `« ${currentName} » s'appellera « ${newName} » pour tous ses membres, et sur les liens d'écoute publics et les invitations déjà envoyés.`,
+		confirmLabel: 'Renommer'
+	}
+}

@@ -2719,15 +2719,22 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
     sessions, l'espace disque des pistes audio
   - **Membres** : une galerie — portrait, instruments, « Admin » —, chacun menant à sa fiche
   - **Lieux** : voir « Lieux et adresses »
-  - **Gestion**, pour l'admin du groupe seulement : nom et nom court, membres et rôles, logo, photo, réseaux,
-    écoutes des prises
+  - **Gestion**, pour l'admin du groupe seulement, du plus courant au plus rare : membres, invitations
+    en attente, « Inviter un membre », puis « Identité », et les liens vers les lieux et les écoutes
+- **Membres**, dans « Gestion » : une ligne chacun, rôle et compte « Inactif » compris. « Retirer du
+  groupe » est dans son menu ⋮, absent sur une ligne qu'on ne peut pas retirer. « Inviter un membre », dans
+  l'onglet Membres, amène au champ de l'adresse
+- **Identité** (`GroupIdentity.svelte`) **se lit d'abord** : nom, logo, photo et réseaux. Le nom et les
+  réseaux s'ouvrent par un crayon, une image part dès qu'elle est choisie. **Renommer le groupe demande
+  confirmation** (`renameGroupRequest`, `src/lib/group-roles.ts`, aussi sur `/admin/groups/[id]`) : le nom se
+  lit jusque sur les liens d'écoute et les invitations déjà envoyés. Le nom court seul n'en demande pas
 - Le rôle **global** d'un membre (`users.role`) n'est affiché qu'aux admins globaux, et n'est
   pas sélectionné en base sinon — le masquer côté client le laisserait dans le payload
 - Un **admin de groupe** (`user_groups.role = 'admin'`) y gère son groupe sans passer par `/admin`, dans l'onglet « Gestion » :
   renommer le groupe, ajouter un membre, retirer un membre, changer le logo, la photo et les liens réseaux,
   gérer les lieux
 - Inviter par e-mail : voir « Invitations »
-- Ajout d'un compte existant **par pseudo exact**, pas par liste déroulante : un admin de groupe n'a pas à voir
+- Ajout d'un compte existant **par pseudo exact** (« Déjà un compte ? », replié sous l'invitation), pas par liste déroulante : un admin de groupe n'a pas à voir
   l'annuaire des comptes des autres groupes de la plateforme
 - Un membre ajouté depuis `/group` l'est toujours en rôle `member`
 - Le sélecteur de rôle dans le groupe n'apparaît qu'au superadmin. Un admin de groupe ne peut
@@ -2890,7 +2897,7 @@ Faire entrer quelqu'un sans lui fabriquer un compte ni un mot de passe : il reç
 
 - **Qui invite** : l'admin du groupe invite des **membres**, sans rien demander à personne ; un admin
   global aussi. Un **admin de groupe** ne s'invite que par un superadmin, qui choisit alors le rôle
-- **Où** : « Inviter par e-mail », dans l'onglet « Gestion » de `/group` et sur `/admin/groups/[id]`
+- **Où** : « Inviter un membre », dans l'onglet « Gestion » de `/group` et sur `/admin/groups/[id]`
   (`GroupInvitations.svelte`). L'ajout par pseudo reste, pour un compte existant
 - **Le lien** vaut **7 jours** et une fois. « Renvoyer » en fait partir un nouveau, qui annule le
   précédent ; « Retirer » l'éteint. Une invitation par adresse et par groupe, 50 en attente au plus

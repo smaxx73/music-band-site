@@ -16,6 +16,13 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Aucune migration. Reconstruire l'image de l'application.
+
+- **Gérer le groupe** — l'onglet « Gestion » commence par les membres et les invitations. Le nom du groupe ne se
+  change plus par mégarde : il s'ouvre par un crayon et demande confirmation.
+- **Inviter un membre** — le bouton de l'onglet « Membres » mène directement au champ de l'adresse e-mail.
+- **Logo et photo du groupe** — l'image part dès qu'elle est choisie, comme une photo de profil.
+
 ## [3.39.0] — 2026-12-28
 
 Aucune migration. Reconstruire l'image de l'application.

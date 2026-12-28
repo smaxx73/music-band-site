@@ -2,6 +2,7 @@
      (/group) et l'admin de la plateforme (/admin/groups/[id]), qui portent les mêmes actions
      (src/lib/server/invitation-actions.ts). Seul un superadmin invite un admin de groupe. -->
 <script lang="ts">
+	import type { Snippet } from 'svelte'
 	import { enhance } from '$app/forms'
 	import { formatDateOnly } from '$lib/date'
 	import type { GroupRole } from '$lib/types'
@@ -15,7 +16,8 @@
 		canAssignAdmin,
 		available,
 		days,
-		result
+		result,
+		children
 	}: {
 		invitations: Invitation[]
 		canAssignAdmin: boolean
@@ -23,11 +25,21 @@
 		available: boolean
 		days: number
 		result: { error?: string; success?: string; email?: string } | null
+		/** Une autre façon d'ajouter quelqu'un, sous l'invitation. */
+		children?: Snippet
 	} = $props()
 
 	const ask = createSubmitConfirm()
+	let heading = $state<HTMLElement>()
+	let emailInput = $state<HTMLInputElement>()
 	let sending = $state(false)
 	let busyId = $state<number | null>(null)
+
+	/** Amener l'invitation à l'écran, le curseur dans l'adresse. */
+	export function show() {
+		heading?.scrollIntoView({ block: 'center' })
+		emailInput?.focus({ preventScroll: true })
+	}
 
 	const busy = (id: number) => {
 		busyId = id
@@ -38,49 +50,9 @@
 	}
 </script>
 
-<section class="section">
-	<h2 class="section-title">Inviter par e-mail</h2>
-	{#if available}
-		<form
-			method="POST"
-			action="?/invite"
-			class="invite-form"
-			use:enhance={() => {
-				sending = true
-				return async ({ result, update }) => {
-					// Un refus garde l'adresse saisie, pour la corriger.
-					await update({ reset: result.type === 'success' })
-					sending = false
-				}
-			}}
-		>
-			<input name="email" type="email" class="form-input address" placeholder="Adresse e-mail" aria-label="Adresse e-mail à inviter" autocomplete="off" maxlength="254" required />
-			{#if canAssignAdmin}
-				<select name="role" class="form-input" aria-label="Rôle dans le groupe">
-					<option value="member">Membre</option>
-					<option value="admin">Admin du groupe</option>
-				</select>
-			{/if}
-			<button type="submit" class="btn btn-primary" disabled={sending}>Inviter</button>
-		</form>
-		<p class="form-hint">
-			La personne reçoit un lien valable {days} jours, et crée elle-même son compte si elle n'en a pas.
-			{#if !canAssignAdmin}Elle rejoint le groupe comme membre.{/if}
-		</p>
-	{:else}
-		<p class="form-hint">L'envoi d'e-mails n'est pas encore disponible.</p>
-	{/if}
-
-	{#if result?.error}
-		<p class="message-error" role="alert">{result.error}</p>
-	{:else if result?.success === 'sent'}
-		<p class="message-ok" role="status">Invitation envoyée à {result.email}.</p>
-	{:else if result?.success === 'cancelled'}
-		<p class="message-ok" role="status">Invitation retirée pour {result.email}.</p>
-	{/if}
-
-	{#if invitations.length > 0}
-		<h3>En attente ({invitations.length})</h3>
+{#if invitations.length > 0}
+	<section class="section">
+		<h2 class="section-title">Invitations en attente ({invitations.length})</h2>
 		<ul>
 			{#each invitations as i (i.id)}
 				<li>
@@ -121,7 +93,51 @@
 				</li>
 			{/each}
 		</ul>
+	</section>
+{/if}
+
+<section class="section">
+	<h2 class="section-title" bind:this={heading}>Inviter un membre</h2>
+	{#if available}
+		<form
+			method="POST"
+			action="?/invite"
+			class="invite-form"
+			use:enhance={() => {
+				sending = true
+				return async ({ result, update }) => {
+					// Un refus garde l'adresse saisie, pour la corriger.
+					await update({ reset: result.type === 'success' })
+					sending = false
+				}
+			}}
+		>
+			<input bind:this={emailInput} name="email" type="email" class="form-input address" placeholder="Adresse e-mail" aria-label="Adresse e-mail à inviter" autocomplete="off" maxlength="254" required />
+			{#if canAssignAdmin}
+				<select name="role" class="form-input" aria-label="Rôle dans le groupe">
+					<option value="member">Membre</option>
+					<option value="admin">Admin du groupe</option>
+				</select>
+			{/if}
+			<button type="submit" class="btn btn-primary" disabled={sending}>Inviter</button>
+		</form>
+		<p class="form-hint">
+			La personne reçoit un lien valable {days} jours, et crée elle-même son compte si elle n'en a pas.
+			{#if !canAssignAdmin}Elle rejoint le groupe comme membre.{/if}
+		</p>
+	{:else}
+		<p class="form-hint">L'envoi d'e-mails n'est pas encore disponible.</p>
 	{/if}
+
+	{#if result?.error}
+		<p class="message-error" role="alert">{result.error}</p>
+	{:else if result?.success === 'sent'}
+		<p class="message-ok" role="status">Invitation envoyée à {result.email}.</p>
+	{:else if result?.success === 'cancelled'}
+		<p class="message-ok" role="status">Invitation retirée pour {result.email}.</p>
+	{/if}
+
+	{@render children?.()}
 </section>
 
 <ConfirmDialog
@@ -139,7 +155,6 @@
 	.invite-form .address { flex: 1 1 14rem; min-width: 0; }
 	.message-error, .message-ok { margin-top: 0.5rem; }
 
-	h3 { margin: 1.25rem 0 0.25rem; font-size: var(--text-sm); }
 	ul { list-style: none; margin: 0; padding: 0; }
 	li {
 		display: flex;

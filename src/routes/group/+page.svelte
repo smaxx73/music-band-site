@@ -1,15 +1,13 @@
 <script lang="ts">
 	import type { PageData, ActionData } from './$types'
+	import { tick, type ComponentProps } from 'svelte'
 	import { enhance } from '$app/forms'
 	import { formatDateOnly } from '$lib/date'
 	import {
 		formatBytes,
 		formatDurationLong,
 		GROUP_LINK_LABELS,
-		GROUP_SHORT_NAME_MAX,
 		groupLogoThumbnailUrl,
-		groupLogoUrl,
-		groupPhotoUrl,
 		isAdmin,
 		type GroupLinkField,
 		type SessionType
@@ -24,12 +22,14 @@
 	import Icon from '$lib/components/Icon.svelte'
 	import Avatar from '$lib/components/Avatar.svelte'
 	import GroupSleeve from '$lib/components/GroupSleeve.svelte'
+	import Menu from '$lib/components/Menu.svelte'
 	import PageTabs from '$lib/components/PageTabs.svelte'
 	import SessionCard from '$lib/components/SessionCard.svelte'
 	import SessionListRow from '$lib/components/SessionListRow.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import { createSubmitConfirm } from '$lib/confirm-submit.svelte'
 	import { groupRoleChangeRequest, removeMemberRequest } from '$lib/group-roles'
+	import GroupIdentity from '$lib/components/GroupIdentity.svelte'
 	import GroupInvitations from '$lib/components/GroupInvitations.svelte'
 	import GroupPlaces from '$lib/components/GroupPlaces.svelte'
 	import type { GroupPlace } from '$lib/places'
@@ -82,39 +82,32 @@
 	] : [])
 
 	let busyMemberId = $state<number | null>(null)
-	let logoError = $state<string | null>(null)
-	let uploadingLogo = $state(false)
-	let photoError = $state<string | null>(null)
-	let uploadingPhoto = $state(false)
+	let menuMemberId = $state<number | null>(null)
+	let addingByNickname = $state(false)
+	let invitations = $state<GroupInvitations>()
 
 	const LINK_FIELDS = Object.keys(GROUP_LINK_LABELS) as GroupLinkField[]
-	const LINK_PLACEHOLDERS: Record<GroupLinkField, string> = {
-		youtube_url: 'youtube.com/@mongroupe',
-		facebook_url: 'facebook.com/mongroupe',
-		instagram_url: 'instagram.com/mongroupe'
-	}
-	const LOGO_MAX_BYTES = 2 * 1024 * 1024
-	const PHOTO_MAX_BYTES = 8 * 1024 * 1024
-
 	const groupLinks = $derived(
 		data.group ? LINK_FIELDS.filter((f) => data.group[f]).map((f) => ({ field: f, url: data.group[f] as string })) : []
 	)
 
-	// Refus immédiat d'un fichier trop lourd, plutôt qu'après l'avoir envoyé :
-	// le serveur applique de toute façon la même limite.
-	function refuseTooLarge(e: Event, maxBytes: number, message: string): string | null {
-		const input = e.currentTarget as HTMLInputElement
-		const file = input.files?.[0]
-		if (!file || file.size <= maxBytes) return null
-		input.value = ''
-		return message
+	function askRemoval(memberId: number) {
+		menuMemberId = null
+		;(document.getElementById(`remove-member-${memberId}`) as HTMLFormElement | null)?.requestSubmit()
 	}
 
-	function linkValue(field: GroupLinkField): string {
-		const submitted = form?.action === 'updateLinks' && form && 'links' in form
-			? (form.links as Record<string, string> | undefined)?.[field]
-			: undefined
-		return submitted ?? (data.group?.[field] as string | null) ?? ''
+	// Sous la liste des membres : sans y amener, on arriverait en haut de l'onglet sans voir où inviter.
+	async function invite() {
+		tab = 'Gestion'
+		await tick()
+		invitations?.show()
+	}
+
+	// Le lien est en bas de l'onglet : la liste des lieux se lit depuis ses rubriques.
+	async function openPlaces() {
+		tab = 'Lieux'
+		await tick()
+		document.querySelector('.page-tabs')?.scrollIntoView({ block: 'start' })
 	}
 
 	function formatCreatedAt(d: string | Date | null | undefined) {
@@ -230,7 +223,7 @@
 				{/each}
 			</ul>
 			{#if data.canManage}
-				<button type="button" class="btn btn-secondary" onclick={() => (tab = 'Gestion')}><Icon name="plus" /> Inviter un membre</button>
+				<button type="button" class="btn btn-secondary" onclick={invite}><Icon name="plus" /> Inviter un membre</button>
 			{/if}
 		{:else if tab === 'Lieux'}
 			<GroupPlaces
@@ -242,311 +235,135 @@
 			/>
 		{:else}
 			<section class="section">
-				<h2 class="section-title">Nom du groupe</h2>
-				<form
-					method="POST"
-					action="?/rename"
-					class="links-form"
-					use:enhance={() => ({ update }) => update({ reset: false })}
-				>
-					<label for="group-name">Nom</label>
-					<input id="group-name" name="name" type="text" value={data.group.name} class="form-input" maxlength="80" required />
-					<label for="group-short-name">Nom court</label>
-					<input id="group-short-name" name="short_name" type="text" value={data.group.short_name ?? ''} class="form-input" maxlength={GROUP_SHORT_NAME_MAX} placeholder="Facultatif" autocomplete="off" aria-describedby="group-short-name-hint" />
-					<div class="links-submit">
-						<button type="submit" class="btn btn-primary">Enregistrer</button>
-					</div>
-				</form>
-				<p id="group-short-name-hint" class="form-hint">Le nom court remplace le nom dans les menus, là où la place manque : {GROUP_SHORT_NAME_MAX} caractères au plus.</p>
-				{#if form?.action === 'rename' && form?.error}
-					<p class="message-error">{form.error}</p>
-				{:else if form?.action === 'rename' && form && 'renamed' in form}
-					<p class="message-ok">Nom enregistré.</p>
-				{/if}
-			</section>
-
-			<section class="section">
 				<h2 class="section-title">Membres ({data.members.length})</h2>
-			<div class="table-scroll">
-				<table class="data-table">
-					<thead>
-						<tr>
-							<th>Nom</th>
-							<th>Rôle dans le groupe</th>
-							{#if data.canSeeGlobalRole}<th>Rôle global</th>{/if}
-							{#if data.canManage}<th></th>{/if}
-						</tr>
-					</thead>
-					<tbody>
-						{#each data.members as m}
-							<tr>
-								<td class="name">
-									<div class="member">
-										<Avatar userId={m.id} name={m.display_name} version={m.avatar_version} size="2.25rem" />
-										<div class="member-text">
-											<a class="member-link" href="/members/{m.id}">{m.display_name}</a>
-											{#if m.instruments?.length}
-												<span class="member-instruments">{m.instruments.join(' · ')}</span>
-											{:else if m.id === data.user?.id}
-												<a href="/profile" class="member-instruments member-instruments-empty">Dire ce que vous jouez</a>
-											{/if}
-										</div>
-									</div>
-								</td>
-								<td data-label="Groupe">
-									{#if data.canAssignAdmin}
-										<!-- Seul le superadmin peut attribuer ou retirer le rôle d'admin de groupe. -->
-										<form
-											method="POST"
-											action="?/updateRole"
-											use:enhance={({ formElement, cancel }) => {
-												ask.intercept(formElement, cancel, groupRoleChangeRequest(formElement, m.display_name, m.group_role))
-											}}
+				<ul class="roster">
+					{#each data.members as m (m.id)}
+						<li>
+							<Avatar userId={m.id} name={m.display_name} version={m.avatar_version} size="2.25rem" />
+							<div class="roster-who">
+								<a class="roster-name" href="/members/{m.id}">{m.display_name}</a>
+								{#if m.instruments?.length}
+									<span class="roster-plays">{m.instruments.join(' · ')}</span>
+								{:else if m.id === data.user?.id}
+									<a href="/profile#groupes" class="roster-plays">Dire ce que vous jouez</a>
+								{/if}
+							</div>
+							<div class="roster-roles">
+								{#if !m.active}<span class="badge badge-user" title="Ce compte ne peut plus se connecter">Inactif</span>{/if}
+								{#if data.canSeeGlobalRole && m.global_role !== 'user'}
+									<span class="badge badge-{m.global_role}" title="Rôle sur toute la plateforme">
+										{ROLE_LABELS[m.global_role] ?? m.global_role}
+									</span>
+								{/if}
+								{#if data.canAssignAdmin}
+									<!-- Seul le superadmin peut attribuer ou retirer le rôle d'admin de groupe. -->
+									<form
+										method="POST"
+										action="?/updateRole"
+										use:enhance={({ formElement, cancel }) => {
+											ask.intercept(formElement, cancel, groupRoleChangeRequest(formElement, m.display_name, m.group_role))
+										}}
+									>
+										<input type="hidden" name="user_id" value={m.id} />
+										<select
+											name="role"
+											class="form-input role-select"
+											aria-label="Rôle de {m.display_name} dans le groupe"
+											onchange={(e) => e.currentTarget.form?.requestSubmit()}
 										>
-											<input type="hidden" name="user_id" value={m.id} />
-											<select
-												name="role"
-												class="form-input role-select"
-												aria-label="Rôle de {m.display_name} dans le groupe"
-												onchange={(e) => e.currentTarget.form?.requestSubmit()}
-											>
-												<option value="member" selected={m.group_role === 'member'}>Membre</option>
-												<option value="admin" selected={m.group_role === 'admin'}>Admin</option>
-											</select>
-										</form>
-									{:else}
-										<span class="badge badge-group-{m.group_role}">
-											{GROUP_ROLE_LABELS[m.group_role] ?? m.group_role}
-										</span>
-									{/if}
-								</td>
-								{#if data.canSeeGlobalRole}
-									<td data-label="Global">
-										<span class="badge badge-{m.global_role}">
-											{ROLE_LABELS[m.global_role] ?? m.global_role}
-										</span>
-									</td>
+											<option value="member" selected={m.group_role === 'member'}>Membre</option>
+											<option value="admin" selected={m.group_role === 'admin'}>Admin</option>
+										</select>
+									</form>
+								{:else}
+									<span class="badge badge-group-{m.group_role}">
+										{GROUP_ROLE_LABELS[m.group_role] ?? m.group_role}
+									</span>
 								{/if}
-								{#if data.canManage}
-									<td class="actions">
-										<!-- Retirer un admin de groupe revient à lui retirer son rôle :
-										     le serveur le réserve au superadmin, l'écran suit la même règle. -->
-										{#if m.group_role !== 'admin' || data.canAssignAdmin}
-											<form
-												method="POST"
-												action="?/removeMember"
-												use:enhance={({ formElement, cancel }) => {
-													if (ask.intercept(formElement, cancel, removeMemberRequest(m.display_name, data.shareCounts[m.id]))) return
-													busyMemberId = m.id
-													return ({ update }) => { busyMemberId = null; return update() }
-												}}
-											>
-												<input type="hidden" name="user_id" value={m.id} />
-												<button type="submit" class="btn btn-danger btn-sm" disabled={busyMemberId === m.id}>
-													{busyMemberId === m.id ? '…' : 'Retirer'}
-												</button>
-											</form>
-										{/if}
-									</td>
+							</div>
+							<div class="roster-menu">
+								<!-- Retirer un admin de groupe revient à lui retirer son rôle :
+								     le serveur le réserve au superadmin, l'écran suit la même règle. -->
+								{#if m.group_role !== 'admin' || data.canAssignAdmin}
+									<!-- Hors du menu, qui se referme avant la réponse à la confirmation. -->
+									<form
+										method="POST"
+										action="?/removeMember"
+										id="remove-member-{m.id}"
+										hidden
+										use:enhance={({ formElement, cancel }) => {
+											if (ask.intercept(formElement, cancel, removeMemberRequest(m.display_name, data.shareCounts[m.id]))) return
+											busyMemberId = m.id
+											return async ({ update }) => { await update(); busyMemberId = null }
+										}}
+									>
+										<input type="hidden" name="user_id" value={m.id} />
+									</form>
+									<Menu bind:open={() => menuMemberId === m.id, (open) => (menuMemberId = open ? m.id : null)} --menu-min-width="12rem">
+										{#snippet trigger(menu)}
+											<button {...menu} type="button" class="btn btn-ghost btn-sm btn-icon" title="Autres actions" aria-label="Autres actions sur {m.display_name}" disabled={busyMemberId === m.id}>
+												<Icon name="more" />
+											</button>
+										{/snippet}
+										<a href="/members/{m.id}" class="menu-item" role="menuitem"><Icon name="user" /> Voir sa fiche</a>
+										<button type="button" class="menu-item" role="menuitem" onclick={() => askRemoval(m.id)}><Icon name="trash" /> Retirer du groupe…</button>
+									</Menu>
 								{/if}
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-
+							</div>
+						</li>
+					{/each}
+				</ul>
 				{#if form?.error && (form?.action === 'removeMember' || form?.action === 'updateRole')}
-					<p class="message-error">{form.error}</p>
+					<p class="message-error" role="alert">{form.error}</p>
 				{/if}
 			</section>
 
 			<GroupInvitations
+				bind:this={invitations}
 				invitations={data.invitations}
 				canAssignAdmin={data.canAssignAdmin}
 				available={data.canSendMail}
 				days={data.invitationDays}
 				result={form?.action === 'invitations' ? form : null}
-			/>
-
-			<!-- Ajout par pseudo exact : un admin de groupe n'a pas à voir l'annuaire
-			     des comptes des autres groupes de la plateforme. -->
-			<section class="section">
-				<h2 class="section-title">Ajouter un compte existant</h2>
-				<form method="POST" action="?/addMember" use:enhance class="add-form">
-					<input
-						name="nickname"
-						type="text"
-						class="form-input"
-						placeholder="Pseudo du membre"
-						aria-label="Pseudo du membre à ajouter"
-						autocomplete="off"
-						required
-					/>
-					<button type="submit" class="btn btn-primary">Ajouter</button>
-				</form>
-				<p class="form-hint">Le membre est ajouté avec le rôle « Membre ».</p>
+			>
+				<!-- Ajout par pseudo exact : un admin de groupe n'a pas à voir l'annuaire
+				     des comptes des autres groupes de la plateforme. -->
+				{#if data.canSendMail}
+					<p class="by-nickname">
+						Déjà un compte ?
+						<button type="button" class="btn-link" aria-expanded={addingByNickname} onclick={() => (addingByNickname = !addingByNickname)}>Ajouter par pseudo</button>
+					</p>
+				{/if}
+				{#if addingByNickname || !data.canSendMail}
+					<div class="reveal">
+						<form method="POST" action="?/addMember" use:enhance class="add-form">
+							<input
+								name="nickname"
+								type="text"
+								class="form-input"
+								placeholder="Pseudo du membre"
+								aria-label="Pseudo du membre à ajouter"
+								autocomplete="off"
+								required
+							/>
+							<button type="submit" class="btn btn-secondary">Ajouter</button>
+						</form>
+						<p class="form-hint">Le pseudo exact. Le membre est ajouté aussitôt, avec le rôle « Membre ».</p>
+					</div>
+				{/if}
 				{#if form?.action === 'addMember' && form?.error}
-					<p class="message-error">{form.error}</p>
+					<p class="message-error" role="alert">{form.error}</p>
 				{:else if form?.action === 'addMember' && form?.added}
-					<p class="message-ok">{form.added} a rejoint le groupe.</p>
+					<p class="message-ok" role="status">{form.added} a rejoint le groupe.</p>
 				{/if}
-			</section>
+			</GroupInvitations>
 
-			<section class="section">
-				<h2 class="section-title">Logo</h2>
-				<div class="logo-editor">
-					{#if data.group.logo_version}
-						<img
-							src={groupLogoUrl(data.group.id, data.group.logo_version)}
-							alt="Logo actuel"
-							class="logo-preview"
-						/>
-					{:else}
-						<div class="logo-preview logo-empty">Aucun logo</div>
-					{/if}
-
-					<div class="logo-actions">
-						<form
-							method="POST"
-							action="?/uploadLogo"
-							enctype="multipart/form-data"
-							class="add-form"
-							use:enhance={() => {
-								uploadingLogo = true
-								return ({ update }) => { uploadingLogo = false; return update() }
-							}}
-						>
-							<input
-								name="logo"
-								type="file"
-								accept="image/png,image/jpeg,image/webp,image/gif"
-								aria-label="Image du logo"
-								class="input-file"
-								onchange={(e) => (logoError = refuseTooLarge(e, LOGO_MAX_BYTES, 'Le logo ne peut pas dépasser 2 Mo.'))}
-								required
-							/>
-							<button type="submit" class="btn btn-primary" disabled={uploadingLogo}>
-								{uploadingLogo ? 'Envoi…' : data.group.logo_version ? 'Remplacer' : 'Envoyer'}
-							</button>
-						</form>
-						<p class="form-hint">PNG, JPEG, WebP ou GIF, 2 Mo maximum. Une image carrée rend le mieux.</p>
-
-						{#if data.group.logo_version}
-							<form
-								method="POST"
-								action="?/removeLogo"
-								use:enhance={({ formElement, cancel }) => {
-									ask.intercept(formElement, cancel, {
-										level: 'warning',
-										title: 'Retirer le logo ?',
-										message: "Le groupe n'aura plus de logo, ni dans la barre du haut ni dans l'aperçu des liens d'écoute. Un nouveau pourra être envoyé.",
-										confirmLabel: 'Retirer le logo'
-									})
-								}}
-							>
-								<button type="submit" class="btn btn-danger btn-sm">Retirer le logo</button>
-							</form>
-						{/if}
-					</div>
-				</div>
-				{#if logoError}
-					<p class="message-error">{logoError}</p>
-				{:else if (form?.action === 'uploadLogo' || form?.action === 'removeLogo') && form?.error}
-					<p class="message-error">{form.error}</p>
-				{/if}
-			</section>
-
-			<section class="section">
-				<h2 class="section-title">Photo du groupe</h2>
-				<div class="logo-editor">
-					{#if data.group.photo_version}
-						<img
-							src={groupPhotoUrl(data.group.id, data.group.photo_version)}
-							alt={data.group.name}
-							class="photo-preview"
-						/>
-					{:else}
-						<div class="photo-preview logo-empty">Aucune photo</div>
-					{/if}
-
-					<div class="logo-actions">
-						<form
-							method="POST"
-							action="?/uploadPhoto"
-							enctype="multipart/form-data"
-							class="add-form"
-							use:enhance={() => {
-								uploadingPhoto = true
-								return ({ update }) => { uploadingPhoto = false; return update() }
-							}}
-						>
-							<input
-								name="photo"
-								type="file"
-								accept="image/png,image/jpeg,image/webp,image/gif"
-								aria-label="Photo du groupe"
-								class="input-file"
-								onchange={(e) => (photoError = refuseTooLarge(e, PHOTO_MAX_BYTES, 'La photo ne peut pas dépasser 8 Mo.'))}
-								required
-							/>
-							<button type="submit" class="btn btn-primary" disabled={uploadingPhoto}>
-								{uploadingPhoto ? 'Envoi…' : data.group.photo_version ? 'Remplacer' : 'Envoyer'}
-							</button>
-						</form>
-						<p class="form-hint">
-							En fond de la prochaine activité sur l'accueil, quand sa session n'a pas sa propre photo.
-							Vue par les membres du groupe seulement. PNG, JPEG, WebP ou GIF, 8 Mo maximum.
-						</p>
-
-						{#if data.group.photo_version}
-							<!-- Pas de confirmation : le vinyle revient, et la photo se redépose. -->
-							<form method="POST" action="?/removePhoto" use:enhance>
-								<button type="submit" class="btn btn-danger btn-sm">Retirer la photo</button>
-							</form>
-						{/if}
-					</div>
-				</div>
-				{#if photoError}
-					<p class="message-error">{photoError}</p>
-				{:else if (form?.action === 'uploadPhoto' || form?.action === 'removePhoto') && form?.error}
-					<p class="message-error">{form.error}</p>
-				{/if}
-			</section>
-
-			<section class="section">
-				<h2 class="section-title">Réseaux</h2>
-				<form
-					method="POST"
-					action="?/updateLinks"
-					class="links-form"
-					use:enhance={() => ({ update }) => update({ reset: false })}
-				>
-					{#each LINK_FIELDS as field}
-						<label for="link-{field}">{GROUP_LINK_LABELS[field]}</label>
-						<input
-							id="link-{field}"
-							name={field}
-							type="text"
-							inputmode="url"
-							class="form-input"
-							placeholder={LINK_PLACEHOLDERS[field]}
-							value={linkValue(field)}
-							autocomplete="off"
-						/>
-					{/each}
-					<div class="links-submit">
-						<button type="submit" class="btn btn-primary">Enregistrer</button>
-					</div>
-				</form>
-				<p class="form-hint">Laisser un champ vide retire le lien.</p>
-				{#if form?.action === 'updateLinks' && form?.error}
-					<p class="message-error">{form.error}</p>
-				{:else if form?.action === 'updateLinks' && form && 'saved' in form}
-					<p class="message-ok">Liens enregistrés.</p>
-				{/if}
-			</section>
+			{#key data.group.id}
+				<GroupIdentity group={data.group as ComponentProps<typeof GroupIdentity>['group']} />
+			{/key}
 
 			<p class="admin-links">
+				<button type="button" class="link-more" onclick={openPlaces}>Gérer les lieux <Icon name="chevron-right" size="0.9em" /></button>
 				<a class="link-more" href="/group/listens">Écoutes des prises <Icon name="chevron-right" size="0.9em" /></a>
 				{#if isAdmin(data.user?.role)}
 					<a class="link-more" href="/admin/groups/{data.group.id}">Gérer ce groupe dans l'administration <Icon name="chevron-right" size="0.9em" /></a>
@@ -590,97 +407,23 @@
 
 	.admin-links { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; font-size: var(--text-sm); }
 
-	.member { display: flex; align-items: center; gap: 0.65rem; }
-	.member-text { display: flex; flex-direction: column; min-width: 0; }
-	.member-link { color: inherit; text-decoration: none; }
-	.member-link:hover { text-decoration: underline; }
-	.member-instruments { font-size: var(--text-xs); color: var(--color-text-secondary); font-weight: 400; }
-	.member-instruments-empty { color: var(--color-text-muted); }
+	button.link-more { padding: 0; border: none; background: none; font: inherit; font-weight: 600; cursor: pointer; }
 
-	.section > .message-error,
-	.section > .message-ok { margin-top: 0.5rem; }
-
-	/* Fond blanc : un logo à fond transparent s'y lit comme dans l'aperçu d'un lien. */
-	.logo-preview {
-		border-radius: 50%;
-		object-fit: cover;
-		border: 1px solid var(--color-border-light);
-		background: #fff;
-		flex-shrink: 0;
-	}
-
-	.logo-preview { width: 96px; height: 96px; }
-
-	.photo-preview {
-		width: 12rem;
-		aspect-ratio: 3 / 2;
-		object-fit: cover;
-		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-xl);
-		flex-shrink: 0;
-	}
-
-	.logo-editor {
-		display: flex;
-		gap: 1.25rem;
-		align-items: flex-start;
-		flex-wrap: wrap;
-	}
-
-	.logo-empty {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		color: var(--color-text-muted);
-		font-size: var(--text-xs);
-		border-style: dashed;
-	}
-
-	.logo-actions {
-		flex: 1 1 16rem;
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.6rem;
-	}
-	.logo-actions .form-hint { margin: 0; }
-
-	.input-file {
-		flex: 1 1 12rem;
-		min-width: 0;
-		font-size: var(--text-sm);
-	}
-
-	.links-form {
-		display: grid;
-		grid-template-columns: auto 1fr;
-		gap: 0.5rem 1rem;
-		align-items: center;
-	}
-	.links-form label { font-weight: 600; color: var(--color-text-secondary); font-size: var(--text-sm); }
-	.links-submit { grid-column: 2; }
-
-	@media (max-width: 480px) {
-		.links-form { grid-template-columns: 1fr; }
-		.links-submit { grid-column: 1; }
-	}
-
-	.name { font-weight: 600; }
-
-	.add-form { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-	.add-form .form-input { flex: 1 1 12rem; min-width: 0; }
-
+	.roster { list-style: none; margin: 0; padding: 0; }
+	.roster li { display: flex; align-items: center; gap: 0.5rem 0.75rem; padding: 0.6rem 0; border-bottom: 1px solid var(--color-border-light); }
+	.roster-who { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+	.roster-name { color: inherit; font-weight: 600; text-decoration: none; }
+	.roster-name:hover { text-decoration: underline; }
+	.roster-plays { font-size: var(--text-xs); color: var(--color-text-secondary); }
+	.roster-roles { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.35rem; }
+	.roster-roles form { margin: 0; }
+	/* Même largeur sans menu : les rôles restent alignés d'une ligne à l'autre. */
+	.roster-menu { flex: none; width: 2.75rem; display: flex; justify-content: flex-end; }
 	.role-select { padding: 0.2rem 0.4rem; font-size: var(--text-xs); }
 
-	.actions { text-align: right; }
+	.section > .message-error { margin-top: 0.5rem; }
 
-	/* Sous 640 px le tableau devient une pile de cartes (voir app.css) :
-	   le nom prend toute la ligne, les rôles et le retrait se rangent dessous. */
-	@media (max-width: 640px) {
-		td.name { flex: 1 1 100%; font-size: var(--text-base); }
-		td.actions { margin-left: auto; }
-
-		/* Le sélecteur de rôle vit dans un <form> : en ligne, il reste sur la ligne du libellé. */
-		td[data-label] form { display: inline-flex; vertical-align: middle; }
-	}
+	.by-nickname { margin: 0.75rem 0 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
+	.add-form { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; }
+	.add-form .form-input { flex: 1 1 12rem; min-width: 0; }
 </style>
