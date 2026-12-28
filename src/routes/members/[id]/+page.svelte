@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageData } from './$types'
-	import { formatDateOnly, formatDateTime, nearDayLabel } from '$lib/date'
+	import { formatDateOnly, formatDateTime, nearDayLabel, relativeDayLabel } from '$lib/date'
 	import { formatTimecode } from '$lib/youtube'
 	import { sessionTypeLabel } from '$lib/types'
 	import Icon from '$lib/components/Icon.svelte'
@@ -28,26 +28,14 @@
 		song_suggestion: 'Suggestion de morceau'
 	}
 
-	// Les chiffres qui ont quelque chose à dire : un zéro n'apprend rien sur quelqu'un.
-	const stats = $derived(
-		[
-			[activity.counts.recordings, 'prise déposée', 'prises déposées'],
-			[activity.counts.comments, 'commentaire', 'commentaires'],
-			[activity.participations.length, 'participation', 'participations'],
-			[activity.counts.sessions, 'session créée', 'sessions créées'],
-			[activity.counts.posts, 'publication', 'publications']
-		]
-			.filter(([n]) => (n as number) > 0)
-			.map(([n, one, many]) => `${n} ${(n as number) > 1 ? many : one}`)
-	)
-
-	// Une rubrique vide n'apprend rien : seules celles qui ont un contenu ont leur onglet.
+	// Une rubrique vide n'apprend rien : seules celles qui ont un contenu ont leur onglet. D'abord
+	// ce qui vient du membre ; ses prises et ses sessions sont au groupe, elles passent après.
+	const contributes = $derived(activity.recordings.length + activity.participations.length + activity.counts.sessions > 0)
 	const tabs = $derived([
-		{ name: 'Prises' as const, count: activity.counts.recordings, shown: activity.recordings.length },
-		{ name: 'Sessions' as const, count: activity.participations.length, shown: activity.participations.length },
-		{ name: 'Commentaires' as const, count: activity.counts.comments, shown: activity.comments.length },
 		{ name: 'Publications' as const, count: activity.counts.posts, shown: activity.posts.length },
-		{ name: 'Absences' as const, count: activity.unavailabilities.length, shown: activity.unavailabilities.length }
+		{ name: 'Commentaires' as const, count: activity.counts.comments, shown: activity.comments.length },
+		{ name: 'Indisponibilités' as const, count: activity.unavailabilityCount, shown: activity.unavailabilities.length },
+		{ name: 'Contributions' as const, count: undefined, shown: contributes ? 1 : 0 }
 	].filter((t) => t.shown > 0))
 	type Tab = (typeof tabs)[number]['name']
 	let chosen = $state<Tab | null>(null)
@@ -74,6 +62,9 @@
 		const date = formatDateOnly(rec.session_date, { day: 'numeric', month: 'short', year: 'numeric' })
 		return rec.session_title ? `${rec.session_title} (${date})` : `${sessionTypeLabel(rec.session_type)} du ${date}`
 	}
+
+	// L'année toujours : ces listes courent d'une année à l'autre, passées ou à venir.
+	const fullDay = (day: string) => formatDateOnly(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
 	function truncate(text: string, max = 140) {
 		return text.length > max ? text.slice(0, max - 1).trimEnd() + '…' : text
@@ -108,52 +99,13 @@
 	{#if !member.active}
 		<p class="message-info inactive">Ce compte est désactivé.</p>
 	{/if}
-	{#if stats.length}<p class="stats">{stats.join(' · ')}</p>{/if}
 
 	{#if tab === null}
 		<p class="empty">Rien de déposé ni de commenté dans {data.groupName} pour l'instant.</p>
 	{:else}
 		<PageTabs label="Rubriques du membre" {tabs} bind:value={() => tab, (name) => (chosen = name)} />
 
-		{#if tab === 'Prises'}
-			{#each activity.recordings as rec (rec.id)}
-				{@const track = trackOf(rec)}
-				<TrackRow current={player.isCurrent(track)}>
-					{#snippet lead()}<SongCover songId={rec.song_id} title={rec.song_title} size={44} coverVersion={rec.cover_version} />{/snippet}
-					{#snippet title()}
-						{#if rec.has_video}<Icon name="video" size="0.85rem" label="Vidéo" />{/if}
-						<a class="row-link" href="/recording/{rec.id}">{rec.song_title}</a>
-					{/snippet}
-					{#snippet meta()}Prise {rec.take} · <a class="row-link" href="/sessions/{rec.session_id}">{sessionLabel(rec)}</a>{/snippet}
-					{#snippet wave()}{#if rec.has_audio}<SongWave {track} />{/if}{/snippet}
-					{#snippet tags()}
-						{#if rec.comment_count > 0}<a class="comments" href="/recording/{rec.id}" title="{rec.comment_count} commentaire{rec.comment_count > 1 ? 's' : ''}"><Icon name="comment" size="0.85rem" /> {rec.comment_count}</a>{/if}
-					{/snippet}
-					{#snippet actions()}
-						{#if rec.has_audio}<PlayAllButton quiet tracks={tracks.slice(tracks.findIndex((t) => t.recordingId === rec.id))} follow={[track]} label="Écouter {rec.song_title}, prise {rec.take}" />{/if}
-					{/snippet}
-					{#snippet aside()}{#if rec.duration_s}{formatTimecode(rec.duration_s)}{/if}{/snippet}
-				</TrackRow>
-			{/each}
-			{#if activity.counts.recordings > activity.recordings.length}
-				<p class="muted small">Les {activity.recordings.length} dernières sur {activity.counts.recordings}.</p>
-			{/if}
-		{:else if tab === 'Sessions'}
-			<ul class="rows">
-				{#each activity.participations as item (item.session_id)}
-					<li>
-						<a class="session" href="/sessions/{item.session_id}">
-							<span class="cover"><SessionCover date={item.session_date} type={item.session_type as SessionType} /></span>
-							<span class="entry-text">
-								<strong>{item.session_title ?? formatDateOnly(item.session_date, { weekday: 'long', day: 'numeric', month: 'long' })}</strong>
-								<span class="muted small">{sessionTypeLabel(item.session_type)}{#if item.session_title}{' · '}{formatDateOnly(item.session_date, { day: 'numeric', month: 'long', year: 'numeric' })}{/if}</span>
-							</span>
-							<Icon name="chevron-right" size="1rem" />
-						</a>
-					</li>
-				{/each}
-			</ul>
-		{:else if tab === 'Commentaires'}
+		{#if tab === 'Commentaires'}
 			<ul class="rows">
 				{#each activity.comments as c (c.id)}
 					<li>
@@ -184,28 +136,85 @@
 					</li>
 				{/each}
 			</ul>
-		{:else}
+		{:else if tab === 'Indisponibilités'}
+			<p class="intro">
+				{data.isSelf
+					? "Les jours à venir où tu n'es pas libre, tels que le groupe les voit dans l'agenda."
+					: `Les jours à venir où ${member.display_name} n'est pas libre. Ils sont aussi dans l'agenda.`}
+			</p>
 			<ul class="rows">
 				{#each activity.unavailabilities as u}
 					<li>
-						<a class="entry" href="/agenda?date={u.date}">
-							<span class="entry-head">
-								<span class="entry-title">
-									{nearDayLabel(u.date) ?? formatDateOnly(u.date, { weekday: 'long', day: 'numeric', month: 'long' })}
-								</span>
-								{#if u.busy}<span class="muted small">Pris ce jour-là</span>
-								{:else if u.title}<span class="muted small">{u.title}</span>{/if}
+						<a class="session" href="/agenda?date={u.date}">
+							<span class="entry-text">
+								<strong>{nearDayLabel(u.date) ?? fullDay(u.date)}</strong>
+								<!-- Jamais quel groupe : le membre seul sait que c'est l'un des siens (`listBusyDays`). -->
+								<span class="muted small">{#if u.busy}{data.isSelf ? 'Tu as répondu « Présent » dans un autre groupe' : 'Pris ce jour-là'}{:else}Indisponible{#if u.detail}{' · '}{truncate(u.detail)}{/if}{/if}</span>
 							</span>
+							{#if !nearDayLabel(u.date)}<span class="muted small">{relativeDayLabel(u.date)}</span>{/if}
+							<Icon name="chevron-right" size="1rem" />
 						</a>
 					</li>
 				{/each}
 			</ul>
+			{#if activity.unavailabilityCount > activity.unavailabilities.length}
+				<p class="muted small">Les {activity.unavailabilities.length} prochaines sur {activity.unavailabilityCount}.</p>
+			{/if}
+		{:else}
+			{#if activity.recordings.length}
+				<section class="section">
+					<h2 class="section-title">Prises déposées ({activity.counts.recordings})</h2>
+					{#each activity.recordings as rec (rec.id)}
+						{@const track = trackOf(rec)}
+						<TrackRow current={player.isCurrent(track)}>
+							{#snippet lead()}<SongCover songId={rec.song_id} title={rec.song_title} size={44} coverVersion={rec.cover_version} />{/snippet}
+							{#snippet title()}
+								{#if rec.has_video}<Icon name="video" size="0.85rem" label="Vidéo" />{/if}
+								<a class="row-link" href="/recording/{rec.id}">{rec.song_title}</a>
+							{/snippet}
+							{#snippet meta()}Prise {rec.take} · <a class="row-link" href="/sessions/{rec.session_id}">{sessionLabel(rec)}</a>{/snippet}
+							{#snippet wave()}{#if rec.has_audio}<SongWave {track} />{/if}{/snippet}
+							{#snippet tags()}
+								{#if rec.comment_count > 0}<a class="comments" href="/recording/{rec.id}" title="{rec.comment_count} commentaire{rec.comment_count > 1 ? 's' : ''}"><Icon name="comment" size="0.85rem" /> {rec.comment_count}</a>{/if}
+							{/snippet}
+							{#snippet actions()}
+								{#if rec.has_audio}<PlayAllButton quiet tracks={tracks.slice(tracks.findIndex((t) => t.recordingId === rec.id))} follow={[track]} label="Écouter {rec.song_title}, prise {rec.take}" />{/if}
+							{/snippet}
+							{#snippet aside()}{#if rec.duration_s}{formatTimecode(rec.duration_s)}{/if}{/snippet}
+						</TrackRow>
+					{/each}
+					{#if activity.counts.recordings > activity.recordings.length}
+						<p class="muted small">Les {activity.recordings.length} dernières sur {activity.counts.recordings}.</p>
+					{/if}
+				</section>
+			{/if}
+			{#if activity.participations.length || activity.counts.sessions}
+				<section class="section">
+					<h2 class="section-title">{activity.participations.length ? `Présences aux sessions (${activity.participations.length})` : 'Sessions'}</h2>
+					<ul class="rows">
+						{#each activity.participations as item (item.session_id)}
+							<li>
+								<a class="session" href="/sessions/{item.session_id}">
+									<span class="cover"><SessionCover date={item.session_date} type={item.session_type as SessionType} /></span>
+									<span class="entry-text">
+										<strong>{item.session_title ?? fullDay(item.session_date)}</strong>
+										<span class="muted small">{sessionTypeLabel(item.session_type)}{#if item.session_title}{' · '}{formatDateOnly(item.session_date, { day: 'numeric', month: 'long', year: 'numeric' })}{/if}</span>
+									</span>
+									<Icon name="chevron-right" size="1rem" />
+								</a>
+							</li>
+						{/each}
+					</ul>
+					{#if activity.counts.sessions}
+						<p class="muted small">{activity.counts.sessions} session{activity.counts.sessions > 1 ? 's créées' : ' créée'} dans l'agenda du groupe.</p>
+					{/if}
+				</section>
+			{/if}
 		{/if}
 	{/if}
 </main>
 
 <style>
-	.stats { margin: 1rem 0 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
 	.inactive { margin: 1rem 0 0; }
 	.empty { margin-top: 1.5rem; }
 	.muted { color: var(--color-text-muted); }
@@ -213,6 +222,8 @@
 
 	.comments { display: inline-flex; align-items: center; gap: .3rem; font-size: var(--text-xs); color: var(--color-text-secondary); text-decoration: none; }
 	.comments:hover { color: var(--color-accent-dark); }
+
+	.intro { margin: 0 0 .5rem; font-size: var(--text-sm); color: var(--color-text-secondary); }
 
 	.rows { list-style: none; margin: 0; padding: 0; }
 	.rows li { border-bottom: 1px solid var(--color-border-light); }

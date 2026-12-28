@@ -2859,15 +2859,17 @@ Qui est qui, et qui a fait quoi, dans le groupe actif.
 
 - **Bandeau** (`MemberSleeve.svelte`) : son portrait, net à droite et flouté en fond — sans photo,
   ses initiales sur des arcs dans une teinte à lui —, nom affiché, `@pseudo` (celui des mentions),
-  rôle, ancienneté dans le groupe, instruments. « Modifier mon profil » sur la sienne. Dessous,
-  les chiffres non nuls
-- **Ce qu'il a fait dans le groupe actif**, en onglets ; une rubrique vide n'a pas d'onglet :
-  - **Prises** : ses 8 dernières déposées, avec forme d'onde, à écouter d'affilée
-  - **Sessions** : toutes celles où il a été marqué présent. Ni une réponse positive ni la création
-    d'une session ne valent présence réelle
-  - **Commentaires** : ses 8 derniers, chacun menant à lui-même, au repère de la prise
-  - **Publications**, et **Absences** : ses indisponibilités à venir, jours pris par un autre groupe
-    compris (déjà visibles dans l'agenda)
+  rôle, ancienneté dans le groupe, instruments. « Modifier mon profil » sur la sienne. Pas de totaux :
+  une fiche n'est pas un tableau de scores
+- **En onglets, ce qui vient de lui d'abord** ; une rubrique vide n'a pas d'onglet :
+  - **Publications**, puis **Commentaires** : ses 8 derniers, chacun menant à lui-même, au repère de la prise
+  - **Indisponibilités** : les 5 prochains jours où il n'est pas libre (déjà visibles dans l'agenda, où
+    chacun mène). Une phrase le dit, et chaque ligne son motif : indisponibilité posée, avec son lieu et sa
+    note, ou « Pris ce jour-là » par un autre groupe, que lui seul se voit préciser. L'année y est toujours
+    écrite. Pas « Absences », qui se lisait comme des répétitions manquées
+  - **Contributions**, en dernier et sans nombre : prises et sessions sont au groupe, pas à lui. Ses 8
+    dernières **prises déposées**, à écouter d'affilée, et les **sessions** où il a été marqué présent. Ni une
+    réponse positive ni la création d'une session ne valent présence réelle
 - Rien de ses autres groupes, rien de son espace perso hors de ce qu'il a publié
   (`src/lib/server/members.ts`)
 - **Membres du groupe actif seulement** : un compte qui n'en est pas répond `404`. Un lien

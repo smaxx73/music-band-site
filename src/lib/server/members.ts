@@ -73,7 +73,7 @@ export type MemberPost = {
 }
 
 /** `busy` : pris ce jour-là par un autre de ses groupes, sans indisponibilité posée. */
-export type MemberUnavailability = { date: string; title: string | null; busy: boolean }
+export type MemberUnavailability = { date: string; detail: string | null; busy: boolean }
 
 export type MemberActivity = {
 	participations: { session_id: number; session_date: string; session_title: string | null; session_type: string }[]
@@ -81,7 +81,9 @@ export type MemberActivity = {
 	recordings: MemberRecording[]
 	comments: MemberComment[]
 	posts: MemberPost[]
+	/** Les prochaines ; `unavailabilityCount` les compte toutes. */
 	unavailabilities: MemberUnavailability[]
+	unavailabilityCount: number
 }
 
 export async function memberActivity(groupId: number, userId: number): Promise<MemberActivity> {
@@ -158,11 +160,10 @@ export async function memberActivity(groupId: number, userId: number): Promise<M
 		// Les indisponibilités ne sont pas groupe-scopées (group_id NULL) : les membres du
 		// groupe actif les voient déjà dans l'agenda, la page n'en montre pas plus.
 		sql<MemberUnavailability[]>`
-			SELECT date::text AS date, title, false AS busy
+			SELECT date::text AS date, NULLIF(concat_ws(' · ', NULLIF(btrim(location), ''), NULLIF(btrim(notes), '')), '') AS detail, false AS busy
 			FROM calendar_events
 			WHERE type = 'indisponibilite' AND user_id = ${userId} AND date >= CURRENT_DATE
 			ORDER BY date
-			LIMIT ${UNAVAILABILITIES_SHOWN}
 		`,
 		sql<MemberActivity['participations']>`
 			SELECT d.id AS session_id, e.date::text AS session_date, e.title AS session_title, e.type AS session_type
@@ -174,9 +175,8 @@ export async function memberActivity(groupId: number, userId: number): Promise<M
 		`,
 		listBusyDays(groupId, { memberId: userId })
 	])
-	const unavailabilities = [...declared, ...busyDays.map((b) => ({ date: b.date, title: null, busy: true }))]
+	const upcoming = [...declared, ...busyDays.map((b) => ({ date: b.date, detail: null, busy: true }))]
 		.sort((a, b) => a.date.localeCompare(b.date))
-		.slice(0, UNAVAILABILITIES_SHOWN)
 
 	const comments = commentRows.map((c): MemberComment => {
 		const t = c.timestamp_s !== null ? `?t=${Math.floor(c.timestamp_s)}` : ''
@@ -195,5 +195,8 @@ export async function memberActivity(groupId: number, userId: number): Promise<M
 		}
 	})
 
-	return { counts, recordings, comments, posts, unavailabilities, participations }
+	return {
+		counts, recordings, comments, posts, participations,
+		unavailabilities: upcoming.slice(0, UNAVAILABILITIES_SHOWN), unavailabilityCount: upcoming.length
+	}
 }
