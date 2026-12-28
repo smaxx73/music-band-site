@@ -2738,14 +2738,26 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
   l'annuaire des comptes des autres groupes de la plateforme
 - Un membre ajouté depuis `/group` l'est toujours en rôle `member`
 - Le sélecteur de rôle dans le groupe n'apparaît qu'au superadmin. Un admin de groupe ne peut
-  ni promouvoir un membre, ni retirer un autre admin de groupe (ce qui l'empêche aussi de se
-  retirer lui-même)
+  ni promouvoir un membre, ni retirer un autre admin de groupe. Pour partir lui-même, voir « Quitter un groupe »
 - Le dernier membre d'un groupe ne peut pas être retiré : le contenu deviendrait inatteignable
 - **Retirer un membre** demande confirmation. S'il a créé des **liens d'écoute publics** encore valides vers
   des prises du groupe, la question en dit le nombre et propose de les révoquer aussi. Décoché d'office : une
   prise est au groupe, ses liens lui servent encore, et révoquer est sans retour. Les deux se font dans la même
   transaction. Les liens de son espace perso n'y sont ni comptés ni touchés : ils sont à lui. Vaut aussi sur
   `/admin/groups/[id]`
+
+### Quitter un groupe
+
+- **Tout membre** part de lui-même, admin de groupe compris : « Quitter le groupe », sous chaque groupe de
+  l'onglet « Groupes » du profil, où mène aussi l'onglet Membres de `/group` (`/profile#groupe-<id>`).
+  Confirmation `warning` ; pour revenir, il faut une invitation
+- **Deux cas l'empêchent**, dits au clic : le **dernier membre actif**, sans qui le contenu serait inatteignable,
+  et le **seul admin actif** du groupe, tant qu'un superadmin n'en a pas nommé un autre. Un compte désactivé ne
+  compte pas. Règle et départ dans `src/lib/server/groups.ts` (`leaveBlocks`, `leaveGroup`)
+- Ses prises, commentaires et publications restent au groupe. Ses liens d'écoute vers des prises du groupe se
+  révoquent au passage s'il le coche, comme au retrait d'un membre
+- Le groupe quitté était l'actif : le premier restant le devient, l'écran le dit, et la lecture en cours s'arrête
+- Pas de notification au groupe
 
 ## Profil d'un membre (`/profile`)
 
@@ -2754,7 +2766,7 @@ Un membre n'était qu'un nom et ses initiales. Il peut se montrer, et dire ce qu
 - **Son bandeau est celui de sa fiche** (`MemberSleeve.svelte`) : il montre au membre ce que les
   autres voient de lui dans le groupe actif, avec un lien vers cette fiche. La photo se change là
 - **Rubriques** : Informations, Groupes · n, Mot de passe. `#informations` ouvre la saisie du nom,
-  `#groupes` et `#notifications-<id>` les réglages d'un groupe
+  `#groupes`, `#groupe-<id>` et `#notifications-<id>` les réglages d'un groupe
 
 - **Photo de profil**, déposée par le membre lui-même : choisir un fichier suffit, il part
   aussitôt. « Retirer » sans confirmation : les initiales reviennent, et la photo se

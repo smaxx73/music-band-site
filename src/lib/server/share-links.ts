@@ -165,6 +165,19 @@ export async function shareCountsByMember(groupId: number): Promise<Map<number, 
 	return new Map(rows.map((r) => [r.user_id, r.count]))
 }
 
+/** Les mêmes, pour un seul compte et groupe par groupe : la question qu'il se voit poser en partant. */
+export async function shareCountsByGroup(userId: number): Promise<Map<number, number>> {
+	const rows = await sql<{ group_id: number; count: number }[]>`
+		SELECT ses.group_id, COUNT(*)::int AS count
+		FROM share_links sl
+		JOIN recordings r  ON r.id = sl.recording_id
+		JOIN sessions ses  ON ses.id = r.session_id
+		WHERE sl.created_by_user_id = ${userId} AND sl.expires_at > now()
+		GROUP BY ses.group_id
+	`
+	return new Map(rows.map((r) => [r.group_id, r.count]))
+}
+
 /** Révoque ces mêmes liens pour un compte, dans la transaction qui le retire du groupe. */
 export async function revokeMemberShareLinks<T extends Record<string, unknown>>(
 	tx: TransactionSql<T>,

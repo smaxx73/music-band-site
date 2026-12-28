@@ -1,4 +1,4 @@
-import type { ConfirmRequest } from '$lib/confirm-submit.svelte'
+import type { ConfirmOption, ConfirmRequest } from '$lib/confirm-submit.svelte'
 
 /**
  * Question posée avant de changer le rôle d'un membre dans un groupe, depuis `/group`
@@ -19,6 +19,20 @@ export function groupRoleChangeRequest(form: HTMLFormElement, memberName: string
 	}
 }
 
+/** Révoquer aussi les liens d'écoute de qui s'en va : proposé s'il y en a, jamais coché d'office. */
+function revokeLinksOption(count: number, whose: string): ConfirmOption | undefined {
+	if (count === 0) return undefined
+	return {
+		name: 'revoke_links',
+		label: count > 1
+			? `Révoquer aussi les ${count} liens d'écoute publics ${whose}`
+			: `Révoquer aussi le lien d'écoute public ${whose}`,
+		hint: count > 1
+			? 'Sinon, ils restent ouverts jusqu’à leur expiration. Un lien révoqué ne se rétablit pas.'
+			: 'Sinon, il reste ouvert jusqu’à son expiration. Un lien révoqué ne se rétablit pas.'
+	}
+}
+
 /**
  * Question posée avant de retirer un membre d'un groupe. S'il a créé des liens d'écoute
  * publics encore valides, elle propose de les révoquer : décoché d'office, c'est sans retour.
@@ -29,15 +43,18 @@ export function removeMemberRequest(memberName: string, shareCount = 0): Confirm
 		title: 'Retirer ce membre ?',
 		message: `${memberName} n'aura plus accès au groupe. Ses sessions, prises et commentaires y restent, et il pourra y être ajouté de nouveau.`,
 		confirmLabel: 'Retirer du groupe',
-		option: shareCount > 0 ? {
-			name: 'revoke_links',
-			label: shareCount > 1
-				? `Révoquer aussi les ${shareCount} liens d'écoute publics créés par ${memberName}`
-				: `Révoquer aussi le lien d'écoute public créé par ${memberName}`,
-			hint: shareCount > 1
-				? 'Sinon, ils restent ouverts jusqu’à leur expiration. Un lien révoqué ne se rétablit pas.'
-				: 'Sinon, il reste ouvert jusqu’à son expiration. Un lien révoqué ne se rétablit pas.'
-		} : undefined
+		option: revokeLinksOption(shareCount, shareCount > 1 ? `créés par ${memberName}` : `créé par ${memberName}`)
+	}
+}
+
+/** Question posée au membre qui quitte un groupe, depuis son profil. */
+export function leaveGroupRequest(groupName: string, isGroupAdmin: boolean, shareCount = 0): ConfirmRequest {
+	return {
+		level: 'warning',
+		title: `Quitter ${groupName} ?`,
+		message: `Tu n'auras plus accès au groupe${isGroupAdmin ? ", et tu n'en seras plus admin" : ''}. Tes prises, tes commentaires et tes publications y restent. Pour revenir, il faudra qu'un admin t'invite.`,
+		confirmLabel: 'Quitter le groupe',
+		option: revokeLinksOption(shareCount, shareCount > 1 ? 'que tu as créés' : 'que tu as créé')
 	}
 }
 

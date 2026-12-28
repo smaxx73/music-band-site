@@ -225,6 +225,7 @@
 			{#if data.canManage}
 				<button type="button" class="btn btn-secondary" onclick={invite}><Icon name="plus" /> Inviter un membre</button>
 			{/if}
+			<p class="leave"><a href="/profile#groupe-{data.group.id}">Quitter le groupe</a></p>
 		{:else if tab === 'Lieux'}
 			<GroupPlaces
 				places={data.places as GroupPlace[]}
@@ -408,6 +409,9 @@
 	.admin-links { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; font-size: var(--text-sm); }
 
 	button.link-more { padding: 0; border: none; background: none; font: inherit; font-weight: 600; cursor: pointer; }
+
+	.leave { margin: 1.25rem 0 0; font-size: var(--text-sm); }
+	.leave a { color: var(--color-text-secondary); }
 
 	.roster { list-style: none; margin: 0; padding: 0; }
 	.roster li { display: flex; align-items: center; gap: 0.5rem 0.75rem; padding: 0.6rem 0; border-bottom: 1px solid var(--color-border-light); }

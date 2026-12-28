@@ -1,5 +1,6 @@
 import { stat } from 'fs/promises'
 import { basename } from 'path'
+import type { Sql, TransactionSql } from 'postgres'
 import sql from './db'
 import { audioPath, originalAudioPath, removeRecordingFiles, totalFileSize } from './storage'
 import { cutPartPaths } from './mp3-cut'
@@ -172,7 +173,7 @@ export async function removeGroupMember(
 	if (!existing) return fail(404, 'Membre introuvable.')
 
 	// Retirer un admin du groupe revient à lui retirer son rôle : même réserve.
-	// C'est aussi ce qui empêche un admin de groupe de se retirer lui-même.
+	// Un admin de groupe qui veut partir passe par `leaveGroup`.
 	if (existing === 'admin' && !canAssignGroupAdmin(actor)) return fail(403, ADMIN_ROLE_RESERVED)
 
 	// Un groupe sans membre n'est plus atteignable par personne : son contenu resterait
@@ -196,6 +197,55 @@ export async function removeGroupMember(
 	if (!deleted) return fail(404, 'Membre introuvable.')
 
 	return { ok: true, value: deleted }
+}
+
+/**
+ * Ce qui retient un membre dans chacun de ses groupes, `null` s'il peut partir. Seuls les
+ * comptes actifs comptent : un compte désactivé ne peut ni ouvrir le groupe, ni le gérer.
+ */
+export async function leaveBlocks(userId: number, db: Sql | TransactionSql = sql): Promise<Map<number, string | null>> {
+	const rows = await db<{ group_id: number; role: GroupRole; others: number; other_admins: number }[]>`
+		SELECT mine.group_id, mine.role,
+		       COUNT(u.id)::int AS others,
+		       COUNT(u.id) FILTER (WHERE other.role = 'admin')::int AS other_admins
+		FROM user_groups mine
+		LEFT JOIN user_groups other ON other.group_id = mine.group_id AND other.user_id <> mine.user_id
+		LEFT JOIN users u ON u.id = other.user_id AND u.active
+		WHERE mine.user_id = ${userId}
+		GROUP BY mine.group_id, mine.role
+	`
+	return new Map(rows.map((row) => [
+		row.group_id,
+		row.others === 0
+			? 'Tu es le dernier membre actif de ce groupe : si tu pars, plus personne ne pourra ouvrir son contenu.'
+			: row.role === 'admin' && row.other_admins === 0
+				? "Tu es le seul admin de ce groupe. Un super-admin doit d'abord en nommer un autre."
+				: null
+	]))
+}
+
+/**
+ * Quitter un groupe de soi-même : pas d'`actor`, l'appelant passe `locals.user.id`. Un admin de
+ * groupe le peut aussi, contrairement à `removeGroupMember` : partir ne touche au rôle de
+ * personne d'autre. `revokeLinks` : comme pour `removeGroupMember`.
+ */
+export async function leaveGroup(
+	userId: number,
+	groupId: number,
+	{ revokeLinks = false }: { revokeLinks?: boolean } = {}
+): Promise<GroupOpResult<{ group_id: number }>> {
+	return sql.begin(async (tx) => {
+		// Un départ à la fois : deux admins partant ensemble se croiraient chacun remplacé par l'autre.
+		await tx`SELECT id FROM groups WHERE id = ${groupId} FOR UPDATE`
+		const blocks = await leaveBlocks(userId, tx)
+		if (!blocks.has(groupId)) return fail(404, 'Groupe introuvable.')
+		const blocked = blocks.get(groupId)
+		if (blocked) return fail(409, blocked)
+
+		await tx`DELETE FROM user_groups WHERE user_id = ${userId} AND group_id = ${groupId}`
+		if (revokeLinks) await revokeMemberShareLinks(tx, groupId, userId)
+		return { ok: true as const, value: { group_id: groupId } }
+	})
 }
 
 /**

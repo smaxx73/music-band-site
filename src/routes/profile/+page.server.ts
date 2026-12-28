@@ -8,7 +8,8 @@ import { newPasswordError } from '$lib/password'
 import { setSessionCookie } from '$lib/server/session'
 import { loginRedirect } from '$lib/redirect'
 import { avatarRequestTooLarge, removeUserAvatar, setUserAvatar } from '$lib/server/avatars'
-import { setMemberInstruments, setMemberNotificationPrefs } from '$lib/server/groups'
+import { leaveBlocks, leaveGroup, setMemberInstruments, setMemberNotificationPrefs } from '$lib/server/groups'
+import { shareCountsByGroup } from '$lib/server/share-links'
 import { parseNotificationPrefsForm, readNotificationPrefs, type NotificationPrefs } from '$lib/notification-prefs'
 
 const DISPLAY_NAME_FORMATS = [
@@ -29,7 +30,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		SELECT group_id, instruments, notification_prefs FROM user_groups WHERE user_id = ${locals.user.id}
 	`
 
+	const [blocks, shareCounts] = await Promise.all([leaveBlocks(locals.user.id), shareCountsByGroup(locals.user.id)])
+
 	return {
+		leaveBlocks: Object.fromEntries(blocks) as Record<number, string | null>,
+		shareCounts: Object.fromEntries(shareCounts) as Record<number, number>,
 		created_at: account?.created_at ?? null,
 		pendingEmail: await pendingEmail(locals.user.id),
 		canSendMail: canSendMail(),
@@ -114,6 +119,18 @@ export const actions: Actions = {
 		const result = await setMemberNotificationPrefs(locals.user.id, groupId, prefs)
 		if (!result.ok) return fail(result.status, { action: 'notifications', groupId, error: result.error })
 		return { action: 'notifications', groupId, success: true }
+	},
+
+	// Le groupe actif n'est pas à réécrire ici : la requête suivante passe au premier groupe restant.
+	leaveGroup: async ({ request, locals }) => {
+		if (!locals.user) error(401, 'Non autorisé')
+		const data = await request.formData()
+		const groupId = parseInt(data.get('group_id') as string)
+		if (isNaN(groupId)) return fail(400, { action: 'leaveGroup', groupId: null, error: 'Groupe invalide.' })
+
+		const result = await leaveGroup(locals.user.id, groupId, { revokeLinks: data.get('revoke_links') === '1' })
+		if (!result.ok) return fail(result.status, { action: 'leaveGroup', groupId, error: result.error })
+		return { action: 'leaveGroup', groupId, success: true }
 	},
 
 	// Adresse e-mail : le mot de passe est redemandé, puisqu'elle rendra l'accès au compte.

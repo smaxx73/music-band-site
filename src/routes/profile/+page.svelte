@@ -7,6 +7,10 @@
 	import { MIN_PASSWORD_LENGTH } from '$lib/password'
 	import MemberSleeve from '$lib/components/MemberSleeve.svelte'
 	import PageTabs from '$lib/components/PageTabs.svelte'
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
+	import { createSubmitConfirm } from '$lib/confirm-submit.svelte'
+	import { leaveGroupRequest } from '$lib/group-roles'
+	import { player } from '$lib/player.svelte'
 	import InstrumentsInput from '$lib/components/InstrumentsInput.svelte'
 	import { switchActiveGroup } from '$lib/group-switch'
 	import { canManageGroup } from '$lib/types'
@@ -47,6 +51,12 @@
 	// Un autre groupe que l'actif : on y bascule d'abord, sa page n'existant que sous lui.
 	let openingGroup = $state<number | null>(null)
 	let openError = $state<{ groupId: number; message: string } | null>(null)
+
+	const ask = createSubmitConfirm()
+	let leavingGroup = $state<number | null>(null)
+	let leftGroup = $state<string | null>(null)
+	let leaveError = $state<{ groupId: number; message: string } | null>(null)
+
 	async function manageOtherGroup(groupId: number) {
 		openingGroup = groupId
 		openError = null
@@ -87,6 +97,12 @@
 			return
 		}
 		if (to?.url.hash === '#groupes') tab = 'Groupes'
+		// « Quitter le groupe », dans la page du groupe : amène à ses réglages.
+		const shown = Number(to?.url.hash.match(/^#groupe-(\d+)$/)?.[1])
+		if (shown && data.user?.groups.some((g) => g.id === shown)) {
+			tab = 'Groupes'
+			tick().then(() => document.getElementById(`groupe-${shown}`)?.scrollIntoView({ block: 'start' }))
+		}
 		const id = Number(to?.url.hash.match(/^#notifications-(\d+)$/)?.[1])
 		if (id && data.user?.groups.some((g) => g.id === id)) {
 			tab = 'Groupes'
@@ -313,6 +329,11 @@
 	<!-- Groupe par groupe : ce que le membre y joue (on tient la basse dans l'un et on
 	     chante dans l'autre, les autres le lisent sur /group), et ce qui lui en parvient. -->
 	<section class="section">
+		{#if leftGroup}
+			<p class="message-success" role="status">
+				Tu as quitté {leftGroup}.{#if activeGroup}{' '}Ton groupe actif est {activeGroup.name}.{/if}
+			</p>
+		{/if}
 		{#if !data.user?.groups.length}
 			<p class="muted">Aucun groupe.</p>
 		{:else}
@@ -438,6 +459,39 @@
 								{/if}
 							</dd>
 						</dl>
+
+						<form
+							method="POST"
+							action="?/leaveGroup"
+							class="leave"
+							use:enhance={({ formElement, cancel }) => {
+								leaveError = null
+								leftGroup = null
+								// Inutile de poser la question pour refuser ensuite.
+								const blocked = data.leaveBlocks[g.id]
+								if (blocked) {
+									leaveError = { groupId: g.id, message: blocked }
+									cancel()
+									return
+								}
+								if (ask.intercept(formElement, cancel, leaveGroupRequest(g.name, g.role === 'admin', data.shareCounts[g.id]))) return
+								leavingGroup = g.id
+								const { id, name } = g
+								const wasActive = id === data.user?.current_group_id
+								return async ({ result, update }) => {
+									// Comme à tout changement de groupe : les prises de l'ancien ne se lisent plus.
+									if (result.type === 'success' && wasActive) player.close()
+									await update()
+									leavingGroup = null
+									if (result.type === 'success') leftGroup = name
+									else if (result.type === 'failure') leaveError = { groupId: id, message: String(result.data?.error ?? 'Départ impossible.') }
+								}
+							}}
+						>
+							<input type="hidden" name="group_id" value={g.id} />
+							<button type="submit" class="btn-link btn-link-muted" aria-label="Quitter {g.name}" disabled={leavingGroup !== null}>Quitter le groupe</button>
+							{#if leaveError?.groupId === g.id}<p class="message-error" role="alert">{leaveError.message}</p>{/if}
+						</form>
 					</li>
 				{/each}
 			</ul>
@@ -521,6 +575,17 @@
 		{/if}
 	</section>
 	{/if}
+
+	<ConfirmDialog
+		open={ask.pending !== null}
+		level={ask.pending?.level}
+		title={ask.pending?.title ?? ''}
+		message={ask.pending?.message ?? ''}
+		confirmLabel={ask.pending?.confirmLabel}
+		option={ask.pending?.option}
+		onConfirm={ask.confirm}
+		onCancel={ask.dismiss}
+	/>
 </main>
 
 <style>
@@ -577,6 +642,8 @@
 	.group-item:last-child { border-bottom: none; }
 	.group-head { display: flex; align-items: center; gap: 0.5rem; }
 	.group-name { font-weight: 600; }
+	.leave { margin: 0.5rem 0 0; font-size: var(--text-sm); }
+	.leave .message-error { margin: 0.4rem 0 0; }
 	/* Cible au doigt plus grande que le mot, sans écarter la ligne. */
 	.manage { position: relative; font-size: var(--text-sm); }
 	.manage::after { content: ''; position: absolute; inset: -0.65rem -0.5rem; }

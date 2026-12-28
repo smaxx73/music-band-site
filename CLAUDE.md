@@ -199,6 +199,7 @@ Deux axes indépendants, à ne pas confondre :
   setlists, publications, commentaires, agenda. Crée et révoque les liens d'écoute publics
   des prises du groupe (`canSharePublicly`) ; ceux de son espace perso, lui seul. Ne supprime que les sessions, les prises,
   les playlists, les setlists et les publications dont il est l'auteur. Seul à voir son espace perso.
+  Quitte un groupe de lui-même, sauf s'il en est le dernier membre ou le seul admin (`leaveGroup`).
 - **admin de groupe** — en plus, sur SON groupe : inviter (par e-mail), ajouter et retirer des membres, renommer le
   groupe, changer son logo, sa photo et ses liens réseaux, voir qui a écouté les prises, supprimer les
   sessions, prises, playlists, setlists et publications créées par d'autres.
