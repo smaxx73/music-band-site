@@ -16,6 +16,10 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.44.0] — 2026-12-28
+
+Aucune migration. Reconstruire l'image de l'application.
+
 - **Fiche d'un membre** — l'onglet « Absences » s'appelle « Indisponibilités » et dit de quoi il s'agit : les jours à
   venir où le membre n'est pas libre, avec l'année et le motif. Les prises déposées et
   les sessions jouées, qui sont au groupe, passent dans un dernier onglet, « Contributions ».
