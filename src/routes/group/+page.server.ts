@@ -22,6 +22,7 @@ import { canAssignGroupAdmin, canManageGroup, isAdmin } from '$lib/types'
 import { invitationActions } from '$lib/server/invitation-actions'
 import { INVITATION_DAYS, listInvitations } from '$lib/server/invitations'
 import { canSendMail } from '$lib/server/mailer'
+import { groupListensSummary } from '$lib/server/listens'
 import { shareCountsByMember } from '$lib/server/share-links'
 import { createGroupPlace, deleteGroupPlace, listGroupPlaces, updateGroupPlace } from '$lib/server/places'
 import { parsePlaceAddress } from '$lib/places'
@@ -38,7 +39,7 @@ import { sessionPhotoUrl } from '$lib/session-photo'
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!locals.user) redirect(302, loginRedirect(url))
 	if (!locals.user.current_group_id) {
-		return { group: null, members: [], shareCounts: {} as Record<string, number>, places: [], next: null, lastSessions: [], audioBytes: 0, canSeeGlobalRole: false, canManage: false, canAssignAdmin: false, invitations: [], canSendMail: false, invitationDays: INVITATION_DAYS }
+		return { group: null, members: [], shareCounts: {} as Record<string, number>, listens: null, places: [], next: null, lastSessions: [], audioBytes: 0, canSeeGlobalRole: false, canManage: false, canAssignAdmin: false, invitations: [], canSendMail: false, invitationDays: INVITATION_DAYS }
 	}
 
 	const groupId = locals.user.current_group_id
@@ -102,14 +103,15 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			? attendance.members.map((m) => ({ ...m, avatar_version: versions.get(m.user_id) ?? null })) : []
 	} : null
 
-	// Pour la question posée au retrait d'un membre : à qui gère le groupe, et à lui seul.
 	const canManage = canManageGroup(locals.user, groupId)
+	// Pour la question posée au retrait d'un membre : à qui gère le groupe, et à lui seul.
 	const shareCounts = canManage ? Object.fromEntries(await shareCountsByMember(groupId)) : {}
 
 	return {
 		group,
 		members,
 		shareCounts,
+		listens: canManage ? await groupListensSummary(groupId) : null,
 		next,
 		lastSessions,
 		places: await listGroupPlaces(groupId),

@@ -81,6 +81,12 @@
 		{ value: data.group.playlist_count, label: data.group.playlist_count > 1 ? 'playlists' : 'playlist', href: '/playlists' }
 	] : [])
 
+	const listensFacts = $derived.by(() => {
+		if (!data.listens?.takes) return ''
+		const { takes, never } = data.listens
+		return never > 0 ? `${plural(never, 'prise')} jamais ${never > 1 ? 'écoutées' : 'écoutée'}` : `${plural(takes, 'prise')}, toutes écoutées`
+	})
+
 	let busyMemberId = $state<number | null>(null)
 	let menuMemberId = $state<number | null>(null)
 	let addingByNickname = $state(false)
@@ -235,6 +241,16 @@
 					: null}
 			/>
 		{:else}
+			<!-- En tête : c'est ce qu'un admin vient relire, le reste de l'onglet se règle rarement. -->
+			<a class="listens" href="/group/listens">
+				<span class="listens-icon"><Icon name="headphones" size="1.35rem" /></span>
+				<span class="listens-text">
+					<strong>Écoutes des prises</strong>
+					<span>Qui a écouté quoi{listensFacts ? ` · ${listensFacts}` : ''}</span>
+				</span>
+				<Icon name="chevron-right" />
+			</a>
+
 			<section class="section">
 				<h2 class="section-title">Membres ({data.members.length})</h2>
 				<ul class="roster">
@@ -365,7 +381,6 @@
 
 			<p class="admin-links">
 				<button type="button" class="link-more" onclick={openPlaces}>Gérer les lieux <Icon name="chevron-right" size="0.9em" /></button>
-				<a class="link-more" href="/group/listens">Écoutes des prises <Icon name="chevron-right" size="0.9em" /></a>
 				{#if isAdmin(data.user?.role)}
 					<a class="link-more" href="/admin/groups/{data.group.id}">Gérer ce groupe dans l'administration <Icon name="chevron-right" size="0.9em" /></a>
 				{/if}
@@ -405,6 +420,15 @@
 	.gallery li:hover .member-name { color: var(--color-accent-dark); }
 	.member-plays { font-size: var(--text-sm); color: var(--color-text-secondary); }
 	.member-plays.own { position: relative; z-index: 1; }
+
+	.listens {
+		display: flex; align-items: center; gap: .85rem; margin-bottom: 1.75rem; padding: .85rem 1rem;
+		border: 1px solid var(--color-border-light); border-radius: var(--radius-card); color: var(--color-text); text-decoration: none;
+	}
+	.listens:hover { border-color: var(--color-accent); }
+	.listens-icon { flex: none; display: grid; color: var(--color-accent-dark); }
+	.listens-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+	.listens-text > span { color: var(--color-text-secondary); font-size: var(--text-sm); }
 
 	.admin-links { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; font-size: var(--text-sm); }
 

@@ -37,6 +37,20 @@ export async function listenerCount(recordingId: number): Promise<number> {
 	return row.count
 }
 
+/** Ce qu'en annonce la page du groupe à ses admins : ses prises avec piste audio, et celles que personne n'a écoutées. */
+export async function groupListensSummary(groupId: number): Promise<{ takes: number; never: number }> {
+	const [row] = await sql<{ takes: number; never: number }[]>`
+		SELECT COUNT(*)::int AS takes,
+		       (COUNT(*) FILTER (WHERE NOT EXISTS (
+		           SELECT 1 FROM recording_listens l WHERE l.recording_id = r.id
+		       )))::int AS never
+		FROM recordings r
+		JOIN sessions s ON s.id = r.session_id
+		WHERE s.group_id = ${groupId} AND r.file_path IS NOT NULL
+	`
+	return row
+}
+
 export type GroupListens = {
 	recording_id: number
 	take: number
@@ -48,6 +62,11 @@ export type GroupListens = {
 	session_date: string
 	/** Lectures de tous les membres (`plays`), 0 pour une prise jamais écoutée. */
 	plays: number
+	/** Ce qui partirait avec elle, à dire avant de la supprimer. */
+	is_reference: boolean
+	comment_count: number
+	playlist_count: number
+	share_count: number
 	/** Le plus récemment venu d'abord ; vide pour une prise jamais écoutée. */
 	listeners: { user_id: number; name: string; avatar_version: number | null; last_day: string }[]
 }
@@ -65,6 +84,10 @@ export async function groupListens(groupId: number): Promise<GroupListens[]> {
 		       ses.id AS session_id, ses.type AS session_type,
 		       to_char(ses.date, 'YYYY-MM-DD') AS session_date,
 		       COALESCE(SUM(l.plays), 0)::int AS plays,
+		       COALESCE(lower(btrim(r.status)) IN ('référence', 'repertoire'), false) AS is_reference,
+		       (SELECT COUNT(*)::int FROM comments c WHERE c.recording_id = r.id) AS comment_count,
+		       (SELECT COUNT(DISTINCT pi.playlist_id)::int FROM playlist_items pi WHERE pi.recording_id = r.id) AS playlist_count,
+		       (SELECT COUNT(*)::int FROM share_links sl WHERE sl.recording_id = r.id AND sl.expires_at > now()) AS share_count,
 		       COALESCE(json_agg(json_build_object(
 		           'user_id', l.user_id, 'name', l.name, 'avatar_version', l.avatar_version,
 		           'last_day', l.last_day

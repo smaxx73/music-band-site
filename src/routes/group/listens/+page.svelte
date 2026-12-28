@@ -1,17 +1,21 @@
 <script lang="ts">
 	import type { PageData } from './$types'
+	import { invalidateAll } from '$app/navigation'
 	import { page } from '$app/state'
 	import { formatDateOnly, nearDayLabel } from '$lib/date'
 	import Avatar from '$lib/components/Avatar.svelte'
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import EmptyState from '$lib/components/EmptyState.svelte'
+	import Icon from '$lib/components/Icon.svelte'
 	import SessionCover from '$lib/components/SessionCover.svelte'
 	import SongCover from '$lib/components/SongCover.svelte'
+	import { player } from '$lib/player.svelte'
 	import { recordingHref } from '$lib/recording-origin'
 
 	let { data }: { data: PageData } = $props()
 
 	// Au-delà, la pile de photos s'arrête sur « +n » : les noms restent écrits à côté.
-	const AVATARS_SHOWN = 5
+	const AVATARS_SHOWN = 3
 
 	function dayLabel(day: string) {
 		return nearDayLabel(day)?.toLowerCase() ?? formatDateOnly(day, { day: 'numeric', month: 'short' })
@@ -44,6 +48,54 @@
 		}
 		return days.map((d) => ({ day: dayLabel(d.day), names: d.names.join(', ') }))
 	}
+
+	// ─── Suppression ───────────────────────────────────────────────────────
+	// La page est réservée à qui gère le groupe : toutes ses prises lui sont supprimables,
+	// ce que l'API vérifie de son côté (`canDeleteGroupContent`).
+	let pendingDelete = $state<Take | null>(null)
+	let deleting = $state(false)
+	let deleteError = $state<{ id: number; message: string } | null>(null)
+
+	const plural = (n: number, one: string) => `${n} ${one}${n > 1 ? 's' : ''}`
+
+	// Une prise peu écoutée peut compter quand même : ce qu'elle porte se dit avant de la supprimer.
+	function deleteMessage(take: Take): string {
+		const lost = [
+			take.comment_count > 0 ? plural(take.comment_count, 'commentaire') : '',
+			take.playlist_count > 0 ? `sa place dans ${plural(take.playlist_count, 'playlist')}` : ''
+		].filter(Boolean)
+		return [
+			`La prise ${take.take} de « ${take.song_title} » (${formatDateOnly(take.session_date, { day: 'numeric', month: 'long', year: 'numeric' })}) sera supprimée avec ${['son fichier audio', ...lost].join(', ').replace(/, ([^,]*)$/, ' et $1')}.`,
+			take.is_reference ? "C'est une prise de référence du morceau." : '',
+			take.share_count > 1
+				? `Les ${take.share_count} liens d'écoute publics cesseront de fonctionner.`
+				: take.share_count === 1 ? "Le lien d'écoute public cessera de fonctionner." : '',
+			'Les autres prises du morceau gardent leur numéro. Cette action est irréversible.'
+		].filter(Boolean).join(' ')
+	}
+
+	async function deleteTake() {
+		const target = pendingDelete
+		if (!target || deleting) return
+		const id = target.recording_id
+		deleting = true
+		deleteError = null
+		try {
+			const res = await fetch(`/api/recordings/${id}`, { method: 'DELETE' })
+			if (!res.ok) {
+				deleteError = { id, message: (await res.json().catch(() => null))?.error ?? 'Erreur.' }
+				return
+			}
+			// Le fichier n'existe plus : la barre du bas ne doit pas continuer à le réclamer.
+			if (player.isRecording(id)) player.close()
+			await invalidateAll()
+		} catch {
+			deleteError = { id, message: 'Erreur réseau.' }
+		} finally {
+			deleting = false
+			pendingDelete = null
+		}
+	}
 </script>
 
 <svelte:head>
@@ -52,7 +104,7 @@
 
 <main class="page page-wide">
 	<nav class="breadcrumb">
-		<a href="/group">Infos du groupe</a> /
+		<a href="/group?gerer">Gestion du groupe</a> /
 		<span>Écoutes des prises</span>
 	</nav>
 
@@ -68,11 +120,13 @@
 		{/if}
 	</div>
 
-	<p class="privacy">
-		Les membres ne voient que le nombre d'auditeurs d'une prise. Les noms et les lectures ne se lisent qu'ici.
-		Les écoutes sont enregistrées depuis le 8 novembre 2026, et chaque lecture depuis le 24 décembre :
-		avant, un jour d'écoute compte pour une lecture. Les liens d'écoute publics et les vidéos n'y sont pas.
-	</p>
+	<details class="privacy">
+		<summary>Les membres ne voient que le nombre d'auditeurs : les noms ne se lisent qu'ici. <span class="more-link">Ce qui est compté</span></summary>
+		<p>
+			Les écoutes sont enregistrées depuis le 8 novembre 2026, et chaque lecture depuis le 24 décembre :
+			avant, un jour d'écoute compte pour une lecture. Les liens d'écoute publics et les vidéos n'y sont pas.
+		</p>
+	</details>
 
 	{#if data.recordings.length === 0}
 		<EmptyState
@@ -101,6 +155,7 @@
 						<th>Auditeurs</th>
 						<th class="total">Membres</th>
 						<th class="total">Lectures</th>
+						<th aria-label="Supprimer"></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -111,17 +166,20 @@
 									<span class="cover"><SongCover songId={recording.song_id} title={recording.song_title} size={36} coverVersion={recording.song_cover_version} /></span>
 									<span class="take-text">
 										<a href={recordingHref(recording.recording_id)} class="take-link">{recording.song_title}</a>
-										<span class="take-number">Prise {recording.take}</span>
+										<span class="take-number">Prise {recording.take}{recording.is_reference ? ' · Référence' : ''}</span>
 									</span>
 								</span>
+								{#if deleteError?.id === recording.recording_id}
+									<p class="message-error" role="alert">{deleteError.message}</p>
+								{/if}
 							</td>
-							<td data-label="Session">
+							<td class="session-cell">
 								<a href="/sessions/{recording.session_id}" class="session">
 									<span class="sheet"><SessionCover date={recording.session_date} type={recording.session_type} /></span>
 									{formatDateOnly(recording.session_date, { day: 'numeric', month: 'short', year: 'numeric' })}
 								</a>
 							</td>
-							<td data-label="Auditeurs">
+							<td class="listeners-cell">
 								{#if recording.listeners.length === 0}
 									<span class="never">Jamais écoutée</span>
 								{:else}
@@ -140,14 +198,34 @@
 									</span>
 								{/if}
 							</td>
-							<td class="total" data-label="Membres">{recording.listeners.length}</td>
+							<td class="total members-cell">{recording.listeners.length}</td>
 							<td class="total" data-label="Lectures">{recording.plays}</td>
+							<td class="action-cell">
+								<button
+									type="button"
+									class="btn btn-ghost btn-sm btn-icon"
+									title="Supprimer la prise"
+									aria-label="Supprimer la prise {recording.take} de {recording.song_title}"
+									onclick={() => (pendingDelete = recording)}
+								><Icon name="trash" /></button>
+							</td>
 						</tr>
 					{/each}
 				</tbody>
 			</table>
 		</div>
 	{/if}
+
+	<ConfirmDialog
+		open={pendingDelete !== null}
+		level="danger"
+		title="Supprimer cette prise ?"
+		message={pendingDelete ? deleteMessage(pendingDelete) : ''}
+		confirmLabel="Supprimer la prise"
+		busy={deleting}
+		onConfirm={deleteTake}
+		onCancel={() => { if (!deleting) pendingDelete = null }}
+	/>
 </main>
 
 <style>
@@ -173,15 +251,15 @@
 
 	.scope { margin: 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
 
-	.privacy {
-		margin: 0 0 var(--space-4);
-		padding: 0.6rem 0.9rem;
-		background: var(--color-bg-subtle);
-		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-lg);
-		font-size: var(--text-sm);
-		color: var(--color-text-secondary);
-	}
+	.privacy { margin: 0 0 var(--space-3); font-size: var(--text-sm); color: var(--color-text-secondary); }
+	.privacy summary { cursor: pointer; list-style: none; }
+	.privacy summary::-webkit-details-marker { display: none; }
+	.privacy p { margin: var(--space-2) 0 0; }
+	.more-link { color: var(--color-accent-dark); text-decoration: underline; white-space: nowrap; }
+
+	/* Une longue liste à parcourir : lignes plus serrées que les autres tableaux. */
+	.listens-table td { padding: 0.35rem 0.5rem; }
+	.listens-table th { padding-inline: 0.5rem; }
 
 	.take,
 	.session,
@@ -208,12 +286,12 @@
 
 	.sheet { width: 30px; height: 30px; flex: none; display: flex; }
 
-	.faces { display: flex; flex: none; padding-left: 0.35rem; }
+	.faces { display: flex; flex: none; padding-left: 0.6rem; }
 
 	/* Pile de photos : chacune mord sur la précédente, cerclée du fond pour s'en détacher. */
 	.face {
 		display: flex;
-		margin-left: -0.35rem;
+		margin-left: -0.6rem;
 		border: 2px solid var(--color-bg);
 		border-radius: var(--radius-pill);
 	}
@@ -237,8 +315,26 @@
 
 	.total { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 
+	.listens-table .action-cell { width: 1%; padding-inline: 0; }
+	.take-cell .message-error { margin: .4rem 0 0; }
+
+	/* Une carte en deux rangées : la prise, sa date et la corbeille, puis qui l'a écoutée. Les
+	   noms sont écrits : ni photos, ni feuillet, ni nombre de membres en plus. */
 	@media (max-width: 640px) {
-		.take-cell { flex-basis: 100%; }
-		.listens-table td.total { font-size: var(--text-xs); }
+		.listens-table tr {
+			display: grid;
+			grid-template: 'take session action' auto 'who plays plays' auto / 1fr auto auto;
+			gap: 0.3rem 0.6rem;
+			padding: 0.5rem 0.65rem;
+			margin-bottom: 0.45rem;
+		}
+		.listens-table td { padding: 0; }
+		.take-cell { grid-area: take; }
+		.session-cell { grid-area: session; font-size: var(--text-xs); }
+		.listeners-cell { grid-area: who; }
+		.listens-table td.total { grid-area: plays; font-size: var(--text-xs); }
+		.listens-table td.members-cell, .faces, .sheet { display: none; }
+		/* La cible garde ses 44 px, sans agrandir la rangée. */
+		.listens-table .action-cell { grid-area: action; width: auto; margin: -0.35rem -0.4rem -0.35rem -0.3rem; }
 	}
 </style>

@@ -1970,16 +1970,22 @@ que personne n'écoute plus — c'est le préalable à tout rangement pour gagne
   provenance, à côté du déposant. Rien tant que personne ne l'a écoutée. Nommer les
   auditeurs désignerait par déduction ceux qui n'ont pas écouté
 - **Le détail est dans `/group/listens`**, réservé aux admins du groupe (`canManageGroup`,
-  admins globaux compris), liée depuis `/group` et `/admin` : **toutes** les prises
+  admins globaux compris), liée depuis `/group` (carte en tête de « Gestion ») et `/admin` : **toutes** les prises
   avec piste audio du groupe actif, chaque auditeur avec le jour de sa dernière écoute.
   Un tableau : la prise (pochette, morceau, numéro), sa session (feuillet, date), les
   auditeurs — photos en pile, noms regroupés par jour (« Julie, Marc (aujourd'hui) ·
   Thomas (hier) ») —, leur nombre et celui des **lectures**, toutes personnes confondues : le
   détail par membre n'est pas montré. Une prise sans écoute y figure aussi, « Jamais écoutée ».
-  La page rappelle que les noms ne se lisent qu'ici, et depuis quand les écoutes sont enregistrées
+  La page rappelle que les noms ne se lisent qu'ici ; « Ce qui est compté » déplie le reste (depuis
+  quand les écoutes sont enregistrées). Lignes serrées : au téléphone, une prise tient en deux rangées,
+  sans photos ni nombre de membres, les noms étant écrits
 - **Trois ordres** (`?tri=`) : Écoutées récemment (par défaut), **Moins écoutées** — à lectures
   égales, la session la plus ancienne d'abord : une prise d'hier sans écoute n'est pas délaissée —,
   Plus écoutées
+- **Une prise s'y supprime** (corbeille en bout de ligne), par la même route que sur sa page. La
+  confirmation `danger` dit ce qu'elle porte : commentaires, playlists, liens d'écoute publics, et si
+  c'est une prise de référence, que la ligne signale aussi. Le tri est gardé. Une à la fois : peu
+  écoutée ne veut pas dire sans valeur, et son titre mène au lecteur pour la réentendre avant
 - **Pas compté** : les enregistrements perso (ils ne sont qu'à leur propriétaire), les liens
   d'écoute publics (voir « Lien d'écoute public » : la dernière ouverture suffit), la vidéo
   YouTube d'une prise, et l'écoute comparée de l'amélioration du son
@@ -2719,8 +2725,9 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
     sessions, l'espace disque des pistes audio
   - **Membres** : une galerie — portrait, instruments, « Admin » —, chacun menant à sa fiche
   - **Lieux** : voir « Lieux et adresses »
-  - **Gestion**, pour l'admin du groupe seulement, du plus courant au plus rare : membres, invitations
-    en attente, « Inviter un membre », puis « Identité », et les liens vers les lieux et les écoutes
+  - **Gestion**, pour l'admin du groupe seulement, du plus courant au plus rare : une carte vers les
+    **écoutes des prises**, qui dit combien n'ont jamais été écoutées (`groupListensSummary`), membres,
+    invitations en attente, « Inviter un membre », puis « Identité », et le lien vers les lieux
 - **Membres**, dans « Gestion » : une ligne chacun, rôle et compte « Inactif » compris. « Retirer du
   groupe » est dans son menu ⋮, absent sur une ligne qu'on ne peut pas retirer. « Inviter un membre », dans
   l'onglet Membres, amène au champ de l'adresse
