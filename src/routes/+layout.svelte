@@ -4,7 +4,7 @@
 	import { onNavigate } from '$app/navigation'
 	import { navigating, page, updated } from '$app/state'
 	import { onMount } from 'svelte'
-	import { isAdmin } from '$lib/types'
+	import { canManageGroup, isAdmin } from '$lib/types'
 	import MiniPlayer from '$lib/components/MiniPlayer.svelte'
 	import NotificationsMenu from '$lib/components/NotificationsMenu.svelte'
 	import GroupSwitcher from '$lib/components/GroupSwitcher.svelte'
@@ -217,7 +217,7 @@
 
 	// Barre latérale (ordinateur) et rail (tablette) : `short` est le libellé du rail,
 	// trop étroit pour « Tableau de bord ».
-	const groupNav: NavItem[] = [
+	const groupNav = $derived<NavItem[]>([
 		{ href: '/', label: 'Tableau de bord', short: 'Accueil', icon: 'home' },
 		{ href: '/fil', label: "Fil d'actualité", short: 'Fil', icon: 'feed' },
 		// Deux vues, liste et calendrier (AgendaHeader.svelte), une seule entrée.
@@ -225,7 +225,10 @@
 		{ href: '/songs', label: 'Morceaux', short: 'Morceaux', icon: 'music' },
 		{ href: '/playlists', label: 'Playlists', short: 'Playlists', icon: 'playlist' },
 		{ href: '/setlists', label: 'Setlists', short: 'Setlists', icon: 'list' },
-	]
+		...(canManageGroup(data.user, data.user?.current_group_id)
+			? [{ href: '/group?gerer', label: 'Gérer le groupe', short: 'Gérer', icon: 'settings', section: ['/group'] } satisfies NavItem]
+			: []),
+	])
 	// Hors groupe : l'espace perso suit l'utilisateur quel que soit le groupe actif.
 	const meNav: NavItem[] = [
 		{ href: '/perso', label: 'Mon espace perso', short: 'Perso', icon: 'user' },

@@ -16,13 +16,20 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Aucune migration. Reconstruire l'image de l'application.
+
+- **Gérer le groupe** — les admins d'un groupe ont un lien « Gérer le groupe » dans le menu (sur téléphone,
+  sous « Plus ») : inviter ou retirer un membre, changer le nom, le logo ou la photo. Dans le profil, « Gérer »
+  suit chaque groupe dont tu es admin.
+
 ## [3.37.0] — 2026-12-28
 
 Migration à appliquer : `070_group_invitations.sql`. Reconstruire l'image de l'application.
 
-- **Invitations** — l'admin d'un groupe invite un nouveau membre avec son adresse e-mail, depuis « Mon
-  groupe » › « Gestion ». La personne reçoit un lien valable 7 jours, choisit son pseudo et son mot de passe,
-  et arrive directement dans le groupe. Si elle a déjà un compte, elle rejoint avec le sien.
+- **Invitations** — l'admin d'un groupe invite un nouveau membre avec son adresse e-mail, dans
+  l'onglet « Gestion » de la page du groupe (nom du groupe en haut à gauche, puis « Infos du groupe »). La
+  personne reçoit un lien valable 7 jours, choisit son pseudo et son mot de passe, et arrive directement dans
+  le groupe. Si elle a déjà un compte, elle rejoint avec le sien.
 - **Suivi des invitations** — celles qui attendent une réponse se lisent au même endroit, et peuvent être
   renvoyées ou retirées.
 

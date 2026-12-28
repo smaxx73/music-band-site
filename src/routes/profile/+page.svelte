@@ -8,6 +8,8 @@
 	import MemberSleeve from '$lib/components/MemberSleeve.svelte'
 	import PageTabs from '$lib/components/PageTabs.svelte'
 	import InstrumentsInput from '$lib/components/InstrumentsInput.svelte'
+	import { switchActiveGroup } from '$lib/group-switch'
+	import { canManageGroup } from '$lib/types'
 	import { tick } from 'svelte'
 	import { afterNavigate } from '$app/navigation'
 	import {
@@ -40,6 +42,20 @@
 	function editInstruments(groupId: number) {
 		instrumentsDraft = [...(data.instruments[groupId] ?? [])]
 		editing = { groupId, part: 'instruments' }
+	}
+
+	// Un autre groupe que l'actif : on y bascule d'abord, sa page n'existant que sous lui.
+	let openingGroup = $state<number | null>(null)
+	let openError = $state<{ groupId: number; message: string } | null>(null)
+	async function manageOtherGroup(groupId: number) {
+		openingGroup = groupId
+		openError = null
+		try {
+			await switchActiveGroup(groupId, '/group', '?gerer')
+		} catch (e) {
+			openError = { groupId, message: e instanceof Error ? e.message : 'Le changement de groupe a échoué.' }
+			openingGroup = null
+		}
 	}
 
 	// La cloche mène ici (`#notifications-<id>`) : le réglage visé s'ouvre d'emblée,
@@ -309,7 +325,15 @@
 						<div class="group-head">
 							<span class="group-name">{g.name}</span>
 							<span class="badge badge-group-{g.role}">{GROUP_ROLE_LABELS[g.role] ?? g.role}</span>
+							{#if canManageGroup(data.user, g.id)}
+								{#if g.id === data.user.current_group_id}
+									<a class="btn-link manage" href="/group?gerer" aria-label="Gérer {g.name}">Gérer</a>
+								{:else}
+									<button type="button" class="btn-link manage" aria-label="Gérer {g.name}" disabled={openingGroup !== null} onclick={() => manageOtherGroup(g.id)}>Gérer</button>
+								{/if}
+							{/if}
 						</div>
+						{#if openError?.groupId === g.id}<p class="message-error" role="alert">{openError.message}</p>{/if}
 
 						<dl class="group-settings">
 							<dt>Instruments</dt>
@@ -553,6 +577,9 @@
 	.group-item:last-child { border-bottom: none; }
 	.group-head { display: flex; align-items: center; gap: 0.5rem; }
 	.group-name { font-weight: 600; }
+	/* Cible au doigt plus grande que le mot, sans écarter la ligne. */
+	.manage { position: relative; font-size: var(--text-sm); }
+	.manage::after { content: ''; position: absolute; inset: -0.65rem -0.5rem; }
 
 	/* Libellé à gauche, valeur et crayon à droite ; replié en pile sur téléphone. */
 	.group-settings {

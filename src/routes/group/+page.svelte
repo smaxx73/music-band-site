@@ -18,6 +18,7 @@
 	import { formatEventTime } from '$lib/event-time'
 	import { activityHref } from '$lib/next-activity'
 	import { sessionPhotoUrl } from '$lib/session-photo'
+	import { page } from '$app/state'
 	import { tabFromHash } from '$lib/page-tabs'
 	import { relativeDayLabel } from '$lib/date'
 	import Icon from '$lib/components/Icon.svelte'
@@ -51,11 +52,15 @@
 	// Consulter d'un côté, gérer de l'autre : tout membre lit les trois premiers onglets,
 	// l'admin du groupe trouve ses réglages dans le dernier.
 	const TABS = ['Aperçu', 'Membres', 'Lieux', 'Gestion'] as const
-	let tab = $state<(typeof TABS)[number]>('Aperçu')
-	afterNavigate(({ to }) => {
-		const target = tabFromHash(TABS, to?.url.hash)
-		if (target && (target !== 'Gestion' || data.canManage)) tab = target
-	})
+	// `?gerer` (« Gérer le groupe ») plutôt que l'ancre : retoucher un lien vers l'ancre déjà
+	// ouverte ne navigue pas, et ne ramènerait pas d'un autre onglet.
+	const wantsManage = (url: URL | undefined) => data.canManage && !!url?.searchParams.has('gerer')
+	let tab = $state<(typeof TABS)[number]>(wantsManage(page.url) ? 'Gestion' : 'Aperçu')
+	function openTab(url: URL | undefined, fallback = tab) {
+		const target = wantsManage(url) ? 'Gestion' : tabFromHash(TABS, url?.hash)
+		tab = target && (target !== 'Gestion' || data.canManage) ? target : fallback
+	}
+	afterNavigate(({ to, type }) => openTab(to?.url, type === 'link' ? 'Aperçu' : tab))
 
 	const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`
 	const facts = $derived(data.group ? [
@@ -118,6 +123,9 @@
 	}
 
 </script>
+
+<!-- Une ancre tapée dans la barre d'adresse, page déjà ouverte : SvelteKit n'y voit pas de navigation. -->
+<svelte:window onhashchange={() => { if (tabFromHash(TABS, location.hash)) openTab(new URL(location.hash, location.origin)) }} />
 
 <svelte:head>
 	<title>{data.group ? data.group.name : 'Mon groupe'}</title>

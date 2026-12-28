@@ -6,7 +6,7 @@
 	import { page } from '$app/state'
 	import Icon from '$lib/components/Icon.svelte'
 	import LegalLinks from '$lib/components/LegalLinks.svelte'
-	import { groupLogoThumbnailUrl, isAdmin } from '$lib/types'
+	import { canManageGroup, groupLogoThumbnailUrl, isAdmin } from '$lib/types'
 	import { switchActiveGroup } from '$lib/group-switch'
 	import { APP_VERSION } from '$lib/version'
 	import type { IconName } from '$lib/icons'
@@ -33,12 +33,15 @@
 	// Le tableau de bord a son onglet « Accueil » : le fil, sans onglet, passe en tête.
 	// Les infos du groupe en dernier — on les consulte bien moins qu'on ne lit le fil.
 	// L'agenda n'y est pas : il a son onglet.
-	const groupEntries: Entry[] = [
+	const groupEntries = $derived<Entry[]>([
 		{ href: '/fil', label: "Fil d'actualité", icon: 'feed' },
 		{ href: '/playlists', label: 'Playlists', icon: 'playlist' },
 		{ href: '/setlists', label: 'Setlists', icon: 'list' },
 		{ href: '/group', label: 'Membres, lieux et réseaux', icon: 'users' },
-	]
+		...(canManageGroup(user, user.current_group_id)
+			? [{ href: '/group?gerer', label: 'Gérer le groupe', icon: 'settings' } satisfies Entry]
+			: []),
+	])
 	const currentGroup = $derived(user.groups.find((g) => g.id === user.current_group_id))
 	const otherGroups = $derived(user.groups.filter((g) => g.id !== user.current_group_id))
 	const meEntries = $derived<Entry[]>([

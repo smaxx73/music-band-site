@@ -1558,6 +1558,10 @@ Trois mises en page, toutes dans `src/routes/+layout.svelte` :
   changer de groupe, choisir **« Mon espace perso »** et ouvrir « Infos du groupe » (`/group`).
   Le menu existe dès qu'il y a un groupe, même seul — l'espace perso en est l'autre entrée —,
   d'où l'absence d'entrée « Mon groupe » dans la navigation
+- **« Gérer le groupe »**, pour qui le peut seulement (`canManageGroup`) : dernière entrée de la section
+  « Groupe » (barre latérale, rail) et de celle de « Plus ». Elle ouvre l'onglet « Gestion » (`/group?gerer`),
+  que rien n'annonçait hors de la page du groupe. Le profil porte « Gérer » à côté de chaque groupe
+  concerné, et bascule d'abord sur ce groupe si ce n'est pas l'actif
 - **Nom court** (`groups.short_name`, migration 066) : facultatif, 16 caractères au plus. Le
   déclencheur du sélecteur l'affiche à la place du nom, en barre latérale comme au téléphone, où
   un nom long se coupe ; le menu, les bandeaux et tout le reste gardent le nom entier. Saisi avec le
@@ -1584,7 +1588,7 @@ Trois mises en page, toutes dans `src/routes/+layout.svelte` :
   d'un morceau, Envoyer un fichier présélectionne le morceau (`/upload?song_id=`)
 - **Plus** (`/plus`) : ce que la barre d'onglets et le rail ne portent pas. D'abord une
   section au nom du groupe actif — Fil (en tête : il n'a pas d'onglet), Playlists,
-  Setlists, puis « Membres, lieux et réseaux » (`/group`) —, ensuite « Changer de groupe »
+  Setlists, « Membres, lieux et réseaux » (`/group`), puis « Gérer le groupe » pour ses admins —, ensuite « Changer de groupe »
   avec les **autres** groupes seulement, enfin espace perso, profil, admin, déconnexion,
   pages légales et version. Ni le groupe actif, ni l'agenda, ni le tableau de bord n'y sont
   répétés : la barre du haut porte le premier, les onglets « Agenda » et « Accueil » les deux autres. Avec un seul

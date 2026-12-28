@@ -33,9 +33,9 @@ export function pathAfterSwitch(pathname: string): string {
 	return DETAIL_PARENT[section] ?? '/'
 }
 
-/** Bascule sur `groupId`, puis recharge `pathAfterSwitch(pathname)`. Lève une `Error`
- *  au message lisible si le serveur refuse. */
-export async function switchActiveGroup(groupId: number, pathname: string): Promise<void> {
+/** Bascule sur `groupId`, puis recharge `pathAfterSwitch(pathname)`, suivi de `search`. Lève
+ *  une `Error` au message lisible si le serveur refuse. */
+export async function switchActiveGroup(groupId: number, pathname: string, search = ''): Promise<void> {
 	const response = await fetch('/api/groups/switch', {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
@@ -46,5 +46,5 @@ export async function switchActiveGroup(groupId: number, pathname: string): Prom
 		throw new Error(body.error ?? 'Le changement de groupe a échoué.')
 	}
 	// Une navigation complète recharge le layout et la page sous le nouveau cookie.
-	location.assign(pathAfterSwitch(pathname))
+	location.assign(pathAfterSwitch(pathname) + search)
 }
