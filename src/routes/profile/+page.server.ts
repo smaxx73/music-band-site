@@ -9,6 +9,7 @@ import { setSessionCookie } from '$lib/server/session'
 import { loginRedirect } from '$lib/redirect'
 import { avatarRequestTooLarge, removeUserAvatar, setUserAvatar } from '$lib/server/avatars'
 import { leaveBlocks, leaveGroup, setMemberInstruments, setMemberNotificationPrefs } from '$lib/server/groups'
+import { notifyGroup } from '$lib/server/notifications'
 import { shareCountsByGroup } from '$lib/server/share-links'
 import { parseNotificationPrefsForm, readNotificationPrefs, type NotificationPrefs } from '$lib/notification-prefs'
 
@@ -130,6 +131,7 @@ export const actions: Actions = {
 
 		const result = await leaveGroup(locals.user.id, groupId, { revokeLinks: data.get('revoke_links') === '1' })
 		if (!result.ok) return fail(result.status, { action: 'leaveGroup', groupId, error: result.error })
+		await notifyGroup({ groupId, actor: locals.user, type: 'member_left', link: '/group?gerer' })
 		return { action: 'leaveGroup', groupId, success: true }
 	},
 

@@ -489,7 +489,7 @@ export type CalendarEvent = {
 
 export type NotificationType =
 	| 'recording' | 'comment' | 'mention' | 'session' | 'playlist' | 'agenda' | 'setlist' | 'post'
-	| 'attendance' | 'deletion_request'
+	| 'attendance' | 'deletion_request' | 'member_left'
 
 // Une notification appartient à un destinataire précis : il n'y a pas de droit à
 // vérifier au-delà de `user_id`, mais l'affichage reste filtré par groupe actif.
@@ -529,6 +529,7 @@ export function notificationLabel(type: NotificationType, count = 1): string {
 		case 'post': return 'a publié'
 		case 'attendance': return 'demande si tu viens'
 		case 'deletion_request': return 'demande la suppression de'
+		case 'member_left': return 'a quitté le groupe'
 	}
 }
 
@@ -544,6 +545,7 @@ export function notificationIcon(type: NotificationType): IconName {
 		case 'post': return 'send'
 		case 'attendance': return 'users'
 		case 'deletion_request': return 'trash'
+		case 'member_left': return 'user'
 	}
 }
 

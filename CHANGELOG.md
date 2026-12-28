@@ -16,6 +16,10 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Migration à appliquer : `071_member_left_notification.sql`. Reconstruire l'image de l'application.
+
+- **Départ d'un membre** — les admins d'un groupe reçoivent une notification quand un membre le quitte.
+
 ## [3.41.0] — 2026-12-28
 
 Aucune migration. Reconstruire l'image de l'application.

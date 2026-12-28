@@ -2757,7 +2757,8 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
 - Ses prises, commentaires et publications restent au groupe. Ses liens d'écoute vers des prises du groupe se
   révoquent au passage s'il le coche, comme au retrait d'un membre
 - Le groupe quitté était l'actif : le premier restant le devient, l'écran le dit, et la lecture en cours s'arrête
-- Pas de notification au groupe
+- **Les admins du groupe sont prévenus** (`member_left`, migration 071), eux seuls : « Marc a quitté le groupe »,
+  vers « Gestion ». Pas quand un admin retire un membre
 
 ## Profil d'un membre (`/profile`)
 
@@ -3038,6 +3039,7 @@ autre par mégarde, ou laisser son téléphone ouvert, engageait toute la platef
   « Agenda partagé »
 - **Demande de suppression** (`deletion_request`) : au déposant et aux admins du groupe
   seulement, non désactivable — voir « Demande de suppression d'une prise »
+- **Départ d'un membre** (`member_left`) : aux seuls admins du groupe, non désactivable — voir « Quitter un groupe »
 - Sept déclencheurs, un par création : prise uploadée (`recording`), commentaire (`comment`),
   session (`session`), playlist (`playlist`), setlist (`setlist`), publication (`post`),
   événement d'agenda (`agenda`, indisponibilité comprise). Une session crée déjà sa notification : l'événement

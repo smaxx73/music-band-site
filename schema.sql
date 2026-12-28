@@ -580,11 +580,13 @@ CREATE TABLE notifications (
     id            SERIAL PRIMARY KEY,
     user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,   -- destinataire
     group_id      INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
-    type          TEXT NOT NULL CHECK (type IN ('recording', 'comment', 'mention', 'session', 'playlist', 'agenda', 'setlist', 'post', 'attendance', 'deletion_request')),
+    type          TEXT NOT NULL CHECK (type IN ('recording', 'comment', 'mention', 'session', 'playlist', 'agenda', 'setlist', 'post', 'attendance', 'deletion_request', 'member_left')),
                                                  -- 'mention' : membre cité (@pseudo) dans un commentaire
                                                  -- 'attendance' : « tu viens ? », on y répond depuis la cloche
                                                  -- 'deletion_request' : demande de supprimer une prise, adressée
                                                  -- à ceux qui le peuvent (migration 056) ; excerpt = le motif
+                                                 -- 'member_left' : un membre est parti de lui-même, dit aux
+                                                 -- seuls admins du groupe (migration 071)
     actor_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
                                                  -- auteur de l'action ; jamais destinataire de la sienne
     actor_name    TEXT NOT NULL,                 -- repli si le compte a disparu

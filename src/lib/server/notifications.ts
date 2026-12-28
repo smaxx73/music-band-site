@@ -72,6 +72,8 @@ function wantedBy(db: Db, input: NotifyInput) {
 	if ((TOGGLE_TYPES as readonly string[]).includes(input.type)) {
 		return db`COALESCE((ug.notification_prefs->>${input.type})::boolean, true)`
 	}
+	// Un départ ne regarde que ceux qui gèrent le groupe ; il ne se désactive pas.
+	if (input.type === 'member_left') return db`ug.role = 'admin'`
 	return db`true`
 }
 
