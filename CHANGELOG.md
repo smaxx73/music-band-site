@@ -16,6 +16,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.45.0] — 2026-12-28
+
 Appliquer `migrations/072_group_emblem.sql`, puis reconstruire l'image de l'application.
 
 - **Visuels plus parlants** — chaque objet a sa forme, la même partout : un disque pour un morceau, une pile de
