@@ -1,9 +1,13 @@
+export type ConfirmOption = { name: string; label: string; hint?: string }
+
 export type ConfirmRequest = {
 	title: string
 	message: string
 	confirmLabel: string
 	/** Voir « Confirmations d'action » dans docs/conventions.md. */
 	level?: 'info' | 'warning' | 'danger'
+	/** Case à cocher de la question, décochée au départ ; cochée, le formulaire envoie `name` = « 1 ». */
+	option?: ConfirmOption
 	/** Appelé si l'on renonce : remettre un `<select>` sur sa valeur, par exemple. */
 	onCancel?: () => void
 }
@@ -37,12 +41,17 @@ export function createSubmitConfirm() {
 			return true
 		},
 
-		confirm() {
+		confirm(optionChecked = false) {
 			if (!pending) return
-			const { form } = pending
+			const { form, option } = pending
 			pending = null
 			approved.add(form)
+			// La case vit dans la fenêtre, hors du formulaire : sa valeur s'y ajoute au moment où
+			// il se lit (de façon synchrone), sans champ caché qui survivrait à cet envoi.
+			const addOption = (e: FormDataEvent) => option && e.formData.set(option.name, '1')
+			if (optionChecked) form.addEventListener('formdata', addOption)
 			form.requestSubmit()
+			form.removeEventListener('formdata', addOption)
 		},
 
 		dismiss() {

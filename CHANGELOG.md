@@ -16,6 +16,11 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Aucune migration. Reconstruire l'image de l'application.
+
+- **Retirer un membre** — s'il a créé des liens d'écoute publics vers des prises du groupe, la confirmation dit
+  combien, et propose de les révoquer en même temps.
+
 ## [3.38.0] — 2026-12-28
 
 Aucune migration. Reconstruire l'image de l'application.

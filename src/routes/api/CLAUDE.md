@@ -120,6 +120,9 @@ Deux niveaux de droits au-delà de l'authentification :
   le contenu en cascade ; `GET /api/groups/[id]/export` en fournit l'archive JSON préalable.
   Une archive ne contient jamais de `password_hash`.
 
+`DELETE /api/groups/[id]/members/[userId]?revoke_links=true` révoque en plus, dans la même transaction,
+les liens d'écoute publics que ce membre a créés vers les prises du groupe ; sans lui, ils restent.
+
 Les routes **`api/admin/`** sont réservées aux admins globaux (`isAdmin`, `403` sinon) :
 `GET /api/admin/backup` rend le dump `pg_dump` complet, `GET /api/admin/stats` les compteurs
 du groupe actif et le volume audio. `GET /api/recordings/[id]/peaks` rend la forme d'onde

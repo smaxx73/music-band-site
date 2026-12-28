@@ -336,7 +336,7 @@
 												method="POST"
 												action="?/removeMember"
 												use:enhance={({ formElement, cancel }) => {
-													if (ask.intercept(formElement, cancel, removeMemberRequest(m.display_name))) return
+													if (ask.intercept(formElement, cancel, removeMemberRequest(m.display_name, data.shareCounts[m.id]))) return
 													busyMemberId = m.id
 													return ({ update }) => { busyMemberId = null; return update() }
 												}}
@@ -561,6 +561,7 @@
 		title={ask.pending?.title ?? ''}
 		message={ask.pending?.message ?? ''}
 		confirmLabel={ask.pending?.confirmLabel}
+		option={ask.pending?.option}
 		onConfirm={ask.confirm}
 		onCancel={ask.dismiss}
 	/>

@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'crypto'
+import type { TransactionSql } from 'postgres'
 import sql from './db'
 import { sealer } from './seal'
 import type { ShareDurationDays, ShareLinkView, ShareTarget } from '$lib/types'
@@ -145,6 +146,37 @@ export async function findShareLink(id: number): Promise<{ id: number; target: S
 /** Révoquer, c'est supprimer : un lien révoqué n'a plus rien à garder. */
 export async function deleteShareLink(id: number): Promise<void> {
 	await sql`DELETE FROM share_links WHERE id = ${id}`
+}
+
+/**
+ * Liens valides que chaque compte a créés vers les prises d'un groupe. Ceux d'un
+ * enregistrement perso n'y entrent pas, même publié dans le groupe : ils sont à son
+ * propriétaire, et un admin n'a pas à en connaître l'existence.
+ */
+export async function shareCountsByMember(groupId: number): Promise<Map<number, number>> {
+	const rows = await sql<{ user_id: number; count: number }[]>`
+		SELECT sl.created_by_user_id AS user_id, COUNT(*)::int AS count
+		FROM share_links sl
+		JOIN recordings r  ON r.id = sl.recording_id
+		JOIN sessions ses  ON ses.id = r.session_id
+		WHERE ses.group_id = ${groupId} AND sl.created_by_user_id IS NOT NULL AND sl.expires_at > now()
+		GROUP BY sl.created_by_user_id
+	`
+	return new Map(rows.map((r) => [r.user_id, r.count]))
+}
+
+/** Révoque ces mêmes liens pour un compte, dans la transaction qui le retire du groupe. */
+export async function revokeMemberShareLinks<T extends Record<string, unknown>>(
+	tx: TransactionSql<T>,
+	groupId: number,
+	userId: number
+): Promise<void> {
+	await tx`
+		DELETE FROM share_links sl
+		USING recordings r, sessions ses
+		WHERE r.id = sl.recording_id AND ses.id = r.session_id
+			AND ses.group_id = ${groupId} AND sl.created_by_user_id = ${userId}
+	`
 }
 
 /** Ce qu'un visiteur anonyme voit d'un enregistrement — et rien de plus. */

@@ -23,14 +23,16 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 	return json(result.value)
 }
 
-export const DELETE: RequestHandler = async ({ locals, params }) => {
+export const DELETE: RequestHandler = async ({ locals, params, url }) => {
 	if (!locals.user) return json({ error: 'Non autorisé' }, { status: 401 })
 
 	const groupId = parseInt(params.id)
 	const userId = parseInt(params.userId)
 	if (isNaN(groupId) || isNaN(userId)) return json({ error: 'ID invalide.' }, { status: 400 })
 
-	const result = await removeGroupMember(locals.user, groupId, userId)
+	const result = await removeGroupMember(locals.user, groupId, userId, {
+		revokeLinks: url.searchParams.get('revoke_links') === 'true'
+	})
 	if (!result.ok) return json({ error: result.error }, { status: result.status })
 
 	return json({ success: true })

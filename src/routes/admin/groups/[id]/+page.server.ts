@@ -14,6 +14,7 @@ import { canAssignGroupAdmin, canDeleteGroup, isAdmin } from '$lib/types'
 import { invitationActions } from '$lib/server/invitation-actions'
 import { INVITATION_DAYS, listInvitations } from '$lib/server/invitations'
 import { canSendMail } from '$lib/server/mailer'
+import { shareCountsByMember } from '$lib/server/share-links'
 
 // Chaque `load` d'administration vérifie le rôle : le layout ne suffit pas, une requête de
 // données peut demander la page sans lui. Les actions, elles, passent par les helpers de
@@ -48,6 +49,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	return {
 		group,
 		members,
+		shareCounts: Object.fromEntries(await shareCountsByMember(id)),
 		allUsers,
 		invitations: await listInvitations(locals.user, id),
 		canSendMail: canSendMail(),
@@ -123,7 +125,7 @@ export const actions: Actions = {
 
 		if (isNaN(userId)) return fail(400, { action: 'removeMember', error: 'ID invalide.' })
 
-		const result = await removeGroupMember(locals.user, id, userId)
+		const result = await removeGroupMember(locals.user, id, userId, { revokeLinks: data.get('revoke_links') === '1' })
 		if (!result.ok) return toFail('removeMember', result, { id: userId })
 	},
 

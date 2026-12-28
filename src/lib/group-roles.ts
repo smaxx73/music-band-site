@@ -19,12 +19,24 @@ export function groupRoleChangeRequest(form: HTMLFormElement, memberName: string
 	}
 }
 
-/** Question posée avant de retirer un membre d'un groupe. */
-export function removeMemberRequest(memberName: string): ConfirmRequest {
+/**
+ * Question posée avant de retirer un membre d'un groupe. S'il a créé des liens d'écoute
+ * publics encore valides, elle propose de les révoquer : décoché d'office, c'est sans retour.
+ */
+export function removeMemberRequest(memberName: string, shareCount = 0): ConfirmRequest {
 	return {
 		level: 'warning',
 		title: 'Retirer ce membre ?',
 		message: `${memberName} n'aura plus accès au groupe. Ses sessions, prises et commentaires y restent, et il pourra y être ajouté de nouveau.`,
-		confirmLabel: 'Retirer du groupe'
+		confirmLabel: 'Retirer du groupe',
+		option: shareCount > 0 ? {
+			name: 'revoke_links',
+			label: shareCount > 1
+				? `Révoquer aussi les ${shareCount} liens d'écoute publics créés par ${memberName}`
+				: `Révoquer aussi le lien d'écoute public créé par ${memberName}`,
+			hint: shareCount > 1
+				? 'Sinon, ils restent ouverts jusqu’à leur expiration. Un lien révoqué ne se rétablit pas.'
+				: 'Sinon, il reste ouvert jusqu’à son expiration. Un lien révoqué ne se rétablit pas.'
+		} : undefined
 	}
 }

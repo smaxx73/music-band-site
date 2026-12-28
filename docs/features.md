@@ -1795,7 +1795,8 @@ membre. C'est la **seule** porte de l'application qui s'ouvre sans connexion.
 - **Expiration toujours** : 1 semaine, 1 mois ou **6 mois** (défaut). Un lien expiré
   n'ouvre plus rien et disparaît de la liste. **Révoquer** supprime la ligne, après une
   confirmation `warning` : c'est sans retour — un lien recréé a une autre adresse, et
-  celui déjà envoyé reste mort
+  celui déjà envoyé reste mort. Retirer un membre du groupe propose de révoquer ceux qu'il a créés — voir
+  « Groupe actif »
 - Le jeton est **revérifié à chaque requête**, page comme fichier : un lien révoqué coupe
   aussitôt, lecture en cours comprise. Lien expiré, révoqué ou inventé : même `404`, aucun
   ne doit se reconnaître
@@ -2733,6 +2734,11 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
   ni promouvoir un membre, ni retirer un autre admin de groupe (ce qui l'empêche aussi de se
   retirer lui-même)
 - Le dernier membre d'un groupe ne peut pas être retiré : le contenu deviendrait inatteignable
+- **Retirer un membre** demande confirmation. S'il a créé des **liens d'écoute publics** encore valides vers
+  des prises du groupe, la question en dit le nombre et propose de les révoquer aussi. Décoché d'office : une
+  prise est au groupe, ses liens lui servent encore, et révoquer est sans retour. Les deux se font dans la même
+  transaction. Les liens de son espace perso n'y sont ni comptés ni touchés : ils sont à lui. Vaut aussi sur
+  `/admin/groups/[id]`
 
 ## Profil d'un membre (`/profile`)
 

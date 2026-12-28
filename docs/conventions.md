@@ -279,7 +279,7 @@ Sur un formulaire `use:enhance`, un `onsubmit` qui appelle `preventDefault()` **
 rien** : le gestionnaire de SvelteKit envoie quand même. La confirmation passe par
 `createSubmitConfirm` (`src/lib/confirm-submit.svelte.ts`), appelé en tête de la fonction
 `enhance` : il annule l'envoi par `cancel()`, pose la question, et relance le formulaire
-sur « oui ».
+sur « oui ». `option` y ajoute une case à cocher, dont la valeur part avec le formulaire.
 
 ## Base de données
 - SQL brut via `postgres.js` — pas de Prisma, pas de Drizzle

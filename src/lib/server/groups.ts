@@ -3,6 +3,7 @@ import { basename } from 'path'
 import sql from './db'
 import { audioPath, originalAudioPath, removeRecordingFiles, totalFileSize } from './storage'
 import { cutPartPaths } from './mp3-cut'
+import { revokeMemberShareLinks } from './share-links'
 import { imageFrame, imageThumbnail } from './ffmpeg'
 import {
 	canAssignGroupAdmin,
@@ -155,10 +156,15 @@ export async function setGroupMemberRole(
 	return { ok: true, value: member }
 }
 
+/**
+ * `revokeLinks` : révoquer aussi les liens d'écoute publics que le membre a créés vers les
+ * prises du groupe. Jamais d'office — une prise est au groupe, et ses liens lui servent encore.
+ */
 export async function removeGroupMember(
 	actor: RoleBearer,
 	groupId: number,
-	userId: number
+	userId: number,
+	{ revokeLinks = false }: { revokeLinks?: boolean } = {}
 ): Promise<GroupOpResult<{ user_id: number }>> {
 	if (!canManageGroup(actor, groupId)) return fail(403, FORBIDDEN)
 
@@ -178,11 +184,15 @@ export async function removeGroupMember(
 		return fail(409, 'Impossible de retirer le dernier membre du groupe.')
 	}
 
-	const [deleted] = await sql<{ user_id: number }[]>`
-		DELETE FROM user_groups
-		WHERE user_id = ${userId} AND group_id = ${groupId}
-		RETURNING user_id
-	`
+	const deleted = await sql.begin(async (tx) => {
+		const [row] = await tx<{ user_id: number }[]>`
+			DELETE FROM user_groups
+			WHERE user_id = ${userId} AND group_id = ${groupId}
+			RETURNING user_id
+		`
+		if (row && revokeLinks) await revokeMemberShareLinks(tx, groupId, userId)
+		return row
+	})
 	if (!deleted) return fail(404, 'Membre introuvable.')
 
 	return { ok: true, value: deleted }
