@@ -5,7 +5,8 @@ version dépend de l’impact sur les usages, les données et le déploiement.
 
 - **MAJEUR** — rupture fonctionnelle ou technique incompatible avec les usages ou
   l’installation existante, par exemple la suppression d’une fonctionnalité, une perte
-  de données ou un changement d’infrastructure obligatoire.
+  de données ou un changement d’infrastructure obligatoire. Une étape qui change ce qu’est
+  l’application peut aussi l’ouvrir, même compatible : l’analyse musicale des prises (4.0.0).
 - **MINEUR** — nouvelle fonctionnalité ou évolution compatible, y compris une migration
   qui reprend intégralement les données. Supprimer une table ou une colonne après
   transfert et vérification de son contenu reste une évolution mineure si les usages
@@ -16,32 +17,30 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
-Appliquer `migrations/076_song_grids.sql` et reconstruire l'image de l'application.
+## [4.0.0] — 2026-12-29
 
-- **Grille de référence d'un morceau** — une fois la grille d'une prise corrigée, « Valider celle-ci comme référence » en
-  fait celle du morceau. Elle se lit dans le nouvel onglet « Grille » de sa page.
-- **Comparer une prise à la référence** — la grille d'une prise dit combien de ses mesures lui ressemblent, et « Comparer »
-  montre lesquelles diffèrent, sont en plus ou manquent. « Reprendre ses sections » y reporte couplets et refrains, à
-  valider.
-- **Mesures plus courtes** — quand un accord ne dure que deux temps à chaque tour, l'analyse le reconnaît : la mesure
-  s'affiche en 2/4 et les suivantes ne sont plus décalées. Pour une grille déjà proposée, choisissez « Refaire l'analyse ».
+Appliquer dans l'ordre `migrations/073_tempo.sql`, `migrations/074_recording_chords.sql`,
+`migrations/075_recording_grids.sql` et `migrations/076_song_grids.sql`, puis reconstruire l'image de l'application. Cette
+version remplace la 3.46.0 et en reprend le contenu.
 
-## [3.46.0] — 2026-12-29
-
-Appliquer `migrations/073_tempo.sql`, `migrations/074_recording_chords.sql` puis `migrations/075_recording_grids.sql`, et
-reconstruire l'image de l'application.
-
+- **BandStash écoute vos prises** — tempo, accords, mesures, couplets et refrains : l'application propose une lecture de ce
+  que vous avez joué. Tout est repéré automatiquement : votre oreille garde le dernier mot.
 - **Tempo de vos prises** — chaque prise affiche le tempo auquel elle a été jouée. Touchez-le pour voir s'il a bougé,
   l'écart avec la fiche du morceau, ou les passages quand il y a plusieurs tempi.
 - **Tempo d'un morceau** — la fiche accepte un seul tempo, plusieurs (en disant combien), ou un tempo variable exprès.
   S'il manque, la page d'une prise propose de le remplir d'après ce qu'elle a mesuré.
 - **Accords d'une prise** — sous le lecteur, « Accords » montre ceux qui sont joués et suit la lecture. Touchez-en un pour
-  l'écouter. Ils sont repérés automatiquement : votre oreille garde le dernier mot.
+  l'écouter.
 - **Grille d'une prise** — au même endroit, « Analyser la prise » propose ses mesures et ses accords, qui s'allument en
-  écoutant. Corrigez un accord, replacez le premier temps, nommez les sections et mettez-les en boucle pour les travailler.
-  Rien n'est partagé avant « Valider la grille », et les versions précédentes se rouvrent.
+  écoutant. Une mesure plus courte qui revient à chaque tour s'affiche avec sa signature (2/4). Corrigez un accord, replacez
+  le premier temps, mettez une section en boucle pour la travailler. Les versions précédentes se rouvrent.
 - **Couplet, refrain, pont** — l'analyse propose aussi la structure du morceau, en tirets avec un « ? », et repère où le
   chant entre. Écoutez, corrigez le nom ou le début, et validez : une section, ou d'un geste tous les passages semblables.
+- **Grille de référence d'un morceau** — une fois la grille d'une prise corrigée, « Valider celle-ci comme référence » en
+  fait celle du morceau. Elle se lit dans le nouvel onglet « Grille » de sa page.
+- **Comparer une prise à la référence** — la grille d'une prise dit combien de ses mesures lui ressemblent, et « Comparer »
+  montre lesquelles diffèrent, sont en plus ou manquent. « Reprendre ses sections » y reporte couplets et refrains, à
+  valider.
 
 ## [3.45.0] — 2026-12-28
 
