@@ -17,6 +17,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [4.1.0] — 2026-12-29
+
 Appliquer `migrations/077_recording_stems.sql`, puis reconstruire l'image de l'application. Prévoir 2,8 Go de mémoire libre sur le
 serveur : voir « Pistes séparées des prises » dans `deploy.md`.
 
@@ -25,7 +27,9 @@ serveur : voir « Pistes séparées des prises » dans `deploy.md`.
   minutes, une fois pour tout le groupe, et chaque piste se télécharge.
 - **Grille plus juste** — une fois les pistes d'une prise séparées, l'analyse de sa grille s'en sert pour lire un peu mieux les
   accords. Avec un batteur, elle suit aussi mieux le tempo : intros et passages lents tombent plus souvent sur la bonne mesure.
-  Relancez-la pour en profiter.
+  Une grille analysée avant propose de refaire l'analyse avec les pistes.
+- **Grille plus facile à prendre en main** — elle s'ouvre par « Grille et accords », s'analyse d'un seul bouton, et dit combien de
+  mesures sont à vérifier en y menant. « Garder pour le groupe » dit ce qu'il fait, et « En boucle » lance la lecture.
 - **Comparaison avec la grille de référence** — elle ne se bloque plus quand une prise s'arrête au milieu d'une mesure de la
   référence.
 
