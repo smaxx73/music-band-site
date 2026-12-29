@@ -216,6 +216,13 @@
 		if (at > 0) player.seek(at)
 	}
 
+	/** « Écouter » d'ici : y aller et lancer la lecture, là où `seekTo` ne fait que déplacer. */
+	function listenFrom(at: number) {
+		if (!sharedTrackMatches) return playThisRecording(at)
+		player.seek(at)
+		player.play()
+	}
+
 	// Un seul lecteur actif à l'écran. Revenir à l'audio n'a rien à arrêter : le lecteur
 	// vidéo est retiré de la page, et détruit avec lui.
 	function selectView(next: 'audio' | 'video') {
@@ -983,7 +990,7 @@
 				<TakeGrid recordingId={recording.id} time={playerState.currentTime}
 					duration={playerState.duration || (recording.duration_s ?? 0)}
 					bpm={recording.tempo_analysis && recording.tempo_analysis.kind !== 'unknown' ? recording.tempo_analysis.bpm : null}
-					onseek={seekTo} onpresent={(present) => (gridShown = present)} />
+					onseek={seekTo} onlisten={listenFrom} onpresent={(present) => (gridShown = present)} />
 			{/key}
 		</div>
 	{/if}

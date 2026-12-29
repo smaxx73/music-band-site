@@ -17,6 +17,13 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [4.0.1] — 2026-12-29
+
+Aucune migration. Reconstruire l'image de l'application.
+
+- **Écouter une mesure ou une section** — pendant la correction d'une grille, ces boutons lancent la lecture. Ils ne
+  faisaient que déplacer le curseur quand la prise était en pause.
+
 ## [4.0.0] — 2026-12-29
 
 Appliquer dans l'ordre `migrations/073_tempo.sql`, `migrations/074_recording_chords.sql`,

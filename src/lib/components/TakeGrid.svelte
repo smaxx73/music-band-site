@@ -23,13 +23,15 @@
 	import { compareGrids } from '$lib/song-grid'
 	import { TEMPO_MAX_BPM, TEMPO_MIN_BPM } from '$lib/tempo'
 
-	let { recordingId, time, duration, bpm = null, onseek, onpresent }: {
+	let { recordingId, time, duration, bpm = null, onseek, onlisten, onpresent }: {
 		recordingId: number
 		time: number
 		duration: number
 		/** Tempo mesuré de la prise : le départ proposé à l'analyse. */
 		bpm?: number | null
 		onseek: (seconds: number) => void
+		/** Aller à cet instant et lancer la lecture. */
+		onlisten: (seconds: number) => void
 		/** Une grille est à l'écran : la bande d'accords n'a plus rien à ajouter. */
 		onpresent?: (present: boolean) => void
 	} = $props()
@@ -387,8 +389,8 @@
 				<button type="button" class="filter-pill" class:active={panel === 'sections'} aria-pressed={panel === 'sections'} onclick={() => (panel = 'sections')}>Sections</button>
 				<button type="button" class="filter-pill" class:active={panel === 'bars'} aria-pressed={panel === 'bars'} onclick={() => (panel = 'bars')}>Mesures</button>
 			</div>
-			{#if panel === 'sections'}<GridSections grid={draft} {time} onchange={change} {onseek} />
-			{:else if selected}<GridBarEditor grid={draft} barId={selected} {time} onchange={change} onselect={(id) => (selected = id)} {onseek} />{/if}
+			{#if panel === 'sections'}<GridSections grid={draft} {time} onchange={change} {onlisten} />
+			{:else if selected}<GridBarEditor grid={draft} barId={selected} {time} onchange={change} onselect={(id) => (selected = id)} {onseek} {onlisten} />{/if}
 			<div class="save">
 				<button class="btn btn-ghost" disabled={!history.length} onclick={undo}>Défaire</button>
 				<button class="btn btn-secondary" onclick={cancelEdit}>Annuler</button>

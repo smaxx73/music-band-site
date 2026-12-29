@@ -6,11 +6,11 @@
 	} from '$lib/recording-grid'
 	import { formatTimecode } from '$lib/youtube'
 
-	let { grid, time, onchange, onseek }: {
+	let { grid, time, onchange, onlisten }: {
 		grid: GridV1
 		time: number
 		onchange: (next: GridV1) => void
-		onseek: (seconds: number) => void
+		onlisten: (seconds: number) => void
 	} = $props()
 
 	const OTHER = '…'
@@ -47,7 +47,7 @@
 			{@const suggested = part.review === 'suggested'}
 			{@const others = twins(grid, part.id)}
 			<li class={partTint(part.label)} class:suggested aria-current={now >= part.start_ms && now < part.end_ms ? 'true' : undefined}>
-				<button type="button" class="btn btn-ghost btn-sm" aria-label={`Écouter ${titles.get(part.id)}`} onclick={() => onseek(part.start_ms / 1000)}>
+				<button type="button" class="btn btn-ghost btn-sm" aria-label={`Écouter ${titles.get(part.id)}`} onclick={() => onlisten(part.start_ms / 1000)}>
 					<Icon name="play" size="0.8rem" /> {formatTimecode(part.start_ms / 1000)}
 				</button>
 				{#if writing === part.id}

@@ -8,13 +8,14 @@
 		showChord, similarPassages, splitBar, trustDownbeat, type GridV1, type Similar
 	} from '$lib/recording-grid'
 
-	let { grid, barId, time, onchange, onselect, onseek }: {
+	let { grid, barId, time, onchange, onselect, onseek, onlisten }: {
 		grid: GridV1
 		barId: string
 		time: number
 		onchange: (next: GridV1) => void
 		onselect: (id: string) => void
 		onseek: (seconds: number) => void
+		onlisten: (seconds: number) => void
 	} = $props()
 
 	const rank = $derived(grid.bars.findIndex((bar) => bar.id === barId))
@@ -81,7 +82,7 @@
 			<button type="button" class="btn btn-ghost btn-icon" aria-label="Mesure précédente" disabled={rank === 0} onclick={() => step(-1)}><Icon name="chevron-left" /></button>
 			<strong>{bar.meter ? 'Mesure' : 'Passage libre'} à {formatTimecode(bar.start_ms / 1000)}</strong>
 			<button type="button" class="btn btn-ghost btn-icon" aria-label="Mesure suivante" disabled={rank === grid.bars.length - 1} onclick={() => step(1)}><Icon name="chevron-right" /></button>
-			<button type="button" class="btn btn-secondary btn-sm" onclick={() => onseek(bar.start_ms / 1000)}><Icon name="play" size="0.8rem" /> Écouter</button>
+			<button type="button" class="btn btn-secondary btn-sm" onclick={() => onlisten(bar.start_ms / 1000)}><Icon name="play" size="0.8rem" /> Écouter</button>
 			{#if nextDoubt}
 				<button type="button" class="btn-link next" onclick={() => { onselect(nextDoubt.id); onseek(nextDoubt.start_ms / 1000) }}>Suivante à vérifier ({doubtCount})</button>
 			{/if}
