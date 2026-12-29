@@ -270,6 +270,8 @@ export function compareGrids(grid: GridV1, song: SongGridV1): Comparison | null 
 		if (start > last) return unplayed.after++
 		let r = start + bar.beats.length
 		while (back[r] < 0) r++
+		// La prise s'arrête au milieu de cette mesure : plus rien ne suit.
+		if (r >= back.length) return unplayed.after++
 		const next = take[back[r]]
 		const at = next.pulse * 2 >= bars[next.bar].beats.length ? next.bar + 1 : next.bar
 		// Jouées sans pulsation nette, elles ne manquent pas.

@@ -17,6 +17,9 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+- **Comparaison avec la grille de référence** — elle ne se bloque plus quand une prise s'arrête au milieu d'une mesure de la
+  référence.
+
 ## [4.0.1] — 2026-12-29
 
 Aucune migration. Reconstruire l'image de l'application.

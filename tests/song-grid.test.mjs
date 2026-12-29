@@ -81,6 +81,16 @@ test('une prise partielle n’est pas une prise fausse', () => {
 	assert.deepEqual(result.missing, [])
 })
 
+test('une prise coupée au milieu d’une mesure de la référence se compare quand même', () => {
+	const cut = take(SONG.slice(0, 31))
+	const { end_ms } = cut.bars.at(-1)
+	cut.bars.push({ ...cut.bars.at(-1), id: 'b32', start_ms: end_ms, end_ms: end_ms + 500, meter: { numerator: 1, denominator: 4 },
+		chords: [{ pulse: 0, symbol: 'F#' }] })
+	const result = compareGrids(cut, reference)
+	assert.deepEqual(result.unplayed, { before: 0, after: 1 })
+	assert.deepEqual(result.missing, [])
+})
+
 test('un capo plus haut : même grille, dite dans le ton de la prise', () => {
 	const up = { Bm: 'C#m', G: 'A', D: 'E', A: 'B', Em: 'F#m', 'F#m': 'G#m', 'F#': 'G#' }
 	const bars = SONG.map((text) => text.split(' ').map((chord) => up[chord]).join(' '))
