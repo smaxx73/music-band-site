@@ -122,6 +122,23 @@ class PureTest(unittest.TestCase):
         self.assertEqual([b['start'] for b in bars], list(range(0, 16, 2)))
         self.assertEqual([[c['symbol'] for c in b['chords']] for b in bars[:4]], [['Am'], ['F'], ['C'], ['G']])
 
+    def test_an_intro_without_drums_takes_the_tempo_the_drummer_brings(self):
+        def tempi(intro, drums, entry):
+            return [float(line[0]) for _, _, line in harmony.counted_in([[0, 24, np.full(24, intro)], [24, 90, np.full(66, drums)]], entry)]
+        self.assertAlmostEqual(tempi(105., 140., 25)[0], 140)
+        self.assertEqual(tempi(120., 140., 25), [120, 140])  # une intro vraiment plus lente le reste
+        self.assertEqual(tempi(105., 140., 3), [105, 140])   # le batteur jouait déjà
+
+    def test_tells_a_drummer_from_leftovers(self):
+        rng = np.random.default_rng(3)
+        hits = np.zeros(RATE * 30)
+        for at in range(10 * RATE, 30 * RATE - 600, RATE // 2):
+            hits[at:at + 600] = rng.normal(0, .4, 600) * np.exp(-np.arange(600) / 120)
+        with tempfile.TemporaryDirectory() as folder:
+            path = saved(folder, hits)
+            self.assertIn(harmony.drummer(path, (hits ** 2).mean() * 4), (9, 10))
+            self.assertIsNone(harmony.drummer(path, (hits ** 2).mean() * 1000))
+
     def test_one_shift_is_followed_in_the_count(self):
         score = np.zeros(80)
         score[0:40:4] = 6

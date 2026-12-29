@@ -3525,11 +3525,19 @@ Couper la basse pour jouer la sienne, écouter la voix seule, vérifier ce que f
 ### Ce que l'analyse y gagne
 
 Quand les pistes existent, la grille de la prise s'en sert : les accords se lisent sur la basse et les autres instruments, sans la voix
-ni la batterie, et les attaques de la batterie aident à placer les temps. Une grille déjà analysée se propose de nouveau si on la
+ni la batterie. Une grille déjà analysée se propose de nouveau si on la
 redemande ; celle qu'un membre a enregistrée ne bouge pas. La bande des accords entendus, elle, reste lue sur la prise entière.
 
 - **Un gain réel, mais modeste.** Sur 24 prises de 7 morceaux dont la grille est écrite : bonne fondamentale 83,7 % du temps contre
   81 %, majeur ou mineur compris 75,7 % contre 72,1 %. Deux prises d'un même morceau se ressemblent à 65,8 % contre 62,3 %
 - Sur la prise relue par le groupe, presque rien ne change : 109 fondamentales sur 110 au lieu de 108, les mêmes barres
+- **Avec un batteur, les mesures** : tempo et temps se suivent sur la batterie, la basse et les autres instruments, sans la voix. Une intro
+  sans batterie, comptée aux 3/4 ou aux 4/3 de son tempo, prend celui auquel le batteur entre (`counted_in`). Le gain est local, mais
+  franc : cinquante secondes de « Restart » (prise 9) étaient comptées à 157 BPM au lieu de 122, accords à cheval sur les barres
+  - Sans batteur (`drummer`), le tempo se suit sur la prise entière. La piste « batterie » n'y porte que des restes, les attaques les plus
+    sèches : ajoutées aux autres, elles aident un peu à placer les temps
+  - **La batterie seule ne suffit pas** : elle se tait, ou se dédouble. Sur la prise relue, 68 barres justes au lieu de 111
+  - **Grosse caisse et caisse claire** tombent bien où on les attend (1 et 2-4), mais les ajouter au choix du premier temps n'a rien changé :
+    les accords et la basse le trouvaient déjà
 - **La voix isolée ne sert pas aux sections** : le chant s'y repère plus nettement, mais les couplets et refrains n'en sortaient
   meilleurs que sur « Hero », et parfois moins bons sur « Shower of Seeds »

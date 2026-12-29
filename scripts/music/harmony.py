@@ -2,8 +2,8 @@
 
 Trois lectures du même son : le tempo suivi (tempo.py), les accords entendus (chords.py), et
 Librosa, qui place les temps, donne la tonalité et un second avis sur chaque accord. Quand la prise a
-été séparée en pistes (separate.py), accords et basse se lisent sans la voix ni la batterie. Rien ici
-n'est sûr : tout est une proposition, que les musiciens corrigent.
+été séparée en pistes (separate.py), accords et basse se lisent sans la voix ni la batterie, et les temps
+sans la voix quand il y a une batterie. Rien ici n'est sûr : tout est une proposition, que les musiciens corrigent.
 """
 import os
 
@@ -40,6 +40,9 @@ SLIP = 12
 HALF, RECURS = 3, 3
 # Le motif reconnu, chacun de ses retours coûte moins.
 KNOWN = 1
+# Sous le niveau de la prise de plus que cela (dB), la piste « batterie » ne porte que des restes : 2 à 10
+# avec un batteur, plus de 25 sans, sur 24 prises.
+NO_DRUMS = 18
 # Un accord plus court, hors de toute mesure, n'est qu'un bruit.
 MIN_FREE_S = .8
 
@@ -355,19 +358,54 @@ def whole(path):
 
 
 def struck(flux, drums):
-    """Les attaques de la prise, celles de la batterie comptées deux fois."""
+    """Sans batteur, la piste « batterie » ne garde que les attaques les plus sèches de la prise : elles
+    aident un peu, comptées en plus."""
     flux = flux / (flux.std() + 1e-9)
     shared = min(len(flux), len(drums))
     flux[:shared] += drums[:shared] / (drums.std() + 1e-9)
     return flux
 
 
+def drummer(path, power):
+    """La seconde où la batterie entre pour de bon ; `None` : pas de batteur. `power` : celle de la prise."""
+    seconds = [(abs(y).max(), (y ** 2).mean()) for y in pcm(path, RATE, RATE)]
+    peaks, loud = np.array(seconds).T
+    if 10 * np.log10((loud.mean() + 1e-12) / (power + 1e-12)) < -NO_DRUMS:
+        return None
+    playing = peaks > .25 * np.percentile(peaks, 75)
+    # Six secondes de suite, à une près : ni un compte aux baguettes, ni un coup isolé.
+    settled = np.flatnonzero(np.convolve(playing, np.ones(6), 'valid') >= 5)
+    return int(settled[0]) if len(settled) else None
+
+
+def counted_in(rows, entry):
+    """Une intro sans batterie se compte parfois aux 3/4 ou aux 4/3 de son tempo. Celui auquel le batteur
+    entre tranche."""
+    after = next((row for row in rows if row[1] > entry + 8), None)
+    if after is None:
+        return rows
+    first = max(0, entry - after[0])
+    played = np.median(after[2][first:first + 20])
+    result = []
+    for a, b, line in rows:
+        if a < after[0] and b <= max(entry, after[0]) + 2:
+            ratio = played / np.median(line)
+            line = line * next((f for f in (4 / 3, 3 / 4, 2 / 3, 3 / 2) if abs(ratio / f - 1) < .05), 1)
+        result.append([a, b, line])
+    return result
+
+
 def analyze(job):
     y, stems = whole(job['path']), job.get('stems')
     duration, count = len(y) / RATE, job.get('count') or 4
     timbre, level = colour(y)
-    band = job['path']
+    band = rhythm = job['path']
+    entry = None
     if stems:
+        entry = drummer([stems['drums']], (y ** 2).mean())
+        if entry is not None:
+            # La voix brouille le tempo ; la batterie seule, elle, le perd dès qu'elle se tait ou se dédouble.
+            rhythm = [stems['drums'], stems['bass'], stems['other']]
         # Sans la voix ni la batterie, les accords et la basse ressortent.
         band = [stems['bass'], stems['other']]
         size, y = len(y), whole(band)[:len(y)]
@@ -380,10 +418,10 @@ def analyze(job):
     sound = pitches(held)
     others = second_opinion(sound)
     names = chords.FLATS if any('b' in (name or '') for _, name in events) else chords.SHARPS
-    flux, rows = pulse(job['path'], job.get('bpm'))
-    if stems:
+    flux, rows = pulse(rhythm, job.get('bpm'))
+    if stems and entry is None:
         flux = struck(flux, tempo.onsets([stems['drums']]))
-    regions = beats(flux, rows)
+    regions = beats(flux, counted_in(rows, entry) if entry else rows)
     clues = [accents(at, events, held) for at in regions]
     short = [halves(at, clue, count, events) for at, clue in zip(regions, clues)]
     places = [downbeats(WEIGHTS @ clue, count, some) for clue, some in zip(clues, short)]

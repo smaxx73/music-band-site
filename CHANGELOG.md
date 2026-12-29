@@ -24,7 +24,8 @@ serveur : voir « Pistes séparées des prises » dans `deploy.md`.
   instruments. Coupez votre partie pour jouer par-dessus le groupe, ou écoutez une piste seule. La séparation prend quelques
   minutes, une fois pour tout le groupe, et chaque piste se télécharge.
 - **Grille plus juste** — une fois les pistes d'une prise séparées, l'analyse de sa grille s'en sert pour lire un peu mieux les
-  accords. Relancez-la pour en profiter.
+  accords. Avec un batteur, elle suit aussi mieux le tempo : intros et passages lents tombent plus souvent sur la bonne mesure.
+  Relancez-la pour en profiter.
 - **Comparaison avec la grille de référence** — elle ne se bloque plus quand une prise s'arrête au milieu d'une mesure de la
   référence.
 
