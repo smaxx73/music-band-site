@@ -228,3 +228,25 @@ docker compose exec -T app node scripts/music/tempo.mjs --all
 ```
 
 En développement, `node --env-file=.env scripts/music/tempo.mjs` traite cinq morceaux par lancement.
+
+## Accords des prises
+
+Appliquer la migration, puis reconstruire l'image. `install.sh` y ajoute le modèle Basic Pitch (200 Ko, vérifié par
+empreinte) ; il ne sert que sur le serveur, et aucun son n'en sort.
+
+```bash
+docker compose exec -T db psql -U band -d bandapp -v ON_ERROR_STOP=1 < migrations/074_recording_chords.sql
+docker compose up --build -d app
+```
+
+Les prises existantes s'analysent ensuite d'elles-mêmes, une toutes les 30 secondes au plus, les plus récentes d'abord.
+Une prise de 5 minutes demande une quinzaine de secondes sur un ordinateur portable récent, davantage sur un petit VPS :
+tout un catalogue prend donc quelques heures. Pour quelques prises, ou tout le catalogue :
+
+```bash
+docker compose exec -T app node scripts/music/chords.mjs --dry-run 71 267
+docker compose exec -T app node scripts/music/chords.mjs --all
+```
+
+En développement, relancer `sh scripts/music/install.sh` une fois pour obtenir le modèle, puis
+`node --env-file=.env scripts/music/chords.mjs`, qui traite une prise par lancement.

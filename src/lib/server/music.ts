@@ -166,4 +166,6 @@ export async function classifyPending() {
 		AND file_path IS DISTINCT FROM 'pending' AND song_id IS NOT NULL LIMIT 1`).length > 0)
 	await runPending('tempo.mjs', async () => (await sql`SELECT 1 FROM recordings WHERE tempo_analysis IS NULL
 		AND file_path != 'pending' AND song_id IS NOT NULL LIMIT 1`).length > 0)
+	await runPending('chords.mjs', async () => (await sql`SELECT 1 FROM recordings r WHERE file_path != 'pending'
+		AND NOT EXISTS (SELECT 1 FROM recording_chords WHERE recording_id = r.id) LIMIT 1`).length > 0)
 }

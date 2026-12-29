@@ -194,6 +194,8 @@ src/
 │       │                          #   un fichier par ligne, son morceau, son état
 │       ├── TakeTempoDialog.svelte # tempo mesuré d'une prise, écart avec la fiche, tempo du morceau à définir
 │       │                          #   (règles et libellés : src/lib/tempo.ts ; mesure : scripts/music/tempo.py)
+│       ├── TakeChords.svelte      # accords entendus dans une prise : bande qui suit la lecture
+│       │                          #   (src/lib/chords.ts ; analyse : scripts/music/chords.py)
 │       ├── DeletionRequestDialog.svelte # demander la suppression d'une prise : destinataires, motif
 │       ├── ShareLinkDialog.svelte # liens d'écoute publics d'un enregistrement : créer, révoquer
 │       ├── ShareMenu.svelte       # bouton « Partager » d'une prise : lien pour le groupe, lien public

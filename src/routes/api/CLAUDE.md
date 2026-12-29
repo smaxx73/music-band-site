@@ -284,6 +284,8 @@ existe déjà : un sélecteur qui crée un morceau à la volée choisit alors l'
 `PATCH /api/songs/[id]` prend le tempo par ses trois champs ensemble, `{ tempo_kind: 'fixed' | 'multiple' |
 'variable' | null, tempo_bpm, tempo_count }` (`parseSongTempo`, `400` si incomplet ou hors bornes) ; sans `tempo_kind`,
 le tempo ne change pas. Le changer fait remesurer les prises du morceau.
+`GET /api/recordings/[id]` rend aussi `heard_chords`, `[[début en secondes, "Bm" | null], …]`, `null` tant que la prise
+n'a pas été analysée. Lecture seule.
 `PATCH /api/recordings/[id]` accepte `{ song_id }`, **seul** (`400` avec un autre champ) :
 la prise change de morceau et prend le numéro suivant de celui-ci, dans une transaction qui
 verrouille le morceau visé (`400` s'il est `abandonne`). Un morceau « À nommer — … » vidé de

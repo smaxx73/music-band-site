@@ -3,6 +3,8 @@
 	import TakeChoice from '$lib/components/TakeChoice.svelte'
 	import TakeLabel from '$lib/components/TakeLabel.svelte'
 	import TakeTempoDialog from '$lib/components/TakeTempoDialog.svelte'
+	import TakeChords from '$lib/components/TakeChords.svelte'
+	import { hasHeardChords, type HeardChord } from '$lib/chords'
 	import { takeTempoLabel, type SongTempo, type TakeTempo } from '$lib/tempo'
 	import type { PageData } from './$types'
 	import { onMount, tick, untrack } from 'svelte'
@@ -41,6 +43,8 @@
 
 	type Recording = import('$lib/completeness').TakeInfo & SongTempo & {
 		tempo_analysis: TakeTempo | null
+		/** `null` tant que la prise n'a pas été analysée. */
+		heard_chords: HeardChord[] | null
 		id: number; take: number; status: string | null; notes: string | null
 		duration_s: number | null; uploaded_by: string; session_id: number; song_id: number
 		file_path: string | null; source_file_name: string | null; enhanced_at: string | null
@@ -60,8 +64,8 @@
 	// L'analyse des prises nouvellement créées peut finir après l'ouverture du lecteur.
 	$effect(() => {
 		const id = recording.id
-		const awaitsTempo = !!recording.file_path && !recording.tempo_analysis
-		if (recording.completeness_auto != null && !awaitsTempo) return
+		const awaitsMusic = !!recording.file_path && (!recording.tempo_analysis || !recording.heard_chords)
+		if (recording.completeness_auto != null && !awaitsMusic) return
 		let active = true
 		const timer = setInterval(async () => {
 			try {
@@ -69,9 +73,10 @@
 				if (!response.ok) return
 				const result = await response.json()
 				if (!active || recording.id !== id) return
-				if (result.completeness_auto !== recording.completeness_auto || result.tempo_analysis)
+				if (result.completeness_auto !== recording.completeness_auto || (result.tempo_analysis && !recording.tempo_analysis)
+					|| (result.heard_chords && !recording.heard_chords))
 					recording = { ...recording, completeness_auto: result.completeness_auto, coverage_pct: result.coverage_pct,
-						tempo_analysis: result.tempo_analysis }
+						tempo_analysis: result.tempo_analysis, heard_chords: result.heard_chords }
 			} catch { /* La lecture continue même hors ligne. */ }
 		}, 10_000)
 		return () => { active = false; clearInterval(timer) }
@@ -350,7 +355,10 @@
 	let lyricsOpen = $state(false)
 	let chordsOpen = $state(false)
 	const hasLyrics = $derived(!!recording.song_lyrics?.trim())
-	const hasChords = $derived(!!recording.song_music_notes?.trim())
+	const hasSheetChords = $derived(!!recording.song_music_notes?.trim())
+	// Repérés dans la piste audio : sur la vidéo, leurs instants ne tomberaient pas juste.
+	const heardChords = $derived(!showVideo && hasHeardChords(recording.heard_chords) ? recording.heard_chords : null)
+	const hasChords = $derived(hasSheetChords || !!heardChords)
 
 	// --- Amélioration du son ---
 	//
@@ -969,10 +977,23 @@
 				</section>
 			{/if}
 			{#if chordsOpen && hasChords}
-				<section class="song-text reveal" id="song-chords" aria-label="Accords et infos musicales">
-					<h2>Accords / infos musicales</h2>
-					<div class="song-text-body">{recording.song_music_notes}</div>
-				</section>
+				<div class="chord-texts" id="song-chords">
+					{#if heardChords}
+						<section class="song-text reveal" aria-label="Accords entendus dans cette prise">
+							<h2>Accords entendus dans cette prise <span class="text-hint">· repérés automatiquement, à vérifier à l'oreille</span></h2>
+							{#key recording.id}
+								<TakeChords chords={heardChords} time={playerState.currentTime}
+									duration={playerState.duration || (recording.duration_s ?? 0)} onseek={seekTo} />
+							{/key}
+						</section>
+					{/if}
+					{#if hasSheetChords}
+						<section class="song-text reveal" aria-label="Accords et infos musicales du morceau">
+							<h2>{heardChords ? 'Sur la fiche du morceau' : 'Accords / infos musicales'}</h2>
+							<div class="song-text-body">{recording.song_music_notes}</div>
+						</section>
+					{/if}
+				</div>
 			{/if}
 		</div>
 	{/if}
@@ -1399,6 +1420,17 @@
 		border-radius: var(--radius-md);
 		background: var(--color-bg-subtle);
 	}
+
+	/* La bande d'accords a besoin de la largeur ; la fiche se lit dessous. */
+	.chord-texts {
+		flex: 1 1 100%;
+		min-width: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-3);
+	}
+
+	.text-hint { font-weight: 400; }
 
 	.song-text h2 {
 		margin: 0;

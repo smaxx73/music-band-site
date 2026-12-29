@@ -322,6 +322,24 @@ CREATE TRIGGER song_tempo_changed AFTER UPDATE OF tempo_kind, tempo_bpm, tempo_c
                        IS DISTINCT FROM (OLD.tempo_kind, OLD.tempo_bpm, OLD.tempo_count))
     EXECUTE FUNCTION invalidate_song_tempo();
 
+-- Accords entendus dans une prise (migration 074), par scripts/music/chords.py. Une table à part :
+-- une centaine d'accords par prise, que les listes de prises n'ont pas à transporter.
+-- Pas de ligne = pas encore écoutée ; '[]' = rien à en dire.
+CREATE TABLE recording_chords (
+    recording_id INTEGER PRIMARY KEY REFERENCES recordings(id) ON DELETE CASCADE,
+    chords       JSONB NOT NULL              -- [[début en secondes, "Bm" | null], …], dans l'ordre
+);
+
+-- Le son change (recadrage défait) : la lecture est à refaire. Changer de morceau n'y touche pas.
+CREATE FUNCTION forget_recording_chords() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    DELETE FROM recording_chords WHERE recording_id = NEW.id;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER take_chords_changed AFTER UPDATE OF duration_s, file_hash ON recordings
+    FOR EACH ROW WHEN ((NEW.duration_s, NEW.file_hash) IS DISTINCT FROM (OLD.duration_s, OLD.file_hash))
+    EXECUTE FUNCTION forget_recording_chords();
+
 -- Calcul du take à l'upload (dans une transaction) :
 -- SELECT COALESCE(MAX(take), 0) + 1 FROM recordings WHERE song_id = $1;
 

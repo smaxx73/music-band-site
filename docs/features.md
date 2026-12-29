@@ -1537,7 +1537,8 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
 - **Bandeau du lecteur**, en bas de sa carte : à gauche ce qui touche au son (« Son
   amélioré · Comparer », proposition d'amélioration, recadrage à rétablir), à droite
   **Paroles** et **Accords**, qui déplient le texte sous la carte — hors de la partie
-  collée, qui ne doit pas grandir en défilant. Repliés par défaut
+  collée, qui ne doit pas grandir en défilant. Repliés par défaut. « Accords » montre ceux entendus dans la
+  prise, puis ceux de la fiche — voir « Accords d'une prise »
 
 ## Mini-lecteur
 
@@ -3362,3 +3363,30 @@ Quatre cas (`songs.tempo_kind`, migration 073), choisis dans la fiche du morceau
   autrement, le nombre de tempi trouvés, ou variable. Tout membre, comme le reste de la fiche
 - **Lignes de prise** (session, morceau), dans la provenance ; **« Infos » d'un morceau**, ce que mesurent ses prises
 - La mesure d'une prise ne se corrige pas à la main : on corrige la fiche
+
+## Accords d'une prise
+
+La fiche et la feuille disent la grille **écrite**, la prise montre les accords **joués**. Rien ne passe de l'un à l'autre.
+
+- **À l'écran** : « Accords », sous le lecteur de `/recording/[id]`, déplie une bande (`TakeChords.svelte`) qui suit la
+  lecture. L'accord en cours est allumé, au tiers de la bande, pour lire ceux qui viennent ; en toucher un y va ; la
+  largeur dit la durée. Les accords de la fiche se lisent dessous, pour comparer
+- **Majeur, mineur ou quinte**, en notation anglaise comme les feuilles : `F#m`, et `B5` quand la tierce ne s'entend pas
+  assez pour trancher. Dièses ou bémols selon la tonalité entendue ; « – » là où rien ne joue. Une septième ou un sus4 se
+  lit comme l'accord le plus proche : la reconnaissance n'y est pas assez sûre
+- **L'écran dit que c'est automatique, à vérifier à l'oreille.** Pas de correction à la main : la grille juste s'écrit
+  sur la fiche ou la feuille
+- **Toute prise avec piste audio**, en tâche de fond, après le tempo et dans la même file, une par passage et en
+  priorité basse, les plus récentes d'abord. Ni enregistrement perso, ni onglet Vidéo, dont le temps n'est pas celui de la piste audio
+- **Comment** (`scripts/music/chords.py`) : un petit modèle libre, Basic Pitch (Spotify, Apache 2.0), dit quelles notes
+  sonnent, dix fois par seconde. Chaque instant est comparé aux 24 accords, la basse comptant davantage, et la suite la
+  plus plausible est retenue. Tout reste sur le serveur
+- **Pourquoi pas Librosa** : les deux ont été comparés sur 16 prises de 5 morceaux dont le groupe a écrit la grille, et qui
+  n'ont servi à aucun réglage. Fondamentale juste 83 % du temps contre 80,5 %, majeur ou mineur compris 73 % contre 71 %, et
+  moins de quintes sans tierce (27 % contre 37 %). L'avance est modeste, et se paie d'un calcul environ trois fois plus
+  long : 16 s pour une prise de 5 min 25, sur un ordinateur portable récent, avec 300 Mo de mémoire. Ces grilles étant
+  simplifiées, parfois fausses, les chiffres comparent deux méthodes ; ils ne donnent pas un taux d'erreur
+- **En base** : `recording_chords` (migration 074), une ligne par prise analysée, `[]` si rien n'en ressort. Une table à
+  part, pour ne pas alourdir les listes de prises. Le son change (recadrage défait) : la ligne part, l'analyse se refait.
+  Changer la prise de morceau n'y touche pas. Hors de l'archive JSON d'un groupe : tout se recalcule
+- **Limites** : un riff ou une basse seule donne des accords fantaisistes ; un accord de moins d'une demi-seconde est ignoré

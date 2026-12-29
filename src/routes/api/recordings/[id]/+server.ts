@@ -22,7 +22,8 @@ export const GET: RequestHandler = async ({ locals, params }) => {
 			s.key        AS song_key,
 			ses.date     AS session_date,
 			ses.location AS session_location,
-			ses.id       AS session_id
+			ses.id       AS session_id,
+			(SELECT chords FROM recording_chords WHERE recording_id = r.id) AS heard_chords
 		FROM recordings r
 		JOIN songs   s   ON s.id   = r.song_id
 		JOIN sessions ses ON ses.id = r.session_id
