@@ -1,6 +1,6 @@
 <!--
 	Grille d'une prise : demander l'analyse, lire en suivant la musique, corriger, enregistrer.
-	L'analyse propose ; rien n'est au groupe avant « Enregistrer ».
+	L'analyse propose ; rien n'est au groupe avant « Garder pour le groupe ».
 -->
 <script lang="ts">
 	import { onMount, untrack } from 'svelte'
@@ -23,10 +23,14 @@
 	import { compareGrids } from '$lib/song-grid'
 	import { TEMPO_MAX_BPM, TEMPO_MIN_BPM } from '$lib/tempo'
 
-	let { recordingId, time, duration, bpm = null, onseek, onlisten, onpresent }: {
+	let { recordingId, time, duration, playing = false, stemsAt = 0, bpm = null, onseek, onlisten, onpresent }: {
 		recordingId: number
 		time: number
 		duration: number
+		/** Cette prise joue : une boucle n'a pas à la relancer. */
+		playing?: boolean
+		/** Change quand ses pistes séparées paraissent ou s'effacent : l'analyse a peut-être mieux à proposer. */
+		stemsAt?: number
 		/** Tempo mesuré de la prise : le départ proposé à l'analyse. */
 		bpm?: number | null
 		onseek: (seconds: number) => void
@@ -53,7 +57,6 @@
 	const shown = $derived(draft ?? server?.grid ?? server?.proposal ?? null)
 	const isProposal = $derived(!draft && !server?.grid && !!server?.proposal)
 	const working = $derived(server?.run && (server.run.state === 'queued' || server.run.state === 'running') ? server.run : null)
-	const doubts = $derived(shown?.bars.filter(needsReview).length ?? 0)
 	const unnamed = $derived(shown?.parts.filter((part) => part.review === 'suggested').length ?? 0)
 	const dirty = $derived(!!draft && (history.length > 0 || draft !== server?.grid))
 	$effect(() => onpresent?.(!!shown))
@@ -75,9 +78,15 @@
 
 	async function load() {
 		const result = await call<GridState>('')
-		if (result.ok) { server = result.data; error = null } else error = messageOf(result.data)
+		if (result.ok) {
+			server = result.data
+			error = null
+			// L'analyse n'a rien donné : un autre tempo ou une grille vide sont ce qui reste.
+			if (server.run?.state === 'failed') settingsOpen = true
+		} else error = messageOf(result.data)
 	}
 	onMount(load)
+	$effect(() => { if (stemsAt) untrack(load) })
 
 	// L'analyse dure de quelques secondes à une minute ou deux : on la suit tant que l'onglet est visible.
 	$effect(() => {
@@ -98,11 +107,19 @@
 	// --- Demander une analyse ---
 
 	let asking = $state(false)
+	/** Mesure, tempo et grille vide : repliés tant que l'analyse n'a pas eu besoin d'eux. */
+	let settingsOpen = $state(false)
 	let meter = $state('4/4')
 	let tempo = $state<number | null>(untrack(() => (bpm ? Math.round(bpm * 10) / 10 : null)))
 
-	async function analyse(event: SubmitEvent) {
+	function analyse(event: SubmitEvent) {
 		event.preventDefault()
+		return request(meter, tempo)
+	}
+	/** Mêmes réglages, avec les pistes séparées depuis. */
+	const again = () => server?.run && request(server.run.meter, server.run.bpm)
+
+	async function request(meter: string, tempo: number | null) {
 		busy = true
 		// Le tempo proposé, laissé tel quel, repart à sa valeur exacte.
 		const untouched = bpm !== null && tempo === Math.round(bpm * 10) / 10
@@ -211,8 +228,12 @@
 	function toggleLoop(part: { id: string; start_ms: number; end_ms: number }) {
 		if (loop?.id === part.id) return stopLoop()
 		// Un peu avant la toute fin du son : au-delà, la lecture s'arrête d'elle-même.
+		const inside = time >= part.start_ms / 1000 && time < part.end_ms / 1000 - .3
 		loop = { id: part.id, start: part.start_ms / 1000, end: Math.min(part.end_ms / 1000, duration - .3) }
-		if (time < loop.start || time >= loop.end) { before = loop.start; onseek(loop.start) }
+		if (!inside) before = loop.start
+		// En pause, répéter sans rien faire entendre passerait pour une panne.
+		if (!playing) onlisten(inside ? time : loop.start)
+		else if (!inside) onseek(loop.start)
 	}
 	function stopLoop() { loop = null }
 	$effect(() => {
@@ -226,6 +247,14 @@
 			else if (Math.abs(now - last) > .01 && last >= loop.start - .25 && last < loop.end) stopLoop()
 		})
 	})
+
+	// --- Mesures douteuses ---
+
+	const doubtful = $derived(shown?.bars.filter(needsReview).map((bar) => bar.start_ms / 1000) ?? [])
+	function nextDoubt() {
+		const target = doubtful.find((at) => at > time + .05) ?? doubtful[0]
+		if (target !== undefined) onseek(target)
+	}
 
 	// --- Versions et copie ---
 
@@ -271,21 +300,34 @@
 	const cancelEdit = () => { if (dirty) leaving = close; else close() }
 </script>
 
-{#snippet request()}
+{#snippet settings()}
 	<form class="ask" onsubmit={analyse}>
+		{#if server?.grid || server?.proposal}
+			{@render fields()}
+			<button class="btn btn-primary" disabled={busy}>Refaire l’analyse</button>
+			<button type="button" class="btn-link btn-link-muted" onclick={() => (asking = false)}>Annuler</button>
+		{:else}
+			<button class="btn btn-primary" disabled={busy}>Analyser la prise</button>
+			<details bind:open={settingsOpen}>
+				<summary>Réglages : {meter}, {tempo ? `${String(tempo).replace('.', ',')} BPM` : 'tempo inconnu'}</summary>
+				<div>{@render fields()}</div>
+			</details>
+		{/if}
+	</form>
+{/snippet}
+
+{#snippet fields()}
 		<label>Mesure
 			<select class="form-input" bind:value={meter}>
 				{#each METERS as option (option.label)}<option value={option.label}>{option.label}</option>{/each}
 			</select>
 		</label>
 		<label>Tempo
-			<input class="form-input" type="number" min={TEMPO_MIN_BPM} max={TEMPO_MAX_BPM} step="any" placeholder="inconnu" bind:value={tempo} />
+			<input class="form-input" type="number" min={TEMPO_MIN_BPM} max={TEMPO_MAX_BPM} step="any" placeholder="inconnu" bind:value={tempo}
+				oninvalid={() => (settingsOpen = true)} />
 		</label>
-		<button class="btn btn-primary" disabled={busy}>Analyser la prise</button>
 		<button type="button" class="btn-link" disabled={!tempo || !duration} title={tempo ? undefined : 'Il faut un tempo'} onclick={startBlank}>Partir d’une grille vide</button>
-		{#if server?.grid || server?.proposal}<button type="button" class="btn-link btn-link-muted" onclick={() => (asking = false)}>Annuler</button>{/if}
-		<p class="hint">La grille vide place sa première mesure à la position du lecteur.</p>
-	</form>
+		<p class="hint">La grille vide se remplit à la main. Sa première mesure se place à la position du lecteur.</p>
 {/snippet}
 
 <section class="take-grid" aria-label="Grille de la prise">
@@ -295,7 +337,7 @@
 			{:else if isProposal}<span>· proposée automatiquement, à vérifier à l’oreille</span>
 			{:else if server?.grid && server.updated_at}<span>· {formatModifiedAt(server.updated_at).toLowerCase()}{server.updated_by ? ` par ${server.updated_by}` : ''}</span>{/if}
 		</h2>
-		{#if unnamed && !draft}
+		{#if unnamed && !draft && !isProposal}
 			<button class="btn-link" onclick={() => shown && edit(shown, isProposal ? (server?.run?.id ?? null) : null, 'sections')}>{unnamed} section{unnamed > 1 ? 's' : ''} à valider</button>
 		{/if}
 		{#if shown?.key.symbol && !draft}<span class="key">Tonalité {showChord(shown.key.symbol)}</span>{/if}
@@ -306,8 +348,9 @@
 		{#if shown && !draft}
 			<div class="actions">
 				{#if isProposal}
-					<button class="btn btn-primary btn-sm" disabled={busy} onclick={() => save(server?.revision ?? 0, server?.proposal ?? null, server?.run?.id ?? null)}>Garder cette grille</button>
-					<button class="btn btn-secondary btn-sm" onclick={() => server?.proposal && edit(server.proposal, server.run?.id ?? null)}><Icon name="pencil" size="0.8rem" /> Corriger</button>
+					<button class="btn btn-primary btn-sm" disabled={busy} onclick={() => save(server?.revision ?? 0, server?.proposal ?? null, server?.run?.id ?? null)}>Garder pour le groupe</button>
+					<button class="btn btn-secondary btn-sm" onclick={() => server?.proposal && edit(server.proposal, server.run?.id ?? null, unnamed ? 'sections' : 'bars')}>
+						{#if !unnamed}<Icon name="pencil" size="0.8rem" />{/if} {unnamed ? `Vérifier ${unnamed > 1 ? `les ${unnamed} sections` : 'la section'}` : 'Corriger'}</button>
 				{:else}
 					<button class="btn btn-secondary btn-sm" onclick={() => server?.grid && edit(server.grid, null)}><Icon name="pencil" size="0.8rem" /> Corriger</button>
 				{/if}
@@ -365,9 +408,14 @@
 			</div>
 		{/if}
 
+		{#if server.stems_unused && shown && !draft && !working && !asking && !isReference}
+			<p class="message-info">Les pistes de cette prise sont séparées : une nouvelle analyse peut être plus juste.{#if server.grid}{' '}La grille du groupe ne changera pas d’elle-même.{/if}
+				<button class="btn-link" disabled={busy} onclick={again}>Refaire l’analyse avec les pistes</button></p>
+		{/if}
+
 		{#if !draft && !working && (asking || !shown)}
-			{#if !shown}<p class="intro">Les mesures et les accords de cette prise, qui suivent la lecture. L’analyse en propose une, le groupe la corrige.</p>{/if}
-			{@render request()}
+			{#if !shown}<p class="intro">Les accords, les mesures, les couplets et les refrains de cette prise, qui suivent la lecture. L’analyse les propose en quelques secondes, le groupe les corrige.</p>{/if}
+			{@render settings()}
 		{/if}
 
 		{#if server.grid && !server.grid.parts.length && !server.proposal && !draft && !working && !asking}
@@ -378,11 +426,13 @@
 			<GridReference {recordingId} {server} grid={shown} {comparison} drafting={!!draft} {time} bind:comparing bind:asking={promoting}
 				{onseek} onsections={takeReferenceSections} onvalidated={(reference) => (server = server && { ...server, reference })} />
 			{#if shown.parts.length}<GridStructure grid={shown} {time} {onseek} />{/if}
+			{#if doubtful.length && !draft}
+				<p class="hint foot doubts"><strong>{doubtful.length} mesure{doubtful.length > 1 ? 's' : ''} à vérifier à l’oreille</strong> :
+					accord souligné ou barre en tirets, l’analyse hésite.
+					<button class="btn-link" onclick={nextDoubt}>{doubtful.length > 1 ? 'Aller à la suivante' : 'Y aller'}</button></p>
+			{/if}
 			<RecordingGrid grid={shown} {time} short={!!draft} comparison={compared} selected={panel === 'bars' ? selected : null} loopId={loop?.id ?? null} onloop={toggleLoop}
 				onpick={(bar) => { if (draft) { selected = bar.id } onseek(bar.start_ms / 1000) }} />
-			{#if doubts && !draft}
-				<p class="hint foot">{doubts} mesure{doubts > 1 ? 's' : ''} à vérifier : barre en tirets, premier temps incertain ; accord souligné, les deux analyses ne s’accordent pas.</p>
-			{/if}
 		{/if}
 		{#if draft}
 			<div class="panels" role="group" aria-label="Ce que tu corriges">
@@ -394,7 +444,7 @@
 			<div class="save">
 				<button class="btn btn-ghost" disabled={!history.length} onclick={undo}>Défaire</button>
 				<button class="btn btn-secondary" onclick={cancelEdit}>Annuler</button>
-				<button class="btn btn-primary" disabled={busy || !dirty || !!conflict} onclick={() => save()}>{busy ? 'Sauvegarde…' : 'Valider la grille'}</button>
+				<button class="btn btn-primary" disabled={busy || !dirty || !!conflict} onclick={() => save()}>{busy ? 'Sauvegarde…' : 'Garder pour le groupe'}</button>
 			</div>
 		{/if}
 	{/if}
@@ -447,17 +497,22 @@
 	h2 span { font-weight: 400; }
 	.key { color: var(--color-text-secondary); }
 	.key input { width: 4.5rem; }
-	.actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+	.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; margin-left: auto; }
 	.message-error, .message-info, .loading, .intro, .manual { margin: var(--space-2) var(--space-3); }
 	.intro { font-size: var(--text-sm); color: var(--color-text-secondary); }
 	.manual { display: grid; gap: 0.3rem; font-size: var(--text-sm); }
 	.ask { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3) var(--space-3); }
 	.ask label { display: grid; gap: 0.2rem; font-size: var(--text-xs); color: var(--color-text-secondary); }
 	.ask :is(select, input) { width: 6.5rem; }
-	.ask .btn-link { align-self: center; }
+	.ask .btn-link { align-self: center; font-size: var(--text-sm); }
+	.ask details { align-self: center; font-size: var(--text-sm); }
+	.ask details[open] { flex: 1 1 100%; }
+	.ask summary { color: var(--color-text-secondary); cursor: pointer; }
+	.ask details div { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-3); padding-top: var(--space-2); }
 	.hint { flex: 1 1 100%; margin: 0; font-size: var(--text-xs); color: var(--color-text-secondary); }
 	.foot { padding: 0 var(--space-3) var(--space-2); }
 	.top { padding-top: var(--space-2); }
+	.doubts { padding-block: var(--space-2) 0; }
 	.panels { display: flex; gap: 4px; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--color-border-light); }
 	.conflict { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 	.conflict p { flex: 1 1 100%; margin: 0; }

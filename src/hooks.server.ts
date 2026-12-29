@@ -9,6 +9,7 @@ import { measurePendingRecordings } from '$lib/server/audio-enhance'
 import { AVATAR_VERSION_SQL } from '$lib/server/avatars'
 import { adminModeUntil } from '$lib/server/admin-mode'
 import { purgeInvitations } from '$lib/server/invitations'
+import { sweepStemParts } from '$lib/server/recording-stems'
 import { adminModeRedirect, loginRedirect } from '$lib/redirect'
 import { isAdmin } from '$lib/types'
 
@@ -20,6 +21,7 @@ export const init: ServerInit = () => {
 	// Pas en dev : chaque rechargement du serveur relancerait le rattrapage.
 	if (!building && !dev) setInterval(classifyPending, 30_000).unref()
 	if (building || dev) return
+	sweepStemParts().catch((err) => console.error('[stems] effacement', err))
 	setTimeout(() => {
 		measurePendingRecordings().catch((err) => console.error('[enhance] mesure d’avance', err))
 	}, BACKFILL_DELAY_MS).unref()

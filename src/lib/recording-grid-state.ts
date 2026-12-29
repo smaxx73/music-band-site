@@ -38,6 +38,8 @@ export type GridState = {
 	song_id: number
 	/** Grille de référence du morceau de cette prise. */
 	reference: SongReference | null
+	/** Les pistes de la prise ont été séparées depuis la dernière analyse, qui n'a pas pu s'en servir. */
+	stems_unused: boolean
 	/** Dernière proposition, si la grille enregistrée n'en vient pas déjà. */
 	proposal: GridV1 | null
 }

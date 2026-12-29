@@ -208,8 +208,8 @@ effacée. `DELETE /api/personal/[id]/trim` fait de même pour le propriétaire s
 Passer par `src/lib/server/audio-trim.ts`.
 
 La **grille** d'une prise (`api/recordings/[id]/grid`) est groupe-scopée, tout membre, sur une prise avec piste audio
-(`400` sinon). `GET` rend un `GridState` (`src/lib/recording-grid-state.ts`) : grille enregistrée, dernière analyse, proposition ;
-il ne lance rien. `POST .../runs` (`{ meter?, bpm? }`) demande une analyse : `202`, `200` si la même existe déjà, `409` si une
+(`400` sinon). `GET` rend un `GridState` (`src/lib/recording-grid-state.ts`) : grille enregistrée, dernière analyse, proposition,
+et `stems_unused` si les pistes ont été séparées depuis cette analyse ; il ne lance rien. `POST .../runs` (`{ meter?, bpm? }`) demande une analyse : `202`, `200` si la même existe déjà, `409` si une
 autre tourne. `GET .../runs/[runId]` la suit, `DELETE` l'arrête. `PATCH .../grid`
 (`{ source_version, expected_revision, document, run_id? }`, révision `0` la première fois) enregistre ; `409` avec
 `reason: 'revision'` et `state` si quelqu'un l'a fait entre-temps, `reason: 'source'` si le son a changé. `GET .../revisions`

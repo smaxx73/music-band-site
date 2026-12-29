@@ -71,7 +71,8 @@ type RunRow = {
 	id: number
 	state: GridRun['state']
 	source_version: string
-	params: { meter: string; bpm: number | null }
+	/** `stems` : lue sur les pistes séparées. Absent des analyses d'avant elles. */
+	params: { meter: string; bpm: number | null; stems?: boolean }
 	proposal: GridProposal | null
 	error: string | null
 	requested_by: string | null
@@ -111,14 +112,15 @@ function proposalOf(row: RunRow): GridV1 | null {
 
 export async function gridState(take: AudioTake): Promise<GridState> {
 	const version = sourceVersion(take)
-	const [[saved], run, reference] = await Promise.all([
+	const [[saved], run, reference, stems] = await Promise.all([
 		sql<{ source_version: string; revision: number; document: GridV1; based_on_run_id: number | null; updated_by: string | null; updated_at: string }[]>`
 			SELECT g.source_version, g.revision, g.document, g.based_on_run_id, g.updated_at, u.display_name AS updated_by
 			FROM recording_grids g LEFT JOIN users u ON u.id = g.updated_by_user_id
 			WHERE g.recording_id = ${take.id}
 		`,
 		lastRun(take.id),
-		songReference(take.song_id)
+		songReference(take.song_id),
+		stemFiles(take.id, version)
 	])
 	const fresh = run?.state === 'done' && run.source_version === version && (!saved || run.id > (saved.based_on_run_id ?? 0))
 	return {
@@ -131,6 +133,7 @@ export async function gridState(take: AudioTake): Promise<GridState> {
 		run: run ? publicRun(run) : null,
 		song_id: take.song_id,
 		reference,
+		stems_unused: !!stems && run?.state === 'done' && !run.params.stems,
 		proposal: fresh ? proposalOf(run) : null
 	}
 }
@@ -151,10 +154,9 @@ export async function requestGridRun(
 	if (bpm !== null && !(bpm >= TEMPO_MIN_BPM && bpm <= TEMPO_MAX_BPM)) return fail(400, 'Tempo hors bornes.')
 
 	const version = sourceVersion(take)
-	const params = { meter: meterLabel(meter), bpm }
 	// Séparée depuis, la prise s'analyse mieux : ce n'est plus la même demande.
-	const stems = await stemFiles(take.id, version)
-	const key = createHash('sha256').update(JSON.stringify([ANALYSIS_VERSION, version, params, !!stems])).digest('hex').slice(0, 24)
+	const params = { meter: meterLabel(meter), bpm, stems: !!await stemFiles(take.id, version) }
+	const key = createHash('sha256').update(JSON.stringify([ANALYSIS_VERSION, version, params])).digest('hex').slice(0, 24)
 
 	const last = await lastRun(take.id)
 	if (last && ['queued', 'running', 'done'].includes(last.state)) {
@@ -173,13 +175,13 @@ export async function requestGridRun(
 	if (created) {
 		const control = new AbortController()
 		running.set(created.id, control)
-		void compute(created.id, take, pulsesOf(meter), bpm, version, control)
+		void compute(created.id, take, pulsesOf(meter), bpm, version, params.stems, control)
 	}
 	const run = await lastRun(take.id)
 	return run ? { ok: true, value: { run: publicRun(run), created: !!created } } : fail(500, 'Analyse introuvable.')
 }
 
-async function compute(runId: number, take: AudioTake, count: number, bpm: number | null, version: string, control: AbortController) {
+async function compute(runId: number, take: AudioTake, count: number, bpm: number | null, version: string, useStems: boolean, control: AbortController) {
 	const finish = (state: 'done' | 'failed', proposal: unknown, error: string | null) => sql`
 		UPDATE recording_grid_runs
 		SET state = ${state}, proposal = ${proposal ? sql.json(proposal as never) : null}, error = ${error}, finished_at = now()
@@ -191,7 +193,7 @@ async function compute(runId: number, take: AudioTake, count: number, bpm: numbe
 			// Le son d'avant amélioration : l'égalisation n'a rien à dire des accords.
 			path: take.enhanced_at ? originalAudioPath(take.id) : audioPath(take.id),
 			count, bpm, heard: heard?.chords.length ? heard.chords : null,
-			stems: await stemFiles(take.id, version)
+			stems: useStems ? await stemFiles(take.id, version) : null
 		}, control.signal, async () => {
 			await sql`UPDATE recording_grid_runs SET state = 'running' WHERE id = ${runId} AND state = 'queued'`
 		}) as GridProposal

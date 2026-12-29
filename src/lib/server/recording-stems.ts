@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { rename, stat, unlink } from 'node:fs/promises'
+import { readdir, rename, stat, unlink } from 'node:fs/promises'
+import { join } from 'node:path'
+import { audioDir } from './config'
 import sql from './db'
 import { separateStems } from './music'
 import { sourceVersion, type AudioTake } from './recording-grids'
@@ -79,14 +81,22 @@ async function compute(id: number, version: string, job: Job) {
 	// Propres à ce calcul : arrêté puis redemandé, l'ancien n'efface pas ce que le nouveau écrit.
 	const attempt = randomUUID()
 	const partPath = (stem: Stem) => `${stemPath(id, stem)}.${attempt}.part`
+	// La ligne part avec la prise, d'où qu'on la supprime (prise, session, groupe) : personne n'attend
+	// plus ces pistes, et la file se libère pour les autres.
+	const stopIfGone = (row: unknown) => { if (!row) job.control.abort() }
 	try {
 		await separateStems({
 			// Le son tel qu'on l'écoute, amélioré ou non : couper une piste ne doit pas changer les autres.
 			path: audioPath(id),
 			out: Object.fromEntries(STEMS.map((stem) => [stem, partPath(stem)]))
 		}, signal, async () => {
-			await sql`UPDATE recording_stems SET state = 'running' WHERE recording_id = ${id}`
-		}, (part) => { job.progress = part })
+			const [row] = await sql`UPDATE recording_stems SET state = 'running' WHERE recording_id = ${id} RETURNING 1`
+			stopIfGone(row)
+			signal.throwIfAborted()
+		}, (part) => {
+			job.progress = part
+			sql`SELECT 1 FROM recording_stems WHERE recording_id = ${id}`.then(([row]) => stopIfGone(row), () => {})
+		})
 
 		const sizes = await Promise.all(STEMS.map(async (stem) => (await stat(partPath(stem))).size))
 		if (sizes.some((size) => !size || size % FRAME_BYTES || size !== sizes[0])) throw new Error(`pistes inégales : ${sizes}`)
@@ -124,4 +134,11 @@ export async function dropStems(id: number): Promise<void> {
 	jobs.delete(id)
 	job?.control.abort()
 	await removeStemFiles(id)
+}
+
+/** Ce qu'une séparation coupée par l'arrêt du serveur a laissé. Au démarrage seulement : rien ne calcule encore. */
+export async function sweepStemParts(): Promise<void> {
+	const names = await readdir(audioDir())
+	await Promise.all(names.filter((name) => /^\d+\.stem-[a-z]+\.mp3\..+\.part$/.test(name))
+		.map((name) => unlink(join(audioDir(), name)).catch(() => {})))
 }

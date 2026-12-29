@@ -9,12 +9,14 @@
 	import { StemMixer } from '$lib/stem-mixer.svelte'
 	import { gainsOf, STEM_LABELS, STEMS, type Stem, type StemsState } from '$lib/stems'
 
-	let { recordingId, media, onchanged }: {
+	let { recordingId, media, onchanged, onready }: {
 		recordingId: number
 		/** Le lecteur partagé, quand il porte cette prise. */
 		media: HTMLMediaElement | null
 		/** On n'entend plus la prise telle quelle : le panneau replié doit le dire. */
 		onchanged?: (changed: boolean) => void
+		/** Une séparation demandée d'ici vient d'aboutir, ou ses pistes de partir. */
+		onready?: () => void
 	} = $props()
 
 	const base = $derived(`/api/recordings/${recordingId}/stems`)
@@ -34,7 +36,10 @@
 	}
 	async function load() {
 		const state = await call('GET') as StemsState | null
-		if (state) server = state
+		if (!state) return
+		const finished = working && state.state === 'done'
+		server = state
+		if (finished) onready?.()
 	}
 	onMount(load)
 
@@ -53,7 +58,7 @@
 	}
 	async function drop() {
 		busy = true
-		if (await call('DELETE')) await load()
+		if (await call('DELETE')) { await load(); onready?.() }
 		busy = false
 		confirmDelete = false
 	}
@@ -116,8 +121,8 @@
 			{/each}
 		</ul>
 		<p class="foot">
-			{#if changed && !media}Lance cette prise pour l’entendre ainsi.{:else}Réglages d’écoute, pour toi seul. L’analyse de la grille se sert aussi de ces pistes.{/if}
-			<button class="btn-link btn-link-muted" disabled={busy} onclick={() => (confirmDelete = true)}>Effacer les pistes</button>
+			{#if changed && !media}Lance cette prise pour l’entendre ainsi.{:else}Ces réglages ne changent que ton écoute.{/if}
+			<button class="btn-link btn-link-muted" disabled={busy} onclick={() => (confirmDelete = true)}>Effacer pour tout le groupe</button>
 		</p>
 	{:else if working}
 		<div class="progress">
@@ -133,6 +138,7 @@
 		<div class="intro">
 			{#if server.state === 'failed' && server.error}<p class="message-error">{server.error}</p>{/if}
 			<p>Sépare la voix, la batterie, la basse et le reste du groupe, pour en couper une et jouer sa partie, ou l’écouter seule.</p>
+			<p class="hint">Quelques minutes de calcul, une seule fois pour tout le groupe. La grille de la prise s’analyse aussi un peu mieux ensuite.</p>
 			<button class="btn btn-primary" disabled={busy} onclick={separate}>Séparer les pistes</button>
 		</div>
 	{/if}

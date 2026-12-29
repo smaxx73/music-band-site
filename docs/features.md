@@ -1536,9 +1536,9 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
   c'est le geste attendu
 - **Bandeau du lecteur**, en bas de sa carte : à gauche ce qui touche au son (« Son
   amélioré · Comparer », proposition d'amélioration, recadrage à rétablir), à droite
-  **Paroles**, **Accords** et **Pistes**, qui se déplient sous la carte — hors de la partie
-  collée, qui ne doit pas grandir en défilant. Repliés par défaut. « Accords » montre ceux entendus dans la
-  prise, puis ceux de la fiche — voir « Accords d'une prise ». « Pistes » sépare les instruments — voir « Pistes séparées
+  **Paroles**, **Grille et accords** et **Pistes**, qui se déplient sous la carte — hors de la partie
+  collée, qui ne doit pas grandir en défilant. Repliés par défaut. « Grille et accords » montre la
+  grille de la prise, à défaut les accords entendus, puis ceux de la fiche — voir « Accords d'une prise » et « Grille d'une prise ». « Pistes » sépare les instruments — voir « Pistes séparées
   d'une prise »
 
 ## Mini-lecteur
@@ -3369,7 +3369,7 @@ Quatre cas (`songs.tempo_kind`, migration 073), choisis dans la fiche du morceau
 
 La fiche et la feuille disent la grille **écrite**, la prise montre les accords **joués**. Rien ne passe de l'un à l'autre.
 
-- **À l'écran** : « Accords », sous le lecteur de `/recording/[id]`, déplie une bande (`TakeChords.svelte`) qui suit la
+- **À l'écran** : « Grille et accords », sous le lecteur de `/recording/[id]`, déplie une bande (`TakeChords.svelte`) qui suit la
   lecture. L'accord en cours est allumé, au tiers de la bande, pour lire ceux qui viennent ; en toucher un y va ; la
   largeur dit la durée. Les accords de la fiche se lisent dessous, pour comparer
 - **Majeur, mineur ou quinte**, en notation anglaise comme les feuilles : `F#m`, et `B5` quand la tierce ne s'entend pas
@@ -3400,8 +3400,8 @@ prise** : c'est son temps à elle, et deux prises du même morceau ne tombent ja
 
 ### L'analyse propose
 
-- **À la demande**, dans « Accords » de `/recording/[id]` (`TakeGrid.svelte`) : la mesure (4/4 d'office) et le tempo, celui
-  mesuré de la prise si on ne le change pas. Même file que les autres analyses, une à la fois ; on peut l'arrêter. La même
+- **À la demande**, dans « Grille et accords » de `/recording/[id]` (`TakeGrid.svelte`), d'un seul bouton. La mesure (4/4
+  d'office), le tempo, celui mesuré de la prise si on ne le change pas, et la grille vide sont repliés sous « Réglages ». Même file que les autres analyses, une à la fois ; on peut l'arrêter. La même
   demande n'est pas recalculée. Tout membre
 - **Ce qu'elle rend** (`scripts/music/harmony.py`) : les mesures, leurs accords, la tonalité. Les accords viennent de la
   lecture de la prise (voir « Accords d'une prise »), les temps et la tonalité de Librosa, guidée par notre courbe de tempo.
@@ -3411,7 +3411,8 @@ prise** : c'est son temps à elle, et deux prises du même morceau ne tombent ja
   mêmes voisins (`halves`, `harmony.py`) : isolée, elle se confond avec un accord joué en avance. Contrôlé sur 36 prises,
   seules les quatre du morceau concerné ont changé
 - **Ce qu'elle dit ne pas savoir** : une barre en tirets, premier temps incertain ; un accord souligné, Librosa entend une
-  autre fondamentale. « Suivante à vérifier » les parcourt. Là où rien ne bat, un passage **libre** : un accord par case,
+  autre fondamentale. Leur nombre est dit au-dessus de la grille ; « Aller à la suivante » les
+  parcourt en lecture, « Suivante à vérifier » en correction. Là où rien ne bat, un passage **libre** : un accord par case,
   sans numéro de mesure
 - Le son analysé est celui d'avant amélioration. S'il change pendant le calcul, le résultat est jeté
 
@@ -3427,7 +3428,7 @@ prise** : c'est son temps à elle, et deux prises du même morceau ne tombent ja
   couleur. L'état se garde avec la grille : enregistrée sans tout valider, elle dit encore à tous ce qui reste à confirmer
 - **La frise** (`GridStructure.svelte`), au-dessus des mesures : le morceau d'un coup d'œil, une couleur par nom, la section
   en cours soulignée. Toucher une section y va
-- **« 11 sections à valider »** ouvre la liste (`GridSections.svelte`) : écouter le début, changer le nom, avancer ou reculer
+- **« Vérifier les 11 sections »** (« 11 sections à valider » sur une grille déjà gardée) ouvre la liste (`GridSections.svelte`) : écouter le début, changer le nom, avancer ou reculer
   le début d'une mesure, valider, retirer. Les **passages semblables** se valident ensemble — renommer « Couplet » en
   « Refrain » puis valider les trois d'un geste. Une intro et une fin restent à part : l'interlude joue souvent pareil.
   « Tout est juste » valide le reste
@@ -3440,10 +3441,10 @@ prise** : c'est son temps à elle, et deux prises du même morceau ne tombent ja
 
 ### Le groupe corrige
 
-- **Rien n'est au groupe avant « Garder cette grille » ou « Valider la grille »**, et une nouvelle analyse ne touche jamais à
+- **Rien n'est au groupe avant « Garder pour le groupe »**, et une nouvelle analyse ne touche jamais à
   la grille enregistrée : elle se propose à côté
-- **Lire** : quatre mesures par ligne, celle en cours allumée, toucher une mesure y va. Une section se met **en boucle** ;
-  chercher ailleurs l'arrête
+- **Lire** : quatre mesures par ligne, celle en cours allumée, toucher une mesure y va. Une section se met **en boucle**,
+  et la lecture se lance si la prise est en pause ; chercher ailleurs l'arrête
 - **Corriger** (`GridBarEditor.svelte`) : un accord par temps (`F#m`, `Fa#m`, `N` quand rien ne joue), prendre l'autre
   lecture d'un accord douteux, dire où est le premier temps — pour toute la suite —, déplacer une barre, couper, réunir,
   retirer, changer la signature d'une mesure. « Défaire » remonte pas à pas
@@ -3507,7 +3508,8 @@ Couper la basse pour jouer la sienne, écouter la voix seule, vérifier ce que f
   groupe. Tout membre demande, arrête ou efface les pistes : elles se recalculent. Effacer demande confirmation (`warning`)
 - **Le calcul est long** : quelques minutes par prise, une séparation à la fois. Elles ont leur propre file : reconnaître un envoi ou
   analyser une grille n'attend pas derrière. L'écran dit la part faite, et on peut quitter la page. Prises de 20 min au plus, avec
-  piste audio. Ni enregistrement perso, ni lien d'écoute public. Pas de notification
+  piste audio. Supprimer la prise, sa session ou son groupe arrête le calcul ; ce qu'un arrêt du serveur laisse à moitié écrit
+  s'efface au démarrage (`sweepStemParts`). Ni enregistrement perso, ni lien d'écoute public. Pas de notification
 - **Régler** : par piste, un volume (0 à 150 %), « Couper », « Seule » (plusieurs à la fois), et le téléchargement en mp3. « Tout
   remettre » rend la prise. Les réglages sont à soi et ne se gardent pas ; panneau replié, le bouton dit « réglées »
 - **C'est la prise qui mène** (`StemMixer`, `src/lib/stem-mixer.svelte.ts`) : le lecteur partagé garde le temps, la forme d'onde, les
@@ -3526,8 +3528,8 @@ Couper la basse pour jouer la sienne, écouter la voix seule, vérifier ce que f
 ### Ce que l'analyse y gagne
 
 Quand les pistes existent, la grille de la prise s'en sert : les accords se lisent sur la basse et les autres instruments, sans la voix
-ni la batterie. Une grille déjà analysée se propose de nouveau si on la
-redemande ; celle qu'un membre a enregistrée ne bouge pas. La bande des accords entendus, elle, reste lue sur la prise entière.
+ni la batterie. Une grille analysée avant elles le dit et propose « Refaire l'analyse avec les
+pistes » (`stems_unused`), sauf sur la grille de référence du morceau ; celle qu'un membre a enregistrée ne bouge pas. La bande des accords entendus, elle, reste lue sur la prise entière.
 
 - **Un gain réel, mais modeste.** Sur 24 prises de 7 morceaux dont la grille est écrite : bonne fondamentale 83,7 % du temps contre
   81 %, majeur ou mineur compris 75,7 % contre 72,1 %. Deux prises d'un même morceau se ressemblent à 65,8 % contre 62,3 %

@@ -379,6 +379,8 @@
 	let stemsOpen = $state(false)
 	let stemsOpened = $state(false)
 	let stemsChanged = $state(false)
+	/** Compte les séparations abouties ou effacées ici : la grille relit ce qu'elle peut en tirer. */
+	let stemsAt = $state(0)
 	$effect(() => { if (stemsOpen) stemsOpened = true })
 
 	// --- Amélioration du son ---
@@ -889,7 +891,7 @@
 						{/if}
 						{#if hasChords}
 							<button class="strip-toggle" class:active={chordsOpen} aria-expanded={chordsOpen} aria-controls="song-grid song-chords" onclick={() => (chordsOpen = !chordsOpen)}>
-								<Icon name="music" size="0.8rem" /> Accords
+								<Icon name="music" size="0.8rem" /> {canGrid ? 'Grille et accords' : 'Accords'}
 							</button>
 						{/if}
 						{#if canGrid}
@@ -999,7 +1001,7 @@
 		<div class="song-grid" id="take-stems" hidden={!stemsOpen}>
 			{#key `${recording.id}-${recording.trim_start_s}`}
 				<TakeStems recordingId={recording.id} media={sharedTrackMatches ? player.media : null}
-					onchanged={(changed) => (stemsChanged = changed)} />
+					onchanged={(changed) => (stemsChanged = changed)} onready={() => (stemsAt += 1)} />
 			{/key}
 		</div>
 	{/if}
@@ -1009,7 +1011,8 @@
 	{#if hasAudio && gridOpened}
 		<div class="song-grid" id="song-grid" hidden={!chordsOpen || !canGrid}>
 			{#key `${recording.id}-${recording.trim_start_s}`}
-				<TakeGrid recordingId={recording.id} time={playerState.currentTime}
+				<TakeGrid recordingId={recording.id} time={playerState.currentTime} {stemsAt}
+					playing={sharedTrackMatches && player.isPlaying}
 					duration={playerState.duration || (recording.duration_s ?? 0)}
 					bpm={recording.tempo_analysis && recording.tempo_analysis.kind !== 'unknown' ? recording.tempo_analysis.bpm : null}
 					onseek={seekTo} onlisten={listenFrom} onpresent={(present) => (gridShown = present)} />
@@ -1432,9 +1435,10 @@
 	.strip-sound > :global(.icon) { vertical-align: -0.15em; margin-right: 0.2rem; }
 	.player-strip.suggest .btn-link { color: inherit; font-weight: 600; }
 
-	.strip-toggles { display: inline-flex; gap: 0.35rem; margin-left: auto; }
+	.strip-toggles { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; margin-left: auto; }
 
 	.strip-toggle {
+		white-space: nowrap;
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;

@@ -191,8 +191,14 @@ export function separateStems(
 				const part = Number(line)
 				if (Number.isFinite(part)) onProgress(part)
 			})
-			worker.on('error', reject)
-			worker.on('close', (code) => code === 0 ? done() : reject(new Error(errors || `separate.py : ${code}`)))
+			// Arrêtée, elle n'est finie qu'une fois ses encodeurs éteints : ils peuvent encore créer leurs
+			// fichiers, qu'on aurait effacés trop tôt, et la suivante n'a pas à partager la mémoire.
+			let failure: Error | null = null
+			worker.on('error', (error) => {
+				failure = error
+				if (worker.pid === undefined) reject(error)
+			})
+			worker.on('close', (code) => code === 0 && !failure ? done() : reject(failure ?? new Error(errors || `separate.py : ${code}`)))
 			worker.stdin.on('error', () => {}) // Le code de sortie en dira plus.
 			// Deux cœurs restent au site et aux autres analyses, et au-delà de quatre le gain est mince.
 			const threads = Math.max(1, Math.min(4, availableParallelism() - 2))
