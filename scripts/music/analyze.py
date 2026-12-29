@@ -23,9 +23,22 @@ distance = abs((pitch[:, None] - np.arange(12) + 6) % 12 - 6)
 BANK = np.exp(-.5 * (distance / .32) ** 2).astype('f')
 
 
+# Retard du mp3 des pistes séparées, à 48 kHz : aucun en-tête ne le signale (separate.py, src/lib/stems.ts).
+STEM_DELAY = 1105
+
+
+def sound_of(path):
+    """Le son d'un fichier, ou celui de plusieurs pistes séparées, additionnées."""
+    if isinstance(path, str):
+        return ['-i', path, '-map', '0:a:0']
+    inputs = [part for stem in path for part in ('-i', stem)]
+    mix = f'amix=inputs={len(path)}:normalize=0,atrim=start_sample={STEM_DELAY},asetpts=PTS-STARTPTS'
+    return [*inputs, '-filter_complex', mix]
+
+
 def pcm(path, rate, size):
-    cmd = ['ffmpeg', '-nostdin', '-v', 'error', '-threads', '1', '-i', path,
-           '-map', '0:a:0', '-ac', '1', '-ar', str(rate), '-f', 'f32le', '-']
+    cmd = ['ffmpeg', '-nostdin', '-v', 'error', '-threads', '1', *sound_of(path),
+           '-ac', '1', '-ar', str(rate), '-f', 'f32le', '-']
     with subprocess.Popen(cmd, stdout=subprocess.PIPE) as proc:
         while block := proc.stdout.read(size * 4):
             yield np.frombuffer(block, '<f4')

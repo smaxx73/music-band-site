@@ -5,6 +5,7 @@ import { discardPreviews } from './audio-enhance'
 import { convertToMp3, getDuration, getExactDuration } from './ffmpeg'
 import { cutPartPaths, joinFiles, splitMp3 } from './mp3-cut'
 import { forgetPeaks } from './peaks'
+import { dropStems } from './recording-stems'
 import { shiftGridAfterRestore } from './recording-grids'
 import { audioPath } from './storage'
 import type { AudioTrim } from '$lib/types'
@@ -139,6 +140,7 @@ export async function restoreWholeRecording(id: number): Promise<RestoreOutcome>
 			await discardCutParts(audioPath(id))
 			await forgetPeaks(id)
 			await discardPreviews(id)
+			await dropStems(id)
 		}
 		return outcome
 	} finally {

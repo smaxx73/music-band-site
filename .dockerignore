@@ -14,3 +14,6 @@ scripts/music/.venv/
 scripts/music/__pycache__/
 scripts/music/yamnet.*
 scripts/music/basic_pitch.*
+scripts/music/htdemucs.*
+/htdemucs.onnx
+/*.zip

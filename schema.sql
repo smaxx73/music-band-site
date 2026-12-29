@@ -398,6 +398,20 @@ CREATE TABLE song_grids (
     validated_at         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Pistes séparées d'une prise (migration 077) : voix, batterie, basse, autres instruments, à la demande.
+-- Les sons sont des fichiers ({id}.stem-….mp3) ; la ligne dit où en est la séparation. Voir
+-- src/lib/server/recording-stems.ts.
+CREATE TABLE recording_stems (
+    recording_id         INTEGER PRIMARY KEY REFERENCES recordings(id) ON DELETE CASCADE,
+    source_version       TEXT NOT NULL,          -- le son séparé (empreinte, recadrage, durée)
+    state                TEXT NOT NULL DEFAULT 'queued'
+                         CHECK (state IN ('queued', 'running', 'done', 'failed')),
+    error                TEXT,                   -- ce qui se dit au membre
+    requested_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+    finished_at          TIMESTAMPTZ             -- sert aussi de version dans l'URL, pour le cache
+);
+
 -- Calcul du take à l'upload (dans une transaction) :
 -- SELECT COALESCE(MAX(take), 0) + 1 FROM recordings WHERE song_id = $1;
 

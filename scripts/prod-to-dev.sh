@@ -109,7 +109,7 @@ if $AUDIO; then
 	mkdir -p "$AUDIO_COPY"
 	# Taille et date de chaque fichier, des deux côtés : seuls les fichiers absents ou
 	# changés sont copiés (tar garde les dates), au lieu de 1,8 Go à chaque fois.
-	listing='find . -type f -exec stat -c "%s %Y %n" {} +'
+	listing='find . -type f ! -name "*.stem-*" -exec stat -c "%s %Y %n" {} +'
 	REMOTE_LIST=$(mktemp) LOCAL_LIST=$(mktemp)
 	trap 'rm -f "$REMOTE_LIST" "$LOCAL_LIST"' EXIT
 	remote "docker compose exec -T app sh -c 'cd /data/audio && $listing'" | LC_ALL=C sort > "$REMOTE_LIST"

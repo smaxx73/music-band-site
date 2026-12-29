@@ -17,6 +17,14 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Appliquer `migrations/077_recording_stems.sql`, puis reconstruire l'image de l'application. Prévoir 2,8 Go de mémoire libre sur le
+serveur : voir « Pistes séparées des prises » dans `deploy.md`.
+
+- **Séparer les instruments d'une prise** — sous le lecteur, « Pistes » isole la voix, la batterie, la basse et les autres
+  instruments. Coupez votre partie pour jouer par-dessus le groupe, ou écoutez une piste seule. La séparation prend quelques
+  minutes, une fois pour tout le groupe, et chaque piste se télécharge.
+- **Grille plus juste** — une fois les pistes d'une prise séparées, l'analyse de sa grille s'en sert pour lire un peu mieux les
+  accords. Relancez-la pour en profiter.
 - **Comparaison avec la grille de référence** — elle ne se bloque plus quand une prise s'arrête au milieu d'une mesure de la
   référence.
 

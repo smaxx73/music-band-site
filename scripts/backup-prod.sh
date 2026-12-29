@@ -158,7 +158,8 @@ if ! grep -q 'PostgreSQL database dump complete' <(zcat "$WORK/base.sql.gz" | ta
 fi
 
 echo "→ Enregistrements"
-LIST='find . -type f -exec stat -c "%s %Y %n" {} +'
+# Sans les pistes séparées d’une prise : elles se recalculent.
+LIST='find . -type f ! -name "*.stem-*" -exec stat -c "%s %Y %n" {} +'
 REMOTE_LIST=$(mktemp) LOCAL_LIST=$(mktemp)
 trap 'rm -f "$REMOTE_LIST" "$LOCAL_LIST"' EXIT
 COPIED=0 COMPLETE=false

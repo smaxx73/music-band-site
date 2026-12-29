@@ -1,9 +1,11 @@
 import { createHash } from 'crypto'
+import { stat } from 'fs/promises'
 import type { TransactionSql } from 'postgres'
 import sql from './db'
 import { readHarmony } from './music'
 import { songReference } from './song-grids'
-import { audioPath, originalAudioPath } from './storage'
+import { audioPath, originalAudioPath, stemPath } from './storage'
+import { STEMS } from '$lib/stems'
 import {
 	gridFromProposal, meterFrom, meterLabel, parseGrid, pulsesOf, translateGrid,
 	type GridProposal, type GridV1, type Meter
@@ -15,9 +17,9 @@ import type { GridRun, GridState } from '$lib/recording-grid-state'
 // gardent (`recording_grids`) ne se mélangent pas. Seul un enregistrement écrit la grille.
 
 /** À changer avec harmony.py : une proposition d'une ancienne version se recalcule. */
-const ANALYSIS_VERSION = 4
+const ANALYSIS_VERSION = 5
 
-type Target = {
+export type AudioTake = {
 	id: number
 	song_id: number
 	file_path: string | null
@@ -32,8 +34,8 @@ type Outcome<T> = { ok: true; value: T } | { ok: false; status: number; error: s
 const fail = (status: number, error: string) => ({ ok: false as const, status, error })
 
 /** La prise, si elle est au groupe actif et qu'elle a une piste audio posée. */
-export async function findGridTarget(id: number, groupId: number): Promise<Outcome<Target>> {
-	const [row] = await sql<Target[]>`
+export async function findGridTarget(id: number, groupId: number): Promise<Outcome<AudioTake>> {
+	const [row] = await sql<AudioTake[]>`
 		SELECT r.id, r.song_id, r.file_path, r.file_hash, r.duration_s, r.trim_start_s, r.trim_end_s, r.enhanced_at, r.tempo_analysis
 		FROM recordings r JOIN sessions ses ON ses.id = r.session_id
 		WHERE r.id = ${id} AND ses.group_id = ${groupId}
@@ -43,12 +45,21 @@ export async function findGridTarget(id: number, groupId: number): Promise<Outco
 	return { ok: true, value: row }
 }
 
-type Sound = Pick<Target, 'file_hash' | 'duration_s' | 'trim_start_s' | 'trim_end_s'>
+type Sound = Pick<AudioTake, 'file_hash' | 'duration_s' | 'trim_start_s' | 'trim_end_s'>
 
 /** Le son dont les millisecondes de la grille sont le temps. L'amélioration du son ne le décale pas. */
-function sourceVersion(take: Sound): string {
+export function sourceVersion(take: Sound): string {
 	const parts = [take.file_hash, take.duration_s, take.trim_start_s, take.trim_end_s]
 	return createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 24)
+}
+
+/** Les pistes séparées de ce son, si quelqu'un les a demandées (recording-stems.ts). */
+async function stemFiles(id: number, version: string): Promise<Record<string, string> | null> {
+	const [row] = await sql`SELECT 1 FROM recording_stems WHERE recording_id = ${id} AND state = 'done' AND source_version = ${version}`
+	if (!row) return null
+	const paths = STEMS.map((stem) => stemPath(id, stem))
+	const present = await Promise.all(paths.map((path) => stat(path).then((file) => file.size > 0, () => false)))
+	return present.every(Boolean) ? Object.fromEntries(STEMS.map((stem, i) => [stem, paths[i]])) : null
 }
 
 // --- Analyses ---
@@ -98,7 +109,7 @@ function proposalOf(row: RunRow): GridV1 | null {
 	return row.proposal && meter ? gridFromProposal(row.proposal, meter) : null
 }
 
-export async function gridState(take: Target): Promise<GridState> {
+export async function gridState(take: AudioTake): Promise<GridState> {
 	const version = sourceVersion(take)
 	const [[saved], run, reference] = await Promise.all([
 		sql<{ source_version: string; revision: number; document: GridV1; based_on_run_id: number | null; updated_by: string | null; updated_at: string }[]>`
@@ -131,7 +142,7 @@ export async function gridRun(recordingId: number, runId: number): Promise<GridR
 
 /** Demande une analyse. La même, déjà en route ou déjà faite, n'est pas recalculée. */
 export async function requestGridRun(
-	take: Target, userId: number, raw: { meter?: unknown; bpm?: unknown }
+	take: AudioTake, userId: number, raw: { meter?: unknown; bpm?: unknown }
 ): Promise<Outcome<{ run: GridRun; created: boolean }>> {
 	const meter: Meter | null = meterFrom(raw.meter ?? '4/4')
 	if (!meter) return fail(400, 'Signature inconnue.')
@@ -141,7 +152,9 @@ export async function requestGridRun(
 
 	const version = sourceVersion(take)
 	const params = { meter: meterLabel(meter), bpm }
-	const key = createHash('sha256').update(JSON.stringify([ANALYSIS_VERSION, version, params])).digest('hex').slice(0, 24)
+	// Séparée depuis, la prise s'analyse mieux : ce n'est plus la même demande.
+	const stems = await stemFiles(take.id, version)
+	const key = createHash('sha256').update(JSON.stringify([ANALYSIS_VERSION, version, params, !!stems])).digest('hex').slice(0, 24)
 
 	const last = await lastRun(take.id)
 	if (last && ['queued', 'running', 'done'].includes(last.state)) {
@@ -166,7 +179,7 @@ export async function requestGridRun(
 	return run ? { ok: true, value: { run: publicRun(run), created: !!created } } : fail(500, 'Analyse introuvable.')
 }
 
-async function compute(runId: number, take: Target, count: number, bpm: number | null, version: string, control: AbortController) {
+async function compute(runId: number, take: AudioTake, count: number, bpm: number | null, version: string, control: AbortController) {
 	const finish = (state: 'done' | 'failed', proposal: unknown, error: string | null) => sql`
 		UPDATE recording_grid_runs
 		SET state = ${state}, proposal = ${proposal ? sql.json(proposal as never) : null}, error = ${error}, finished_at = now()
@@ -177,7 +190,8 @@ async function compute(runId: number, take: Target, count: number, bpm: number |
 		const result = await readHarmony({
 			// Le son d'avant amélioration : l'égalisation n'a rien à dire des accords.
 			path: take.enhanced_at ? originalAudioPath(take.id) : audioPath(take.id),
-			count, bpm, heard: heard?.chords.length ? heard.chords : null
+			count, bpm, heard: heard?.chords.length ? heard.chords : null,
+			stems: await stemFiles(take.id, version)
 		}, control.signal, async () => {
 			await sql`UPDATE recording_grid_runs SET state = 'running' WHERE id = ${runId} AND state = 'queued'`
 		}) as GridProposal
@@ -217,7 +231,7 @@ export async function cancelGridRun(recordingId: number, runId: number): Promise
 
 /** Écrit la grille, si personne n'a enregistré depuis `expected`. L'ancienne version est gardée. */
 export async function saveGrid(
-	take: Target, userId: number, body: { source_version?: unknown; expected_revision?: unknown; run_id?: unknown; document?: unknown }
+	take: AudioTake, userId: number, body: { source_version?: unknown; expected_revision?: unknown; run_id?: unknown; document?: unknown }
 ): Promise<Outcome<null> | { ok: false; status: 409; error: string; reason: 'source' | 'revision' }> {
 	const expected = body.expected_revision
 	if (!Number.isSafeInteger(expected) || (expected as number) < 0) return fail(400, 'Révision attendue manquante.')
@@ -264,7 +278,7 @@ async function archive(tx: TransactionSql, recordingId: number) {
 }
 
 /** Les versions remplacées, la plus récente d'abord. Celles d'un autre son n'ont plus les bons instants. */
-export async function gridRevisions(take: Target) {
+export async function gridRevisions(take: AudioTake) {
 	return sql<{ revision: number; updated_by: string | null; updated_at: string }[]>`
 		SELECT v.revision, v.updated_at, u.display_name AS updated_by
 		FROM recording_grid_revisions v LEFT JOIN users u ON u.id = v.updated_by_user_id
@@ -273,7 +287,7 @@ export async function gridRevisions(take: Target) {
 	`
 }
 
-export async function gridRevision(take: Target, revision: number): Promise<GridV1 | null> {
+export async function gridRevision(take: AudioTake, revision: number): Promise<GridV1 | null> {
 	const [row] = await sql<{ document: GridV1 }[]>`
 		SELECT document FROM recording_grid_revisions
 		WHERE recording_id = ${take.id} AND revision = ${revision} AND source_version = ${sourceVersion(take)}

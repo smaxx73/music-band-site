@@ -17,6 +17,14 @@ curl -fsSL --retry 3 https://files.pythonhosted.org/packages/99/0e/3a36d22562dae
 echo "738adb503aae7fdfc7d1e1511aa0ce35052315f260a19531ef4c356708425db0  basic_pitch.whl" | sha256sum -c -
 .venv/bin/python -c "import zipfile; open('basic_pitch.tflite', 'wb').write(zipfile.ZipFile('basic_pitch.whl').read('basic_pitch/saved_models/icassp_2022/nmp.tflite'))"
 rm basic_pitch.whl
+# Séparation des pistes : HTDemucs (Meta), 170 Mo, exporté sans ses transformées de Fourier. Le code
+# est sous licence MIT ; celle des poids n'est pas tranchée par leur auteur (données d'entraînement en
+# partie réservées à la recherche). Version figée : l'adresse porte la révision du dépôt.
+if ! echo "e528a932a7d091e15938369135569884b62c2193fb11044c3d4a0d4c7b9221af  htdemucs.onnx" | sha256sum -c - 2>/dev/null; then
+  curl -fsSL --retry 3 https://huggingface.co/Ghilda/htdemucs-onnx/resolve/850cd89461d0817276337061c29e6abceb86d75f/htdemucs.onnx -o htdemucs.tmp
+  echo "e528a932a7d091e15938369135569884b62c2193fb11044c3d4a0d4c7b9221af  htdemucs.tmp" | sha256sum -c -
+  mv htdemucs.tmp htdemucs.onnx
+fi
 # Librosa compile ses fonctions au premier appel et garde le résultat à côté de lui. Le faire ici,
 # seul : deux analyses qui rempliraient ce cache en même temps le laisseraient corrompu.
 NUMBA_NUM_THREADS=1 .venv/bin/python - <<'PY'

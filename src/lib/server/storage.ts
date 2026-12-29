@@ -5,6 +5,7 @@ import { Readable } from 'stream'
 import { createHash } from 'crypto'
 import { audioDir } from '$lib/server/config'
 import { cutPartPaths } from '$lib/server/mp3-cut'
+import { STEMS, type Stem } from '$lib/stems'
 
 export function audioPath(recordingId: number): string {
 	return join(audioDir(), `${recordingId}.mp3`)
@@ -20,12 +21,26 @@ export function originalAudioPath(recordingId: number): string {
 }
 
 /**
+ * Une piste séparée d'une prise (`src/lib/server/recording-stems.ts`). Jamais servie par `/audio/`,
+ * mais par `/api/recordings/[id]/stems/[stem]`.
+ */
+export function stemPath(recordingId: number, stem: Stem): string {
+	return join(audioDir(), `${recordingId}.stem-${stem}.mp3`)
+}
+
+/** Les pistes séparées seules : la prise reste. */
+export async function removeStemFiles(recordingId: number): Promise<void> {
+	await Promise.all(STEMS.map((stem) => unlink(stemPath(recordingId, stem)).catch(() => {})))
+}
+
+/**
  * Efface tout ce qu'une prise a laissé sur le disque : son mp3, l'original d'un son
- * amélioré, ce qu'un recadrage a écarté, la forme d'onde en cache. À appeler après la
+ * amélioré, ce qu'un recadrage a écarté, ses pistes séparées, la forme d'onde en cache. À appeler après la
  * suppression en base.
  */
 export async function removeRecordingFiles(recordingId: number): Promise<void> {
 	const { head, tail } = cutPartPaths(audioPath(recordingId))
+	await removeStemFiles(recordingId)
 	await Promise.all(
 		[audioPath(recordingId), originalAudioPath(recordingId), head, tail, join(audioDir(), `${recordingId}.peaks.json`)]
 			.map((path) => unlink(path).catch(() => {}))

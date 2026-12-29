@@ -5,6 +5,7 @@
 	import TakeTempoDialog from '$lib/components/TakeTempoDialog.svelte'
 	import TakeChords from '$lib/components/TakeChords.svelte'
 	import TakeGrid from '$lib/components/TakeGrid.svelte'
+	import TakeStems from '$lib/components/TakeStems.svelte'
 	import { hasHeardChords, type HeardChord } from '$lib/chords'
 	import { takeTempoLabel, type SongTempo, type TakeTempo } from '$lib/tempo'
 	import type { PageData } from './$types'
@@ -373,6 +374,12 @@
 	let gridOpened = $state(false)
 	$effect(() => { if (chordsOpen) gridOpened = true })
 	const showStrip = $derived(!!heardChords && !(canGrid && gridShown))
+
+	// Pistes séparées : voix, batterie, basse, autres instruments.
+	let stemsOpen = $state(false)
+	let stemsOpened = $state(false)
+	let stemsChanged = $state(false)
+	$effect(() => { if (stemsOpen) stemsOpened = true })
 
 	// --- Amélioration du son ---
 	//
@@ -885,6 +892,11 @@
 								<Icon name="music" size="0.8rem" /> Accords
 							</button>
 						{/if}
+						{#if canGrid}
+							<button class="strip-toggle" class:active={stemsOpen || stemsChanged} aria-expanded={stemsOpen} aria-controls="take-stems" onclick={() => (stemsOpen = !stemsOpen)}>
+								<Icon name="sliders" size="0.8rem" /> Pistes{#if stemsChanged && !stemsOpen}{' '}· réglées{/if}
+							</button>
+						{/if}
 					</span>
 				{/if}
 			</div>
@@ -981,6 +993,16 @@
 			{@render miniBar()}
 		{/if}
 	</div>
+
+	<!-- Replié, le panneau garde ses réglages ; sur la vidéo, il n'a plus rien à jouer. -->
+	{#if hasAudio && stemsOpened && !showVideo}
+		<div class="song-grid" id="take-stems" hidden={!stemsOpen}>
+			{#key `${recording.id}-${recording.trim_start_s}`}
+				<TakeStems recordingId={recording.id} media={sharedTrackMatches ? player.media : null}
+					onchanged={(changed) => (stemsChanged = changed)} />
+			{/key}
+		</div>
+	{/if}
 
 	<!-- Ouverte une fois, la grille reste montée : replier le panneau ou passer à la vidéo ne doit
 	     pas jeter un brouillon. -->

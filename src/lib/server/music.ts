@@ -1,7 +1,8 @@
 import { audioDir, databaseUrl } from './config'
-import { execFile } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { join, resolve } from 'node:path'
-import { tmpdir } from 'node:os'
+import { availableParallelism, tmpdir } from 'node:os'
+import { createInterface } from 'node:readline'
 import type { AudioImport, AudioSegment } from '$lib/types'
 import type { MusicJobInfo } from '$lib/music-jobs'
 import sql from './db'
@@ -137,7 +138,11 @@ export function recognizeWhole(groupId: number, path: string, signal: AbortSigna
 	return task
 }
 
-export type HarmonyInput = { path: string; count: number; bpm: number | null; heard: unknown }
+export type HarmonyInput = {
+	path: string; count: number; bpm: number | null; heard: unknown
+	/** Pistes séparées de la prise, si elle en a : accords et premiers temps y gagnent. */
+	stems: Record<string, string> | null
+}
 
 /** Mesures et accords d'une prise, à la demande d'un membre : même file, un calcul à la fois. */
 export function readHarmony(input: HarmonyInput, signal: AbortSignal, onStart: () => Promise<void>): Promise<unknown> {
@@ -155,6 +160,41 @@ export function readHarmony(input: HarmonyInput, signal: AbortSignal, onStart: (
 			})
 			worker.stdin?.on('error', reject)
 			worker.stdin?.end(JSON.stringify(input))
+		})
+	})
+	queue = task.then(() => {}, () => {})
+	return task
+}
+
+/**
+ * Sépare une prise en pistes, à la demande d'un membre : même file, un calcul à la fois. Le plus
+ * lourd de tous — quelques minutes, et 2,6 Go de mémoire au plus haut.
+ */
+export function separateStems(
+	input: { path: string; out: Record<string, string> },
+	signal: AbortSignal, onStart: () => Promise<void>, onProgress: (part: number) => void
+): Promise<void> {
+	const task = queue.then(async () => {
+		signal.throwIfAborted()
+		await onStart()
+		await new Promise<void>((done, reject) => {
+			const dir = resolve('scripts/music')
+			const worker = spawn(join(dir, '.venv/bin/python'), [join(dir, 'separate.py')], {
+				env: { PATH: process.env.PATH, OPENBLAS_NUM_THREADS: '1', OMP_NUM_THREADS: '1' },
+				stdio: ['pipe', 'pipe', 'pipe'], timeout: 45 * 60_000, signal
+			})
+			let errors = ''
+			worker.stderr.on('data', (chunk) => { errors = (errors + chunk).slice(-2000) })
+			createInterface({ input: worker.stdout }).on('line', (line) => {
+				const part = Number(line)
+				if (Number.isFinite(part)) onProgress(part)
+			})
+			worker.on('error', reject)
+			worker.on('close', (code) => code === 0 ? done() : reject(new Error(errors || `separate.py : ${code}`)))
+			worker.stdin.on('error', () => {}) // Le code de sortie en dira plus.
+			// Deux cœurs restent au site, et au-delà de quatre le gain est mince.
+			const threads = Math.max(1, Math.min(4, availableParallelism() - 2))
+			worker.stdin.end(JSON.stringify({ ...input, threads }))
 		})
 	})
 	queue = task.then(() => {}, () => {})

@@ -1536,9 +1536,10 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
   c'est le geste attendu
 - **Bandeau du lecteur**, en bas de sa carte : à gauche ce qui touche au son (« Son
   amélioré · Comparer », proposition d'amélioration, recadrage à rétablir), à droite
-  **Paroles** et **Accords**, qui déplient le texte sous la carte — hors de la partie
+  **Paroles**, **Accords** et **Pistes**, qui se déplient sous la carte — hors de la partie
   collée, qui ne doit pas grandir en défilant. Repliés par défaut. « Accords » montre ceux entendus dans la
-  prise, puis ceux de la fiche — voir « Accords d'une prise »
+  prise, puis ceux de la fiche — voir « Accords d'une prise ». « Pistes » sépare les instruments — voir « Pistes séparées
+  d'une prise »
 
 ## Mini-lecteur
 
@@ -3495,5 +3496,40 @@ première.
 - **Limites** : une mesure courte qui ne revient pas décale la suite, on place alors le premier temps à la main ; une pulsation comptée à moitié ou au double donne des mesures de la mauvaise longueur, on refait alors l'analyse
   avec le bon tempo ; un jeu très libre reste libre
 - Mémoire : environ 400 Mo le temps du calcul, quelques secondes sur un ordinateur portable récent
-- **Séparation des instruments** (Demucs dans le navigateur) : pas faite. À décider sur des prises où cette grille-ci échoue, une
-  fois la provenance et la licence du modèle vérifiées
+- **Une prise séparée en pistes s'analyse mieux** — voir « Pistes séparées d'une prise »
+
+## Pistes séparées d'une prise
+
+Couper la basse pour jouer la sienne, écouter la voix seule, vérifier ce que fait la batterie : la prise se sépare en **voix**,
+**batterie**, **basse** et **autres instruments**.
+
+- **À la demande**, par « Pistes » dans le bandeau du lecteur de `/recording/[id]` (`TakeStems.svelte`), une fois pour tout le
+  groupe. Tout membre demande, arrête ou efface les pistes : elles se recalculent. Effacer demande confirmation (`warning`)
+- **Le calcul est long** : quelques minutes par prise, dans la même file que les autres analyses. L'écran dit la part faite, et on
+  peut quitter la page. Prises de 20 min au plus, avec piste audio. Ni enregistrement perso, ni lien d'écoute public. Pas de notification
+- **Régler** : par piste, un volume (0 à 150 %), « Couper », « Seule » (plusieurs à la fois), et le téléchargement en mp3. « Tout
+  remettre » rend la prise. Les réglages sont à soi et ne se gardent pas ; panneau replié, le bouton dit « réglées »
+- **C'est la prise qui mène** (`StemMixer`, `src/lib/stem-mixer.svelte.ts`) : le lecteur partagé garde le temps, la forme d'onde, les
+  repères et le compte des écoutes, et se tait pendant que les pistes jouent. Sans réglage, on entend la prise elle-même, et rien
+  n'est téléchargé. Quitter la page y revient
+- **Par morceaux de 10 s** : quatre fichiers entiers décodés prendraient 400 Mo, trop pour un téléphone. `separate.py` encode donc
+  des trames de taille fixe, décodables seules (`src/lib/stems.ts`). Changer cet encodage oblige à refaire toutes les pistes
+- **Séparées du son tel qu'on l'écoute** au moment de la demande, amélioré ou non. Améliorer le son ensuite ne les refait pas : les
+  effacer et les redemander
+- **Pas parfait** : un peu d'une piste reste dans une autre, et un instrument rare part où il peut. L'écran le dit
+- Les fichiers (`{id}.stem-….mp3`, 4,8 Mo par minute de musique en tout) comptent dans le volume du groupe et partent avec la prise. Un recadrage défait les
+  efface. Ni la sauvegarde de la prod, ni l'archive JSON d'un groupe ne les emportent
+- **Le modèle** : HTDemucs (Meta), exporté en ONNX, sur le serveur. Son code est sous licence MIT ; celle de ses **poids n'est pas
+  tranchée** par son auteur, une partie des données d'entraînement étant réservée à la recherche. À régler avant tout usage payant
+
+### Ce que l'analyse y gagne
+
+Quand les pistes existent, la grille de la prise s'en sert : les accords se lisent sur la basse et les autres instruments, sans la voix
+ni la batterie, et les attaques de la batterie aident à placer les temps. Une grille déjà analysée se propose de nouveau si on la
+redemande ; celle qu'un membre a enregistrée ne bouge pas. La bande des accords entendus, elle, reste lue sur la prise entière.
+
+- **Un gain réel, mais modeste.** Sur 24 prises de 7 morceaux dont la grille est écrite : bonne fondamentale 83,7 % du temps contre
+  81 %, majeur ou mineur compris 75,7 % contre 72,1 %. Deux prises d'un même morceau se ressemblent à 65,8 % contre 62,3 %
+- Sur la prise relue par le groupe, presque rien ne change : 109 fondamentales sur 110 au lieu de 108, les mêmes barres
+- **La voix isolée ne sert pas aux sections** : le chant s'y repère plus nettement, mais les couplets et refrains n'en sortaient
+  meilleurs que sur « Hero », et parfois moins bons sur « Shower of Seeds »

@@ -25,6 +25,8 @@ src/
 │   │   │                  #   (notification `deletion_request`), demandes faites et reçues
 │   │   ├── recording-grids.ts # grille d'une prise : analyses demandées, enregistrement par révision, versions
 │   │   │                  #   (retouches : src/lib/recording-grid.ts ; calcul : scripts/music/harmony.py)
+│   │   ├── recording-stems.ts # pistes séparées d'une prise : demande, état, retrait (calcul : scripts/music/separate.py ;
+│   │   │                  #   découpage et réglages : src/lib/stems.ts ; écoute : src/lib/stem-mixer.svelte.ts)
 │   │   ├── song-grids.ts  # grille de référence d'un morceau : validation, lecture, retrait (comparaison : src/lib/song-grid.ts)
 │   │   ├── listens.ts     # écoutes d'une prise : enregistrement (lectures par membre et par jour),
 │   │   │                  #   nombre d'auditeurs, détail pour /group/listens (seuil : src/lib/listen-meter.ts)
@@ -199,6 +201,7 @@ src/
 │       │                          #   (règles et libellés : src/lib/tempo.ts ; mesure : scripts/music/tempo.py)
 │       ├── TakeChords.svelte      # accords entendus dans une prise : bande qui suit la lecture
 │       │                          #   (src/lib/chords.ts ; analyse : scripts/music/chords.py)
+│       ├── TakeStems.svelte       # pistes séparées d'une prise : demander, régler, couper, télécharger
 │       ├── TakeGrid.svelte        # grille d'une prise : demander l'analyse, lire, corriger, enregistrer
 │       ├── GridReference.svelte   # la grille d'une prise face à la référence du morceau : valider, comparer
 │       ├── SongReferenceGrid.svelte # onglet « Grille » d'un morceau : sa référence, en lecture

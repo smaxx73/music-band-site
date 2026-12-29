@@ -1,5 +1,6 @@
 import math
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 import wave
@@ -7,6 +8,7 @@ import wave
 import numpy as np
 
 import harmony
+import separate
 
 RATE = 22050
 MODEL = (Path(__file__).resolve().parent / 'basic_pitch.tflite').exists()
@@ -65,6 +67,29 @@ class GridTest(unittest.TestCase):
             got = harmony.analyze(dict(path=saved(folder, song(LOOP, count=3, rounds=8)), bpm=120, count=3, heard=heard(0, 1.5, 8)))
         lengths = [b['end_ms'] - b['start_ms'] for b in got['bars'] if b['timing'] != 'free']
         self.assertLess(abs(float(np.median(lengths)) - 1500), 40)
+
+    @unittest.skipUnless(MODEL, 'modèle absent')
+    def test_reads_separated_tracks_in_time(self):
+        def pressed(folder, name, y):
+            source, out = saved(folder, y), str(Path(folder) / f'{name}.mp3')
+            subprocess.run(('ffmpeg', '-v', 'error', '-i', source, '-ac', '2', *separate.ENCODE, out), check=True)
+            return out
+        y = song(LOOP, lead=1.)
+        t = np.arange(len(y)) / RATE  # une voix qui tient un mi bémol, hors de tous les accords : la séparation l'a retirée
+        voice = .3 * np.sin(2 * np.pi * 311.1 * t + 3 * np.sin(2 * np.pi * 5 * t))
+        with tempfile.TemporaryDirectory() as folder:
+            stems = dict(bass=pressed(folder, 'bass', y * .5), other=pressed(folder, 'other', y * .5), drums=pressed(folder, 'drums', y))
+            # Le retard du mp3 est compensé : la somme des pistes retombe sur l'original.
+            back = np.concatenate(list(harmony.pcm([stems['bass'], stems['other']], RATE, RATE * 30)))
+            late = max(range(-800, 801), key=lambda k: y[5000:60000] @ back[5000 + k:60000 + k])
+            got = harmony.analyze(dict(path=saved(folder, np.clip(y + voice, -1, 1)), bpm=120, stems=stems))
+        self.assertLessEqual(abs(late), 1)
+        bars = [b for b in got['bars'] if b['timing'] != 'free']
+        self.assertGreater(len(bars), 18)
+        for bar in bars[1:-1]:
+            self.assertLess(abs((bar['start_ms'] / 1000) % 2 - 1), .1, bar)
+        roots = [b['chords'][0]['symbol'][0] for b in bars]
+        self.assertGreater(sum(a + b in 'AFCGAF' for a, b in zip(roots, roots[1:])), .8 * (len(roots) - 1))
 
     @unittest.skipUnless(MODEL, 'modèle absent')
     def test_hears_the_chords_itself(self):

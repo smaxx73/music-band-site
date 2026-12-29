@@ -1,0 +1,127 @@
+import { randomUUID } from 'node:crypto'
+import { rename, stat, unlink } from 'node:fs/promises'
+import sql from './db'
+import { separateStems } from './music'
+import { sourceVersion, type AudioTake } from './recording-grids'
+import { audioPath, removeStemFiles, stemPath } from './storage'
+import { FRAME_BYTES, STEMS, type Stem, type StemsState } from '$lib/stems'
+
+// Pistes séparées d'une prise : voix, batterie, basse, autres instruments. À la demande d'un membre,
+// une fois pour tout le groupe. Elles se recalculent : ni archive, ni sauvegarde n'en ont besoin.
+
+/** Comme la grille : une prise est un morceau, pas une répétition entière. */
+const MAX_S = 20 * 60
+
+type Job = { control: AbortController; progress: number }
+/** Calculs de ce processus. Une ligne « en cours » en base sans être ici a été interrompue. */
+const jobs = new Map<number, Job>()
+
+type Row = {
+	source_version: string
+	state: 'queued' | 'running' | 'done' | 'failed'
+	error: string | null
+	requested_by: string | null
+	created_at: Date
+	finished_at: Date | null
+}
+
+const NONE: StemsState = { state: 'none', progress: 0, error: null, requested_by: null, bytes: 0, version: 0 }
+
+export async function stemsState(take: AudioTake): Promise<StemsState> {
+	const [row] = await sql<Row[]>`
+		SELECT s.source_version, s.state, s.error, s.created_at, s.finished_at, u.display_name AS requested_by
+		FROM recording_stems s LEFT JOIN users u ON u.id = s.requested_by_user_id
+		WHERE s.recording_id = ${take.id}
+	`
+	if (!row || row.source_version !== sourceVersion(take)) return NONE
+	const job = jobs.get(take.id)
+	const common = { progress: job?.progress ?? 0, requested_by: row.requested_by, bytes: 0, version: 0 }
+	if (row.state === 'done') {
+		// Une base recopiée sans ses pistes, un fichier effacé : elles se redemandent.
+		const sizes = await Promise.all(STEMS.map((stem) => stat(stemPath(take.id, stem)).then((file) => file.size, () => 0)))
+		const bytes = Math.min(...sizes)
+		return bytes ? { ...common, state: 'done', error: null, bytes, version: row.finished_at?.getTime() ?? 0 } : NONE
+	}
+	if (row.state !== 'failed' && !job) {
+		return { ...common, state: 'failed', error: 'La séparation a été interrompue. Relance-la.' }
+	}
+	return { ...common, state: row.state, error: row.error }
+}
+
+/** Demande la séparation. En route ou déjà faite, elle n'est pas recalculée. */
+export async function requestStems(take: AudioTake, userId: number): Promise<{ state: StemsState; created: boolean }> {
+	const current = await stemsState(take)
+	if (jobs.has(take.id) || current.state === 'done') return { state: current, created: false }
+	if ((take.duration_s ?? 0) > MAX_S) {
+		return { state: { ...NONE, state: 'failed', error: 'Cette prise est trop longue pour être séparée.' }, created: false }
+	}
+	const job: Job = { control: new AbortController(), progress: 0 }
+	// Réservé avant toute attente : deux demandes à la fois n'en lancent qu'une.
+	jobs.set(take.id, job)
+	const version = sourceVersion(take)
+	try {
+		await sql`
+			INSERT INTO recording_stems (recording_id, source_version, requested_by_user_id)
+			VALUES (${take.id}, ${version}, ${userId})
+			ON CONFLICT (recording_id) DO UPDATE SET source_version = EXCLUDED.source_version, state = 'queued', error = NULL,
+				requested_by_user_id = EXCLUDED.requested_by_user_id, created_at = now(), finished_at = NULL
+		`
+	} catch (error) {
+		jobs.delete(take.id)
+		throw error
+	}
+	void compute(take.id, version, job)
+	return { state: await stemsState(take), created: true }
+}
+
+async function compute(id: number, version: string, job: Job) {
+	const { signal } = job.control
+	// Propres à ce calcul : arrêté puis redemandé, l'ancien n'efface pas ce que le nouveau écrit.
+	const attempt = randomUUID()
+	const partPath = (stem: Stem) => `${stemPath(id, stem)}.${attempt}.part`
+	try {
+		await separateStems({
+			// Le son tel qu'on l'écoute, amélioré ou non : couper une piste ne doit pas changer les autres.
+			path: audioPath(id),
+			out: Object.fromEntries(STEMS.map((stem) => [stem, partPath(stem)]))
+		}, signal, async () => {
+			await sql`UPDATE recording_stems SET state = 'running' WHERE recording_id = ${id}`
+		}, (part) => { job.progress = part })
+
+		const sizes = await Promise.all(STEMS.map(async (stem) => (await stat(partPath(stem))).size))
+		if (sizes.some((size) => !size || size % FRAME_BYTES || size !== sizes[0])) throw new Error(`pistes inégales : ${sizes}`)
+		await sql.begin(async (tx) => {
+			// Supprimée ou rétablie pendant le calcul : ces pistes ne sont plus les siennes.
+			const [now] = await tx<Parameters<typeof sourceVersion>[0][]>`
+				SELECT file_hash, duration_s, trim_start_s, trim_end_s FROM recordings WHERE id = ${id} FOR UPDATE
+			`
+			signal.throwIfAborted()
+			if (!now) return
+			if (sourceVersion(now) !== version) {
+				await tx`DELETE FROM recording_stems WHERE recording_id = ${id}`
+				return
+			}
+			for (const stem of STEMS) await rename(partPath(stem), stemPath(id, stem))
+			await tx`UPDATE recording_stems SET state = 'done', error = NULL, finished_at = now() WHERE recording_id = ${id}`
+		})
+	} catch (error) {
+		if (signal.aborted) return
+		console.error('[stems]', error)
+		await sql`
+			UPDATE recording_stems SET state = 'failed', error = 'La séparation n’a pas abouti. Réessaie.', finished_at = now()
+			WHERE recording_id = ${id}
+		`.catch(() => {})
+	} finally {
+		await Promise.all(STEMS.map((stem) => unlink(partPath(stem)).catch(() => {})))
+		if (jobs.get(id) === job) jobs.delete(id)
+	}
+}
+
+/** Arrête la séparation, ou efface ses pistes : elles se redemandent. */
+export async function dropStems(id: number): Promise<void> {
+	const job = jobs.get(id)
+	await sql`DELETE FROM recording_stems WHERE recording_id = ${id}`
+	jobs.delete(id)
+	job?.control.abort()
+	await removeStemFiles(id)
+}

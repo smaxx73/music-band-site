@@ -2,7 +2,8 @@ import { stat } from 'fs/promises'
 import { basename } from 'path'
 import type { Sql, TransactionSql } from 'postgres'
 import sql from './db'
-import { audioPath, originalAudioPath, removeRecordingFiles, totalFileSize } from './storage'
+import { audioPath, originalAudioPath, removeRecordingFiles, stemPath, totalFileSize } from './storage'
+import { STEMS } from '$lib/stems'
 import { cutPartPaths } from './mp3-cut'
 import { revokeMemberShareLinks } from './share-links'
 import { imageFrame, imageThumbnail } from './ffmpeg'
@@ -615,11 +616,12 @@ export async function groupDeletionImpact(groupId: number): Promise<GroupDeletio
 // propriétaire, et partent avec son espace, pas avec le groupe.
 export async function groupAudioBytes(groupId: number): Promise<number> {
 	const recordingIds = await groupAudioRecordingIds(groupId)
-	// L'original d'un son amélioré et ce qu'un recadrage a écarté occupent le disque : ils comptent.
+	// L'original d'un son amélioré, ce qu'un recadrage a écarté et les pistes séparées occupent le
+	// disque : ils comptent.
 	return totalFileSize(
 		recordingIds.flatMap((id) => {
 			const { head, tail } = cutPartPaths(audioPath(id))
-			return [audioPath(id), originalAudioPath(id), head, tail]
+			return [audioPath(id), originalAudioPath(id), head, tail, ...STEMS.map((stem) => stemPath(id, stem))]
 		})
 	)
 }

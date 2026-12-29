@@ -263,3 +263,20 @@ docker compose up --build -d app
 
 Librosa ajoute une cinquantaine de Mo à l'image (environ 1,4 Go en tout). Rien ne se calcule d'avance : un membre demande l'analyse d'une prise, dans la même file
 que les autres, avec environ 400 Mo de mémoire le temps du calcul. En développement, relancer `sh scripts/music/install.sh`.
+
+## Pistes séparées des prises
+
+Appliquer la migration, puis reconstruire l'image. `install.sh` y ajoute ONNX Runtime et le modèle HTDemucs (170 Mo, vérifié par
+son empreinte), soit près de 300 Mo de plus (1,7 Go en tout).
+
+```bash
+docker compose exec -T db psql -U band -d bandapp -v ON_ERROR_STOP=1 < migrations/077_recording_stems.sql
+docker compose up --build -d app
+```
+
+Rien ne se calcule d'avance. Une séparation occupe **2,8 Go de mémoire** et quatre cœurs au plus, en priorité basse, une à la fois dans
+la file des analyses : vérifier `free -h` avant de déployer. Compter à peu près la moitié de la durée de la prise sur un ordinateur
+portable récent, davantage sur le VPS. Redémarrer l'application interrompt le calcul en cours, qui se redemande.
+
+Les pistes sont dans `AUDIO_DIR` (`{id}.stem-….mp3`, 4,8 Mo par minute de musique), hors des sauvegardes : elles se recalculent. En
+développement, relancer `sh scripts/music/install.sh`.

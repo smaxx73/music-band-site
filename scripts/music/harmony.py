@@ -1,7 +1,8 @@
 """Proposition de grille pour une prise : tonalité, mesures, accords, sections. JSON sur les flux standard.
 
 Trois lectures du même son : le tempo suivi (tempo.py), les accords entendus (chords.py), et
-Librosa, qui place les temps, donne la tonalité et un second avis sur chaque accord. Rien ici
+Librosa, qui place les temps, donne la tonalité et un second avis sur chaque accord. Quand la prise a
+été séparée en pistes (separate.py), accords et basse se lisent sans la voix ni la batterie. Rien ici
 n'est sûr : tout est une proposition, que les musiciens corrigent.
 """
 import os
@@ -341,28 +342,47 @@ def to_ms(grid, duration):
     return result
 
 
-def analyze(job):
+def whole(path):
     blocks, size = [], 0
-    for block in pcm(job['path'], RATE, RATE * 30):
+    for block in pcm(path, RATE, RATE * 30):
         blocks.append(block)
         size += len(block)
         if size > MAX_S * RATE:
             raise ValueError('Prise trop longue')
     if size < RATE:
         raise ValueError('Prise trop courte')
-    y = np.concatenate(blocks)
-    del blocks
-    duration, count = size / RATE, job.get('count') or 4
-    held = spectrum(y)
+    return np.concatenate(blocks)
+
+
+def struck(flux, drums):
+    """Les attaques de la prise, celles de la batterie comptées deux fois."""
+    flux = flux / (flux.std() + 1e-9)
+    shared = min(len(flux), len(drums))
+    flux[:shared] += drums[:shared] / (drums.std() + 1e-9)
+    return flux
+
+
+def analyze(job):
+    y, stems = whole(job['path']), job.get('stems')
+    duration, count = len(y) / RATE, job.get('count') or 4
     timbre, level = colour(y)
+    band = job['path']
+    if stems:
+        # Sans la voix ni la batterie, les accords et la basse ressortent.
+        band = [stems['bass'], stems['other']]
+        size, y = len(y), whole(band)[:len(y)]
+        y = np.pad(y, (0, size - len(y)))
+    held = spectrum(y)
     del y
     key = key_of(held)
     # Déjà entendus sur la page de la prise : la grille part des mêmes accords, sans les recalculer.
-    events = job.get('heard') or chords.read(chords.notes(job['path']))
+    events = (not stems and job.get('heard')) or chords.read(chords.notes(band))
     sound = pitches(held)
     others = second_opinion(sound)
     names = chords.FLATS if any('b' in (name or '') for _, name in events) else chords.SHARPS
     flux, rows = pulse(job['path'], job.get('bpm'))
+    if stems:
+        flux = struck(flux, tempo.onsets([stems['drums']]))
     regions = beats(flux, rows)
     clues = [accents(at, events, held) for at in regions]
     short = [halves(at, clue, count, events) for at, clue in zip(regions, clues)]
