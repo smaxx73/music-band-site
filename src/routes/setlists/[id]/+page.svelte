@@ -38,14 +38,13 @@
 		photo_version: number | null
 		photo_veil: number | null
 	}
-	type AvailableSong = {
+	type AvailableSong = import('$lib/tempo').SongTempo & {
 		id: number
 		title: string
 		composer: string | null
 		key: string | null
 		status: SongStatus
 		reference_duration_s: number | null
-		tempo_bpm: number | null
 		cover_version: number | null
 		in_setlist: boolean
 	}
@@ -328,7 +327,9 @@
 			song_key: song.key,
 			song_status: song.status,
 			reference_duration_s: song.reference_duration_s,
+			tempo_kind: song.tempo_kind,
 			tempo_bpm: song.tempo_bpm,
+			tempo_count: song.tempo_count,
 			cover_version: song.cover_version,
 			has_sheet: false,
 			attachment_count: 0

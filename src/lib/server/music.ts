@@ -138,27 +138,32 @@ export function recognizeWhole(groupId: number, path: string, signal: AbortSigna
 }
 
 // Les prises ajoutées, déplacées ou recadrées repassent par le même calcul que le catalogue.
-let scheduled = false
-export async function classifyPending() {
-	if (scheduled) return
-	scheduled = true
+const scheduled = new Set<string>()
+async function runPending(script: string, isPending: () => Promise<boolean>) {
+	if (scheduled.has(script)) return
+	scheduled.add(script)
 	try {
-		const pending = await sql`SELECT 1 FROM recordings WHERE completeness_auto IS NULL
-			AND file_path IS DISTINCT FROM 'pending' AND song_id IS NOT NULL LIMIT 1`
-		if (!pending.length) return
+		if (!await isPending()) return
 		queue = queue.then(() => new Promise<void>((done) => {
-			execFile(process.execPath, ['scripts/music/classify.mjs'], {
+			execFile(process.execPath, [`scripts/music/${script}`], {
 				env: { PATH: process.env.PATH, DATABASE_URL: databaseUrl(), AUDIO_DIR: audioDir() }
 			}, (err, stdout) => {
-				if (err) console.error('[completeness]', err.message)
-				else if (stdout) console.log('[completeness]', stdout.trim())
+				if (err) console.error(`[${script}]`, err.message)
+				else if (stdout) console.log(`[${script}]`, stdout.trim())
 				done()
 			})
 		}))
 		await queue
 	} catch (error) {
-		console.error('[completeness]', error)
+		console.error(`[${script}]`, error)
 	} finally {
-		scheduled = false
+		scheduled.delete(script)
 	}
+}
+
+export async function classifyPending() {
+	await runPending('classify.mjs', async () => (await sql`SELECT 1 FROM recordings WHERE completeness_auto IS NULL
+		AND file_path IS DISTINCT FROM 'pending' AND song_id IS NOT NULL LIMIT 1`).length > 0)
+	await runPending('tempo.mjs', async () => (await sql`SELECT 1 FROM recordings WHERE tempo_analysis IS NULL
+		AND file_path != 'pending' AND song_id IS NOT NULL LIMIT 1`).length > 0)
 }

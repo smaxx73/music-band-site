@@ -25,6 +25,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			s.title      AS song_title,
 			s.composer   AS song_composer,
 			s.key        AS song_key,
+			s.tempo_kind, s.tempo_bpm, s.tempo_count,
 			s.lyrics     AS song_lyrics,
 			s.music_notes AS song_music_notes,
 			ses.date     AS session_date,

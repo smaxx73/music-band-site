@@ -209,7 +209,7 @@ export type SongStatus =
 	| 'au_repertoire'
 	| 'abandonne'
 
-export type Song = {
+export type Song = import('./tempo').SongTempo & {
 	id: number
 	group_id: number
 	title: string
@@ -218,7 +218,6 @@ export type Song = {
 	release_year: number | null
 	original_artist: string | null
 	reference_duration_s: number | null
-	tempo_bpm: number | null
 	lyrics: string | null
 	music_notes: string | null
 	status: SongStatus
@@ -277,6 +276,7 @@ export type RecordingListItem = import('./completeness').TakeInfo & Pick<
 	| 'youtube_video_id'
 	| 'youtube_title'
 > & {
+	tempo_analysis?: import('./tempo').TakeTempo | null
 	comment_count: number
 	share_count: number
 	/** Membres qui l'ont écoutée, sans son déposant (`src/lib/server/listens.ts`). */
@@ -419,9 +419,8 @@ export type SetlistItemView = SetlistItem & {
 }
 
 /** Un morceau d'une setlist sur sa page : de quoi le jouer, pas seulement le nommer. */
-export type SetlistProgramItem = SetlistItemView & {
+export type SetlistProgramItem = SetlistItemView & import('./tempo').SongTempo & {
 	cover_version: number | null
-	tempo_bpm: number | null
 	has_sheet: boolean
 	attachment_count: number
 }

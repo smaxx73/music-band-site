@@ -26,7 +26,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		// Un morceau abandonné ne se programme pas, comme il ne s'upload pas.
 		sql`
 			SELECT
-				so.id, so.title, so.composer, so.key, so.status, so.reference_duration_s, so.tempo_bpm,
+				so.id, so.title, so.composer, so.key, so.status, so.reference_duration_s, so.tempo_kind, so.tempo_bpm, so.tempo_count,
 				floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version,
 				EXISTS (
 					SELECT 1 FROM setlist_items si WHERE si.setlist_id = ${id} AND si.song_id = so.id

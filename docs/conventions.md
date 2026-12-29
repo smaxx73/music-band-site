@@ -192,6 +192,8 @@ src/
 │       ├── PendingImports.svelte  # fichiers encore en transit : reprendre ou refaire une découpe
 │       ├── UploadBatch.svelte     # envoi par lots (/upload) et prises en série (/record) :
 │       │                          #   un fichier par ligne, son morceau, son état
+│       ├── TakeTempoDialog.svelte # tempo mesuré d'une prise, écart avec la fiche, tempo du morceau à définir
+│       │                          #   (règles et libellés : src/lib/tempo.ts ; mesure : scripts/music/tempo.py)
 │       ├── DeletionRequestDialog.svelte # demander la suppression d'une prise : destinataires, motif
 │       ├── ShareLinkDialog.svelte # liens d'écoute publics d'un enregistrement : créer, révoquer
 │       ├── ShareMenu.svelte       # bouton « Partager » d'une prise : lien pour le groupe, lien public

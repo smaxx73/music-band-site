@@ -93,7 +93,7 @@ export function setlistItems(setlistId: number) {
 			so.key      AS song_key,
 			so.status   AS song_status,
 			so.reference_duration_s,
-			so.tempo_bpm,
+			so.tempo_kind, so.tempo_bpm, so.tempo_count,
 			floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version,
 			EXISTS (SELECT 1 FROM score_documents d WHERE d.song_id = so.id) AS has_sheet,
 			(SELECT COUNT(*)::int FROM song_attachments a WHERE a.song_id = so.id) AS attachment_count

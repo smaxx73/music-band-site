@@ -2,6 +2,8 @@
 	import { scrollBehavior } from '$lib/motion'
 	import TakeChoice from '$lib/components/TakeChoice.svelte'
 	import TakeLabel from '$lib/components/TakeLabel.svelte'
+	import TakeTempoDialog from '$lib/components/TakeTempoDialog.svelte'
+	import { takeTempoLabel, type SongTempo, type TakeTempo } from '$lib/tempo'
 	import type { PageData } from './$types'
 	import { onMount, tick, untrack } from 'svelte'
 	import { page } from '$app/state'
@@ -37,7 +39,8 @@
 
 	let { data }: { data: PageData } = $props()
 
-	type Recording = import('$lib/completeness').TakeInfo & {
+	type Recording = import('$lib/completeness').TakeInfo & SongTempo & {
+		tempo_analysis: TakeTempo | null
 		id: number; take: number; status: string | null; notes: string | null
 		duration_s: number | null; uploaded_by: string; session_id: number; song_id: number
 		file_path: string | null; source_file_name: string | null; enhanced_at: string | null
@@ -57,19 +60,24 @@
 	// L'analyse des prises nouvellement créées peut finir après l'ouverture du lecteur.
 	$effect(() => {
 		const id = recording.id
-		if (recording.completeness_auto != null) return
+		const awaitsTempo = !!recording.file_path && !recording.tempo_analysis
+		if (recording.completeness_auto != null && !awaitsTempo) return
 		let active = true
 		const timer = setInterval(async () => {
 			try {
 				const response = await fetch(`/api/recordings/${id}`, { cache: 'no-store' })
 				if (!response.ok) return
 				const result = await response.json()
-				if (active && result.completeness_auto && recording.id === id)
-					recording = { ...recording, completeness_auto: result.completeness_auto, coverage_pct: result.coverage_pct }
+				if (!active || recording.id !== id) return
+				if (result.completeness_auto !== recording.completeness_auto || result.tempo_analysis)
+					recording = { ...recording, completeness_auto: result.completeness_auto, coverage_pct: result.coverage_pct,
+						tempo_analysis: result.tempo_analysis }
 			} catch { /* La lecture continue même hors ligne. */ }
 		}, 10_000)
 		return () => { active = false; clearInterval(timer) }
 	})
+	let tempoOpen = $state(false)
+	const tempoLabel = $derived(takeTempoLabel(recording.tempo_analysis))
 	let savingLabel = $state(false)
 	let labelError = $state('')
 	// Une complétude choisie se lit dans son étiquette : le sélecteur ne reste en vue que tant
@@ -644,6 +652,7 @@
 					<span class="take-chip">Prise {recording.take}</span>
 					<TakeLabel take={recording} />
 					{#if recording.song_key}<span class="key">{recording.song_key}</span>{/if}
+					{#if tempoLabel}<button type="button" class="key tempo-key" title="Tempo mesuré sur cette prise" onclick={() => (tempoOpen = true)}>{tempoLabel}</button>{/if}
 					{#if recording.status}<span class="badge badge-quality-{qualityClass(recording.status)}" title="Qualité : se règle sur la page de la session">{recording.status}</span>{/if}
 				</h1>
 				{#if showLabelChoice}
@@ -755,6 +764,11 @@
 					<button class="menu-item" role="menuitem" onclick={() => actionFromMenu(startEditLabel)}>
 						<Icon name="check" /> Modifier la complétude
 					</button>
+					{#if hasAudio}
+						<button class="menu-item" role="menuitem" onclick={() => actionFromMenu(() => (tempoOpen = true))}>
+							<Icon name="waveform" /> Tempo de la prise
+						</button>
+					{/if}
 					<button class="menu-item" role="menuitem" onclick={() => actionFromMenu(() => (moveOpen = true))}>
 						<Icon name="music" /> Changer de morceau
 					</button>
@@ -1039,6 +1053,18 @@
 		/>
 	{/if}
 
+	{#if tempoOpen}
+		<TakeTempoDialog
+			tempo={recording.tempo_analysis}
+			song={recording}
+			songId={recording.song_id}
+			songTitle={recording.song_title}
+			onClose={() => (tempoOpen = false)}
+			onSeek={seekTo}
+			onSaved={invalidateAll}
+		/>
+	{/if}
+
 	{#if shareOpen}
 		<ShareLinkDialog
 			target={{ kind: 'recording', id: recording.id }}
@@ -1118,6 +1144,10 @@
 	}
 	.take-chip { background: var(--sleeve-action); color: var(--sleeve-action-text); }
 	.key { background: var(--sleeve-glass); border: 1px solid var(--sleeve-edge); }
+	/* La pastille garde sa taille ; sa cible tactile déborde. */
+	.tempo-key { position: relative; font-family: inherit; line-height: inherit; color: inherit; cursor: pointer; }
+	.tempo-key::after { content: ''; position: absolute; inset: -0.5rem -0.2rem; }
+	.tempo-key:hover { background: var(--sleeve-edge); }
 
 	/* Une ligne : la date (vers la session), le lieu, le déposant, les écoutes, le fichier.
 	   Le nom du fichier cède le premier, tronqué, en entier au survol. */

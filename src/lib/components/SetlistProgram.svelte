@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { formatTimecode } from '$lib/youtube'
 	import { runningTimes } from '$lib/setlist-running-time'
+	import { songTempoLabel } from '$lib/tempo'
 	import type { SetlistProgramItem } from '$lib/types'
 	import Icon from './Icon.svelte'
 	import SongCover from './SongCover.svelte'
@@ -18,7 +19,7 @@
 
 <ol class="program">
 	{#each items as item, i (item.id)}
-		{@const facts = [item.song_key, item.tempo_bpm ? `${item.tempo_bpm} BPM` : null, item.song_composer].filter(Boolean)}
+		{@const facts = [item.song_key, songTempoLabel(item), item.song_composer].filter(Boolean)}
 		{@const time = times[i]}
 		<li>
 			<span class="number">{i + 1}</span>

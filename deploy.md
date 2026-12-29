@@ -209,3 +209,22 @@ docker compose exec -T app node scripts/music/classify.mjs --all
 
 En développement hors Docker, lancer `node --env-file=.env scripts/music/classify.mjs`
 pour traiter les prises en attente. Le lancement périodique est désactivé en mode dev.
+
+## Tempo des prises
+
+Appliquer la migration, puis reconstruire l'image de l'application.
+
+```bash
+docker compose exec -T db psql -U band -d bandapp -v ON_ERROR_STOP=1 < migrations/073_tempo.sql
+docker compose up --build -d app
+```
+
+Les prises existantes se mesurent ensuite d'elles-mêmes, cinq morceaux toutes les 30 secondes. Pour simuler une
+nouvelle mesure de tout le catalogue, puis l'appliquer :
+
+```bash
+docker compose exec -T app node scripts/music/tempo.mjs --all --dry-run
+docker compose exec -T app node scripts/music/tempo.mjs --all
+```
+
+En développement, `node --env-file=.env scripts/music/tempo.mjs` traite cinq morceaux par lancement.

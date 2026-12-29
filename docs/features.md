@@ -1376,7 +1376,7 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
     La marge est portée par la feuille, et répétée sur chaque page
     (`box-decoration-break: clone`). Pas de numéro de page : il faudrait une marge de page,
     où le navigateur remettrait les siens
-- **Clic** au tempo du morceau, quand sa fiche a un **tempo de référence**
+- **Clic** au tempo du morceau, quand sa fiche a un **tempo de référence** (à plusieurs tempi, celui du départ)
   (`songs.tempo_bpm`, migration 050, 20 à 300 BPM) : un bouton « Clic 96 BPM » en lecture
   et au pupitre, rien sans tempo (`Metronome.svelte`, moteur `src/lib/metronome.svelte.ts`).
   Un **témoin** dans le bouton s'allume à chaque battement, pour qui ne l'entend pas par-dessus
@@ -1531,7 +1531,7 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
   étroite (requête de conteneur, ≤ 600 px) : le lieu et le fichier s'effacent, « Partager »
   se réduit à son icône et la playlist passe dans le menu ⋮
 - **Menu ⋮** de l'en-tête : ajouter à une playlist (colonne étroite), ajouter ou modifier
-  la note, modifier la complétude, changer de morceau, voir sur YouTube. Ce qui se fait
+  la note, modifier la complétude, tempo de la prise, changer de morceau, voir sur YouTube. Ce qui se fait
   rarement n'occupe pas l'en-tête. Un morceau « À nommer », lui, garde son champ « Renommer » sous le lecteur :
   c'est le geste attendu
 - **Bandeau du lecteur**, en bas de sa carte : à gauche ce qui touche au son (« Son
@@ -2455,7 +2455,7 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
 
 - Géré par tout membre du groupe actif (pas réservé aux admins) — scope toujours par `current_group_id`
 - Ajout : titre (unique dans le groupe), tonalité, statut, année, durée de référence,
-  tempo en BPM (le clic de la feuille de répétition)
+  tempo — voir « Tempo d'un morceau et de ses prises »
 - **Composition du groupe ou reprise**, choisi en tête du formulaire (`SongFields.svelte`) :
   c'est ce qui dit quoi écrire où. Pas de colonne en base — une reprise est un morceau qui
   a un artiste original (`original_artist`) :
@@ -3320,3 +3320,45 @@ marge de deux secondes. On peut écouter, rétablir ou déplacer les bornes, mod
 l’étiquette et ne garder que les prises complètes avant de valider. Les modifications
 de durée, de fichier ou de morceau relancent l’estimation sans effacer les corrections.
 Les prises existantes et les imports entiers ne sont jamais recoupés par ce traitement.
+
+## Tempo d'un morceau et de ses prises
+
+La fiche dit le tempo **voulu**, la prise montre le tempo **joué**. L'un ne modifie jamais l'autre.
+
+### La fiche
+
+Quatre cas (`songs.tempo_kind`, migration 073), choisis dans la fiche du morceau :
+
+| Choix | En base | Ce qu'on saisit | À l'écran |
+|---|---|---|---|
+| **Non défini** | `NULL` | rien | rien |
+| **Un seul** | `fixed` | le tempo, 20 à 300 BPM, obligatoire | « 96 BPM » |
+| **Plusieurs** | `multiple` | combien de tempi différents (2 à 9) ; le BPM de départ, facultatif | « 3 tempi » |
+| **Variable** (exprès, rare) | `variable` | rien | « Tempo variable » |
+
+- « Combien » compte les tempi **différents** : un refrain qui revient au tempo du couplet n'en ajoute pas
+- À la migration, une fiche qui avait un tempo est passée à « Un seul »
+- Règles et libellés dans `src/lib/tempo.ts`, partagés par l'écran et le serveur
+
+### La mesure
+
+- **Toute prise avec piste audio** est mesurée d'elle-même, en tâche de fond, après la complétude et dans la même
+  file (`scripts/music/tempo.mjs`, `tempo.py`), cinq morceaux par passage. Ni enregistrement perso, ni vidéo seule
+- **Le résultat** (`recordings.tempo_analysis`) : un tempo et sa plage, plusieurs tempi avec leurs passages, un tempo
+  variable, ou rien d'assez net (jeu très libre, prise trop courte)
+- **La fiche guide la lecture** : « Un seul » donne toujours un tempo unique, « Plusieurs » jamais plus de tempi
+  qu'annoncé, « Variable » une plage. Sans fiche, le module juge seul, en accordant les prises d'un même morceau
+- Changer le tempo de la fiche refait la mesure de toutes ses prises ; changer le son ou le morceau d'une prise, la
+  sienne (déclencheurs en base)
+- **Limites** : la même pulsation se compte à 84 ou à 168, et sans fiche rien ne tranche ; un passage joué au double
+  ou à la moitié n'est donc pas signalé comme un changement. Un piano-voix très libre reste souvent sans tempo
+
+### Où elle se lit
+
+- **Page d'une prise** : une pastille à côté du titre, et « Tempo de la prise » dans le menu ⋮. La fenêtre
+  (`TakeTempoDialog.svelte`) donne la plage ou les passages, chacun menant à son endroit, et l'écart avec la fiche
+  (« 3 BPM plus vite »)
+- **Fiche sans tempo** : la fenêtre propose de le définir d'un geste — le tempo mesuré, la même pulsation comptée
+  autrement, le nombre de tempi trouvés, ou variable. Tout membre, comme le reste de la fiche
+- **Lignes de prise** (session, morceau), dans la provenance ; **« Infos » d'un morceau**, ce que mesurent ses prises
+- La mesure d'une prise ne se corrige pas à la main : on corrige la fiche

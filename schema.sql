@@ -160,15 +160,25 @@ CREATE TABLE songs (
     original_artist       TEXT,              -- artiste/groupe d'origine : renseigné = reprise,
                                              -- NULL = composition du groupe (distinct de `composer`)
     reference_duration_s  INTEGER,           -- durée cible/de référence, en secondes
+    tempo_kind  TEXT CHECK (tempo_kind IN ('fixed', 'multiple', 'variable')),
+                                             -- NULL = rien de défini ; un tempo, plusieurs, ou
+                                             -- volontairement variable (migration 073)
     tempo_bpm   INTEGER CHECK (tempo_bpm BETWEEN 20 AND 300),
-                                             -- tempo de référence (migration 050) ; donne le
-                                             -- clic de la feuille de répétition
+                                             -- tempo de référence (migration 050), celui du départ
+                                             -- à plusieurs ; donne le clic de la feuille de répétition
+    tempo_count SMALLINT CHECK (tempo_count BETWEEN 2 AND 9),
+                                             -- 'multiple' : combien de tempi différents
     lyrics      TEXT,
     music_notes TEXT,                        -- accords, structure, tempo, remarques musicales
     status      TEXT DEFAULT 'en_apprentissage',
                                              -- en_apprentissage | proposition_de_travail | au_repertoire | abandonne
     created_at  TIMESTAMPTZ DEFAULT now(),
-    UNIQUE (group_id, title)
+    UNIQUE (group_id, title),
+    CONSTRAINT songs_tempo CHECK (CASE tempo_kind
+        WHEN 'fixed'    THEN tempo_bpm IS NOT NULL AND tempo_count IS NULL
+        WHEN 'multiple' THEN tempo_count IS NOT NULL
+        ELSE tempo_bpm IS NULL AND tempo_count IS NULL
+    END)
 );
 
 -- Pochette d'un morceau, déposée par un membre (migration 036). En base, comme le logo :
@@ -287,6 +297,30 @@ END $$;
 CREATE TRIGGER song_duration_changed AFTER UPDATE OF reference_duration_s ON songs
     FOR EACH ROW WHEN (NEW.reference_duration_s IS DISTINCT FROM OLD.reference_duration_s)
     EXECUTE FUNCTION invalidate_song_completeness();
+
+-- Tempo mesuré d'une prise (migration 073), par scripts/music/tempo.py ; NULL = pas encore mesuré.
+-- La mesure s'appuie sur le son et sur la fiche : l'un ou l'autre change, elle est à refaire.
+ALTER TABLE recordings ADD COLUMN tempo_analysis JSONB;
+CREATE FUNCTION invalidate_take_tempo() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.song_id IS DISTINCT FROM OLD.song_id OR NEW.duration_s IS DISTINCT FROM OLD.duration_s
+       OR NEW.file_hash IS DISTINCT FROM OLD.file_hash THEN
+        NEW.tempo_analysis := NULL;
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER take_tempo_changed BEFORE UPDATE OF song_id, duration_s, file_hash ON recordings
+    FOR EACH ROW EXECUTE FUNCTION invalidate_take_tempo();
+
+CREATE FUNCTION invalidate_song_tempo() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE recordings SET tempo_analysis = NULL WHERE song_id = NEW.id;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER song_tempo_changed AFTER UPDATE OF tempo_kind, tempo_bpm, tempo_count ON songs
+    FOR EACH ROW WHEN ((NEW.tempo_kind, NEW.tempo_bpm, NEW.tempo_count)
+                       IS DISTINCT FROM (OLD.tempo_kind, OLD.tempo_bpm, OLD.tempo_count))
+    EXECUTE FUNCTION invalidate_song_tempo();
 
 -- Calcul du take à l'upload (dans une transaction) :
 -- SELECT COALESCE(MAX(take), 0) + 1 FROM recordings WHERE song_id = $1;

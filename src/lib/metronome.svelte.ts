@@ -8,7 +8,7 @@
  * horloge, image par image : il s'allume au moment où le clic sort, pas quand il est posé.
  */
 
-import { TEMPO_MAX_BPM, TEMPO_MIN_BPM } from '$lib/songs'
+import { TEMPO_MAX_BPM, TEMPO_MIN_BPM } from '$lib/tempo'
 
 // Fréquence de réveil de l'ordonnanceur, et horizon des clics posés d'avance. Onglet en
 // arrière-plan, le navigateur ne réveille plus qu'une fois par seconde : l'horizon

@@ -16,6 +16,13 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Appliquer `migrations/073_tempo.sql`, puis reconstruire l'image de l'application.
+
+- **Tempo de vos prises** — chaque prise affiche le tempo auquel elle a été jouée. Touchez-le pour voir s'il a bougé,
+  l'écart avec la fiche du morceau, ou les passages quand il y a plusieurs tempi.
+- **Tempo d'un morceau** — la fiche accepte un seul tempo, plusieurs (en disant combien), ou un tempo variable exprès.
+  S'il manque, la page d'une prise propose de le remplir d'après ce qu'elle a mesuré.
+
 ## [3.45.0] — 2026-12-28
 
 Appliquer `migrations/072_group_emblem.sql`, puis reconstruire l'image de l'application.

@@ -32,6 +32,8 @@
 	import { tabFromHash } from '$lib/page-tabs'
 	import { enhance } from '$app/forms'
 
+	import { measuredRange, songTempoLabel, type SongTempo } from '$lib/tempo'
+
 	let { data }: { data: PageData } = $props()
 
 	// Mode édition de la fiche, comme sur une session : « Modifier » dans l'en-tête, le
@@ -54,11 +56,10 @@
 		editError = null
 	}
 
-	type Song = {
+	type Song = SongTempo & {
 		id: number; title: string; composer: string | null
 		key: string | null; release_year: number | null
 		original_artist: string | null; reference_duration_s: number | null
-		tempo_bpm: number | null
 		lyrics: string | null
 		music_notes: string | null; status: string
 		cover_version: number | null
@@ -138,6 +139,7 @@
 		return audio.find(reference) ?? audio.reduce<SongRecording | null>((last, r) => (!last || r.take > last.take ? r : last), null)
 	}
 	const featured = $derived(representative(recordings))
+	const measured = $derived(measuredRange(allRecordings))
 
 	const totalDurationS = $derived(recordings.reduce((n, r) => n + (r.duration_s ?? 0), 0))
 	const durationOf = (list: SongRecording[]) => list.reduce((n, r) => n + (r.duration_s ?? 0), 0)
@@ -148,7 +150,7 @@
 
 	const meta = $derived([
 		SONG_STATUS_LABELS[song.status] ?? song.status,
-		song.tempo_bpm ? `${song.tempo_bpm} BPM` : null,
+		songTempoLabel(song),
 		song.key
 	].filter((v): v is string => !!v))
 
@@ -357,7 +359,10 @@
 				<dt>Statut</dt><dd>{SONG_STATUS_LABELS[song.status] ?? song.status}</dd>
 				<dt>Année</dt><dd>{song.release_year ?? '—'}</dd>
 				<dt>Tonalité</dt><dd>{song.key ?? '—'}</dd>
-				<dt>Tempo</dt><dd>{song.tempo_bpm ? `${song.tempo_bpm} BPM` : '—'}</dd>
+				<dt>Tempo</dt><dd>
+					{songTempoLabel(song) ?? '—'}{#if song.tempo_kind === 'multiple' && song.tempo_bpm}, départ à {song.tempo_bpm} BPM{/if}
+					{#if measured}<span class="measured">· mesuré {measured.count > 1 ? `sur ${measured.count} prises` : 'sur une prise'} : {measured.low === measured.high ? measured.low : `${measured.low} à ${measured.high}`} BPM</span>{/if}
+				</dd>
 				<dt>Durée de référence</dt><dd>{formatDuration(song.reference_duration_s)}</dd>
 			</dl>
 			<button class="btn btn-secondary" onclick={startEditing}><Icon name="pencil" size="0.9rem" /> Modifier la fiche</button>
@@ -515,6 +520,7 @@
 	.sheet-link:hover { border-color: var(--color-accent); }
 	.sheet-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 	.sheet-title { font-weight: 600; }
+	.measured { color: var(--color-text-secondary); font-size: var(--text-sm); }
 	.sheet-state { font-size: var(--text-xs); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 	.star { color: var(--color-accent-dark); }

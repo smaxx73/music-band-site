@@ -179,6 +179,10 @@ NODE_ENV=production
   préchargement n'y disent rien de ce qui a été entendu. Une ligne par membre, prise et jour,
   qui compte ses lectures (`plays`), via `src/lib/server/listens.ts`. Le groupe n'en voit que le nombre, les noms restent dans
   `/group/listens`, pour l'admin du groupe. Voir « Écoutes d'une prise » dans docs/features.md
+- Le tempo d'un morceau tient en trois champs solidaires (`tempo_kind`, `tempo_bpm`, `tempo_count`) : les lire par
+  `parseSongTempo` et les afficher par `songTempoLabel` (`src/lib/tempo.ts`), jamais `tempo_bpm` seul. Le tempo mesuré
+  d'une prise (`tempo_analysis`) n'est écrit que par `scripts/music/tempo.mjs`. Voir « Tempo d'un morceau et de ses
+  prises » dans docs/features.md
 - Une annonce en bandeau se déclare dans `ANNOUNCEMENTS` (`src/lib/server/announcements.ts`),
   jamais en base ni par un bandeau écrit à la main dans le layout. Son `id` ne se réutilise
   pas : c'est lui que mémorise la fermeture, par compte. Voir « Annonces » dans docs/features.md
@@ -299,7 +303,7 @@ dans docs/features.md.
 - Tests automatisés couvrant l'application : seuls quelques modules purs sont testés
   (`tests/` : éditeur ABC, ChordPro, chaîne d'amélioration du son, courbes et profil de son
   mode expert, reconnexion audio, coupe
-  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, texte ajusté à un cadre),
+  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, texte ajusté à un cadre),
   lancés par `pnpm test`. Ni routes, ni composants, ni SQL
 - Autres outils d'amélioration audio (fondus, déclippage) : seules la découpe sur les
   blancs, la recopie d'un canal muet et l'amélioration du son d'une prise (loudness,

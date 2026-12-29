@@ -16,6 +16,7 @@
 	import { tick } from 'svelte'
 	import type { RecordingListItem } from '$lib/types'
 	import { recordingHref } from '$lib/recording-origin'
+	import { takeTempoLabel } from '$lib/tempo'
 
 	let {
 		recording,
@@ -100,6 +101,7 @@
 
 	// L'icône vidéo signale une prise filmée : vidéo seule, ou accompagnée de sa piste audio.
 	const hasVideo = $derived(!!recording.youtube_video_id)
+	const tempoLabel = $derived(takeTempoLabel(recording.tempo_analysis))
 	const sourceTitle = $derived(
 		[
 			recording.file_path &&
@@ -267,9 +269,10 @@
 		<span title={sourceTitle}>
 			<a class="row-link" href={recordingHref(recording.id, origin)}>Prise {recording.take}</a>{#if session.location} · {session.location}{/if} · {recording.uploaded_by}
 		</span>
+		{#if tempoLabel}· <span class="listeners" title="Tempo mesuré">{tempoLabel}</span>{/if}
 	{:else}
-		<!-- Avant le nom du fichier : sur une ligne étroite, c'est lui qui se tronque, pas elle. -->
-		{#if deposited}<span title="Déposée le {deposited}">{deposited}</span>{' · '}{/if}<span
+		<!-- Avant le nom du fichier : sur une ligne étroite, c'est lui qui se tronque, pas la date ni le tempo. -->
+		{#if deposited}<span title="Déposée le {deposited}">{deposited}</span>{' · '}{/if}{#if tempoLabel}<span class="listeners" title="Tempo mesuré">{tempoLabel}</span>{' · '}{/if}<span
 			class="file-name"
 			class:fallback={!!recording.file_path && !recording.source_file_name}
 			title={sourceTitle}

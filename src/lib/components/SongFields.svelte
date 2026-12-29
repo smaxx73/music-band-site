@@ -2,13 +2,14 @@
 	import CatalogSearch, { type CatalogTrack } from '$lib/components/CatalogSearch.svelte'
 	import { untrack } from 'svelte'
 	import { SONG_STATUS_LABELS } from '$lib/songs'
+	import { TEMPO_KIND_LABELS, TEMPO_MAX_COUNT, TEMPO_MIN_COUNT, type SongTempo, type TempoKind } from '$lib/tempo'
 
 	/**
 	 * Champs de la fiche d'un morceau, dans un <form> fourni par la page : modale d'ajout
 	 * et tableau de /songs, édition sur la page du morceau. Le serveur les relit avec
 	 * `parseSongForm` (`src/lib/server/songs.ts`).
 	 */
-	type SongFieldValues = {
+	type SongFieldValues = SongTempo & {
 		title: string
 		composer: string | null
 		key: string | null
@@ -16,7 +17,6 @@
 		original_artist: string | null
 		release_year: number | null
 		reference_duration_s: number | null
-		tempo_bpm: number | null
 		lyrics: string | null
 		music_notes: string | null
 	}
@@ -27,6 +27,9 @@
 	// en base — une reprise est un morceau qui a un artiste original (`original_artist`).
 	// Une fiche neuve part d'une composition : c'est le cas sans champ obligatoire.
 	let origin = $state<'composition' | 'reprise'>(untrack(() => song?.original_artist ? 'reprise' : 'composition'))
+
+	let tempoKind = $state<TempoKind | ''>(untrack(() => song?.tempo_kind ?? ''))
+	const hasBpm = $derived(tempoKind === 'fixed' || tempoKind === 'multiple')
 
 	// Un titre choisi dans le catalogue remplit la fiche qu'on est en train d'écrire. Les
 	// champs restent modifiables : c'est une aide à la saisie, pas une source qui fait foi.
@@ -158,9 +161,29 @@
 				placeholder="mm:ss"
 			/>
 		</label>
-		<!-- Donne le clic de la feuille de répétition. -->
 		<label class="form-label tempo">
-			Tempo (BPM)
+			Tempo
+			<select class="form-input" name="tempo_kind" bind:value={tempoKind}>
+				<option value="">Non défini</option>
+				{#each Object.entries(TEMPO_KIND_LABELS) as [value, label] (value)}<option {value}>{label}</option>{/each}
+			</select>
+		</label>
+		<label class="form-label" hidden={tempoKind !== 'multiple'}>
+			<span>Combien de tempi <span class="required">*</span></span>
+			<input
+				class="form-input"
+				type="number"
+				name="tempo_count"
+				min={TEMPO_MIN_COUNT}
+				max={TEMPO_MAX_COUNT}
+				value={song?.tempo_count ?? TEMPO_MIN_COUNT}
+				required
+				disabled={tempoKind !== 'multiple'}
+			/>
+		</label>
+		<!-- Donne le clic de la feuille de répétition : à plusieurs, celui du départ. -->
+		<label class="form-label" hidden={!hasBpm}>
+			<span>{#if tempoKind === 'multiple'}BPM de départ{:else}BPM <span class="required">*</span>{/if}</span>
 			<input
 				class="form-input"
 				type="text"
@@ -169,9 +192,14 @@
 				value={song?.tempo_bpm ?? ''}
 				placeholder="ex : 120"
 				maxlength="3"
+				required={tempoKind === 'fixed'}
+				disabled={!hasBpm}
 			/>
 		</label>
 	</div>
+	{#if tempoKind === 'variable'}
+		<p class="form-hint tempo-hint">Un morceau qui accélère ou ralentit exprès. Pour un groupe qui presse sans le vouloir, choisis « Un seul ».</p>
+	{/if}
 	<details class="optional-details" open={Boolean(song?.lyrics || song?.music_notes)}>
 		<summary>Paroles et accords <span class="optional-hint">(optionnel)</span></summary>
 		<div class="fields-optional">
@@ -271,6 +299,7 @@
 		font-size: var(--text-xs);
 	}
 
+	.tempo-hint { margin: 0; }
 	.sheet-hint { margin: 0; padding: 0 0.75rem 0.75rem; }
 
 	.fields-optional {

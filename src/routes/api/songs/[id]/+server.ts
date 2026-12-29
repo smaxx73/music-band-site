@@ -2,6 +2,7 @@ import type { RequestHandler } from './$types'
 import { json } from '@sveltejs/kit'
 import sql from '$lib/server/db'
 import { deleteSong } from '$lib/server/songs'
+import { parseSongTempo } from '$lib/tempo'
 
 export const GET: RequestHandler = async ({ locals, params }) => {
 	if (!locals.user) return json({ error: 'Non autorisé' }, { status: 401 })
@@ -61,6 +62,12 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 		const value = parseNullableInt(body.reference_duration_s)
 		if (value === INVALID) return json({ error: 'Durée de référence invalide.' }, { status: 400 })
 		updates.reference_duration_s = value
+	}
+	// Les trois champs se tiennent : les envoyer à moitié laisserait une fiche incohérente.
+	if ('tempo_kind' in body) {
+		const parsed = parseSongTempo(body.tempo_kind, body.tempo_bpm, body.tempo_count)
+		if (!parsed.ok) return json({ error: parsed.error }, { status: 400 })
+		Object.assign(updates, parsed.tempo)
 	}
 	if ('lyrics' in body)
 		updates.lyrics = typeof body.lyrics === 'string' && body.lyrics.trim() ? body.lyrics.trim() : null

@@ -6,16 +6,16 @@
 	import TrackRow from '$lib/components/TrackRow.svelte'
 	import { player, type RecordingTrack } from '$lib/player.svelte'
 	import { isPlaceholderSongTitle } from '$lib/songs'
+	import { songTempoLabel, type SongTempo } from '$lib/tempo'
 	import { formatDateOnly, toDateOnly } from '$lib/date'
 
-	type Song = {
+	type Song = SongTempo & {
 		id: number
 		title: string
 		composer: string | null
 		original_artist: string | null
 		release_year: number | null
 		key: string | null
-		tempo_bpm: number | null
 		status: string
 		take_count: number
 		last_session: string | null
@@ -56,8 +56,8 @@
 	{#if isPlaceholderSongTitle(song.title)}
 		<span class="placeholder-tag" title="Titre provisoire, donné au classement d'une prise">à nommer</span>
 	{/if}
-	{#if song.key || song.tempo_bpm}
-		<span class="facts">{[song.key, song.tempo_bpm ? `${song.tempo_bpm} BPM` : null].filter(Boolean).join(' · ')}</span>
+	{#if song.key || songTempoLabel(song)}
+		<span class="facts">{[song.key, songTempoLabel(song)].filter(Boolean).join(' · ')}</span>
 	{/if}
 	<span class="song-status {song.status}">{statusLabel}</span>
 {/snippet}
