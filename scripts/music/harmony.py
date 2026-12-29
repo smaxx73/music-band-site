@@ -1,4 +1,4 @@
-"""Proposition de grille pour une prise : tonalité, mesures, accords. JSON sur les flux standard.
+"""Proposition de grille pour une prise : tonalité, mesures, accords, sections. JSON sur les flux standard.
 
 Trois lectures du même son : le tempo suivi (tempo.py), les accords entendus (chords.py), et
 Librosa, qui place les temps, donne la tonalité et un second avis sur chaque accord. Rien ici
@@ -18,8 +18,9 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 
 import chords
+import sections
 import tempo
-from analyze import pcm
+from analyze import STEP, detect, pcm
 
 RATE, HOP = 22050, 1024
 FPS = RATE / HOP
@@ -58,6 +59,18 @@ def spectrum(y):
         held, _ = librosa.decompose.hpss(c, kernel_size=(11, 19), margin=(1.5, 1.))
         parts.append(held[:, a - low:min(a + BLOCK, frames) - low].astype('f'))
     return np.concatenate(parts, axis=1)
+
+
+def colour(y):
+    """Couleur du son et volume, image par image, pour les sections. Par blocs, pour la mémoire."""
+    size, parts = 2048, []
+    wide = np.pad(y, size // 2)
+    for a in range(0, 1 + len(y) // HOP, BLOCK):
+        power = abs(librosa.stft(wide[a * HOP:(a + BLOCK - 1) * HOP + size], n_fft=size, hop_length=HOP, center=False)) ** 2
+        mel = librosa.power_to_db(librosa.feature.melspectrogram(S=power, sr=RATE, n_mels=64), top_db=None)
+        parts.append(np.vstack((10 * np.log10(power.mean(0) + 1e-12), librosa.feature.mfcc(S=mel, n_mfcc=14)[1:])))
+    both = np.concatenate(parts, axis=1)
+    return both[1:], np.maximum(both[0], -120)
 
 
 def pitches(held):
@@ -304,11 +317,13 @@ def analyze(job):
     del blocks
     duration, count = size / RATE, job.get('count') or 4
     held = spectrum(y)
+    timbre, level = colour(y)
     del y
     key = key_of(held)
     # Déjà entendus sur la page de la prise : la grille part des mêmes accords, sans les recalculer.
     events = job.get('heard') or chords.read(chords.notes(job['path']))
-    others = second_opinion(pitches(held))
+    sound = pitches(held)
+    others = second_opinion(sound)
     names = chords.FLATS if any('b' in (name or '') for _, name in events) else chords.SHARPS
     flux, rows = pulse(job['path'], job.get('bpm'))
     regions = beats(flux, rows)
@@ -316,7 +331,10 @@ def analyze(job):
     places = [downbeats(WEIGHTS @ clue, count) for clue in clues]
     sure = [trusted(clue, count) for clue in clues]
     grid = build(regions, places, sure, count, events, others, names, duration)
-    return dict(duration_ms=round(duration * 1000), key=key, bars=to_ms(grid, duration),
+    bars = to_ms(grid, duration)
+    parts = sections.propose(bars, voice=detect(job['path'], sections.VOICE)[0].max(1), voice_step=STEP,
+                             sound=sound, colour=timbre, level=level, fps=FPS)
+    return dict(duration_ms=round(duration * 1000), key=key, bars=bars, parts=parts,
                 events=dict(notes=events, librosa=others))
 
 

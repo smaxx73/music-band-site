@@ -26,7 +26,16 @@ export type Bar = {
 	timing: 'estimated' | 'uncertain' | 'free' | 'confirmed'
 	chords: GridChord[]
 }
-export type Part = { id: string; first_bar_id: string; label: string; review: Review; note?: string }
+export type Part = {
+	id: string
+	first_bar_id: string
+	label: string
+	/** `suggested` : proposée par l'analyse, personne ne l'a confirmée. */
+	review: Review
+	note?: string
+	/** Passages que l'analyse trouve semblables : ils se nomment ensemble. */
+	group?: string
+}
 export type GridV1 = {
 	schema_version: 1
 	duration_ms: number
@@ -41,6 +50,7 @@ export type GridProposal = {
 	duration_ms: number
 	key: string | null
 	bars: { start_ms: number; end_ms: number; timing: Bar['timing']; chords: { offset_ms: number; symbol: string; alt?: string }[] }[]
+	parts?: { start_ms: number; label: string; group: string }[]
 }
 
 /** `pulses` : ce qu'on bat. En 6/8, deux temps de trois croches. */
@@ -179,11 +189,12 @@ export function parseGrid(raw: unknown): { grid: GridV1 } | { error: string } {
 		const at = typeof part.first_bar_id === 'string' ? rank.get(part.first_bar_id) : undefined
 		const label = typeof part.label === 'string' ? part.label.trim() : ''
 		const note = typeof part.note === 'string' ? part.note.trim() : ''
+		if (part.group !== undefined && !isId(part.group)) return bad('Section incorrecte.')
 		if (at === undefined || at <= last || !label || label.length > PART_LABEL_MAX || note.length > PART_NOTE_MAX || !REVIEWS.includes(part.review))
 			return bad(label ? `Section « ${label.slice(0, PART_LABEL_MAX)} » incorrecte.` : 'Une section n’a pas de nom.')
 		ids.add(part.id)
 		last = at
-		parts.push({ id: part.id, first_bar_id: part.first_bar_id as string, label, review: part.review as Review, ...(note ? { note } : {}) })
+		parts.push({ id: part.id, first_bar_id: part.first_bar_id as string, label, review: part.review as Review, ...(note ? { note } : {}), ...(part.group ? { group: part.group as string } : {}) })
 	}
 	return {
 		grid: {
@@ -196,7 +207,7 @@ export function parseGrid(raw: unknown): { grid: GridV1 } | { error: string } {
 // --- Départ ---
 
 export function gridFromProposal(proposal: GridProposal, meter: Meter): GridV1 {
-	return {
+	const grid: GridV1 = {
 		schema_version: 1,
 		duration_ms: proposal.duration_ms,
 		key: { symbol: proposal.key, review: 'suggested' },
@@ -207,6 +218,7 @@ export function gridFromProposal(proposal: GridProposal, meter: Meter): GridV1 {
 		})),
 		parts: []
 	}
+	return suggestParts(grid, proposal.parts ?? [])
 }
 
 /** Une grille sans accords, au tempo donné : quand aucune pulsation nette ne s'entend. */
@@ -418,8 +430,81 @@ export function setPart(grid: GridV1, barId: string, label: string | null, revie
 	const name = label?.trim().slice(0, PART_LABEL_MAX)
 	if (!name) return { ...grid, parts: others }
 	const rank = new Map(grid.bars.map((bar, i) => [bar.id, i]))
-	const part: Part = { id: current?.id ?? freshId('p', grid.parts), first_bar_id: barId, label: name, review, ...(current?.note ? { note: current.note } : {}) }
+	const part: Part = { id: current?.id ?? freshId('p', grid.parts), first_bar_id: barId, label: name, review, ...(current?.note ? { note: current.note } : {}), ...(current?.group ? { group: current.group } : {}) }
 	return { ...grid, parts: [...others, part].sort((a, b) => rank.get(a.first_bar_id)! - rank.get(b.first_bar_id)!) }
+}
+
+/**
+ * Pose des sections proposées sur une grille, chacune à la barre la plus proche. Ce qu'un membre a
+ * nommé ou confirmé reste ; ce qui n'était que proposé est remplacé.
+ */
+export function suggestParts(grid: GridV1, proposed: { start_ms: number; label: string; group?: string }[]): GridV1 {
+	const kept = grid.parts.filter((part) => part.review !== 'suggested')
+	const taken = new Set(kept.map((part) => part.first_bar_id))
+	const parts = [...kept]
+	for (const { start_ms, label, group } of proposed) {
+		const bar = grid.bars.reduce<Bar | null>((best, b) => !best || Math.abs(b.start_ms - start_ms) < Math.abs(best.start_ms - start_ms) ? b : best, null)
+		if (!bar || taken.has(bar.id)) continue
+		taken.add(bar.id)
+		parts.push({ id: freshId('p', parts), first_bar_id: bar.id, label: label.slice(0, PART_LABEL_MAX), review: 'suggested', ...(group ? { group } : {}) })
+	}
+	const rank = new Map(grid.bars.map((bar, i) => [bar.id, i]))
+	return { ...grid, parts: parts.sort((a, b) => rank.get(a.first_bar_id)! - rank.get(b.first_bar_id)!) }
+}
+
+/** Confirme des sections, en les renommant au besoin. */
+export function confirmParts(grid: GridV1, ids: readonly string[], label?: string): GridV1 {
+	const name = label?.trim().slice(0, PART_LABEL_MAX)
+	return {
+		...grid,
+		parts: grid.parts.map((part) => !ids.includes(part.id) ? part
+			: { ...part, label: name || part.label, review: name && name !== part.label ? 'edited' as const : 'approved' as const })
+	}
+}
+
+/** Avance ou recule le début d'une section, sans passer par-dessus ses voisines. */
+export function movePart(grid: GridV1, id: string, by: number): GridV1 {
+	const i = grid.parts.findIndex((part) => part.id === id)
+	if (i < 0) return grid
+	const at = (part?: Part) => (part ? indexOf(grid, part.first_bar_id) : undefined)
+	const to = at(grid.parts[i])! + by
+	if (to <= (at(grid.parts[i - 1]) ?? -1) || to >= (at(grid.parts[i + 1]) ?? grid.bars.length)) return grid
+	return { ...grid, parts: grid.parts.map((part, j) => (j === i ? { ...part, first_bar_id: grid.bars[to].id, review: 'edited' as const } : part)) }
+}
+
+/** Retire une section : ses mesures rejoignent celle d'avant. */
+export const dropPart = (grid: GridV1, id: string): GridV1 => ({ ...grid, parts: grid.parts.filter((part) => part.id !== id) })
+
+// Une intro et une fin tiennent à leur place, pas à ce qu'elles jouent : l'interlude joue souvent pareil.
+const PLACED = ['Intro', 'Fin']
+/** Les passages semblables à celui-ci que personne n'a confirmés : ils prennent son nom avec lui. */
+export function twins(grid: GridV1, id: string): Part[] {
+	const part = grid.parts.find((p) => p.id === id)
+	if (!part?.group || PLACED.includes(part.label)) return []
+	return grid.parts.filter((p) => p.id !== id && p.group === part.group && p.review === 'suggested' && !PLACED.includes(p.label))
+}
+
+export const PART_NAMES = ['Intro', 'Couplet', 'Pré-refrain', 'Refrain', 'Pont', 'Solo', 'Instrumental', 'Interlude', 'Fin']
+
+/** « Couplet 2 » : le numéro se déduit de l'ordre, il ne s'écrit pas. */
+export function partTitles(grid: GridV1): Map<string, string> {
+	const total = new Map<string, number>()
+	for (const { label } of grid.parts) total.set(label, (total.get(label) ?? 0) + 1)
+	const seen = new Map<string, number>()
+	return new Map(grid.parts.map(({ id, label }) => {
+		const count = (seen.get(label) ?? 0) + 1
+		seen.set(label, count)
+		// « Partie A », « Couplet 1 » portent déjà de quoi se distinguer.
+		return [id, total.get(label)! > 1 && !/[\s\d]/.test(label) ? `${label} ${count}` : label]
+	}))
+}
+
+/** La couleur d'une section : la même pour tous les refrains, d'un morceau à l'autre. */
+export function partTint(label: string): string {
+	const tints: Record<string, number> = { intro: 9, fin: 9, outro: 9, couplet: 0, 'pré': 5, refrain: 1, pont: 3, solo: 4, instrumental: 2, interlude: 2 }
+	const word = label.toLowerCase().match(/^\p{L}+/u)?.[0] ?? ''
+	if (word in tints) return `tint-${tints[word]}`
+	return `tint-${[...label].reduce((sum, letter) => sum + letter.codePointAt(0)!, 0) % 10}`
 }
 
 /** Même son, dont le début a changé : tout glisse d'autant, ce qui sort est coupé. */
@@ -480,7 +565,8 @@ export function similarPassages(grid: GridV1, first: number, last: number): Simi
 
 /** Les accords par section, quatre mesures par ligne, à coller dans une feuille de répétition. */
 export function gridToChordPro(grid: GridV1): string {
-	const parts = partSpans(grid)
+	const titles = partTitles(grid)
+	const parts = partSpans(grid).map((part) => ({ ...part, label: titles.get(part.id)! }))
 	const spans = parts.length && parts[0].first > 0 ? [{ label: '', first: 0, last: parts[0].first - 1 }, ...parts]
 		: parts.length ? parts : [{ label: '', first: 0, last: grid.bars.length - 1 }]
 	return spans.map(({ label, first, last }) => {

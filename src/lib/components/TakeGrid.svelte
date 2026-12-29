@@ -7,13 +7,15 @@
 	import { beforeNavigate } from '$app/navigation'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import GridBarEditor from '$lib/components/GridBarEditor.svelte'
+	import GridSections from '$lib/components/GridSections.svelte'
+	import GridStructure from '$lib/components/GridStructure.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import Menu from '$lib/components/Menu.svelte'
 	import Modal from '$lib/components/Modal.svelte'
 	import RecordingGrid from '$lib/components/RecordingGrid.svelte'
 	import { formatModifiedAt } from '$lib/date'
 	import {
-		activeBar, blankGrid, gridDifference, gridToChordPro, METERS, meterFrom, needsReview, parseChordSymbol, showChord,
+		activeBar, blankGrid, gridDifference, gridToChordPro, METERS, meterFrom, needsReview, parseChordSymbol, partSpans, showChord, suggestParts,
 		type GridV1
 	} from '$lib/recording-grid'
 	import type { GridRun, GridState } from '$lib/recording-grid-state'
@@ -41,11 +43,14 @@
 	let draftRun = $state<number | null>(null)
 	let selected = $state<string | null>(null)
 	let conflict = $state.raw<GridState | null>(null)
+	/** Ce qu'on retouche : les sections, ou une mesure. */
+	let panel = $state<'sections' | 'bars'>('bars')
 
 	const shown = $derived(draft ?? server?.grid ?? server?.proposal ?? null)
 	const isProposal = $derived(!draft && !server?.grid && !!server?.proposal)
 	const working = $derived(server?.run && (server.run.state === 'queued' || server.run.state === 'running') ? server.run : null)
 	const doubts = $derived(shown?.bars.filter(needsReview).length ?? 0)
+	const unnamed = $derived(shown?.parts.filter((part) => part.review === 'suggested').length ?? 0)
 	const dirty = $derived(!!draft && (history.length > 0 || draft !== server?.grid))
 	$effect(() => onpresent?.(!!shown))
 
@@ -115,7 +120,15 @@
 
 	// --- Retoucher ---
 
-	function edit(grid: GridV1, run: number | null) {
+	/** Les sections de la nouvelle analyse, posées sur la grille du groupe, qui garde ses mesures. */
+	function takeSections() {
+		if (!server?.grid || !server.proposal) return
+		edit(server.grid, null, 'sections')
+		change(suggestParts(server.grid, partSpans(server.proposal)))
+	}
+
+	function edit(grid: GridV1, run: number | null, first: 'sections' | 'bars' = 'bars') {
+		panel = first
 		draft = grid
 		draftRun = run
 		history = []
@@ -262,6 +275,9 @@
 			{:else if isProposal}<span>· proposée automatiquement, à vérifier à l’oreille</span>
 			{:else if server?.grid && server.updated_at}<span>· {formatModifiedAt(server.updated_at).toLowerCase()}{server.updated_by ? ` par ${server.updated_by}` : ''}</span>{/if}
 		</h2>
+		{#if unnamed && !draft}
+			<button class="btn-link" onclick={() => shown && edit(shown, isProposal ? (server?.run?.id ?? null) : null, 'sections')}>{unnamed} section{unnamed > 1 ? 's' : ''} à valider</button>
+		{/if}
 		{#if shown?.key.symbol && !draft}<span class="key">Tonalité {showChord(shown.key.symbol)}</span>{/if}
 		{#if draft}
 			<label class="key">Tonalité <input class="form-input" type="text" maxlength="16" value={draft.key.symbol ?? ''}
@@ -313,7 +329,8 @@
 		{/if}
 		{#if server.grid && server.proposal && !draft && !working}
 			<p class="message-info">Une nouvelle analyse est prête. La grille du groupe n’a pas bougé.
-				<button class="btn-link" onclick={() => server?.proposal && edit(server.proposal, server.run?.id ?? null)}>Voir la proposition</button></p>
+				<button class="btn-link" onclick={() => server?.proposal && edit(server.proposal, server.run?.id ?? null)}>Voir la proposition</button>
+				{#if server.proposal.parts.length}<button class="btn-link" onclick={takeSections}>N’en prendre que les sections</button>{/if}</p>
 		{/if}
 		{#if conflict}
 			<div class="message-info conflict" role="alert">
@@ -330,15 +347,25 @@
 			{@render request()}
 		{/if}
 
+		{#if server.grid && !server.grid.parts.length && !server.proposal && !draft && !working && !asking}
+			<p class="hint foot top">Pas encore de sections. <button class="btn-link" onclick={() => (asking = true)}>Refaire l’analyse pour en proposer</button></p>
+		{/if}
+
 		{#if shown}
-			<RecordingGrid grid={shown} {time} {selected} loopId={loop?.id ?? null} onloop={toggleLoop}
-				onpick={(bar) => { if (draft) selected = bar.id; onseek(bar.start_ms / 1000) }} />
+			{#if shown.parts.length}<GridStructure grid={shown} {time} {onseek} />{/if}
+			<RecordingGrid grid={shown} {time} short={!!draft} selected={panel === 'bars' ? selected : null} loopId={loop?.id ?? null} onloop={toggleLoop}
+				onpick={(bar) => { if (draft) { selected = bar.id } onseek(bar.start_ms / 1000) }} />
 			{#if doubts && !draft}
 				<p class="hint foot">{doubts} mesure{doubts > 1 ? 's' : ''} à vérifier : barre en tirets, premier temps incertain ; accord souligné, les deux analyses ne s’accordent pas.</p>
 			{/if}
 		{/if}
 		{#if draft}
-			{#if selected}<GridBarEditor grid={draft} barId={selected} {time} onchange={change} onselect={(id) => (selected = id)} {onseek} />{/if}
+			<div class="panels" role="group" aria-label="Ce que tu corriges">
+				<button type="button" class="filter-pill" class:active={panel === 'sections'} aria-pressed={panel === 'sections'} onclick={() => (panel = 'sections')}>Sections</button>
+				<button type="button" class="filter-pill" class:active={panel === 'bars'} aria-pressed={panel === 'bars'} onclick={() => (panel = 'bars')}>Mesures</button>
+			</div>
+			{#if panel === 'sections'}<GridSections grid={draft} {time} onchange={change} {onseek} />
+			{:else if selected}<GridBarEditor grid={draft} barId={selected} {time} onchange={change} onselect={(id) => (selected = id)} {onseek} />{/if}
 			<div class="save">
 				<button class="btn btn-ghost" disabled={!history.length} onclick={undo}>Défaire</button>
 				<button class="btn btn-secondary" onclick={cancelEdit}>Annuler</button>
@@ -405,6 +432,8 @@
 	.ask .btn-link { align-self: center; }
 	.hint { flex: 1 1 100%; margin: 0; font-size: var(--text-xs); color: var(--color-text-secondary); }
 	.foot { padding: 0 var(--space-3) var(--space-2); }
+	.top { padding-top: var(--space-2); }
+	.panels { display: flex; gap: 4px; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--color-border-light); }
 	.conflict { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 	.conflict p { flex: 1 1 100%; margin: 0; }
 	.save { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-top: 1px solid var(--color-border-light); }

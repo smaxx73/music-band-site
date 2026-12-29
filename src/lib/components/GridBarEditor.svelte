@@ -4,7 +4,7 @@
 	import { formatTimecode } from '$lib/youtube'
 	import {
 		approveChords, barPulses, MIN_BAR_MS, mergeBar, METERS, meterFrom, meterLabel, moveBarStart, needsReview,
-		parseChordSymbol, partSpans, PART_LABEL_MAX, pulseOf, removeBar, setBar, setPart, setPulseChord, shiftDownbeat,
+		parseChordSymbol, partSpans, PART_LABEL_MAX, PART_NAMES, pulseOf, removeBar, setBar, setPart, setPulseChord, shiftDownbeat,
 		showChord, similarPassages, splitBar, trustDownbeat, type GridV1, type Similar
 	} from '$lib/recording-grid'
 
@@ -16,8 +16,6 @@
 		onselect: (id: string) => void
 		onseek: (seconds: number) => void
 	} = $props()
-
-	const PART_NAMES = ['Intro', 'Couplet', 'Pré-refrain', 'Refrain', 'Pont', 'Solo', 'Interlude', 'Fin']
 
 	const rank = $derived(grid.bars.findIndex((bar) => bar.id === barId))
 	const bar = $derived(grid.bars[rank])

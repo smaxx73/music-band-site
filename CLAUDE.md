@@ -187,7 +187,7 @@ NODE_ENV=production
   touchent jamais à la fiche ni à la feuille du morceau. Voir « Accords d'une prise » dans docs/features.md
 - La grille d'une prise a deux moitiés qui ne se mélangent pas : l'analyse propose (`recording_grid_runs`, par
   `scripts/music/harmony.py`), les membres enregistrent (`recording_grids`). Une analyse ne remplace jamais une grille
-  enregistrée, et un enregistrement porte la révision attendue (`409` sinon). Passer par
+  enregistrée, une section qu'elle propose reste `suggested` jusqu'à ce qu'un membre la valide (`confirmParts`), et un enregistrement porte la révision attendue (`409` sinon). Passer par
   `src/lib/server/recording-grids.ts` ; toute retouche par `src/lib/recording-grid.ts`. Voir « Grille d'une prise » dans
   docs/features.md
 - Une annonce en bandeau se déclare dans `ANNOUNCEMENTS` (`src/lib/server/announcements.ts`),
@@ -314,7 +314,7 @@ dans docs/features.md.
   lancés par `pnpm test`. Ni routes, ni composants, ni SQL
 - Accords au-delà du majeur, du mineur et de la quinte (septièmes, sus, renversements), correction à la main des accords entendus,
   feuille de répétition remplie d'office : non. La correction se fait dans la grille. Voir « Accords d'une prise » dans docs/features.md
-- Grille d'une prise : sections nommées d'office, accords séparés par instrument (Demucs), analyse d'un enregistrement perso,
+- Grille d'une prise : sections acquises sans validation, noms tirés des paroles ou de la feuille, accords séparés par instrument (Demucs), analyse d'un enregistrement perso,
   grille reprise d'une prise à l'autre : non. Voir « Grille d'une prise » dans docs/features.md
 - Autres outils d'amélioration audio (fondus, déclippage) : seules la découpe sur les
   blancs, la recopie d'un canal muet et l'amélioration du son d'une prise (loudness,

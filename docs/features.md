@@ -3410,6 +3410,29 @@ prise** : c'est son temps à elle, et deux prises du même morceau ne tombent ja
   sans numéro de mesure
 - Le son analysé est celui d'avant amélioration. S'il change pendant le calcul, le résultat est jeté
 
+### Les sections, proposées puis validées
+
+- **L'analyse propose aussi la structure** (`scripts/music/sections.py`) : intro, couplet, refrain, pont, instrumental,
+  interlude, fin. Quatre indices, mesure par mesure : le chant paraît ou se tait (YAMNet), la boucle d'accords se rompt, un
+  passage revient ailleurs, le son change ; et des longueurs de 4 ou 8 mesures si possible. **L'entrée de la voix ouvre
+  le premier couplet**, ou une à deux mesures plus tôt si les accords le disent, jamais juste après. Un passage chanté de plus de
+  20 mesures sur une même boucle se coupe là où le chant reprend son souffle. Les noms suivent l'ordre et les
+  retours : le couplet ouvre, le refrain est ce qui le suit le plus souvent. Ni les paroles ni la feuille ne sont lues
+- **Rien n'est acquis sans un membre.** Une section proposée a un contour en tirets et un « ? » ; validée, un aplat de
+  couleur. L'état se garde avec la grille : enregistrée sans tout valider, elle dit encore à tous ce qui reste à confirmer
+- **La frise** (`GridStructure.svelte`), au-dessus des mesures : le morceau d'un coup d'œil, une couleur par nom, la section
+  en cours soulignée. Toucher une section y va
+- **« 11 sections à valider »** ouvre la liste (`GridSections.svelte`) : écouter le début, changer le nom, avancer ou reculer
+  le début d'une mesure, valider, retirer. Les **passages semblables** se valident ensemble — renommer « Couplet » en
+  « Refrain » puis valider les trois d'un geste. Une intro et une fin restent à part : l'interlude joue souvent pareil.
+  « Tout est juste » valide le reste
+- **Le numéro ne s'écrit pas** : « Couplet 2 » se déduit de l'ordre
+- **Sans chant audible**, pas de couplet ni de refrain, mais « Partie A, B… ». Moins de 12 mesures battues : aucune section
+- **À la main** : dans « Mesures », on nomme la section qui commence à une mesure ; « Chercher où ça revient » compare les
+  fondamentales et propose, sans rien nommer
+- **Une grille déjà corrigée** garde ses mesures : une nouvelle analyse propose de n'en prendre que les sections, et
+  celles que quelqu'un a validées ne bougent pas
+
 ### Le groupe corrige
 
 - **Rien n'est au groupe avant « Garder cette grille » ou « Valider la grille »**, et une nouvelle analyse ne touche jamais à
@@ -3419,8 +3442,6 @@ prise** : c'est son temps à elle, et deux prises du même morceau ne tombent ja
 - **Corriger** (`GridBarEditor.svelte`) : un accord par temps (`F#m`, `Fa#m`, `N` quand rien ne joue), prendre l'autre
   lecture d'un accord douteux, dire où est le premier temps — pour toute la suite —, déplacer une barre, couper, réunir,
   retirer, changer la signature d'une mesure. « Défaire » remonte pas à pas
-- **Sections** : on nomme celle qui commence à une mesure ; elle va jusqu'à la suivante. « Chercher où ça revient » compare les
-  fondamentales et propose, sans rien nommer : une même suite d'accords n'est pas toujours un refrain
 - **À deux en même temps** : le second à valider apprend que l'autre a enregistré, voit combien de mesures diffèrent, et choisit.
   Chaque version remplacée reste dans « Versions précédentes »
 - **Partir d'une grille vide**, au tempo donné et depuis la position du lecteur, quand l'analyse n'aboutit pas
@@ -3435,6 +3456,10 @@ prise** : c'est son temps à elle, et deux prises du même morceau ne tombent ja
 - Sur la seule prise dont le groupe a relu la grille (113 mesures) : 110 barres à moins de 120 ms, et la bonne fondamentale en
   tête de mesure 108 fois sur 110. **Une seule prise** ne dit pas ce que donneront les autres : sur 42 passages de 40 prises,
   les deux indices du premier temps s'accordent 29 fois
+- **Sections** : sur cette même prise, 9 limites sur 10 à moins de trois secondes, couplets et refrains nommés comme par le
+  groupe. Elle a servi au réglage, avec sept prises de trois autres morceaux. Jugé en dehors : « Shower of Seeds » sort avec
+  la même structure sur trois prises, conforme à sa feuille au pont près ; d'autres se trompent franchement. « Hero », où
+  couplet et refrain ont les mêmes accords, garde des passages trop longs, tous nommés « Couplet »
 - **Limites** : une pulsation comptée à moitié ou au double donne des mesures de la mauvaise longueur, on refait alors l'analyse
   avec le bon tempo ; un jeu très libre reste libre
 - Mémoire : environ 400 Mo le temps du calcul, quelques secondes sur un ordinateur portable récent

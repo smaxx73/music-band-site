@@ -28,6 +28,9 @@ reconstruire l'image de l'application.
 - **Grille d'une prise** — au même endroit, « Analyser la prise » propose ses mesures et ses accords, qui s'allument en
   écoutant. Corrigez un accord, replacez le premier temps, nommez les sections et mettez-les en boucle pour les travailler.
   Rien n'est partagé avant « Valider la grille », et les versions précédentes se rouvrent.
+- **Couplet, refrain, pont** — l'analyse propose aussi la structure du morceau, en tirets avec un « ? », et repère où le
+  chant entre. Écoutez, corrigez le
+  nom ou le début, et validez : une section, ou d'un geste tous les passages semblables.
 
 ## [3.45.0] — 2026-12-28
 

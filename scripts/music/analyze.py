@@ -33,7 +33,8 @@ def pcm(path, rate, size):
             raise ValueError('Décodage impossible')
 
 
-def detect(path):
+def detect(path, classes=(132, 0)):
+    """Scores YAMNet, seconde par seconde. Par défaut Music et Speech, de la version épinglée."""
     model = Interpreter(model_path=str(HERE / 'yamnet.tflite'), num_threads=1)
     model.allocate_tensors()
     source = model.get_input_details()[0]['index']
@@ -45,8 +46,7 @@ def detect(path):
             block = np.pad(block, (0, FRAME - len(block)))
         model.set_tensor(source, block)
         model.invoke()
-        # Classes AudioSet Music et Speech de la version épinglée.
-        scores.append(model.get_tensor(target)[0, [132, 0]])
+        scores.append(model.get_tensor(target)[0, list(classes)])
     if not samples:
         raise ValueError('Proxy vide')
     return np.array(scores), samples / 16000

@@ -5,15 +5,17 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte'
 	import { scrollBehavior } from '$lib/motion'
-	import { activeBar, needsReview, partSpans, showChord, type Bar, type GridV1 } from '$lib/recording-grid'
+	import { activeBar, needsReview, partSpans, partTint, partTitles, showChord, type Bar, type GridV1 } from '$lib/recording-grid'
 	import { formatTimecode } from '$lib/youtube'
 
-	let { grid, time, selected = null, loopId = null, onpick, onloop }: {
+	let { grid, time, selected = null, short = false, loopId = null, onpick, onloop }: {
 		grid: GridV1
 		/** Position de lecture, en secondes. */
 		time: number
 		/** Mesure ouverte dans l'éditeur. */
 		selected?: string | null
+		/** Moins haute : un panneau de retouche tient dessous. */
+		short?: boolean
 		loopId?: string | null
 		onpick: (bar: Bar) => void
 		/** Section à répéter ; absent : pas de boucle. */
@@ -26,6 +28,7 @@
 		const lead = parts[0]?.first ?? grid.bars.length
 		return [...(lead > 0 ? [{ part: null, first: 0, last: lead - 1 }] : []), ...parts.map((part) => ({ part, first: part.first, last: part.last }))]
 	})
+	const titles = $derived(partTitles(grid))
 	// Seules les mesures battues se comptent : une intro libre n'en a pas.
 	const numbers = $derived.by(() => {
 		let count = 0
@@ -54,11 +57,11 @@
 	const spoken = (bar: Bar) => bar.chords.map((chord) => chord.symbol === 'N' ? 'pas d’accord' : (chord.symbol ?? 'accord inconnu')).join(', ')
 </script>
 
-<div class="grid-box" class:short={!!selected} bind:this={box}>
+<div class="grid-box" class:short bind:this={box}>
 	{#each groups as { part, first, last } (part?.id ?? 'lead')}
 		{#if part}
-			<div class="part">
-				<h3>{part.label}</h3>
+			<div class={['part', partTint(part.label)]}>
+				<h3 class:suggested={part.review === 'suggested'}>{titles.get(part.id)}{part.review === 'suggested' ? ' ?' : ''}</h3>
 				<span class="part-size">{last - first + 1} mes.</span>
 				{#if onloop}
 					<button type="button" class="btn-link part-loop" aria-pressed={loopId === part.id} onclick={() => onloop(part)}>
@@ -116,10 +119,16 @@
 	}
 	.part h3 {
 		margin: 0;
+		padding: 0.1rem 0.5rem;
+		border: 1px solid var(--tint);
+		border-radius: var(--radius-sm);
+		background: var(--tint);
 		font-size: var(--text-sm);
 		font-weight: 700;
-		color: var(--color-ink);
+		color: #fff;
 	}
+	/* Personne ne l'a confirmée : contour en tirets, sans aplat. */
+	.part h3.suggested { border-style: dashed; background: transparent; color: var(--tint-deep); }
 	.part-size { font-size: var(--text-xs); color: var(--color-text-secondary); }
 	.part-loop { margin-left: auto; font-size: var(--text-xs); }
 	.bars {

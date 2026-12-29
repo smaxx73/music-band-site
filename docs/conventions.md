@@ -200,6 +200,8 @@ src/
 │       │                          #   (src/lib/chords.ts ; analyse : scripts/music/chords.py)
 │       ├── TakeGrid.svelte        # grille d'une prise : demander l'analyse, lire, corriger, enregistrer
 │       ├── RecordingGrid.svelte   # la grille affichée : mesures par quatre, sections, mesure en cours
+│       ├── GridStructure.svelte   # frise du morceau, une bande par section, proposée ou validée
+│       ├── GridSections.svelte    # sections à valider : écouter, nommer, déplacer, confirmer avec les semblables
 │       ├── GridBarEditor.svelte   # une mesure en retouche : accords, premier temps, barre, section
 │       ├── DeletionRequestDialog.svelte # demander la suppression d'une prise : destinataires, motif
 │       ├── ShareLinkDialog.svelte # liens d'écoute publics d'un enregistrement : créer, révoquer

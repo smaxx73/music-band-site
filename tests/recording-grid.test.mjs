@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
-	activeBar, approveChords, blankGrid, gridDifference, gridFromProposal, gridToChordPro, mergeBar, meterFrom,
+	activeBar, approveChords, blankGrid, confirmParts, dropPart, movePart, partTitles, suggestParts, twins, gridDifference, gridFromProposal, gridToChordPro, mergeBar, meterFrom,
 	moveBarStart, parseChordSymbol, parseGrid, partSpans, removeBar, setBar, setPart, shiftDownbeat, showChord,
 	needsReview, setPulseChord, similarPassages, splitBar, translateGrid, trustDownbeat
 } from '../src/lib/recording-grid.ts'
@@ -175,4 +175,34 @@ test('un temps se réécrit sans toucher aux autres, et un premier temps validé
 	next = trustDownbeat(next, 'b2')
 	assert.deepEqual(next.bars.slice(0, 3).map((bar) => bar.timing), ['uncertain', 'confirmed', 'estimated'])
 	assert.ok('grid' in parseGrid(next))
+})
+
+const structured = () => valid(gridFromProposal({
+	duration_ms: 40000, key: 'Am',
+	bars: Array.from({ length: 16 }, (_, i) => ({ start_ms: i * 2000, end_ms: (i + 1) * 2000, timing: 'estimated', chords: [{ offset_ms: 0, symbol: 'A' }] })),
+	parts: [{ start_ms: 0, label: 'Couplet', group: 'g1' }, { start_ms: 8000, label: 'Refrain', group: 'g2' }, { start_ms: 16100, label: 'Couplet', group: 'g1' }, { start_ms: 24000, label: 'Partie A', group: 'g3' }]
+}, four))
+
+test('les sections proposées attendent une validation, seules ou avec leurs reprises', () => {
+	const grid = structured()
+	assert.deepEqual(grid.parts.map((part) => [part.first_bar_id, part.review]), [['b1', 'suggested'], ['b5', 'suggested'], ['b9', 'suggested'], ['b13', 'suggested']])
+	assert.deepEqual([...partTitles(grid).values()], ['Couplet 1', 'Refrain', 'Couplet 2', 'Partie A'])
+	assert.deepEqual(twins(grid, 'p1').map((part) => part.id), ['p3'])
+	const next = valid(confirmParts(grid, ['p1', 'p3'], 'Refrain'))
+	assert.deepEqual(next.parts.map((part) => part.review), ['edited', 'suggested', 'edited', 'suggested'])
+	assert.deepEqual(twins(next, 'p1'), [])
+	assert.equal(confirmParts(grid, ['p2']).parts[1].review, 'approved')
+	// L'intro qui joue le couplet ne le rebaptise pas.
+	assert.deepEqual(twins(confirmParts(grid, ['p1'], 'Intro'), 'p1'), [])
+})
+
+test('un début de section se déplace sans passer ses voisines, et de nouvelles sections respectent les validées', () => {
+	const grid = structured()
+	assert.equal(movePart(grid, 'p2', -1).parts[1].first_bar_id, 'b4')
+	assert.equal(movePart(grid, 'p1', -1), grid)
+	assert.equal(movePart(grid, 'p2', 4), grid)
+	assert.equal(dropPart(grid, 'p2').parts.length, 3)
+	const mine = confirmParts(grid, ['p2'], 'Pont')
+	const next = valid(suggestParts(mine, [{ start_ms: 300, label: 'Intro' }, { start_ms: 8200, label: 'Refrain' }, { start_ms: 20000, label: 'Fin' }]))
+	assert.deepEqual(next.parts.map((part) => [part.first_bar_id, part.label, part.review]), [['b1', 'Intro', 'suggested'], ['b5', 'Pont', 'edited'], ['b11', 'Fin', 'suggested']])
 })
