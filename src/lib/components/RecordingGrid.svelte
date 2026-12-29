@@ -1,23 +1,27 @@
 <!--
 	La grille d'une prise : quatre mesures par ligne, par section, la mesure en cours allumée.
-	Affichage seul : elle reçoit une position et rend un instant à rejoindre.
+	Affichage seul : elle reçoit une position et rend un instant à rejoindre. Sans `onpick`, elle ne
+	suit rien : c'est la grille d'un morceau, qui n'a pas d'instants.
 -->
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte'
 	import { scrollBehavior } from '$lib/motion'
 	import { activeBar, needsReview, partSpans, partTint, partTitles, showChord, type Bar, type GridV1 } from '$lib/recording-grid'
+	import type { BarDiff, Comparison } from '$lib/song-grid'
 	import { formatTimecode } from '$lib/youtube'
 
-	let { grid, time, selected = null, short = false, loopId = null, onpick, onloop }: {
+	let { grid, time = -1, comparison = null, selected = null, short = false, loopId = null, onpick, onloop }: {
 		grid: GridV1
 		/** Position de lecture, en secondes. */
-		time: number
+		time?: number
+		/** Écarts avec la référence du morceau, à marquer sur les mesures. */
+		comparison?: Comparison | null
 		/** Mesure ouverte dans l'éditeur. */
 		selected?: string | null
 		/** Moins haute : un panneau de retouche tient dessous. */
 		short?: boolean
 		loopId?: string | null
-		onpick: (bar: Bar) => void
+		onpick?: (bar: Bar) => void
 		/** Section à répéter ; absent : pas de boucle. */
 		onloop?: (part: { id: string; start_ms: number; end_ms: number }) => void
 	} = $props()
@@ -54,10 +58,15 @@
 			box.scrollTo({ top: cell.offsetTop - box.clientHeight / 3 })
 	})
 
-	const spoken = (bar: Bar) => bar.chords.map((chord) => chord.symbol === 'N' ? 'pas d’accord' : (chord.symbol ?? 'accord inconnu')).join(', ')
+	const say = (symbol: string | null) => symbol === 'N' ? 'pas d’accord' : (symbol ?? 'accord inconnu')
+	const spoken = (bar: Bar) => bar.chords.map((chord) => say(chord.symbol)).join(', ')
+	const holes = $derived(new Map(comparison?.missing.map((gap) => [gap.before, gap.bars])))
+	const spokenDiff = (diff: BarDiff | undefined) => diff?.kind === 'extra' ? ', absente de la référence'
+		: diff?.kind === 'changed' ? `, la référence dit ${diff.expected.map(say).join(', ')}` : ''
+	const LISTED = 8
 </script>
 
-<div class="grid-box" class:short bind:this={box}>
+<div class="grid-box" class:short class:whole={!onpick} bind:this={box}>
 	{#each groups as { part, first, last } (part?.id ?? 'lead')}
 		{#if part}
 			<div class={['part', partTint(part.label)]}>
@@ -73,26 +82,37 @@
 		<div class="bars">
 			{#each grid.bars.slice(first, last + 1) as bar, k (bar.id)}
 				{@const i = first + k}
-				<button
-					type="button"
+				{@const diff = comparison?.bars.get(bar.id)}
+				{@const hole = holes.get(bar.id)}
+				{#if hole}
+					<p class="hole">{hole.length > 1 ? `${hole.length} mesures de la référence absentes` : 'Une mesure de la référence absente'} :
+						<span>{hole.slice(0, LISTED).map((chords) => chords.map(showChord).join(' ')).join(' | ')}{hole.length > LISTED ? ' …' : ''}</span></p>
+				{/if}
+				<svelte:element
+					this={onpick ? 'button' : 'div'}
+					type={onpick ? 'button' : undefined}
+					role={onpick ? undefined : 'img'}
 					class="bar"
 					class:free={!bar.meter}
+					class:differs={diff?.kind === 'changed' || diff?.kind === 'extra'}
 					class:opens={bar.meter && i > first && !grid.bars[i - 1].meter}
 					class:uncertain={bar.timing === 'uncertain'}
 					class:selected={selected === bar.id}
 					data-rank={i}
 					aria-current={i === current ? 'true' : undefined}
-					aria-label={`${numbers[i] ? `Mesure ${numbers[i]}` : 'Passage libre'} : ${spoken(bar)}, à ${formatTimecode(bar.start_ms / 1000)}${needsReview(bar) ? ', à vérifier' : ''}`}
-					title={formatTimecode(bar.start_ms / 1000)}
-					onclick={() => onpick(bar)}
+					aria-label={`${numbers[i] ? `Mesure ${numbers[i]}` : 'Passage libre'} : ${spoken(bar)}${onpick ? `, à ${formatTimecode(bar.start_ms / 1000)}` : ''}${needsReview(bar) ? ', à vérifier' : ''}${spokenDiff(diff)}`}
+					title={onpick ? formatTimecode(bar.start_ms / 1000) : undefined}
+					onclick={onpick && (() => onpick(bar))}
 				>
 					<span class="number">{numbers[i] || ''}</span>
 					<span class="chords">
 						{#each bar.chords as chord (chord.offset_ms)}
 							<span class="chord" class:doubt={chord.alt && chord.review === 'suggested'} class:rest={!chord.symbol || chord.symbol === 'N'}>{showChord(chord.symbol)}</span>
 						{/each}
+						{#if diff?.kind === 'changed'}<span class="expected">réf. {diff.expected.map(showChord).join(' ')}</span>
+						{:else if diff?.kind === 'extra'}<span class="expected">en plus</span>{/if}
 					</span>
-				</button>
+				</svelte:element>
 			{/each}
 		</div>
 	{/each}
@@ -111,6 +131,8 @@
 	}
 	/* En retouche, la mesure et son éditeur se voient ensemble. */
 	.grid-box.short { max-height: min(12.5rem, 28vh); }
+	.grid-box.whole { max-height: none; }
+	.whole .bar { cursor: default; }
 	.part {
 		display: flex;
 		align-items: baseline;
@@ -175,12 +197,24 @@
 	}
 	.chord.rest { color: var(--color-text-secondary); font-weight: 400; }
 	.chord.doubt { text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--color-accent-dark); }
+	.bar.differs { background: var(--color-warning-bg); border-color: var(--color-warning-border); padding-top: 1rem; }
+	.expected { flex: 1 1 100%; font-size: var(--text-2xs); font-weight: 400; color: var(--color-warning-text); }
+	.hole {
+		grid-column: 1 / -1;
+		margin: 0;
+		padding: 0.3rem 0.5rem;
+		border: 1px dashed var(--color-warning-border);
+		border-radius: var(--radius-sm);
+		font-size: var(--text-xs);
+		color: var(--color-warning-text);
+	}
+	.hole span { font-weight: 600; }
 	.bar.selected { outline: 2px solid var(--color-accent); outline-offset: -1px; }
 	.bar[aria-current] { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
-	.bar[aria-current] :is(.number, .rest) { color: var(--color-on-ink); }
+	.bar[aria-current] :is(.number, .rest, .expected) { color: var(--color-on-ink); }
 	.bar[aria-current] .doubt { text-decoration-color: currentColor; }
 	@media (hover: hover) {
-		.bar:not([aria-current]):hover { border-color: var(--color-accent); }
+		button.bar:not([aria-current]):hover { border-color: var(--color-accent); }
 	}
 	.nothing { margin: var(--space-2); font-size: var(--text-sm); color: var(--color-text-secondary); }
 	@media (max-width: 640px) {

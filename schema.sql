@@ -386,6 +386,18 @@ CREATE TABLE recording_grid_revisions (
     PRIMARY KEY (recording_id, revision)
 );
 
+-- Grille de référence d'un morceau (migration 076) : copie de la grille d'une prise, en mesures et en
+-- temps, jamais en secondes. Voir src/lib/song-grid.ts et src/lib/server/song-grids.ts.
+CREATE TABLE song_grids (
+    song_id              INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
+    document             JSONB NOT NULL,         -- SongGridV1
+    recording_id         INTEGER REFERENCES recordings(id) ON DELETE SET NULL,
+                                                 -- la prise d'où elle vient
+    recording_revision   INTEGER NOT NULL,       -- et la version de sa grille
+    validated_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    validated_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Calcul du take à l'upload (dans une transaction) :
 -- SELECT COALESCE(MAX(take), 0) + 1 FROM recordings WHERE song_id = $1;
 

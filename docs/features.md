@@ -363,7 +363,7 @@ fait perdre le fil, surtout au téléphone en répétition.
 - Un morceau « À nommer » vidé de sa dernière prise **disparaît** avec le déplacement :
   il n'existait que pour la porter. Pas s'il est programmé dans une setlist ou à une date, ni un morceau
   nommé — quelqu'un l'a choisi —, ni s'il porte ce qu'on y a mis : paroles, notes
-  musicales, pochette, feuille de répétition, partition PDF, ou la suggestion dont il est issu
+  musicales, pochette, feuille de répétition, partition PDF, grille de référence, ou la suggestion dont il est issu
 - `/songs` marque ces morceaux d'une étiquette « à nommer » et propose un filtre dédié,
   pour qu'ils ne s'accumulent pas sans qu'on le voie
 
@@ -1170,7 +1170,7 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
 - **La prise mise en avant**, en carte sous le bandeau : la prise de référence (★), sinon
   la dernière, avec sa session (type, date), sa forme d'onde, sa durée et son ▶. C'est
   celle qu'on réécoute d'abord ; son titre mène au lecteur complet
-- **Onglets** : Prises · n, Paroles, Partitions · n, Infos. Les mots de l'appli : les
+- **Onglets** : Prises · n, Grille (voir « Grille de référence d'un morceau »), Paroles, Partitions · n, Infos. Les mots de l'appli : les
   « partitions » sont les PDF (`SongAttachments.svelte`) ; « Paroles » porte la feuille de
   répétition (carte, avec sa dernière modification) et les paroles et accords de la fiche,
   qu'elle met en page ; « Infos » relit la fiche (interprète, origine, statut, année,
@@ -3450,6 +3450,34 @@ prise** : c'est son temps à elle, et deux prises du même morceau ne tombent ja
 - **Recadrage défait** : la grille glisse d'autant, comme les repères des commentaires
 - Prises avec piste audio seulement, pas sur l'onglet Vidéo, dont le temps n'est pas celui de la piste. Ni enregistrement
   perso, ni lien d'écoute public. Pas de notification. La grille enregistrée entre dans l'archive JSON d'un groupe
+
+### Grille de référence d'un morceau
+
+Une grille corrigée dit ce que le morceau **est** ; celle d'une autre prise dit ce qu'on y a joué. On compare la seconde à la
+première.
+
+- **La valider** : sous l'en-tête de la grille enregistrée d'une prise, « Valider celle-ci comme référence ». Tout membre. Il
+  faut que toutes ses sections soient validées ; les mesures encore « à vérifier » sont seulement citées dans la question.
+  Une par morceau : la remplacer demande confirmation (`warning`) et nomme ce qu'on remplace
+- **Une copie, en mesures et en temps** (`song_grids`, migration 076), jamais en secondes : chaque prise a son tempo. Corriger
+  la prise d'origine ne la change pas, « Mettre à jour la référence » le propose. Supprimer la prise ne l'emporte pas
+- **La lire** : onglet « Grille » du morceau (`/songs/[id]#grille`), avec la prise d'où elle vient, et de quoi la copier pour la
+  feuille de répétition. Elle ne s'y corrige pas. **Retirer** : qui l'a validée et les admins du groupe (`canDeleteGroupContent`)
+- **Comparer** : la page d'une prise dit la part de mesures semblables, que sa grille soit proposée, enregistrée ou en cours
+  de correction. « Comparer » marque les mesures : **différente** (« réf. A B »), **en plus**, et à leur place celles qui
+  **manquent**. « Écart suivant » y mène
+  - Les deux suites de temps sont recalées l'une sur l'autre : un couplet sauté ou une intro plus longue ne rend pas fausse la
+    suite. Une prise partielle n'est pas fausse non plus : ce qu'elle ne joue pas au début ou à la fin est dit à part
+  - **Ne compte pas comme un écart** : une tierce qu'on n'entend pas (`B5` pour `Bm`), une septième, une basse, un accord posé
+    un temps plus tôt ou plus tard, un passage que l'une des deux grilles laisse libre
+  - **Jouée dans un autre ton** : la référence est transposée, l'écran dit de combien. **Premier temps décalé** : dit à part
+  - Sous 50 %, les grilles se ressemblent trop peu : l'écran le dit, et suggère de refaire l'analyse à un autre tempo
+- **« Reprendre ses sections »** reporte celles de la référence sur la prise, à leur place dans son temps. Elles restent
+  proposées, à valider ; les accords, eux, ne se reprennent pas
+- **Un écart n'est pas une faute de jeu** : l'analyse se trompe aussi. Deux prises d'un même morceau, non corrigées, se
+  ressemblent de 54 à 100 % selon les morceaux ; deux morceaux différents, autour de 35 %
+- Un morceau « À nommer » qui a une référence n'est plus supprimé quand sa dernière prise le quitte. Elle part avec le
+  morceau, et entre dans l'archive JSON d'un groupe
 
 ### Ce que ça vaut
 

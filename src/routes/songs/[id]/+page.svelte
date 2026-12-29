@@ -9,6 +9,7 @@
 	import AddToSetlistButton from '$lib/components/AddToSetlistButton.svelte'
 	import SongCoverEditor from '$lib/components/SongCoverEditor.svelte'
 	import SongAttachments from '$lib/components/SongAttachments.svelte'
+	import SongReferenceGrid from '$lib/components/SongReferenceGrid.svelte'
 	import SongSleeve from '$lib/components/SongSleeve.svelte'
 	import SessionCover from '$lib/components/SessionCover.svelte'
 	import SongWave from '$lib/components/SongWave.svelte'
@@ -156,7 +157,7 @@
 
 	// Les mots de l'appli : les « partitions » sont les PDF ; la feuille de répétition met en
 	// page les paroles et les accords, elle va avec eux.
-	const tabs = ['Prises', 'Paroles', 'Partitions', 'Infos'] as const
+	const tabs = ['Prises', 'Grille', 'Paroles', 'Partitions', 'Infos'] as const
 	let tab = $state<(typeof tabs)[number]>('Prises')
 	// Par session, repliées : on déplie celle dont on veut réentendre les prises.
 	let bySession = $state(true)
@@ -289,7 +290,7 @@
 					if (ask.intercept(formElement, cancel, {
 						level: 'danger',
 						title: 'Supprimer ce morceau ?',
-						message: `« ${song.title} » sera retiré du référentiel, avec ses paroles, ses notes, sa pochette, sa feuille de répétition, ses partitions PDF et sa place dans les setlists. Cette action est irréversible.`,
+						message: `« ${song.title} » sera retiré du référentiel, avec ses paroles, ses notes, sa pochette, sa feuille de répétition, sa grille de référence, ses partitions PDF et sa place dans les setlists. Cette action est irréversible.`,
 						confirmLabel: 'Supprimer le morceau'
 					})) return
 					editError = null
@@ -322,7 +323,7 @@
 			</div>
 		{/if}
 
-		<PageTabs label="Rubriques du morceau" bind:value={tab} tabs={[{ name: 'Prises', count: allRecordings.length }, { name: 'Paroles' }, { name: 'Partitions', count: data.attachments.length }, { name: 'Infos' }]} />
+		<PageTabs label="Rubriques du morceau" bind:value={tab} tabs={[{ name: 'Prises', count: allRecordings.length }, { name: 'Grille' }, { name: 'Paroles' }, { name: 'Partitions', count: data.attachments.length }, { name: 'Infos' }]} />
 
 		{#if tab === 'Paroles'}
 			<a class="sheet-link" href="/songs/{song.id}/partition">
@@ -344,6 +345,8 @@
 			{:else}
 				<p class="muted">Ni paroles ni accords sur la fiche. « Modifier » les ajoute ; la feuille de répétition les reprend.</p>
 			{/if}
+		{:else if tab === 'Grille'}
+			<SongReferenceGrid songId={song.id} reference={data.reference} canRemove={data.can_remove_reference} take={representative(allRecordings)} />
 		{:else if tab === 'Partitions'}
 			<SongAttachments
 				songId={song.id}

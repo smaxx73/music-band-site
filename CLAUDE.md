@@ -190,6 +190,9 @@ NODE_ENV=production
   enregistrée, une section qu'elle propose reste `suggested` jusqu'à ce qu'un membre la valide (`confirmParts`), et un enregistrement porte la révision attendue (`409` sinon). Passer par
   `src/lib/server/recording-grids.ts` ; toute retouche par `src/lib/recording-grid.ts`. Voir « Grille d'une prise » dans
   docs/features.md
+- La grille de référence d'un morceau (`song_grids`) est une copie, en mesures et en temps, jamais en secondes : aucune analyse
+  ne l'écrit, corriger la prise d'origine ne la change pas. Passer par `src/lib/server/song-grids.ts` ; comparer par
+  `compareGrids` (`src/lib/song-grid.ts`). Voir « Grille de référence d'un morceau » dans docs/features.md
 - Une annonce en bandeau se déclare dans `ANNOUNCEMENTS` (`src/lib/server/announcements.ts`),
   jamais en base ni par un bandeau écrit à la main dans le layout. Son `id` ne se réutilise
   pas : c'est lui que mémorise la fermeture, par compte. Voir « Annonces » dans docs/features.md
@@ -238,7 +241,7 @@ affiché, saisie du nom exigée, puis cascade complète (contenu + fichiers audi
                     le formulaire « Nouvelle date »
 /sessions/[id]      détail session → morceaux groupés → prises
 /songs              liste + gestion du référentiel de morceaux (tout membre du groupe actif)
-/songs/[id]         historique d'un morceau toutes sessions confondues + modification de sa fiche, partitions PDF
+/songs/[id]         historique d'un morceau toutes sessions confondues + modification de sa fiche, grille de référence, partitions PDF
 /songs/[id]/partition  feuille de répétition du morceau : lecture, pupitre plein écran,
                     « Modifier » pour l'atelier
 /recording/[id]     lecteur waveform + commentaires (`?t=1:23` ouvre au repère,
@@ -310,12 +313,12 @@ dans docs/features.md.
 - Tests automatisés couvrant l'application : seuls quelques modules purs sont testés
   (`tests/` : éditeur ABC, ChordPro, chaîne d'amélioration du son, courbes et profil de son
   mode expert, reconnexion audio, coupe
-  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, accords d'une prise, grille d'une prise, texte ajusté à un cadre),
+  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, accords d'une prise, grille d'une prise, comparaison avec la grille de référence, texte ajusté à un cadre),
   lancés par `pnpm test`. Ni routes, ni composants, ni SQL
 - Accords au-delà du majeur, du mineur et de la quinte (septièmes, sus, renversements), correction à la main des accords entendus,
   feuille de répétition remplie d'office : non. La correction se fait dans la grille. Voir « Accords d'une prise » dans docs/features.md
 - Grille d'une prise : sections acquises sans validation, noms tirés des paroles ou de la feuille, accords séparés par instrument (Demucs), analyse d'un enregistrement perso,
-  grille reprise d'une prise à l'autre : non. Voir « Grille d'une prise » dans docs/features.md
+  accords repris d'une prise à l'autre (seules les sections de la référence se reportent, à valider), référence corrigée sur la page du morceau : non. Voir « Grille d'une prise » dans docs/features.md
 - Autres outils d'amélioration audio (fondus, déclippage) : seules la découpe sur les
   blancs, la recopie d'un canal muet et l'amélioration du son d'une prise (loudness,
   égalisation dosée sur l'équilibre aigus / grave, grave allégé, et en mode expert le

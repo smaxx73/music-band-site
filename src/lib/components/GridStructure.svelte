@@ -1,9 +1,9 @@
-<!-- Le morceau d'un coup d'œil : une bande par section, à sa durée. Toucher une section y va. -->
+<!-- Le morceau d'un coup d'œil : une bande par section, à sa durée. Toucher une section y va, si la grille a des instants. -->
 <script lang="ts">
 	import { partSpans, partTint, partTitles, type GridV1 } from '$lib/recording-grid'
 	import { formatTimecode } from '$lib/youtube'
 
-	let { grid, time, onseek }: { grid: GridV1; time: number; onseek: (seconds: number) => void } = $props()
+	let { grid, time = -1, onseek }: { grid: GridV1; time?: number; onseek?: (seconds: number) => void } = $props()
 
 	const spans = $derived(partSpans(grid))
 	const titles = $derived(partTitles(grid))
@@ -16,15 +16,17 @@
 	{#each spans as part (part.id)}
 		{@const title = titles.get(part.id) ?? part.label}
 		{@const suggested = part.review === 'suggested'}
-		<button
-			type="button"
+		<svelte:element
+			this={onseek ? 'button' : 'div'}
+			type={onseek ? 'button' : undefined}
+			role={onseek ? undefined : 'img'}
 			class={['block', partTint(part.label), { suggested }]}
 			style:flex-grow={part.end_ms - part.start_ms}
 			aria-current={now >= part.start_ms && now < part.end_ms ? 'true' : undefined}
-			aria-label={`${title}, à ${formatTimecode(part.start_ms / 1000)}${suggested ? ', à valider' : ''}`}
-			title={`${title}${suggested ? ' ?' : ''} · ${formatTimecode(part.start_ms / 1000)}`}
-			onclick={() => onseek(part.start_ms / 1000)}
-		><span class="long">{title}</span><span class="abbr">{short(title)}</span></button>
+			aria-label={`${title}${onseek ? `, à ${formatTimecode(part.start_ms / 1000)}` : ''}${suggested ? ', à valider' : ''}`}
+			title={`${title}${suggested ? ' ?' : ''}${onseek ? ` · ${formatTimecode(part.start_ms / 1000)}` : ''}`}
+			onclick={onseek && (() => onseek(part.start_ms / 1000))}
+		><span class="long">{title}</span><span class="abbr">{short(title)}</span></svelte:element>
 	{/each}
 </div>
 
@@ -49,8 +51,10 @@
 		font-size: var(--text-2xs);
 		font-weight: 600;
 		white-space: nowrap;
-		cursor: pointer;
+		text-align: center;
 	}
+	button.block { cursor: pointer; }
+	div.block { line-height: 34px; }
 	.block.suggested { border-style: dashed; background: transparent; color: var(--tint-deep); }
 	.block[aria-current] { box-shadow: 0 3px 0 var(--color-accent); }
 	.long { display: none; }

@@ -7,6 +7,7 @@
 	import { beforeNavigate } from '$app/navigation'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import GridBarEditor from '$lib/components/GridBarEditor.svelte'
+	import GridReference from '$lib/components/GridReference.svelte'
 	import GridSections from '$lib/components/GridSections.svelte'
 	import GridStructure from '$lib/components/GridStructure.svelte'
 	import Icon from '$lib/components/Icon.svelte'
@@ -19,6 +20,7 @@
 		type GridV1
 	} from '$lib/recording-grid'
 	import type { GridRun, GridState } from '$lib/recording-grid-state'
+	import { compareGrids } from '$lib/song-grid'
 	import { TEMPO_MAX_BPM, TEMPO_MIN_BPM } from '$lib/tempo'
 
 	let { recordingId, time, duration, bpm = null, onseek, onpresent }: {
@@ -53,6 +55,13 @@
 	const unnamed = $derived(shown?.parts.filter((part) => part.review === 'suggested').length ?? 0)
 	const dirty = $derived(!!draft && (history.length > 0 || draft !== server?.grid))
 	$effect(() => onpresent?.(!!shown))
+
+	// Face à la référence du morceau : la même mesure pour la grille du groupe, une proposition ou un brouillon.
+	let comparing = $state(false)
+	let promoting = $state(false)
+	const isReference = $derived(!!server?.grid && !draft && server.reference?.recording?.id === recordingId && server.reference.revision === server.revision)
+	const comparison = $derived(shown && server?.reference && !isReference ? compareGrids(shown, server.reference.grid) : null)
+	const compared = $derived(comparing ? comparison : null)
 
 	async function call<T>(path: string, init?: RequestInit): Promise<{ ok: true; data: T } | { ok: false; status: number; data: Record<string, unknown> }> {
 		const response = await fetch(base + path, init).catch(() => null)
@@ -125,6 +134,15 @@
 		if (!server?.grid || !server.proposal) return
 		edit(server.grid, null, 'sections')
 		change(suggestParts(server.grid, partSpans(server.proposal)))
+	}
+
+	/** Celles de la référence, aux instants de cette prise : elles restent à valider. */
+	function takeReferenceSections() {
+		if (!shown || !comparison) return
+		const { parts } = comparison
+		if (draft) panel = 'sections'
+		else edit(shown, isProposal ? (server?.run?.id ?? null) : null, 'sections')
+		if (draft) change(suggestParts(draft, parts))
 	}
 
 	function edit(grid: GridV1, run: number | null, first: 'sections' | 'bars' = 'bars') {
@@ -297,6 +315,9 @@
 					{/snippet}
 					<button class="menu-item" role="menuitem" onclick={copy}><Icon name="sheet" /> Copier pour la feuille de répétition</button>
 					<button class="menu-item" role="menuitem" disabled={!!working} onclick={() => { menuOpen = false; asking = true }}><Icon name="waveform" /> Refaire l’analyse</button>
+					{#if server?.grid && server.reference && !isReference && !unnamed}
+						<button class="menu-item" role="menuitem" onclick={() => { menuOpen = false; promoting = true }}><Icon name="check" /> En faire la référence du morceau</button>
+					{/if}
 					{#if (server?.revision ?? 0) > 1}
 						<button class="menu-item" role="menuitem" onclick={openVersions}><Icon name="clock" /> Versions précédentes</button>
 					{/if}
@@ -352,8 +373,10 @@
 		{/if}
 
 		{#if shown}
+			<GridReference {recordingId} {server} grid={shown} {comparison} drafting={!!draft} {time} bind:comparing bind:asking={promoting}
+				{onseek} onsections={takeReferenceSections} onvalidated={(reference) => (server = server && { ...server, reference })} />
 			{#if shown.parts.length}<GridStructure grid={shown} {time} {onseek} />{/if}
-			<RecordingGrid grid={shown} {time} short={!!draft} selected={panel === 'bars' ? selected : null} loopId={loop?.id ?? null} onloop={toggleLoop}
+			<RecordingGrid grid={shown} {time} short={!!draft} comparison={compared} selected={panel === 'bars' ? selected : null} loopId={loop?.id ?? null} onloop={toggleLoop}
 				onpick={(bar) => { if (draft) { selected = bar.id } onseek(bar.start_ms / 1000) }} />
 			{#if doubts && !draft}
 				<p class="hint foot">{doubts} mesure{doubts > 1 ? 's' : ''} à vérifier : barre en tirets, premier temps incertain ; accord souligné, les deux analyses ne s’accordent pas.</p>

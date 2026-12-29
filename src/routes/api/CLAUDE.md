@@ -33,6 +33,7 @@ api/sessions/[id]/photo/+server.ts
 api/songs/+server.ts
 api/songs/[id]/+server.ts
 api/songs/[id]/cover/+server.ts
+api/songs/[id]/grid/+server.ts
 api/songs/[id]/attachments/+server.ts
 api/songs/[id]/attachments/[attachmentId]/+server.ts
 api/score-documents/+server.ts
@@ -212,6 +213,12 @@ autre tourne. `GET .../runs/[runId]` la suit, `DELETE` l'arrête. `PATCH .../gri
 `reason: 'revision'` et `state` si quelqu'un l'a fait entre-temps, `reason: 'source'` si le son a changé. `GET .../revisions`
 et `.../revisions/[revision]` relisent les versions remplacées. Passer par `src/lib/server/recording-grids.ts`.
 
+La **grille de référence** d'un morceau (`api/songs/[id]/grid`) est groupe-scopée. `GET` la rend (`SongReference`, `null` sans).
+`POST` (`{ recording_id, revision }`) y copie la grille enregistrée de cette prise, tout membre : `404` si elle n'en a pas ou est
+d'un autre morceau, `409` si sa révision a changé, `400` s'il reste des sections à valider. `DELETE` la retire
+(`canDeleteGroupContent` sur qui l'a validée, `403` sinon). `GET /api/recordings/[id]/grid` la rend aussi (`reference`). Passer
+par `src/lib/server/song-grids.ts`.
+
 Une **écoute** (`POST /api/recordings/[id]/listens`, sans corps) est envoyée par le lecteur
 partagé quand 30 s d'une prise ont été lues (`src/lib/listen-meter.ts`). Tout membre, pour une
 prise avec piste audio du groupe actif (`404` sinon) ; une ligne par membre, prise et jour,
@@ -303,7 +310,7 @@ n'a pas été analysée. Lecture seule.
 la prise change de morceau et prend le numéro suivant de celui-ci, dans une transaction qui
 verrouille le morceau visé (`400` s'il est `abandonne`). Un morceau « À nommer — … » vidé de
 sa dernière prise, absent de toute setlist et de tout programme de travail, et sans rien d'écrit ni déposé (paroles, notes,
-pochette, feuille, partition PDF, suggestion d'origine) est supprimé au passage (`removed_song_id`).
+pochette, feuille, partition PDF, grille de référence, suggestion d'origine) est supprimé au passage (`removed_song_id`).
 
 Une **playlist** (`api/playlists/`) désigne des prises du groupe actif.
 `DELETE /api/playlists/[id]` est réservé à son auteur et aux admins du groupe

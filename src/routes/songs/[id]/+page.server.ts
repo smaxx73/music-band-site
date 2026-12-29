@@ -4,6 +4,8 @@ import sql from '$lib/server/db'
 import { retargetActiveGroup } from '$lib/server/group-scope'
 import { loginRedirect } from '$lib/redirect'
 import { deleteSong, importCatalogCover, parseSongForm, updateSong } from '$lib/server/songs'
+import { songReference } from '$lib/server/song-grids'
+import { canDeleteGroupContent } from '$lib/types'
 import { listSongAttachments } from '$lib/server/song-attachments'
 
 export const load: PageServerLoad = async ({ locals, params, cookies, url, isDataRequest }) => {
@@ -57,9 +59,13 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		WHERE d.song_id = ${id}
 	`
 
-	const attachments = await listSongAttachments(id)
+	const [attachments, reference] = await Promise.all([listSongAttachments(id), songReference(id)])
 
-	return { song, recordings, attachments, sheet: sheet ? { updated_at: sheet.updated_at as Date, updated_by: sheet.updated_by as string | null } : null }
+	return {
+		song, recordings, attachments, reference,
+		can_remove_reference: !!reference && canDeleteGroupContent(locals.user, locals.user.current_group_id, reference.validated_by_user_id),
+		sheet: sheet ? { updated_at: sheet.updated_at as Date, updated_by: sheet.updated_by as string | null } : null
+	}
 }
 
 // Même fiche, mêmes règles que le tableau de /songs : tout membre du groupe actif.

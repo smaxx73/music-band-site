@@ -1,4 +1,5 @@
 import type { GridV1 } from './recording-grid'
+import type { SongGridV1 } from './song-grid'
 
 /** Une analyse demandée pour une prise. */
 export type GridRun = {
@@ -9,6 +10,18 @@ export type GridRun = {
 	bpm: number | null
 	requested_by: string | null
 	created_at: string
+}
+
+/** La grille de référence du morceau, et d'où elle vient. */
+export type SongReference = {
+	grid: SongGridV1
+	/** La prise d'origine, tant qu'elle existe et qu'elle est encore de ce morceau. */
+	recording: { id: number; take: number; session_date: string } | null
+	/** Version de la grille de cette prise au moment où elle a été validée. */
+	revision: number
+	validated_by_user_id: number | null
+	validated_by: string | null
+	validated_at: string
 }
 
 /** Ce que rend `GET /api/recordings/[id]/grid`. */
@@ -22,6 +35,9 @@ export type GridState = {
 	updated_by: string | null
 	updated_at: string | null
 	run: GridRun | null
+	song_id: number
+	/** Grille de référence du morceau de cette prise. */
+	reference: SongReference | null
 	/** Dernière proposition, si la grille enregistrée n'en vient pas déjà. */
 	proposal: GridV1 | null
 }

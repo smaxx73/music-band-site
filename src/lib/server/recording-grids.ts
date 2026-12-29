@@ -2,6 +2,7 @@ import { createHash } from 'crypto'
 import type { TransactionSql } from 'postgres'
 import sql from './db'
 import { readHarmony } from './music'
+import { songReference } from './song-grids'
 import { audioPath, originalAudioPath } from './storage'
 import {
 	gridFromProposal, meterFrom, meterLabel, parseGrid, pulsesOf, translateGrid,
@@ -18,6 +19,7 @@ const ANALYSIS_VERSION = 3
 
 type Target = {
 	id: number
+	song_id: number
 	file_path: string | null
 	file_hash: string | null
 	duration_s: number | null
@@ -32,7 +34,7 @@ const fail = (status: number, error: string) => ({ ok: false as const, status, e
 /** La prise, si elle est au groupe actif et qu'elle a une piste audio posée. */
 export async function findGridTarget(id: number, groupId: number): Promise<Outcome<Target>> {
 	const [row] = await sql<Target[]>`
-		SELECT r.id, r.file_path, r.file_hash, r.duration_s, r.trim_start_s, r.trim_end_s, r.enhanced_at, r.tempo_analysis
+		SELECT r.id, r.song_id, r.file_path, r.file_hash, r.duration_s, r.trim_start_s, r.trim_end_s, r.enhanced_at, r.tempo_analysis
 		FROM recordings r JOIN sessions ses ON ses.id = r.session_id
 		WHERE r.id = ${id} AND ses.group_id = ${groupId}
 	`
@@ -98,13 +100,14 @@ function proposalOf(row: RunRow): GridV1 | null {
 
 export async function gridState(take: Target): Promise<GridState> {
 	const version = sourceVersion(take)
-	const [[saved], run] = await Promise.all([
+	const [[saved], run, reference] = await Promise.all([
 		sql<{ source_version: string; revision: number; document: GridV1; based_on_run_id: number | null; updated_by: string | null; updated_at: string }[]>`
 			SELECT g.source_version, g.revision, g.document, g.based_on_run_id, g.updated_at, u.display_name AS updated_by
 			FROM recording_grids g LEFT JOIN users u ON u.id = g.updated_by_user_id
 			WHERE g.recording_id = ${take.id}
 		`,
-		lastRun(take.id)
+		lastRun(take.id),
+		songReference(take.song_id)
 	])
 	const fresh = run?.state === 'done' && run.source_version === version && (!saved || run.id > (saved.based_on_run_id ?? 0))
 	return {
@@ -115,6 +118,8 @@ export async function gridState(take: Target): Promise<GridState> {
 		updated_by: saved?.updated_by ?? null,
 		updated_at: saved?.updated_at ?? null,
 		run: run ? publicRun(run) : null,
+		song_id: take.song_id,
+		reference,
 		proposal: fresh ? proposalOf(run) : null
 	}
 }

@@ -16,6 +16,14 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Appliquer `migrations/076_song_grids.sql` et reconstruire l'image de l'application.
+
+- **Grille de référence d'un morceau** — une fois la grille d'une prise corrigée, « Valider celle-ci comme référence » en
+  fait celle du morceau. Elle se lit dans le nouvel onglet « Grille » de sa page.
+- **Comparer une prise à la référence** — la grille d'une prise dit combien de ses mesures lui ressemblent, et « Comparer »
+  montre lesquelles diffèrent, sont en plus ou manquent. « Reprendre ses sections » y reporte couplets et refrains, à
+  valider.
+
 ## [3.46.0] — 2026-12-29
 
 Appliquer `migrations/073_tempo.sql`, `migrations/074_recording_chords.sql` puis `migrations/075_recording_grids.sql`, et
