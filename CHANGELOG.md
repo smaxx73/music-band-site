@@ -16,6 +16,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [3.46.0] — 2026-12-29
+
 Appliquer `migrations/073_tempo.sql`, `migrations/074_recording_chords.sql` puis `migrations/075_recording_grids.sql`, et
 reconstruire l'image de l'application.
 
@@ -29,8 +31,7 @@ reconstruire l'image de l'application.
   écoutant. Corrigez un accord, replacez le premier temps, nommez les sections et mettez-les en boucle pour les travailler.
   Rien n'est partagé avant « Valider la grille », et les versions précédentes se rouvrent.
 - **Couplet, refrain, pont** — l'analyse propose aussi la structure du morceau, en tirets avec un « ? », et repère où le
-  chant entre. Écoutez, corrigez le
-  nom ou le début, et validez : une section, ou d'un geste tous les passages semblables.
+  chant entre. Écoutez, corrigez le nom ou le début, et validez : une section, ou d'un geste tous les passages semblables.
 
 ## [3.45.0] — 2026-12-28
 
