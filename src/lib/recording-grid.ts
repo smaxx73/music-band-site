@@ -49,7 +49,8 @@ export type GridV1 = {
 export type GridProposal = {
 	duration_ms: number
 	key: string | null
-	bars: { start_ms: number; end_ms: number; timing: Bar['timing']; chords: { offset_ms: number; symbol: string; alt?: string }[] }[]
+	/** `beats` : combien de temps, quand la mesure n'a pas la longueur des autres. */
+	bars: { start_ms: number; end_ms: number; timing: Bar['timing']; beats?: number; chords: { offset_ms: number; symbol: string; alt?: string }[] }[]
 	parts?: { start_ms: number; label: string; group: string }[]
 }
 
@@ -206,6 +207,17 @@ export function parseGrid(raw: unknown): { grid: GridV1 } | { error: string } {
 
 // --- Départ ---
 
+/** La même signature, sur moins ou plus de temps : 4/4 sur deux temps, c'est 2/4 ; 12/8, 6/8. */
+const ofBeats = (meter: Meter, beats: number): Meter =>
+	({ numerator: Math.min(32, Math.max(1, Math.round((meter.numerator * beats) / pulsesOf(meter)))), denominator: meter.denominator })
+
+/** La signature de la plupart des mesures : les autres se signalent. */
+export function usualMeter(grid: GridV1): string | null {
+	const count = new Map<string, number>()
+	for (const { meter } of grid.bars) if (meter) count.set(meterLabel(meter), (count.get(meterLabel(meter)) ?? 0) + 1)
+	return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+}
+
 export function gridFromProposal(proposal: GridProposal, meter: Meter): GridV1 {
 	const grid: GridV1 = {
 		schema_version: 1,
@@ -213,7 +225,7 @@ export function gridFromProposal(proposal: GridProposal, meter: Meter): GridV1 {
 		key: { symbol: proposal.key, review: 'suggested' },
 		bars: proposal.bars.map((bar, i) => ({
 			id: `b${i + 1}`, start_ms: bar.start_ms, end_ms: bar.end_ms, timing: bar.timing,
-			meter: bar.timing === 'free' ? null : { ...meter },
+			meter: bar.timing === 'free' ? null : bar.beats ? ofBeats(meter, bar.beats) : { ...meter },
 			chords: bar.chords.map((chord) => ({ ...chord, review: 'suggested' as const }))
 		})),
 		parts: []

@@ -6,7 +6,7 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte'
 	import { scrollBehavior } from '$lib/motion'
-	import { activeBar, needsReview, partSpans, partTint, partTitles, showChord, type Bar, type GridV1 } from '$lib/recording-grid'
+	import { activeBar, meterLabel, needsReview, partSpans, partTint, partTitles, showChord, usualMeter, type Bar, type GridV1 } from '$lib/recording-grid'
 	import type { BarDiff, Comparison } from '$lib/song-grid'
 	import { formatTimecode } from '$lib/youtube'
 
@@ -33,6 +33,9 @@
 		return [...(lead > 0 ? [{ part: null, first: 0, last: lead - 1 }] : []), ...parts.map((part) => ({ part, first: part.first, last: part.last }))]
 	})
 	const titles = $derived(partTitles(grid))
+	const usual = $derived(usualMeter(grid))
+	/** « 2/4 » au milieu d'un morceau à 4/4 ; rien pour une mesure comme les autres. */
+	const oddMeter = (bar: Bar) => bar.meter && meterLabel(bar.meter) !== usual ? meterLabel(bar.meter) : ''
 	// Seules les mesures battues se comptent : une intro libre n'en a pas.
 	const numbers = $derived.by(() => {
 		let count = 0
@@ -100,11 +103,11 @@
 					class:selected={selected === bar.id}
 					data-rank={i}
 					aria-current={i === current ? 'true' : undefined}
-					aria-label={`${numbers[i] ? `Mesure ${numbers[i]}` : 'Passage libre'} : ${spoken(bar)}${onpick ? `, à ${formatTimecode(bar.start_ms / 1000)}` : ''}${needsReview(bar) ? ', à vérifier' : ''}${spokenDiff(diff)}`}
+					aria-label={`${numbers[i] ? `Mesure ${numbers[i]}${oddMeter(bar) ? `, à ${oddMeter(bar)}` : ''}` : 'Passage libre'} : ${spoken(bar)}${onpick ? `, à ${formatTimecode(bar.start_ms / 1000)}` : ''}${needsReview(bar) ? ', à vérifier' : ''}${spokenDiff(diff)}`}
 					title={onpick ? formatTimecode(bar.start_ms / 1000) : undefined}
 					onclick={onpick && (() => onpick(bar))}
 				>
-					<span class="number">{numbers[i] || ''}</span>
+					<span class="number">{numbers[i] || ''}{#if oddMeter(bar)}<b>{oddMeter(bar)}</b>{/if}</span>
 					<span class="chords">
 						{#each bar.chords as chord (chord.offset_ms)}
 							<span class="chord" class:doubt={chord.alt && chord.review === 'suggested'} class:rest={!chord.symbol || chord.symbol === 'N'}>{showChord(chord.symbol)}</span>
@@ -186,6 +189,7 @@
 		color: var(--color-text-secondary);
 		font-variant-numeric: tabular-nums;
 	}
+	.number b { margin-left: 0.4rem; font-weight: 700; }
 	.chords {
 		display: flex;
 		flex-wrap: wrap;

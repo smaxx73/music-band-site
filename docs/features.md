@@ -3405,6 +3405,10 @@ prise** : c'est son temps à elle, et deux prises du même morceau ne tombent ja
 - **Ce qu'elle rend** (`scripts/music/harmony.py`) : les mesures, leurs accords, la tonalité. Les accords viennent de la
   lecture de la prise (voir « Accords d'une prise »), les temps et la tonalité de Librosa, guidée par notre courbe de tempo.
   Le premier temps est choisi là où les accords et la basse changent
+- **Une mesure plus courte qui revient** (un accord tenu deux temps à chaque tour de la boucle) est reconnue : elle porte sa
+  signature (« 2/4 ») et la suite reste d'aplomb. Il faut la retrouver trois fois au moins, sur le même accord et entre les
+  mêmes voisins (`halves`, `harmony.py`) : isolée, elle se confond avec un accord joué en avance. Contrôlé sur 36 prises,
+  seules les quatre du morceau concerné ont changé
 - **Ce qu'elle dit ne pas savoir** : une barre en tirets, premier temps incertain ; un accord souligné, Librosa entend une
   autre fondamentale. « Suivante à vérifier » les parcourt. Là où rien ne bat, un passage **libre** : un accord par case,
   sans numéro de mesure
@@ -3488,7 +3492,7 @@ première.
   groupe. Elle a servi au réglage, avec sept prises de trois autres morceaux. Jugé en dehors : « Shower of Seeds » sort avec
   la même structure sur trois prises, conforme à sa feuille au pont près ; d'autres se trompent franchement. « Hero », où
   couplet et refrain ont les mêmes accords, garde des passages trop longs, tous nommés « Couplet »
-- **Limites** : une pulsation comptée à moitié ou au double donne des mesures de la mauvaise longueur, on refait alors l'analyse
+- **Limites** : une mesure courte qui ne revient pas décale la suite, on place alors le premier temps à la main ; une pulsation comptée à moitié ou au double donne des mesures de la mauvaise longueur, on refait alors l'analyse
   avec le bon tempo ; un jeu très libre reste libre
 - Mémoire : environ 400 Mo le temps du calcul, quelques secondes sur un ordinateur portable récent
 - **Séparation des instruments** (Demucs dans le navigateur) : pas faite. À décider sur des prises où cette grille-ci échoue, une

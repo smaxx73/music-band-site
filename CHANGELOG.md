@@ -23,6 +23,8 @@ Appliquer `migrations/076_song_grids.sql` et reconstruire l'image de l'applicati
 - **Comparer une prise à la référence** — la grille d'une prise dit combien de ses mesures lui ressemblent, et « Comparer »
   montre lesquelles diffèrent, sont en plus ou manquent. « Reprendre ses sections » y reporte couplets et refrains, à
   valider.
+- **Mesures plus courtes** — quand un accord ne dure que deux temps à chaque tour, l'analyse le reconnaît : la mesure
+  s'affiche en 2/4 et les suivantes ne sont plus décalées. Pour une grille déjà proposée, choisissez « Refaire l'analyse ».
 
 ## [3.46.0] — 2026-12-29
 

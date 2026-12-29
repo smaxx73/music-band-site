@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import {
 	activeBar, approveChords, blankGrid, confirmParts, dropPart, movePart, partTitles, suggestParts, twins, gridDifference, gridFromProposal, gridToChordPro, mergeBar, meterFrom,
 	moveBarStart, parseChordSymbol, parseGrid, partSpans, removeBar, setBar, setPart, shiftDownbeat, showChord,
-	needsReview, setPulseChord, similarPassages, splitBar, translateGrid, trustDownbeat
+	needsReview, setPulseChord, similarPassages, splitBar, translateGrid, trustDownbeat, usualMeter
 } from '../src/lib/recording-grid.ts'
 
 // Une vraie prise du groupe, dont la grille a été relue à la main.
@@ -28,6 +28,15 @@ test('prise 5 : début libre, frontière exacte et fin hors grille', () => {
 	const spans = partSpans(grid)
 	assert.deepEqual([spans[4].label, spans[4].first, spans[4].last, spans[4].start_ms], ['Refrain 1', 38, 44, 96500])
 	assert.equal(spans.at(-1).end_ms, 311500)
+})
+
+test('une mesure plus courte garde sa signature à elle', () => {
+	const bar = (start_ms, end_ms, beats) => ({ start_ms, end_ms, timing: 'estimated', ...(beats ? { beats } : {}), chords: [{ offset_ms: 0, symbol: 'E' }] })
+	const proposal = { duration_ms: 9000, key: null, bars: [bar(0, 2000), bar(2000, 3000, 2), bar(3000, 5000)] }
+	const grid = valid(gridFromProposal(proposal, four))
+	assert.deepEqual(grid.bars.map((b) => b.meter.numerator), [4, 2, 4])
+	assert.equal(usualMeter(grid), '4/4')
+	assert.deepEqual(gridFromProposal(proposal, { numerator: 12, denominator: 8 }).bars[1].meter, { numerator: 6, denominator: 8 })
 })
 
 for (const [name, mutate] of [

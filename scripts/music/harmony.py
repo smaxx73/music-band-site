@@ -12,6 +12,7 @@ os.environ.setdefault('NUMBA_NUM_THREADS', '1')
 import itertools
 import json
 import sys
+from collections import Counter
 
 import librosa
 import numpy as np
@@ -33,6 +34,11 @@ TIGHTNESS = 100
 WEIGHTS = np.array([1., .5])
 # Rester dans le compte, ou recaler le premier temps en route : une mesure plus courte est rare.
 SLIP = 12
+# Sauf une demi-mesure qui revient à chaque tour de la boucle, sur le même accord : contrôlé sur 36
+# prises, seul le morceau qui en a vraiment une est touché.
+HALF, RECURS = 3, 3
+# Le motif reconnu, chacun de ses retours coûte moins.
+KNOWN = 1
 # Un accord plus court, hors de toute mesure, n'est qu'un bruit.
 MIN_FREE_S = .8
 
@@ -187,29 +193,55 @@ def accents(at, events, held):
 
 
 
-def downbeats(score, count):
-    """La place de chaque temps dans sa mesure, premier temps = 0."""
+def downbeats(score, count, short=None, cost=KNOWN):
+    """La place de chaque temps dans sa mesure, premier temps = 0. `short` : les temps où une mesure
+    peut s'ouvrir après une demi-mesure sans que cela coûte autant qu'un accident."""
+    half = count // 2
     gain = np.zeros((len(score), count))
     gain[:, 0] = score
     best, back = gain[0].copy(), []
-    for row in gain[1:]:
+    for i, row in enumerate(gain[1:], 1):
         regular = np.roll(best, 1)
         source = np.roll(np.arange(count), 1)
         jump = best.max() - SLIP
-        back.append(np.where(regular >= jump, source, best.argmax()))
-        best = np.maximum(regular, jump) + row
+        source = np.where(regular >= jump, source, best.argmax())
+        moved = np.maximum(regular, jump)
+        if short is not None and short[i] and best[half - 1] - cost > moved[0]:
+            moved[0], source[0] = best[half - 1] - cost, half - 1
+        back.append(source)
+        best = moved + row
     place = [int(best.argmax())]
     for source in back[::-1]:
         place.append(int(source[place[-1]]))
     return np.array(place[::-1])
 
 
-def trusted(clues, count):
+def halves(at, clues, count, events):
+    """Les temps qui suivent une demi-mesure, quand elle revient : le même accord, entre les mêmes voisins.
+    Une mesure courte isolée, elle, se confond avec un accord joué en avance. `None` : aucune."""
+    if count < 4 or count % 2:
+        return None
+    half = count // 2
+    ends = np.append(at[1:], 2 * at[-1] - at[-2])
+    roots = [pitch_class(name) if name else None for name in (during(events, a, b) for a, b in zip(at, ends))]
+    place = downbeats(WEIGHTS @ clues, count, np.ones(len(at), bool), HALF)
+    around = {i: (roots[i - half - 1], roots[i - half], roots[i]) for i in range(half + 1, len(at))}
+    seen = Counter(around[i] for i in around if place[i] == 0 and place[i - 1] == half - 1)
+    short = np.zeros(len(at), bool)
+    for i, (before, held, after) in around.items():
+        short[i] = held != after and seen[before, held, after] >= RECURS
+    return short if short.any() else None
+
+
+def trusted(clues, count, short=None):
     """Les deux indices désignent le même temps, et la mesure ressort mieux que sa moitié."""
-    first, second = (downbeats(clue, count)[0] for clue in clues)
+    first, second = (downbeats(clue, count, short)[0] for clue in clues)
     score = WEIGHTS @ clues
 
     def strength(n):
+        if n == count and short is not None:
+            opens = score[downbeats(score, count, short) == 0]
+            return opens.mean() * np.sqrt(len(opens))
         return max(score[k::n].mean() for k in range(n)) * np.sqrt(len(score) / n)
     return bool(first == second and all(strength(count) > strength(n) for n in range(2, count) if count % n == 0))
 
@@ -243,6 +275,8 @@ def measured(at, place, sure, count, events, others, names, duration):
     if len(starts) < 2:
         return []
     usual = float(np.median(np.diff(at[starts])))
+    # Une demi-mesure isolée reste douteuse ; celle qui revient fait partie du morceau.
+    known = (count, count / 2) if (np.diff(starts) * 2 == count).sum() >= RECURS else (count,)
     bars = []
     for i, first in enumerate(starts):
         last = starts[i + 1] if i + 1 < len(starts) else None
@@ -257,8 +291,10 @@ def measured(at, place, sure, count, events, others, names, duration):
                     held.append(dict(at=a, **found))
                 elif 'alt' not in found:
                     held[-1].pop('alt', None)
-        steady = sure and abs(end - at[first] - usual) < .15 * usual
-        bars.append(dict(start=at[first], end=end, timing='estimated' if steady else 'uncertain', chords=held))
+        size = last - first if last is not None else count
+        steady = sure and abs((end - at[first]) / size * count - usual) < .15 * usual and size in known
+        bars.append(dict(start=at[first], end=end, timing='estimated' if steady else 'uncertain', chords=held,
+                         **(dict(beats=int(size)) if size != count else {})))
     silent = [all(c['symbol'] == 'N' for c in bar['chords']) for bar in bars]
     if all(silent):
         return []
@@ -299,7 +335,8 @@ def to_ms(grid, duration):
             offset = max(0, round(c.pop('at') * 1000) - start)
             if offset < end - start and (not held or offset > held[-1]['offset_ms']):
                 held.append(dict(offset_ms=offset, **c))
-        result.append(dict(start_ms=start, end_ms=end, timing=bar['timing'], chords=held))
+        result.append(dict(start_ms=start, end_ms=end, timing=bar['timing'], chords=held,
+                           **({'beats': bar['beats']} if 'beats' in bar else {})))
         last = end
     return result
 
@@ -328,8 +365,9 @@ def analyze(job):
     flux, rows = pulse(job['path'], job.get('bpm'))
     regions = beats(flux, rows)
     clues = [accents(at, events, held) for at in regions]
-    places = [downbeats(WEIGHTS @ clue, count) for clue in clues]
-    sure = [trusted(clue, count) for clue in clues]
+    short = [halves(at, clue, count, events) for at, clue in zip(regions, clues)]
+    places = [downbeats(WEIGHTS @ clue, count, some) for clue, some in zip(clues, short)]
+    sure = [trusted(clue, count, some) for clue, some in zip(clues, short)]
     grid = build(regions, places, sure, count, events, others, names, duration)
     bars = to_ms(grid, duration)
     parts = sections.propose(bars, voice=detect(job['path'], sections.VOICE)[0].max(1), voice_step=STEP,

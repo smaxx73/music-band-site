@@ -104,6 +104,30 @@ class PureTest(unittest.TestCase):
         place = harmony.downbeats(score, 4)
         self.assertTrue((place[0:40:4] == 0).all() and (place[42::4] == 0).all())
 
+    def test_a_half_bar_that_comes_back_is_kept_and_a_single_one_is_not(self):
+        def played(loops):
+            events, now = [], 0
+            for loop in loops:
+                for name, size in loop:
+                    events.append([now * .5, name])
+                    now += size
+            at = np.arange(now) * .5
+            change = np.zeros(now)
+            change[[round(t * 2) for t, _ in events[1:]]] = 3
+            clues = np.array([change, change])
+            return events, at, harmony.downbeats(harmony.WEIGHTS @ clues, 4, harmony.halves(at, clues, 4, events)), clues
+        short = [('C#m', 4), ('A', 4), ('E', 2), ('B', 8)]
+        plain = [('C#m', 4), ('A', 4), ('E', 4), ('B', 8)]
+        events, at, place, clues = played([short] * 5)
+        self.assertTrue(all(place[round(t * 2)] == 0 for t, _ in events))
+        bars = harmony.measured(at, place, True, 4, events, [], harmony.chords.SHARPS, 45.)
+        self.assertEqual([b.get('beats') for b in bars[:6]], [None, None, 2, None, None, None])
+        self.assertEqual(bars[2]['timing'], 'estimated')
+        self.assertEqual(harmony.to_ms(bars, 45.)[2]['beats'], 2)
+        events, at, _, clues = played([plain, short, plain, plain])
+        self.assertIsNone(harmony.halves(at, clues, 4, events))
+        self.assertIsNone(harmony.halves(at, clues, 3, events))
+
     def test_milliseconds_never_overlap(self):
         grid = [dict(start=0., end=1.0006, timing='free', chords=[dict(at=0., symbol='A')]),
                 dict(start=1.0004, end=2.5, timing='free', chords=[dict(at=1.0004, symbol='B'), dict(at=1.0005, symbol='C')])]
