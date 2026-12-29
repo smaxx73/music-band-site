@@ -1,0 +1,414 @@
+<!--
+	Grille d'une prise : demander l'analyse, lire en suivant la musique, corriger, enregistrer.
+	L'analyse propose ; rien n'est au groupe avant « Enregistrer ».
+-->
+<script lang="ts">
+	import { onMount, untrack } from 'svelte'
+	import { beforeNavigate } from '$app/navigation'
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
+	import GridBarEditor from '$lib/components/GridBarEditor.svelte'
+	import Icon from '$lib/components/Icon.svelte'
+	import Menu from '$lib/components/Menu.svelte'
+	import Modal from '$lib/components/Modal.svelte'
+	import RecordingGrid from '$lib/components/RecordingGrid.svelte'
+	import { formatModifiedAt } from '$lib/date'
+	import {
+		activeBar, blankGrid, gridDifference, gridToChordPro, METERS, meterFrom, needsReview, parseChordSymbol, showChord,
+		type GridV1
+	} from '$lib/recording-grid'
+	import type { GridRun, GridState } from '$lib/recording-grid-state'
+	import { TEMPO_MAX_BPM, TEMPO_MIN_BPM } from '$lib/tempo'
+
+	let { recordingId, time, duration, bpm = null, onseek, onpresent }: {
+		recordingId: number
+		time: number
+		duration: number
+		/** Tempo mesuré de la prise : le départ proposé à l'analyse. */
+		bpm?: number | null
+		onseek: (seconds: number) => void
+		/** Une grille est à l'écran : la bande d'accords n'a plus rien à ajouter. */
+		onpresent?: (present: boolean) => void
+	} = $props()
+
+	const base = $derived(`/api/recordings/${recordingId}/grid`)
+	let server = $state.raw<GridState | null>(null)
+	let error = $state<string | null>(null)
+	let busy = $state(false)
+
+	// Le brouillon : ce qu'on retouche, et de quoi revenir en arrière.
+	let draft = $state.raw<GridV1 | null>(null)
+	let history = $state.raw<GridV1[]>([])
+	let draftRun = $state<number | null>(null)
+	let selected = $state<string | null>(null)
+	let conflict = $state.raw<GridState | null>(null)
+
+	const shown = $derived(draft ?? server?.grid ?? server?.proposal ?? null)
+	const isProposal = $derived(!draft && !server?.grid && !!server?.proposal)
+	const working = $derived(server?.run && (server.run.state === 'queued' || server.run.state === 'running') ? server.run : null)
+	const doubts = $derived(shown?.bars.filter(needsReview).length ?? 0)
+	const dirty = $derived(!!draft && (history.length > 0 || draft !== server?.grid))
+	$effect(() => onpresent?.(!!shown))
+
+	async function call<T>(path: string, init?: RequestInit): Promise<{ ok: true; data: T } | { ok: false; status: number; data: Record<string, unknown> }> {
+		const response = await fetch(base + path, init).catch(() => null)
+		const data = await response?.json().catch(() => null)
+		if (response?.ok) return { ok: true, data }
+		return { ok: false, status: response?.status ?? 0, data: data ?? { error: 'Le serveur ne répond pas.' } }
+	}
+	const messageOf = (data: Record<string, unknown>) => typeof data.error === 'string' ? data.error : 'Quelque chose n’a pas marché.'
+
+	async function load() {
+		const result = await call<GridState>('')
+		if (result.ok) { server = result.data; error = null } else error = messageOf(result.data)
+	}
+	onMount(load)
+
+	// L'analyse dure de quelques secondes à une minute ou deux : on la suit tant que l'onglet est visible.
+	$effect(() => {
+		const run = working
+		if (!run) return
+		const timer = setInterval(async () => {
+			if (document.hidden) return
+			const result = await call<GridRun>(`/runs/${run.id}`)
+			if (!result.ok && result.status !== 404) return
+			const next = result.ok ? result.data : null
+			if (next?.state === run.state) return
+			if (next && (next.state === 'queued' || next.state === 'running')) server = server && { ...server, run: next }
+			else await load()
+		}, 1500)
+		return () => clearInterval(timer)
+	})
+
+	// --- Demander une analyse ---
+
+	let asking = $state(false)
+	let meter = $state('4/4')
+	let tempo = $state<number | null>(untrack(() => (bpm ? Math.round(bpm * 10) / 10 : null)))
+
+	async function analyse(event: SubmitEvent) {
+		event.preventDefault()
+		busy = true
+		// Le tempo proposé, laissé tel quel, repart à sa valeur exacte.
+		const untouched = bpm !== null && tempo === Math.round(bpm * 10) / 10
+		const result = await call<GridRun>('/runs', {
+			method: 'POST', headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ meter, bpm: untouched ? bpm : tempo || null })
+		})
+		busy = false
+		if (!result.ok) { error = messageOf(result.data); return }
+		asking = false
+		await load()
+	}
+
+	async function stop() {
+		if (!working) return
+		await call(`/runs/${working.id}`, { method: 'DELETE' })
+		await load()
+	}
+
+	function startBlank() {
+		const signature = meterFrom(meter)
+		if (!signature || !tempo) return
+		asking = false
+		edit(blankGrid(Math.round(duration * 1000), Math.round(time * 1000), tempo, signature), null)
+	}
+
+	// --- Retoucher ---
+
+	function edit(grid: GridV1, run: number | null) {
+		draft = grid
+		draftRun = run
+		history = []
+		conflict = null
+		stopLoop()
+		selected = grid.bars[Math.max(0, activeBar(grid.bars, Math.round(time * 1000)))]?.id ?? null
+	}
+	function change(next: GridV1) {
+		if (!draft || next === draft) return
+		history = [...history.slice(-99), draft]
+		draft = next
+		if (!next.bars.some((bar) => bar.id === selected)) selected = next.bars[0]?.id ?? null
+	}
+	function undo() {
+		const last = history.at(-1)
+		if (!last) return
+		history = history.slice(0, -1)
+		draft = last
+		if (!last.bars.some((bar) => bar.id === selected)) selected = last.bars[0]?.id ?? null
+	}
+	function close() {
+		draft = null
+		history = []
+		selected = null
+		conflict = null
+	}
+
+	async function save(expected = server?.revision ?? 0, document = draft, run = draftRun) {
+		if (!document || !server || busy) return
+		busy = true
+		error = null
+		const result = await call<GridState>('', {
+			method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ source_version: server.source_version, expected_revision: expected, run_id: run, document })
+		})
+		busy = false
+		if (result.ok) {
+			server = result.data
+			close()
+			return
+		}
+		error = messageOf(result.data)
+		if (result.status === 409 && result.data.reason === 'revision' && result.data.state) {
+			error = null
+			// Partir d'une proposition sans l'avoir retouchée vaut brouillon : on ne la perd pas non plus.
+			if (!draft) edit(document, run)
+			conflict = result.data.state as GridState
+		}
+	}
+	const gap = $derived(conflict?.grid && draft ? gridDifference(draft, conflict.grid) : null)
+	function takeTheirs() {
+		server = conflict
+		close()
+	}
+
+	// --- Répéter une section ---
+
+	let loop = $state.raw<{ id: string; start: number; end: number } | null>(null)
+	let before = 0
+	function toggleLoop(part: { id: string; start_ms: number; end_ms: number }) {
+		if (loop?.id === part.id) return stopLoop()
+		// Un peu avant la toute fin du son : au-delà, la lecture s'arrête d'elle-même.
+		loop = { id: part.id, start: part.start_ms / 1000, end: Math.min(part.end_ms / 1000, duration - .3) }
+		if (time < loop.start || time >= loop.end) { before = loop.start; onseek(loop.start) }
+	}
+	function stopLoop() { loop = null }
+	$effect(() => {
+		const now = time
+		untrack(() => {
+			const last = before
+			before = now
+			if (!loop || (now >= loop.start - .25 && now < loop.end)) return
+			// Sorti en écoutant : on y revient. Sorti en cherchant ailleurs : c'est ailleurs qu'on veut être.
+			if (last < loop.end && now >= loop.end && now - last < 1.5) onseek(loop.start)
+			else if (Math.abs(now - last) > .01 && last >= loop.start - .25 && last < loop.end) stopLoop()
+		})
+	})
+
+	// --- Versions et copie ---
+
+	let menuOpen = $state(false)
+	let versions = $state.raw<{ revision: number; updated_by: string | null; updated_at: string }[] | null>(null)
+	let copied = $state<'done' | 'manual' | null>(null)
+
+	async function openVersions() {
+		menuOpen = false
+		const result = await call<NonNullable<typeof versions>>('/revisions')
+		if (result.ok) versions = result.data
+		else error = messageOf(result.data)
+	}
+	async function reopen(revision: number) {
+		const result = await call<GridV1>(`/revisions/${revision}`)
+		versions = null
+		if (result.ok) edit(result.data, null)
+		else error = messageOf(result.data)
+	}
+	const chordPro = $derived(copied === 'manual' && shown ? gridToChordPro(shown) : '')
+	async function copy() {
+		menuOpen = false
+		if (!shown) return
+		try {
+			await navigator.clipboard.writeText(gridToChordPro(shown))
+			copied = 'done'
+			setTimeout(() => { if (copied === 'done') copied = null }, 4000)
+		} catch { copied = 'manual' }
+	}
+
+	// --- Ne pas perdre un brouillon ---
+
+	let leaving = $state<(() => void) | null>(null)
+	let allowed = false
+	beforeNavigate((navigation) => {
+		if (!dirty || allowed) return
+		navigation.cancel()
+		// Onglet fermé : c'est le navigateur qui pose la question.
+		if (navigation.willUnload) return
+		const target = navigation.to?.url
+		leaving = () => { allowed = true; if (target) void import('$app/navigation').then(({ goto }) => goto(target)) }
+	})
+	const cancelEdit = () => { if (dirty) leaving = close; else close() }
+</script>
+
+{#snippet request()}
+	<form class="ask" onsubmit={analyse}>
+		<label>Mesure
+			<select class="form-input" bind:value={meter}>
+				{#each METERS as option (option.label)}<option value={option.label}>{option.label}</option>{/each}
+			</select>
+		</label>
+		<label>Tempo
+			<input class="form-input" type="number" min={TEMPO_MIN_BPM} max={TEMPO_MAX_BPM} step="any" placeholder="inconnu" bind:value={tempo} />
+		</label>
+		<button class="btn btn-primary" disabled={busy}>Analyser la prise</button>
+		<button type="button" class="btn-link" disabled={!tempo || !duration} title={tempo ? undefined : 'Il faut un tempo'} onclick={startBlank}>Partir d’une grille vide</button>
+		{#if server?.grid || server?.proposal}<button type="button" class="btn-link btn-link-muted" onclick={() => (asking = false)}>Annuler</button>{/if}
+		<p class="hint">La grille vide place sa première mesure à la position du lecteur.</p>
+	</form>
+{/snippet}
+
+<section class="take-grid" aria-label="Grille de la prise">
+	<header>
+		<h2>Grille
+			{#if draft}<span>· en cours de modification</span>
+			{:else if isProposal}<span>· proposée automatiquement, à vérifier à l’oreille</span>
+			{:else if server?.grid && server.updated_at}<span>· {formatModifiedAt(server.updated_at).toLowerCase()}{server.updated_by ? ` par ${server.updated_by}` : ''}</span>{/if}
+		</h2>
+		{#if shown?.key.symbol && !draft}<span class="key">Tonalité {showChord(shown.key.symbol)}</span>{/if}
+		{#if draft}
+			<label class="key">Tonalité <input class="form-input" type="text" maxlength="16" value={draft.key.symbol ?? ''}
+				onchange={(e) => { const symbol = parseChordSymbol(e.currentTarget.value); if (symbol !== undefined && draft) change({ ...draft, key: { symbol, review: 'edited' } }) }} /></label>
+		{/if}
+		{#if shown && !draft}
+			<div class="actions">
+				{#if isProposal}
+					<button class="btn btn-primary btn-sm" disabled={busy} onclick={() => save(server?.revision ?? 0, server?.proposal ?? null, server?.run?.id ?? null)}>Garder cette grille</button>
+					<button class="btn btn-secondary btn-sm" onclick={() => server?.proposal && edit(server.proposal, server.run?.id ?? null)}><Icon name="pencil" size="0.8rem" /> Corriger</button>
+				{:else}
+					<button class="btn btn-secondary btn-sm" onclick={() => server?.grid && edit(server.grid, null)}><Icon name="pencil" size="0.8rem" /> Corriger</button>
+				{/if}
+				<Menu bind:open={menuOpen}>
+					{#snippet trigger(menu)}
+						<button {...menu} class="btn btn-ghost btn-sm btn-icon" aria-label="Autres actions sur la grille"><Icon name="more" /></button>
+					{/snippet}
+					<button class="menu-item" role="menuitem" onclick={copy}><Icon name="sheet" /> Copier pour la feuille de répétition</button>
+					<button class="menu-item" role="menuitem" disabled={!!working} onclick={() => { menuOpen = false; asking = true }}><Icon name="waveform" /> Refaire l’analyse</button>
+					{#if (server?.revision ?? 0) > 1}
+						<button class="menu-item" role="menuitem" onclick={openVersions}><Icon name="clock" /> Versions précédentes</button>
+					{/if}
+				</Menu>
+			</div>
+		{/if}
+	</header>
+
+	{#if error}<p class="message-error">{error} {#if !server}<button class="btn-link" onclick={load}>Réessayer</button>{/if}</p>{/if}
+	{#if copied === 'done'}<p class="message-info" role="status">Copié : à coller dans un bloc « Paroles et accords » de la feuille de répétition.</p>{/if}
+	{#if copied === 'manual'}
+		<label class="manual">Copie ce texte
+			<textarea class="form-input" rows="6" readonly value={chordPro} onfocus={(e) => e.currentTarget.select()}></textarea>
+		</label>
+	{/if}
+
+	{#if !server}
+		{#if !error}<p class="loading" role="status"><span class="spinner"></span> Chargement de la grille…</p>{/if}
+	{:else}
+		{#if working}
+			<p class="loading" role="status"><span class="spinner"></span>
+				{working.state === 'queued' ? 'En attente d’une autre analyse…' : 'Analyse en cours…'}
+				<button class="btn-link btn-link-muted" onclick={stop}>Arrêter</button>
+			</p>
+		{:else if server.run?.state === 'failed' && !draft}
+			<p class="message-error">{server.run.error}</p>
+		{/if}
+		{#if server.stale && !draft}
+			<p class="message-info">Le son de la prise a changé depuis : la grille peut être décalée.</p>
+		{/if}
+		{#if server.grid && server.proposal && !draft && !working}
+			<p class="message-info">Une nouvelle analyse est prête. La grille du groupe n’a pas bougé.
+				<button class="btn-link" onclick={() => server?.proposal && edit(server.proposal, server.run?.id ?? null)}>Voir la proposition</button></p>
+		{/if}
+		{#if conflict}
+			<div class="message-info conflict" role="alert">
+				<p><strong>{conflict.updated_by ?? 'Quelqu’un'} a enregistré cette grille entre-temps.</strong>
+					{#if gap}{gap.bars} mesure{gap.bars > 1 ? 's' : ''} et {gap.parts} section{gap.parts > 1 ? 's' : ''} diffèrent.{/if}
+					La version écartée restera dans les versions précédentes si elle était enregistrée.</p>
+				<button class="btn btn-secondary btn-sm" disabled={busy} onclick={() => { const now = conflict!; server = now; conflict = null; void save(now.revision) }}>Garder la mienne</button>
+				<button class="btn btn-secondary btn-sm" disabled={busy} onclick={takeTheirs}>Prendre la sienne</button>
+			</div>
+		{/if}
+
+		{#if !draft && !working && (asking || !shown)}
+			{#if !shown}<p class="intro">Les mesures et les accords de cette prise, qui suivent la lecture. L’analyse en propose une, le groupe la corrige.</p>{/if}
+			{@render request()}
+		{/if}
+
+		{#if shown}
+			<RecordingGrid grid={shown} {time} {selected} loopId={loop?.id ?? null} onloop={toggleLoop}
+				onpick={(bar) => { if (draft) selected = bar.id; onseek(bar.start_ms / 1000) }} />
+			{#if doubts && !draft}
+				<p class="hint foot">{doubts} mesure{doubts > 1 ? 's' : ''} à vérifier : barre en tirets, premier temps incertain ; accord souligné, les deux analyses ne s’accordent pas.</p>
+			{/if}
+		{/if}
+		{#if draft}
+			{#if selected}<GridBarEditor grid={draft} barId={selected} {time} onchange={change} onselect={(id) => (selected = id)} {onseek} />{/if}
+			<div class="save">
+				<button class="btn btn-ghost" disabled={!history.length} onclick={undo}>Défaire</button>
+				<button class="btn btn-secondary" onclick={cancelEdit}>Annuler</button>
+				<button class="btn btn-primary" disabled={busy || !dirty || !!conflict} onclick={() => save()}>{busy ? 'Sauvegarde…' : 'Valider la grille'}</button>
+			</div>
+		{/if}
+	{/if}
+</section>
+
+{#if versions}
+	<Modal title="Versions précédentes" size="sm" onClose={() => (versions = null)}>
+		{#if versions.length}
+			<ul class="versions">
+				{#each versions as version (version.revision)}
+					<li><span>{formatModifiedAt(version.updated_at)}{version.updated_by ? ` par ${version.updated_by}` : ''}</span>
+						<button class="btn btn-secondary btn-sm" onclick={() => reopen(version.revision)}>Rouvrir</button></li>
+				{/each}
+			</ul>
+			<p class="hint">Rouvrir n’écrase rien : la version devient celle du groupe si tu la valides.</p>
+		{:else}
+			<p class="hint">Aucune version antérieure pour le son actuel de la prise.</p>
+		{/if}
+	</Modal>
+{/if}
+
+<ConfirmDialog
+	open={!!leaving}
+	level="warning"
+	title="Abandonner tes corrections ?"
+	message="Les changements faits à la grille ne sont pas enregistrés."
+	confirmLabel="Abandonner"
+	cancelLabel="Continuer à corriger"
+	onConfirm={() => { const go = leaving; leaving = null; go?.() }}
+	onCancel={() => (leaving = null)}
+/>
+
+<style>
+	.take-grid {
+		min-width: 0;
+		border: 1px solid var(--color-border-light);
+		border-radius: var(--radius-md);
+		background: var(--color-bg-subtle);
+	}
+	header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		padding: 0.4rem 0.6rem;
+		border-bottom: 1px solid var(--color-border-light);
+		font-size: var(--text-xs);
+	}
+	h2 { margin: 0; font-size: var(--text-xs); font-weight: 600; color: var(--color-text-secondary); }
+	h2 span { font-weight: 400; }
+	.key { color: var(--color-text-secondary); }
+	.key input { width: 4.5rem; }
+	.actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+	.message-error, .message-info, .loading, .intro, .manual { margin: var(--space-2) var(--space-3); }
+	.intro { font-size: var(--text-sm); color: var(--color-text-secondary); }
+	.manual { display: grid; gap: 0.3rem; font-size: var(--text-sm); }
+	.ask { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3) var(--space-3); }
+	.ask label { display: grid; gap: 0.2rem; font-size: var(--text-xs); color: var(--color-text-secondary); }
+	.ask :is(select, input) { width: 6.5rem; }
+	.ask .btn-link { align-self: center; }
+	.hint { flex: 1 1 100%; margin: 0; font-size: var(--text-xs); color: var(--color-text-secondary); }
+	.foot { padding: 0 var(--space-3) var(--space-2); }
+	.conflict { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+	.conflict p { flex: 1 1 100%; margin: 0; }
+	.save { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-top: 1px solid var(--color-border-light); }
+	.save .btn-ghost { margin-right: auto; }
+	.versions { margin: 0 0 var(--space-3); padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+	.versions li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-sm); }
+</style>

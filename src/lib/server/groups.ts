@@ -706,6 +706,8 @@ export type GroupArchive = {
 	songs: Record<string, unknown>[]
 	sessions: Record<string, unknown>[]
 	recordings: Record<string, unknown>[]
+	/** Grilles telles que les membres les ont gardées ; les analyses se refont. */
+	recording_grids: Record<string, unknown>[]
 	comments: Record<string, unknown>[]
 	playlists: Record<string, unknown>[]
 	playlist_items: Record<string, unknown>[]
@@ -745,7 +747,7 @@ export async function exportGroup(
 	if (!group) return fail(404, 'Groupe introuvable.')
 
 	const [
-		members, songs, sessions, recordings, comments,
+		members, songs, sessions, recordings, recordingGrids, comments,
 		playlists, playlistItems, setlists, setlistItems, posts, calendarEvents, eventProgramSongs, logos, photos
 	] =
 		await Promise.all([
@@ -762,6 +764,13 @@ export async function exportGroup(
 				SELECT r.* FROM recordings r
 				JOIN sessions s ON s.id = r.session_id
 				WHERE s.group_id = ${groupId} ORDER BY r.id
+			`,
+			sql`
+				SELECT g.recording_id, g.revision, g.document, g.updated_by_user_id, g.updated_at
+				FROM recording_grids g
+				JOIN recordings r ON r.id = g.recording_id
+				JOIN sessions s ON s.id = r.session_id
+				WHERE s.group_id = ${groupId} ORDER BY g.recording_id
 			`,
 			// Les commentaires du groupe : ceux de ses prises, de ses setlists, de ses publications.
 			sql`
@@ -839,6 +848,7 @@ export async function exportGroup(
 				songs: songs as unknown as Record<string, unknown>[],
 				sessions: sessions as unknown as Record<string, unknown>[],
 				recordings: recordings as unknown as Record<string, unknown>[],
+				recording_grids: recordingGrids as unknown as Record<string, unknown>[],
 				comments: comments as unknown as Record<string, unknown>[],
 				playlists: playlists as unknown as Record<string, unknown>[],
 				playlist_items: playlistItems as unknown as Record<string, unknown>[],

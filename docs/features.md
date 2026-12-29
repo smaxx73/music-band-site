@@ -3374,19 +3374,69 @@ La fiche et la feuille disent la grille **écrite**, la prise montre les accords
 - **Majeur, mineur ou quinte**, en notation anglaise comme les feuilles : `F#m`, et `B5` quand la tierce ne s'entend pas
   assez pour trancher. Dièses ou bémols selon la tonalité entendue ; « – » là où rien ne joue. Une septième ou un sus4 se
   lit comme l'accord le plus proche : la reconnaissance n'y est pas assez sûre
-- **L'écran dit que c'est automatique, à vérifier à l'oreille.** Pas de correction à la main : la grille juste s'écrit
-  sur la fiche ou la feuille
+- **L'écran dit que c'est automatique, à vérifier à l'oreille.** Cette lecture ne se corrige pas : c'est la grille de la
+  prise qui se corrige (voir plus bas), et elle prend la place de la bande dès qu'elle existe
 - **Toute prise avec piste audio**, en tâche de fond, après le tempo et dans la même file, une par passage et en
   priorité basse, les plus récentes d'abord. Ni enregistrement perso, ni onglet Vidéo, dont le temps n'est pas celui de la piste audio
 - **Comment** (`scripts/music/chords.py`) : un petit modèle libre, Basic Pitch (Spotify, Apache 2.0), dit quelles notes
   sonnent, dix fois par seconde. Chaque instant est comparé aux 24 accords, la basse comptant davantage, et la suite la
   plus plausible est retenue. Tout reste sur le serveur
-- **Pourquoi pas Librosa** : les deux ont été comparés sur 16 prises de 5 morceaux dont le groupe a écrit la grille, et qui
-  n'ont servi à aucun réglage. Fondamentale juste 83 % du temps contre 80,5 %, majeur ou mineur compris 73 % contre 71 %, et
-  moins de quintes sans tierce (27 % contre 37 %). L'avance est modeste, et se paie d'un calcul environ trois fois plus
-  long : 16 s pour une prise de 5 min 25, sur un ordinateur portable récent, avec 300 Mo de mémoire. Ces grilles étant
-  simplifiées, parfois fausses, les chiffres comparent deux méthodes ; ils ne donnent pas un taux d'erreur
+- **Pourquoi pas Librosa seule** : les deux ont été comparés sur 16 prises de 5 morceaux dont le groupe a écrit la grille,
+  et qui n'ont servi à aucun réglage. Fondamentale juste 83 % du temps contre 80,5 %, majeur ou mineur compris 73 % contre
+  71 %, et moins de quintes sans tierce (27 % contre 37 %). Les fondre en une seule lecture n'a rien ajouté (82 % et 72 %).
+  Leur **désaccord**, lui, renseigne : d'accord, elles ont la bonne fondamentale 85 % du temps ; en désaccord, 42 % au mieux.
+  Librosa sert donc de second avis dans la grille. Ces grilles étant simplifiées, parfois fausses, les chiffres comparent
+  des méthodes ; ils ne donnent pas un taux d'erreur
 - **En base** : `recording_chords` (migration 074), une ligne par prise analysée, `[]` si rien n'en ressort. Une table à
   part, pour ne pas alourdir les listes de prises. Le son change (recadrage défait) : la ligne part, l'analyse se refait.
   Changer la prise de morceau n'y touche pas. Hors de l'archive JSON d'un groupe : tout se recalcule
 - **Limites** : un riff ou une basse seule donne des accords fantaisistes ; un accord de moins d'une demi-seconde est ignoré
+
+## Grille d'une prise
+
+Les accords entendus disent *quand* ; la grille dit *dans quelle mesure*, et le groupe la corrige. Elle appartient à **une
+prise** : c'est son temps à elle, et deux prises du même morceau ne tombent jamais aux mêmes instants.
+
+### L'analyse propose
+
+- **À la demande**, dans « Accords » de `/recording/[id]` (`TakeGrid.svelte`) : la mesure (4/4 d'office) et le tempo, celui
+  mesuré de la prise si on ne le change pas. Même file que les autres analyses, une à la fois ; on peut l'arrêter. La même
+  demande n'est pas recalculée. Tout membre
+- **Ce qu'elle rend** (`scripts/music/harmony.py`) : les mesures, leurs accords, la tonalité. Les accords viennent de la
+  lecture de la prise (voir « Accords d'une prise »), les temps et la tonalité de Librosa, guidée par notre courbe de tempo.
+  Le premier temps est choisi là où les accords et la basse changent
+- **Ce qu'elle dit ne pas savoir** : une barre en tirets, premier temps incertain ; un accord souligné, Librosa entend une
+  autre fondamentale. « Suivante à vérifier » les parcourt. Là où rien ne bat, un passage **libre** : un accord par case,
+  sans numéro de mesure
+- Le son analysé est celui d'avant amélioration. S'il change pendant le calcul, le résultat est jeté
+
+### Le groupe corrige
+
+- **Rien n'est au groupe avant « Garder cette grille » ou « Valider la grille »**, et une nouvelle analyse ne touche jamais à
+  la grille enregistrée : elle se propose à côté
+- **Lire** : quatre mesures par ligne, celle en cours allumée, toucher une mesure y va. Une section se met **en boucle** ;
+  chercher ailleurs l'arrête
+- **Corriger** (`GridBarEditor.svelte`) : un accord par temps (`F#m`, `Fa#m`, `N` quand rien ne joue), prendre l'autre
+  lecture d'un accord douteux, dire où est le premier temps — pour toute la suite —, déplacer une barre, couper, réunir,
+  retirer, changer la signature d'une mesure. « Défaire » remonte pas à pas
+- **Sections** : on nomme celle qui commence à une mesure ; elle va jusqu'à la suivante. « Chercher où ça revient » compare les
+  fondamentales et propose, sans rien nommer : une même suite d'accords n'est pas toujours un refrain
+- **À deux en même temps** : le second à valider apprend que l'autre a enregistré, voit combien de mesures diffèrent, et choisit.
+  Chaque version remplacée reste dans « Versions précédentes »
+- **Partir d'une grille vide**, au tempo donné et depuis la position du lecteur, quand l'analyse n'aboutit pas
+- **Copier pour la feuille de répétition** : la grille en ChordPro, à coller. La feuille et la fiche ne changent pas d'elles-mêmes
+- Quitter la page avec des corrections demande confirmation ; replier le panneau les garde
+- **Recadrage défait** : la grille glisse d'autant, comme les repères des commentaires
+- Prises avec piste audio seulement, pas sur l'onglet Vidéo, dont le temps n'est pas celui de la piste. Ni enregistrement
+  perso, ni lien d'écoute public. Pas de notification. La grille enregistrée entre dans l'archive JSON d'un groupe
+
+### Ce que ça vaut
+
+- Sur la seule prise dont le groupe a relu la grille (113 mesures) : 110 barres à moins de 120 ms, et la bonne fondamentale en
+  tête de mesure 108 fois sur 110. **Une seule prise** ne dit pas ce que donneront les autres : sur 42 passages de 40 prises,
+  les deux indices du premier temps s'accordent 29 fois
+- **Limites** : une pulsation comptée à moitié ou au double donne des mesures de la mauvaise longueur, on refait alors l'analyse
+  avec le bon tempo ; un jeu très libre reste libre
+- Mémoire : environ 400 Mo le temps du calcul, quelques secondes sur un ordinateur portable récent
+- **Séparation des instruments** (Demucs dans le navigateur) : pas faite. À décider sur des prises où cette grille-ci échoue, une
+  fois la provenance et la licence du modèle vérifiées

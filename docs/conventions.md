@@ -23,6 +23,8 @@ src/
 │   │   ├── peaks.ts       # forme d'onde d'une prise : extraction ffmpeg, cache à côté du mp3
 │   │   ├── deletion-requests.ts # demande de suppression d'une prise : destinataires, envoi
 │   │   │                  #   (notification `deletion_request`), demandes faites et reçues
+│   │   ├── recording-grids.ts # grille d'une prise : analyses demandées, enregistrement par révision, versions
+│   │   │                  #   (retouches : src/lib/recording-grid.ts ; calcul : scripts/music/harmony.py)
 │   │   ├── listens.ts     # écoutes d'une prise : enregistrement (lectures par membre et par jour),
 │   │   │                  #   nombre d'auditeurs, détail pour /group/listens (seuil : src/lib/listen-meter.ts)
 │   │   ├── upload-stream.ts # réception multipart d'un fichier audio (prise ou import)
@@ -196,6 +198,9 @@ src/
 │       │                          #   (règles et libellés : src/lib/tempo.ts ; mesure : scripts/music/tempo.py)
 │       ├── TakeChords.svelte      # accords entendus dans une prise : bande qui suit la lecture
 │       │                          #   (src/lib/chords.ts ; analyse : scripts/music/chords.py)
+│       ├── TakeGrid.svelte        # grille d'une prise : demander l'analyse, lire, corriger, enregistrer
+│       ├── RecordingGrid.svelte   # la grille affichée : mesures par quatre, sections, mesure en cours
+│       ├── GridBarEditor.svelte   # une mesure en retouche : accords, premier temps, barre, section
 │       ├── DeletionRequestDialog.svelte # demander la suppression d'une prise : destinataires, motif
 │       ├── ShareLinkDialog.svelte # liens d'écoute publics d'un enregistrement : créer, révoquer
 │       ├── ShareMenu.svelte       # bouton « Partager » d'une prise : lien pour le groupe, lien public

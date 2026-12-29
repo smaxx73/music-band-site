@@ -250,3 +250,16 @@ docker compose exec -T app node scripts/music/chords.mjs --all
 
 En développement, relancer `sh scripts/music/install.sh` une fois pour obtenir le modèle, puis
 `node --env-file=.env scripts/music/chords.mjs`, qui traite une prise par lancement.
+
+## Grille des prises
+
+Appliquer la migration, puis reconstruire l'image. `install.sh` y ajoute Librosa et prépare son cache de compilation : la
+première analyse n'attend pas, et deux processus ne le remplissent jamais en même temps.
+
+```bash
+docker compose exec -T db psql -U band -d bandapp -v ON_ERROR_STOP=1 < migrations/075_recording_grids.sql
+docker compose up --build -d app
+```
+
+Librosa ajoute une cinquantaine de Mo à l'image (environ 1,4 Go en tout). Rien ne se calcule d'avance : un membre demande l'analyse d'une prise, dans la même file
+que les autres, avec environ 400 Mo de mémoire le temps du calcul. En développement, relancer `sh scripts/music/install.sh`.

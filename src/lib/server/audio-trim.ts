@@ -5,6 +5,7 @@ import { discardPreviews } from './audio-enhance'
 import { convertToMp3, getDuration, getExactDuration } from './ffmpeg'
 import { cutPartPaths, joinFiles, splitMp3 } from './mp3-cut'
 import { forgetPeaks } from './peaks'
+import { shiftGridAfterRestore } from './recording-grids'
 import { audioPath } from './storage'
 import type { AudioTrim } from '$lib/types'
 
@@ -109,6 +110,7 @@ export async function restoreWholeRecording(id: number): Promise<RestoreOutcome>
 
 	const { stagedPath, durationS } = await rejoinWholeFile(audioPath(id))
 	try {
+		const exact = await getExactDuration(stagedPath)
 		const outcome: RestoreOutcome = await sql.begin(async (tx) => {
 			// Un double envoi, ou une amélioration gardée entre-temps.
 			const [row] = await tx<{ trim_start_s: number | null; enhanced_at: Date | null }[]>`
@@ -127,6 +129,9 @@ export async function restoreWholeRecording(id: number): Promise<RestoreOutcome>
 				    trim_start_s = NULL, trim_end_s = NULL, source_file_hash = NULL
 				WHERE id = ${id}
 			`
+			// La grille aussi garde ses mesures sur les mêmes notes.
+			const wholeMs = Math.round((exact ?? durationS ?? 0) * 1000)
+			if (wholeMs) await shiftGridAfterRestore(tx, id, Math.round(row.trim_start_s * 1000), wholeMs)
 			await rename(stagedPath, audioPath(id))
 			return { ok: true as const }
 		})

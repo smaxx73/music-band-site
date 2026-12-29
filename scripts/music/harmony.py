@@ -1,0 +1,324 @@
+"""Proposition de grille pour une prise : tonalité, mesures, accords. JSON sur les flux standard.
+
+Trois lectures du même son : le tempo suivi (tempo.py), les accords entendus (chords.py), et
+Librosa, qui place les temps, donne la tonalité et un second avis sur chaque accord. Rien ici
+n'est sûr : tout est une proposition, que les musiciens corrigent.
+"""
+import os
+
+# Avant tout import de Librosa : son code compilé se garde à côté de lui, prêt dès l'installation.
+os.environ.setdefault('NUMBA_NUM_THREADS', '1')
+
+import itertools
+import json
+import sys
+
+import librosa
+import numpy as np
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+
+import chords
+import tempo
+from analyze import pcm
+
+RATE, HOP = 22050, 1024
+FPS = RATE / HOP
+BINS = 7 * 36
+# Au-delà, le calcul prendrait trop de mémoire : une prise est un morceau, pas une répétition.
+MAX_S = 20 * 60
+BLOCK, MARGIN = 1024, 64
+TIGHTNESS = 100
+# Contrôlés sur 40 prises : le changement d'accord, puis la basse, désignent le premier temps.
+WEIGHTS = np.array([1., .5])
+# Rester dans le compte, ou recaler le premier temps en route : une mesure plus courte est rare.
+SLIP = 12
+# Un accord plus court, hors de toute mesure, n'est qu'un bruit.
+MIN_FREE_S = .8
+
+# Profils de Krumhansl et Kessler.
+MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]
+MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17]
+
+
+def norm(x):
+    return x / (x.sum(axis=0) + 1e-8)
+
+
+def spectrum(y):
+    """Transformée à Q constant, sa part tenue (sans les percussions). Par blocs, pour la mémoire."""
+    middle = len(y) // 2
+    tuning = librosa.estimate_tuning(y=y[max(0, middle - 60 * RATE):middle + 60 * RATE], sr=RATE,
+                                     n_fft=8192, resolution=.01)
+    frames = 1 + len(y) // HOP
+    parts = []
+    for a in range(0, frames, BLOCK):
+        low, high = max(0, a - MARGIN), min(frames, a + BLOCK + MARGIN)
+        c = abs(librosa.cqt(y=y[low * HOP:high * HOP], sr=RATE, hop_length=HOP, fmin=librosa.note_to_hz('C1'),
+                            n_bins=BINS, bins_per_octave=36, tuning=3 * tuning))
+        held, _ = librosa.decompose.hpss(c, kernel_size=(11, 19), margin=(1.5, 1.))
+        parts.append(held[:, a - low:min(a + BLOCK, frames) - low].astype('f'))
+    return np.concatenate(parts, axis=1)
+
+
+def pitches(held):
+    """Force des douze notes, prise sur les seules crêtes, sans l'octave la plus grave."""
+    crest = held * (maximum_filter1d(held, size=7, axis=0) == held)
+    bins = np.add.reduceat(np.roll(crest, 1, axis=0), np.arange(0, len(crest), 3), axis=0)
+    return norm(gaussian_filter1d(bins.reshape(7, 12, -1)[1:].sum(axis=0), 4, axis=1))
+
+
+def key_of(held):
+    chroma = librosa.feature.chroma_cqt(C=held, sr=RATE, bins_per_octave=36, hop_length=HOP, norm=None)
+    mean = norm(chroma).mean(axis=1)
+    if mean.std() < 1e-8:
+        return None
+    _, root, mode = max((np.corrcoef(mean, np.roll(profile, root))[0, 1], root, mode)
+                        for profile, mode in ((MAJOR, ''), (MINOR, 'm')) for root in range(12))
+    flat = (root + 3 * (mode == 'm')) % 12 in chords.FLAT_KEYS
+    return (chords.FLATS if flat else chords.SHARPS)[root] + mode
+
+
+def second_opinion(sound):
+    """Les accords selon Librosa : 36 gabarits (majeur, mineur, quinte), lissés dans le temps."""
+    labels, models = [], []
+    for root, note in enumerate(chords.SHARPS):
+        for suffix, third in (('m', 3), ('', 4), ('5', None)):
+            shape = np.zeros(12)
+            shape[0], shape[7] = 1, .8
+            if third:
+                shape[third] = .69
+            labels.append(note + suffix)
+            models.append(np.roll(shape, root) / np.linalg.norm(shape))
+    scores = np.array(models) @ (sound / np.maximum(np.linalg.norm(sound, axis=0), 1e-8))
+    scores[2::3] -= .028
+    best, back = scores[:, 0], []
+    for row in scores[:, 1:].T:
+        top = best.argmax()
+        back.append(np.where(best >= best[top] - 2.9, np.arange(len(best)), top))
+        best = row + np.maximum(best, best[top] - 2.9)
+    path = [best.argmax()]
+    for source in reversed(back):
+        path.append(source[path[-1]])
+    result, i = [], 0
+    for label, group in itertools.groupby(reversed(path)):
+        result.append([round(i / FPS, 2), labels[label]])
+        i += sum(1 for _ in group)
+    return result
+
+
+def pulse(path, bpm):
+    """Passages au tempo suivi : [début, fin, tempo seconde par seconde], et les attaques."""
+    flux = tempo.onsets(path)
+    found = tempo.read(path, {})
+    if not found or not found['scores']:
+        return flux, []
+    main, *others = found['groups']
+    levels = [tempo.bpm_of(main['pitch']) * level for level in tempo.LEVELS]
+    counted = min(levels, key=lambda b: abs(np.log2(b / bpm))) if bpm else max(found['scores'], key=found['scores'].get)
+    rows = []
+    for group in found['groups']:
+        if group is main:
+            level = counted
+        else:
+            scores = tempo.level_scores(found['strength'], group, counted)
+            level = max(scores, key=scores.get)
+        for row in group['rows']:
+            drift = tempo.signed(row['line'], group['pitch'])
+            rows.append([row['a'], row['b'], level * 2 ** np.where(abs(drift) < .1, drift, 0)])
+    return flux, sorted(rows, key=lambda r: r[0])
+
+
+def beats(flux, rows):
+    """Les temps, passage par passage. Hors des passages au tempo net, aucun n'est inventé."""
+    # Deux passages qui se touchent se suivent d'une traite, au tempo qui change en route.
+    joined = []
+    for a, b, line in rows:
+        if joined and a - joined[-1][1] <= 2:
+            joined[-1][2] = np.concatenate((joined[-1][2], np.full(a - joined[-1][1], line[0]), line))
+            joined[-1][1] = b
+        else:
+            joined.append([a, b, line])
+    result = []
+    for a, b, line in joined:
+        first, last = round(a * tempo.FPS), min(round(b * tempo.FPS), len(flux))
+        curve = np.interp(np.arange(last - first) / tempo.FPS, np.arange(len(line)) + .5, line)
+        _, at = librosa.beat.beat_track(onset_envelope=flux[first:last], sr=tempo.RATE, hop_length=tempo.HOP,
+                                        bpm=curve, tightness=TIGHTNESS, trim=False, units='frames')
+        if len(at) >= 8:
+            result.append((at + first) / tempo.FPS)
+    return result
+
+
+
+def accents(at, events, held):
+    """Ce qui désigne un premier temps : l'accord change, la basse bouge. Pas la frappe, plus forte
+    sur la caisse claire que sur le premier temps."""
+    gap = float(np.median(np.diff(at)))
+    # Un changement d'accord entendu compte pour le temps le plus proche, un peu pour ses voisins.
+    change = np.zeros(len(at))
+    for start, _ in events[1:]:
+        away = abs(at - start)
+        if away.min() < gap:
+            change += np.exp(-.5 * (away / (.35 * gap)) ** 2)
+    low = held[:3 * 24]  # do1 à si2 : la basse
+    frame = np.clip((at * FPS).astype(int), 0, held.shape[1] - 1)
+    step = max(1, round(gap * FPS))
+    turn = np.zeros(len(at))
+    for i, f in enumerate(frame):
+        before, after = low[:, max(0, f - step):f], low[:, f:f + step]
+        if before.shape[1] and after.shape[1]:
+            a, b = before.mean(1), after.mean(1)
+            turn[i] = 1 - a @ b / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-6)
+    scale = lambda x: (x - x.mean()) / (x.std() + 1e-6)
+    return np.array([scale(change), scale(turn)])
+
+
+
+def downbeats(score, count):
+    """La place de chaque temps dans sa mesure, premier temps = 0."""
+    gain = np.zeros((len(score), count))
+    gain[:, 0] = score
+    best, back = gain[0].copy(), []
+    for row in gain[1:]:
+        regular = np.roll(best, 1)
+        source = np.roll(np.arange(count), 1)
+        jump = best.max() - SLIP
+        back.append(np.where(regular >= jump, source, best.argmax()))
+        best = np.maximum(regular, jump) + row
+    place = [int(best.argmax())]
+    for source in back[::-1]:
+        place.append(int(source[place[-1]]))
+    return np.array(place[::-1])
+
+
+def trusted(clues, count):
+    """Les deux indices désignent le même temps, et la mesure ressort mieux que sa moitié."""
+    first, second = (downbeats(clue, count)[0] for clue in clues)
+    score = WEIGHTS @ clues
+
+    def strength(n):
+        return max(score[k::n].mean() for k in range(n)) * np.sqrt(len(score) / n)
+    return bool(first == second and all(strength(count) > strength(n) for n in range(2, count) if count % n == 0))
+
+
+def pitch_class(name):
+    root = name.rstrip('m5')
+    return (chords.SHARPS if root in chords.SHARPS else chords.FLATS).index(root)
+
+
+def during(events, a, b):
+    """L'accord qui tient le plus longtemps entre deux instants."""
+    held = {}
+    for i, (start, name) in enumerate(events):
+        end = events[i + 1][0] if i + 1 < len(events) else np.inf
+        if end > a and start < b:
+            held[name] = held.get(name, 0) + min(end, b) - max(start, a)
+    return max(held, key=held.get) if held else None
+
+
+def chord(name, other, names):
+    """Un accord de la grille. `alt` : Librosa y entend une autre fondamentale, à vérifier."""
+    result = dict(symbol=name or 'N')
+    if name and other and pitch_class(name) != pitch_class(other):
+        result['alt'] = names[pitch_class(other)] + other[len(other.rstrip('m5')):]
+    return result
+
+
+def measured(at, place, sure, count, events, others, names, duration):
+    """Les mesures d'un passage à la pulsation nette, un accord par temps au plus."""
+    starts = np.flatnonzero(place == 0)
+    if len(starts) < 2:
+        return []
+    usual = float(np.median(np.diff(at[starts])))
+    bars = []
+    for i, first in enumerate(starts):
+        last = starts[i + 1] if i + 1 < len(starts) else None
+        end = at[last] if last is not None else min(at[first] + usual, duration)
+        times = [*at[first:last if last is not None else first + count], end]
+        times = [t for t in times if t <= end]
+        held = []
+        for a, b in zip(times, times[1:]):
+            if b > a:
+                found = chord(during(events, a, b), during(others, a, b), names)
+                if not held or found['symbol'] != held[-1]['symbol']:
+                    held.append(dict(at=a, **found))
+                elif 'alt' not in found:
+                    held[-1].pop('alt', None)
+        steady = sure and abs(end - at[first] - usual) < .15 * usual
+        bars.append(dict(start=at[first], end=end, timing='estimated' if steady else 'uncertain', chords=held))
+    silent = [all(c['symbol'] == 'N' for c in bar['chords']) for bar in bars]
+    if all(silent):
+        return []
+    return bars[silent.index(False):len(bars) - silent[::-1].index(False)]
+
+
+def free(a, b, events, others, names):
+    """Hors pulsation : une case par accord entendu, sans mesure. Un silence reste un trou."""
+    bars = []
+    for i, (start, name) in enumerate(events):
+        low = max(start, a)
+        high = min(events[i + 1][0] if i + 1 < len(events) else b, b)
+        if name and high - low >= MIN_FREE_S:
+            bars.append(dict(start=low, end=high, timing='free',
+                             chords=[dict(at=low, **chord(name, during(others, low, high), names))]))
+    return bars
+
+
+def build(regions, places, sure, count, events, others, names, duration):
+    grid, cursor = [], 0.
+    for at, place, good in zip(regions, places, sure):
+        bars = measured(at, place, good, count, events, others, names, duration)
+        if bars:
+            grid += free(cursor, bars[0]['start'], events, others, names) + bars
+            cursor = bars[-1]['end']
+    return grid + free(cursor, duration, events, others, names)
+
+
+def to_ms(grid, duration):
+    """Millisecondes entières, sans recouvrement : ce que garde la grille."""
+    result, last = [], 0
+    for bar in grid:
+        start, end = max(last, round(bar['start'] * 1000)), min(round(bar['end'] * 1000), round(duration * 1000))
+        if end <= start:
+            continue
+        held = []
+        for c in bar['chords']:
+            offset = max(0, round(c.pop('at') * 1000) - start)
+            if offset < end - start and (not held or offset > held[-1]['offset_ms']):
+                held.append(dict(offset_ms=offset, **c))
+        result.append(dict(start_ms=start, end_ms=end, timing=bar['timing'], chords=held))
+        last = end
+    return result
+
+
+def analyze(job):
+    blocks, size = [], 0
+    for block in pcm(job['path'], RATE, RATE * 30):
+        blocks.append(block)
+        size += len(block)
+        if size > MAX_S * RATE:
+            raise ValueError('Prise trop longue')
+    if size < RATE:
+        raise ValueError('Prise trop courte')
+    y = np.concatenate(blocks)
+    del blocks
+    duration, count = size / RATE, job.get('count') or 4
+    held = spectrum(y)
+    del y
+    key = key_of(held)
+    # Déjà entendus sur la page de la prise : la grille part des mêmes accords, sans les recalculer.
+    events = job.get('heard') or chords.read(chords.notes(job['path']))
+    others = second_opinion(pitches(held))
+    names = chords.FLATS if any('b' in (name or '') for _, name in events) else chords.SHARPS
+    flux, rows = pulse(job['path'], job.get('bpm'))
+    regions = beats(flux, rows)
+    clues = [accents(at, events, held) for at in regions]
+    places = [downbeats(WEIGHTS @ clue, count) for clue in clues]
+    sure = [trusted(clue, count) for clue in clues]
+    grid = build(regions, places, sure, count, events, others, names, duration)
+    return dict(duration_ms=round(duration * 1000), key=key, bars=to_ms(grid, duration),
+                events=dict(notes=events, librosa=others))
+
+
+if __name__ == '__main__':
+    json.dump(analyze(json.load(sys.stdin)), sys.stdout, allow_nan=False)

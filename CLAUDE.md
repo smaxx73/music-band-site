@@ -185,6 +185,11 @@ NODE_ENV=production
   prises » dans docs/features.md
 - Les accords entendus dans une prise (`recording_chords`) ne sont écrits que par `scripts/music/chords.mjs`, et ne
   touchent jamais à la fiche ni à la feuille du morceau. Voir « Accords d'une prise » dans docs/features.md
+- La grille d'une prise a deux moitiés qui ne se mélangent pas : l'analyse propose (`recording_grid_runs`, par
+  `scripts/music/harmony.py`), les membres enregistrent (`recording_grids`). Une analyse ne remplace jamais une grille
+  enregistrée, et un enregistrement porte la révision attendue (`409` sinon). Passer par
+  `src/lib/server/recording-grids.ts` ; toute retouche par `src/lib/recording-grid.ts`. Voir « Grille d'une prise » dans
+  docs/features.md
 - Une annonce en bandeau se déclare dans `ANNOUNCEMENTS` (`src/lib/server/announcements.ts`),
   jamais en base ni par un bandeau écrit à la main dans le layout. Son `id` ne se réutilise
   pas : c'est lui que mémorise la fermeture, par compte. Voir « Annonces » dans docs/features.md
@@ -305,10 +310,12 @@ dans docs/features.md.
 - Tests automatisés couvrant l'application : seuls quelques modules purs sont testés
   (`tests/` : éditeur ABC, ChordPro, chaîne d'amélioration du son, courbes et profil de son
   mode expert, reconnexion audio, coupe
-  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, accords d'une prise, texte ajusté à un cadre),
+  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, accords d'une prise, grille d'une prise, texte ajusté à un cadre),
   lancés par `pnpm test`. Ni routes, ni composants, ni SQL
 - Accords au-delà du majeur, du mineur et de la quinte (septièmes, sus, renversements), correction à la main des accords entendus,
-  grille ou feuille de répétition remplie d'après eux : non. Voir « Accords d'une prise » dans docs/features.md
+  feuille de répétition remplie d'office : non. La correction se fait dans la grille. Voir « Accords d'une prise » dans docs/features.md
+- Grille d'une prise : sections nommées d'office, accords séparés par instrument (Demucs), analyse d'un enregistrement perso,
+  grille reprise d'une prise à l'autre : non. Voir « Grille d'une prise » dans docs/features.md
 - Autres outils d'amélioration audio (fondus, déclippage) : seules la découpe sur les
   blancs, la recopie d'un canal muet et l'amélioration du son d'une prise (loudness,
   égalisation dosée sur l'équilibre aigus / grave, grave allégé, et en mode expert le

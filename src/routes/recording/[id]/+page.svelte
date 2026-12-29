@@ -4,6 +4,7 @@
 	import TakeLabel from '$lib/components/TakeLabel.svelte'
 	import TakeTempoDialog from '$lib/components/TakeTempoDialog.svelte'
 	import TakeChords from '$lib/components/TakeChords.svelte'
+	import TakeGrid from '$lib/components/TakeGrid.svelte'
 	import { hasHeardChords, type HeardChord } from '$lib/chords'
 	import { takeTempoLabel, type SongTempo, type TakeTempo } from '$lib/tempo'
 	import type { PageData } from './$types'
@@ -358,7 +359,13 @@
 	const hasSheetChords = $derived(!!recording.song_music_notes?.trim())
 	// Repérés dans la piste audio : sur la vidéo, leurs instants ne tomberaient pas juste.
 	const heardChords = $derived(!showVideo && hasHeardChords(recording.heard_chords) ? recording.heard_chords : null)
-	const hasChords = $derived(hasSheetChords || !!heardChords)
+	// La grille se cale sur la piste audio, comme eux.
+	const canGrid = $derived(hasAudio && !showVideo)
+	const hasChords = $derived(hasSheetChords || !!heardChords || canGrid)
+	let gridShown = $state(false)
+	let gridOpened = $state(false)
+	$effect(() => { if (chordsOpen) gridOpened = true })
+	const showStrip = $derived(!!heardChords && !(canGrid && gridShown))
 
 	// --- Amélioration du son ---
 	//
@@ -867,7 +874,7 @@
 							</button>
 						{/if}
 						{#if hasChords}
-							<button class="strip-toggle" class:active={chordsOpen} aria-expanded={chordsOpen} aria-controls="song-chords" onclick={() => (chordsOpen = !chordsOpen)}>
+							<button class="strip-toggle" class:active={chordsOpen} aria-expanded={chordsOpen} aria-controls="song-grid song-chords" onclick={() => (chordsOpen = !chordsOpen)}>
 								<Icon name="music" size="0.8rem" /> Accords
 							</button>
 						{/if}
@@ -968,7 +975,20 @@
 		{/if}
 	</div>
 
-	{#if (lyricsOpen && hasLyrics) || (chordsOpen && hasChords)}
+	<!-- Ouverte une fois, la grille reste montée : replier le panneau ou passer à la vidéo ne doit
+	     pas jeter un brouillon. -->
+	{#if hasAudio && gridOpened}
+		<div class="song-grid" id="song-grid" hidden={!chordsOpen || !canGrid}>
+			{#key `${recording.id}-${recording.trim_start_s}`}
+				<TakeGrid recordingId={recording.id} time={playerState.currentTime}
+					duration={playerState.duration || (recording.duration_s ?? 0)}
+					bpm={recording.tempo_analysis && recording.tempo_analysis.kind !== 'unknown' ? recording.tempo_analysis.bpm : null}
+					onseek={seekTo} onpresent={(present) => (gridShown = present)} />
+			{/key}
+		</div>
+	{/if}
+
+	{#if (lyricsOpen && hasLyrics) || (chordsOpen && (hasSheetChords || showStrip))}
 		<div class="song-texts">
 			{#if lyricsOpen && hasLyrics}
 				<section class="song-text reveal" id="song-lyrics" aria-label="Paroles">
@@ -976,9 +996,9 @@
 					<div class="song-text-body">{recording.song_lyrics}</div>
 				</section>
 			{/if}
-			{#if chordsOpen && hasChords}
+			{#if chordsOpen && (hasSheetChords || showStrip)}
 				<div class="chord-texts" id="song-chords">
-					{#if heardChords}
+					{#if showStrip && heardChords}
 						<section class="song-text reveal" aria-label="Accords entendus dans cette prise">
 							<h2>Accords entendus dans cette prise <span class="text-hint">· repérés automatiquement, à vérifier à l'oreille</span></h2>
 							{#key recording.id}
@@ -989,7 +1009,7 @@
 					{/if}
 					{#if hasSheetChords}
 						<section class="song-text reveal" aria-label="Accords et infos musicales du morceau">
-							<h2>{heardChords ? 'Sur la fiche du morceau' : 'Accords / infos musicales'}</h2>
+							<h2>{heardChords || canGrid ? 'Sur la fiche du morceau' : 'Accords / infos musicales'}</h2>
 							<div class="song-text-body">{recording.song_music_notes}</div>
 						</section>
 					{/if}
@@ -1412,6 +1432,8 @@
 		gap: var(--space-3);
 		margin: 0 0 var(--space-5);
 	}
+
+	.song-grid { margin: 0 0 var(--space-3); }
 
 	.song-text {
 		flex: 1 1 16rem;

@@ -1,0 +1,181 @@
+<!--
+	La grille d'une prise : quatre mesures par ligne, par section, la mesure en cours allumée.
+	Affichage seul : elle reçoit une position et rend un instant à rejoindre.
+-->
+<script lang="ts">
+	import Icon from '$lib/components/Icon.svelte'
+	import { scrollBehavior } from '$lib/motion'
+	import { activeBar, needsReview, partSpans, showChord, type Bar, type GridV1 } from '$lib/recording-grid'
+	import { formatTimecode } from '$lib/youtube'
+
+	let { grid, time, selected = null, loopId = null, onpick, onloop }: {
+		grid: GridV1
+		/** Position de lecture, en secondes. */
+		time: number
+		/** Mesure ouverte dans l'éditeur. */
+		selected?: string | null
+		loopId?: string | null
+		onpick: (bar: Bar) => void
+		/** Section à répéter ; absent : pas de boucle. */
+		onloop?: (part: { id: string; start_ms: number; end_ms: number }) => void
+	} = $props()
+
+	const current = $derived(activeBar(grid.bars, Math.round(time * 1000)))
+	const groups = $derived.by(() => {
+		const parts = partSpans(grid)
+		const lead = parts[0]?.first ?? grid.bars.length
+		return [...(lead > 0 ? [{ part: null, first: 0, last: lead - 1 }] : []), ...parts.map((part) => ({ part, first: part.first, last: part.last }))]
+	})
+	// Seules les mesures battues se comptent : une intro libre n'en a pas.
+	const numbers = $derived.by(() => {
+		let count = 0
+		return grid.bars.map((bar) => (bar.meter ? ++count : 0))
+	})
+
+	let box = $state<HTMLElement | null>(null)
+	// Seule la grille défile, jamais la page, et seulement au changement de mesure. Pendant une
+	// retouche, elle reste où on la regarde.
+	$effect(() => {
+		const cell = box?.querySelector<HTMLElement>(`[data-rank="${current}"]`)
+		if (!box || !cell || selected) return
+		const top = cell.offsetTop
+		if (top < box.scrollTop + 30 || top + cell.offsetHeight * 2 > box.scrollTop + box.clientHeight)
+			box.scrollTo({ top: top - box.clientHeight / 3, behavior: scrollBehavior() })
+	})
+
+	// L'éditeur s'ouvre ou passe à une autre mesure : elle reste en vue.
+	$effect(() => {
+		const cell = selected ? box?.querySelector<HTMLElement>('.bar.selected') : null
+		if (!box || !cell) return
+		if (cell.offsetTop < box.scrollTop || cell.offsetTop + cell.offsetHeight > box.scrollTop + box.clientHeight)
+			box.scrollTo({ top: cell.offsetTop - box.clientHeight / 3 })
+	})
+
+	const spoken = (bar: Bar) => bar.chords.map((chord) => chord.symbol === 'N' ? 'pas d’accord' : (chord.symbol ?? 'accord inconnu')).join(', ')
+</script>
+
+<div class="grid-box" class:short={!!selected} bind:this={box}>
+	{#each groups as { part, first, last } (part?.id ?? 'lead')}
+		{#if part}
+			<div class="part">
+				<h3>{part.label}</h3>
+				<span class="part-size">{last - first + 1} mes.</span>
+				{#if onloop}
+					<button type="button" class="btn-link part-loop" aria-pressed={loopId === part.id} onclick={() => onloop(part)}>
+						{loopId === part.id ? 'Arrêter la boucle' : 'En boucle'}
+					</button>
+				{/if}
+			</div>
+		{/if}
+		<div class="bars">
+			{#each grid.bars.slice(first, last + 1) as bar, k (bar.id)}
+				{@const i = first + k}
+				<button
+					type="button"
+					class="bar"
+					class:free={!bar.meter}
+					class:opens={bar.meter && i > first && !grid.bars[i - 1].meter}
+					class:uncertain={bar.timing === 'uncertain'}
+					class:selected={selected === bar.id}
+					data-rank={i}
+					aria-current={i === current ? 'true' : undefined}
+					aria-label={`${numbers[i] ? `Mesure ${numbers[i]}` : 'Passage libre'} : ${spoken(bar)}, à ${formatTimecode(bar.start_ms / 1000)}${needsReview(bar) ? ', à vérifier' : ''}`}
+					title={formatTimecode(bar.start_ms / 1000)}
+					onclick={() => onpick(bar)}
+				>
+					<span class="number">{numbers[i] || ''}</span>
+					<span class="chords">
+						{#each bar.chords as chord (chord.offset_ms)}
+							<span class="chord" class:doubt={chord.alt && chord.review === 'suggested'} class:rest={!chord.symbol || chord.symbol === 'N'}>{showChord(chord.symbol)}</span>
+						{/each}
+					</span>
+				</button>
+			{/each}
+		</div>
+	{/each}
+	{#if !grid.bars.length}
+		<p class="nothing"><Icon name="info" size="0.85rem" /> Aucune mesure.</p>
+	{/if}
+</div>
+
+<style>
+	.grid-box {
+		position: relative;
+		max-height: min(26rem, 55vh);
+		overflow-y: auto;
+		padding: var(--space-2);
+		scrollbar-width: thin;
+	}
+	/* En retouche, la mesure et son éditeur se voient ensemble. */
+	.grid-box.short { max-height: min(12.5rem, 28vh); }
+	.part {
+		display: flex;
+		align-items: baseline;
+		gap: var(--space-2);
+		margin: var(--space-2) 0 0.25rem;
+	}
+	.part h3 {
+		margin: 0;
+		font-size: var(--text-sm);
+		font-weight: 700;
+		color: var(--color-ink);
+	}
+	.part-size { font-size: var(--text-xs); color: var(--color-text-secondary); }
+	.part-loop { margin-left: auto; font-size: var(--text-xs); }
+	.bars {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 3px;
+	}
+	.bar {
+		position: relative;
+		display: flex;
+		align-items: center;
+		min-height: 46px;
+		padding: 0.7rem 0.35rem 0.25rem;
+		border: 1px solid var(--color-border-light);
+		border-left: 2px solid var(--color-mid);
+		border-radius: var(--radius-sm);
+		background: var(--color-bg);
+		color: var(--color-ink);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	/* Pas de barre de mesure là où rien ne bat, une barre en tirets là où elle est douteuse. */
+	.bar.free { border-left: 1px solid var(--color-border-light); background: transparent; }
+	/* La première mesure battue ouvre une ligne : les carrures se lisent d'aplomb. */
+	.bar.opens { grid-column-start: 1; }
+	.bar.uncertain { border-left-style: dashed; }
+	.number {
+		position: absolute;
+		top: 2px;
+		left: 5px;
+		font-size: var(--text-2xs);
+		color: var(--color-text-secondary);
+		font-variant-numeric: tabular-nums;
+	}
+	.chords {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: 0.55rem;
+		width: 100%;
+		font-size: var(--text-base);
+		font-weight: 600;
+		line-height: 1.25;
+	}
+	.chord.rest { color: var(--color-text-secondary); font-weight: 400; }
+	.chord.doubt { text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--color-accent-dark); }
+	.bar.selected { outline: 2px solid var(--color-accent); outline-offset: -1px; }
+	.bar[aria-current] { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+	.bar[aria-current] :is(.number, .rest) { color: var(--color-on-ink); }
+	.bar[aria-current] .doubt { text-decoration-color: currentColor; }
+	@media (hover: hover) {
+		.bar:not([aria-current]):hover { border-color: var(--color-accent); }
+	}
+	.nothing { margin: var(--space-2); font-size: var(--text-sm); color: var(--color-text-secondary); }
+	@media (max-width: 640px) {
+		.chords { font-size: var(--text-sm); column-gap: 0.35rem; }
+		.bar { padding-inline: 0.25rem; }
+	}
+</style>

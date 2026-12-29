@@ -137,6 +137,30 @@ export function recognizeWhole(groupId: number, path: string, signal: AbortSigna
 	return task
 }
 
+export type HarmonyInput = { path: string; count: number; bpm: number | null; heard: unknown }
+
+/** Mesures et accords d'une prise, à la demande d'un membre : même file, un calcul à la fois. */
+export function readHarmony(input: HarmonyInput, signal: AbortSignal, onStart: () => Promise<void>): Promise<unknown> {
+	const task = queue.then(async () => {
+		signal.throwIfAborted()
+		await onStart()
+		return new Promise<unknown>((done, reject) => {
+			const dir = resolve('scripts/music')
+			const worker = execFile(join(dir, '.venv/bin/python'), [join(dir, 'harmony.py')], {
+				env: { PATH: process.env.PATH, OPENBLAS_NUM_THREADS: '1', OMP_NUM_THREADS: '1', NUMBA_NUM_THREADS: '1' },
+				timeout: 10 * 60_000, maxBuffer: 16 * 1024 * 1024, signal
+			}, (err, stdout) => {
+				if (err) return reject(err)
+				try { done(JSON.parse(stdout)) } catch (error) { reject(error) }
+			})
+			worker.stdin?.on('error', reject)
+			worker.stdin?.end(JSON.stringify(input))
+		})
+	})
+	queue = task.then(() => {}, () => {})
+	return task
+}
+
 // Les prises ajoutées, déplacées ou recadrées repassent par le même calcul que le catalogue.
 const scheduled = new Set<string>()
 async function runPending(script: string, isPending: () => Promise<boolean>) {

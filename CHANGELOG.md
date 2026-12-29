@@ -16,7 +16,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
-Appliquer `migrations/073_tempo.sql` puis `migrations/074_recording_chords.sql`, et reconstruire l'image de l'application.
+Appliquer `migrations/073_tempo.sql`, `migrations/074_recording_chords.sql` puis `migrations/075_recording_grids.sql`, et
+reconstruire l'image de l'application.
 
 - **Tempo de vos prises** — chaque prise affiche le tempo auquel elle a été jouée. Touchez-le pour voir s'il a bougé,
   l'écart avec la fiche du morceau, ou les passages quand il y a plusieurs tempi.
@@ -24,6 +25,9 @@ Appliquer `migrations/073_tempo.sql` puis `migrations/074_recording_chords.sql`,
   S'il manque, la page d'une prise propose de le remplir d'après ce qu'elle a mesuré.
 - **Accords d'une prise** — sous le lecteur, « Accords » montre ceux qui sont joués et suit la lecture. Touchez-en un pour
   l'écouter. Ils sont repérés automatiquement : votre oreille garde le dernier mot.
+- **Grille d'une prise** — au même endroit, « Analyser la prise » propose ses mesures et ses accords, qui s'allument en
+  écoutant. Corrigez un accord, replacez le premier temps, nommez les sections et mettez-les en boucle pour les travailler.
+  Rien n'est partagé avant « Valider la grille », et les versions précédentes se rouvrent.
 
 ## [3.45.0] — 2026-12-28
 

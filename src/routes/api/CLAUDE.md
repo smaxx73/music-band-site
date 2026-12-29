@@ -48,6 +48,11 @@ api/recordings/[id]/enhance/+server.ts
 api/recordings/[id]/enhance/preview/+server.ts
 api/recordings/[id]/enhance/audio/+server.ts
 api/recordings/[id]/trim/+server.ts
+api/recordings/[id]/grid/+server.ts
+api/recordings/[id]/grid/runs/+server.ts
+api/recordings/[id]/grid/runs/[runId]/+server.ts
+api/recordings/[id]/grid/revisions/+server.ts
+api/recordings/[id]/grid/revisions/[revision]/+server.ts
 api/recordings/[id]/listens/+server.ts
 api/recordings/[id]/deletion-request/+server.ts
 api/youtube/+server.ts
@@ -198,6 +203,14 @@ du groupe (`canRestoreTrimmedAudio`, `403` sinon), `409` si la prise n'est pas r
 son son est amélioré. Les repères des commentaires sont décalés d'autant, la mesure est
 effacée. `DELETE /api/personal/[id]/trim` fait de même pour le propriétaire seul (`404` sinon).
 Passer par `src/lib/server/audio-trim.ts`.
+
+La **grille** d'une prise (`api/recordings/[id]/grid`) est groupe-scopée, tout membre, sur une prise avec piste audio
+(`400` sinon). `GET` rend un `GridState` (`src/lib/recording-grid-state.ts`) : grille enregistrée, dernière analyse, proposition ;
+il ne lance rien. `POST .../runs` (`{ meter?, bpm? }`) demande une analyse : `202`, `200` si la même existe déjà, `409` si une
+autre tourne. `GET .../runs/[runId]` la suit, `DELETE` l'arrête. `PATCH .../grid`
+(`{ source_version, expected_revision, document, run_id? }`, révision `0` la première fois) enregistre ; `409` avec
+`reason: 'revision'` et `state` si quelqu'un l'a fait entre-temps, `reason: 'source'` si le son a changé. `GET .../revisions`
+et `.../revisions/[revision]` relisent les versions remplacées. Passer par `src/lib/server/recording-grids.ts`.
 
 Une **écoute** (`POST /api/recordings/[id]/listens`, sans corps) est envoyée par le lecteur
 partagé quand 30 s d'une prise ont été lues (`src/lib/listen-meter.ts`). Tout membre, pour une
