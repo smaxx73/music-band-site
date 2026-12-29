@@ -44,9 +44,9 @@ FLATS = 'C Db D Eb E F Gb G Ab A Bb B'.split()
 FLAT_KEYS = {1, 3, 5, 8, 10}  # réb, mib, fa, lab, sib majeur
 
 
-def notes(path, model=MODEL):
+def notes(path, model=MODEL, threads=1):
     """Force de chaque note, dix fois par seconde. Le fichier est lu au fil de l'eau."""
-    net = Interpreter(model_path=str(model), num_threads=1)
+    net = Interpreter(model_path=str(model), num_threads=threads)
     net.allocate_tensors()
     source = net.get_input_details()[0]['index']
     target = next(o['index'] for o in net.get_output_details() if o['name'].endswith(':1'))

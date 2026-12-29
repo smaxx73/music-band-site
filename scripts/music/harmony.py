@@ -414,7 +414,7 @@ def analyze(job):
     del y
     key = key_of(held)
     # Déjà entendus sur la page de la prise : la grille part des mêmes accords, sans les recalculer.
-    events = (not stems and job.get('heard')) or chords.read(chords.notes(band))
+    events = (not stems and job.get('heard')) or chords.read(chords.notes(band, threads=2))
     sound = pitches(held)
     others = second_opinion(sound)
     names = chords.FLATS if any('b' in (name or '') for _, name in events) else chords.SHARPS

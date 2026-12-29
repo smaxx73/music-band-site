@@ -122,7 +122,7 @@
 	{:else if working}
 		<div class="progress">
 			<p role="status">
-				{#if server.state === 'queued'}En attente d’une autre analyse{:else}Séparation en cours, {percent} %{/if}
+				{#if server.state === 'queued'}En attente d’une autre séparation{:else}Séparation en cours, {percent} %{/if}
 				{#if server.requested_by}<span>· demandée par {server.requested_by}</span>{/if}
 			</p>
 			<progress max="100" value={server.state === 'queued' ? 0 : percent} aria-label="Séparation"></progress>

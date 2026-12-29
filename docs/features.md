@@ -572,7 +572,7 @@ Premier des outils d'amélioration audio branchés à la suite de l'upload.
   lance l’analyse musicale à l’ouverture de l’éditeur. La découpe perso garde la détection des blancs.
 - `POST /api/imports/[id]/music` vérifie à chaque appel le déposant, le groupe actif et
   l’état de l’import. La réponse 202 invite à redemander le résultat. Un seul calcul à la fois
-  par processus Node, dans l'ordre des demandes ; l'écran dit s'il attend derrière une autre analyse.
+  par processus Node (séparations des pistes à part), dans l'ordre des demandes ; l'écran dit s'il attend derrière une autre analyse.
   **Quitter la page n'arrête rien** : on retrouve le résultat en revenant, il reste en mémoire 24 h. Seuls
   « Arrêter et garder le découpage actuel » (`DELETE` de la même adresse) et l'abandon de l'import
   l'arrêtent, en file comme en cours. Une analyse arrêtée ne repart pas d'elle-même en rouvrant la page,
@@ -3505,8 +3505,9 @@ Couper la basse pour jouer la sienne, écouter la voix seule, vérifier ce que f
 
 - **À la demande**, par « Pistes » dans le bandeau du lecteur de `/recording/[id]` (`TakeStems.svelte`), une fois pour tout le
   groupe. Tout membre demande, arrête ou efface les pistes : elles se recalculent. Effacer demande confirmation (`warning`)
-- **Le calcul est long** : quelques minutes par prise, dans la même file que les autres analyses. L'écran dit la part faite, et on
-  peut quitter la page. Prises de 20 min au plus, avec piste audio. Ni enregistrement perso, ni lien d'écoute public. Pas de notification
+- **Le calcul est long** : quelques minutes par prise, une séparation à la fois. Elles ont leur propre file : reconnaître un envoi ou
+  analyser une grille n'attend pas derrière. L'écran dit la part faite, et on peut quitter la page. Prises de 20 min au plus, avec
+  piste audio. Ni enregistrement perso, ni lien d'écoute public. Pas de notification
 - **Régler** : par piste, un volume (0 à 150 %), « Couper », « Seule » (plusieurs à la fois), et le téléchargement en mp3. « Tout
   remettre » rend la prise. Les réglages sont à soi et ne se gardent pas ; panneau replié, le bouton dit « réglées »
 - **C'est la prise qui mène** (`StemMixer`, `src/lib/stem-mixer.svelte.ts`) : le lecteur partagé garde le temps, la forme d'onde, les

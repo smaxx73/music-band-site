@@ -26,6 +26,8 @@ type Job = {
 }
 const jobs = new Map<string, Job>()
 let queue = Promise.resolve()
+/** À part : reconnaître un envoi prend quelques secondes, et n'a pas à attendre des minutes derrière elles. */
+let separations = Promise.resolve()
 
 async function analyze(groupId: number, path: string, trim: number[], whole: boolean, signal?: AbortSignal): Promise<Result> {
 	const refs = await sql<{ id: number; song_id: number }[]>`
@@ -67,7 +69,7 @@ async function analyze(groupId: number, path: string, trim: number[], whole: boo
 	})
 }
 
-// Un seul calcul à la fois sur le VPS. Les requêtes de suivi partagent le même travail.
+// Un seul calcul à la fois sur le VPS, séparations à part. Les requêtes de suivi partagent le même travail.
 // Une page quittée n'arrête rien : on vient reprendre le résultat plus tard, d'où une journée.
 // Ne conserver que les repères et le nom du fichier, jamais le son ou les titres.
 export function musicJob(row: AudioImport, userId: number, restart = false): Job {
@@ -167,14 +169,14 @@ export function readHarmony(input: HarmonyInput, signal: AbortSignal, onStart: (
 }
 
 /**
- * Sépare une prise en pistes, à la demande d'un membre : même file, un calcul à la fois. Le plus
- * lourd de tous — quelques minutes, et 2,6 Go de mémoire au plus haut.
+ * Sépare une prise en pistes, à la demande d'un membre. Le plus lourd des calculs — quelques minutes,
+ * et 2,6 Go de mémoire au plus haut : une séparation à la fois, dans sa propre file.
  */
 export function separateStems(
 	input: { path: string; out: Record<string, string> },
 	signal: AbortSignal, onStart: () => Promise<void>, onProgress: (part: number) => void
 ): Promise<void> {
-	const task = queue.then(async () => {
+	const task = separations.then(async () => {
 		signal.throwIfAborted()
 		await onStart()
 		await new Promise<void>((done, reject) => {
@@ -192,12 +194,12 @@ export function separateStems(
 			worker.on('error', reject)
 			worker.on('close', (code) => code === 0 ? done() : reject(new Error(errors || `separate.py : ${code}`)))
 			worker.stdin.on('error', () => {}) // Le code de sortie en dira plus.
-			// Deux cœurs restent au site, et au-delà de quatre le gain est mince.
+			// Deux cœurs restent au site et aux autres analyses, et au-delà de quatre le gain est mince.
 			const threads = Math.max(1, Math.min(4, availableParallelism() - 2))
 			worker.stdin.end(JSON.stringify({ ...input, threads }))
 		})
 	})
-	queue = task.then(() => {}, () => {})
+	separations = task.then(() => {}, () => {})
 	return task
 }
 
