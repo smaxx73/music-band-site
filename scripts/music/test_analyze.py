@@ -1,6 +1,9 @@
+import tempfile
 import unittest
+import wave
+from pathlib import Path
 import numpy as np
-from analyze import continues, segments, split_blanks, suggestion, compare, features
+from analyze import analyze, continues, segments, split_blanks, suggestion, compare, features
 
 
 class MusicTest(unittest.TestCase):
@@ -106,6 +109,25 @@ class MusicTest(unittest.TestCase):
             result = analyze.analyze(dict(path='take', whole=True, cache=cache, refs=[dict(song_id=5)]))
         self.assertEqual(len(result['segments']), 1)
         self.assertEqual(result['segments'][0]['match']['completeness'], 'complete')
+
+    def test_recognizes_a_take_from_its_file(self):
+        """Du fichier au titre, comme après un envoi : lecture par ffmpeg et cache compris."""
+        def saved(path, seed):
+            t = np.arange(8000 * 60) / 8000
+            roots = np.random.default_rng(seed).integers(0, 12, 60)[t.astype(int)]
+            y = sum(np.sin(2 * np.pi * 220 * 2 ** ((roots + k) / 12) * t) for k in (0, 4, 7)) / 4
+            with wave.open(str(path), 'wb') as f:
+                f.setnchannels(1), f.setsampwidth(2), f.setframerate(8000)
+                f.writeframes((y * 32000).astype('<i2').tobytes())
+            return str(path)
+        with tempfile.TemporaryDirectory() as folder:
+            place = Path(folder)
+            refs = [dict(id=i, song_id=i, path=saved(place / f'{i}.wav', i), duration_s=60) for i in (1, 2)]
+            job = dict(path=saved(place / 'new.wav', 2), whole=True, trim=[], refs=refs, cache=folder + '/cache')
+            for _ in range(2):  # la seconde fois, depuis le cache
+                result = analyze(job)
+                self.assertEqual(result['references'], 2)
+                self.assertEqual(result['segments'][0]['match']['song_id'], 2)
 
     def test_completeness(self):
         from analyze import estimate

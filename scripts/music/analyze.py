@@ -29,8 +29,8 @@ STEM_DELAY = 1105
 
 def sound_of(path):
     """Le son d'un fichier, ou celui de plusieurs pistes séparées, additionnées."""
-    if isinstance(path, str):
-        return ['-i', path, '-map', '0:a:0']
+    if not isinstance(path, list):
+        return ['-i', str(path), '-map', '0:a:0']
     inputs = [part for stem in path for part in ('-i', stem)]
     mix = f'amix=inputs={len(path)}:normalize=0,atrim=start_sample={STEM_DELAY},asetpts=PTS-STARTPTS'
     return [*inputs, '-filter_complex', mix]
