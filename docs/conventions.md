@@ -210,7 +210,7 @@ src/
 │       ├── TakeStems.svelte       # pistes séparées d'une prise : demander, régler, couper, télécharger
 │       ├── TakeGrid.svelte        # grille d'une prise : demander l'analyse, lire, corriger, enregistrer
 │       ├── GridReference.svelte   # la grille d'une prise face à la référence du morceau : valider, comparer
-│       ├── SongReferenceGrid.svelte # onglet « Grille » d'un morceau : sa référence, en lecture
+│       ├── SongReferenceGrid.svelte # la grille de référence d'un morceau, en lecture (onglet « Feuille »)
 │       ├── SongTakesGrid.svelte   # « Ce qu'on joue » : grille commune aux prises, endroits qui diffèrent, validation
 │       ├── SongPractice.svelte    # « Travailler » : la feuille suit une prise, en pleine fenêtre
 │       ├── ChordDiagram.svelte    # schéma d'un accord, guitare ou clavier
@@ -256,7 +256,7 @@ src/
 │   ├── songs/+page.svelte         # liste + gestion référentiel (tout membre du groupe)
 │   ├── songs/[id]/+page.svelte
 │   ├── songs/[id]/travail/+page.svelte # travailler une prise, feuille à l'appui
-│   ├── songs/[id]/partition/+page.svelte # feuille de répétition du morceau
+│   ├── songs/[id]/partition/+page.svelte # atelier de la feuille de répétition (elle se lit sur songs/[id])
 │   ├── recording/[id]/+page.svelte
 │   ├── playlists/[id]/+page.svelte
 │   ├── setlists/+page.svelte

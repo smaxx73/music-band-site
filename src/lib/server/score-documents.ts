@@ -82,6 +82,22 @@ export async function sheetState(by: { id: number } | { song_id: number }): Prom
 	return row ?? null
 }
 
+/** La feuille d'un morceau du groupe actif, prête pour l'écran : ce qu'on peut en faire et ses originaux importés. */
+export async function songSheet(user: RoleBearer & { current_group_id: number | null }, songId: number) {
+	const document = await sheetState({ song_id: songId })
+	if (!document) return null
+	const [[row], originals] = await Promise.all([
+		sql<{ user_id: number | null }[]>`SELECT user_id FROM score_documents WHERE id = ${document.id}`,
+		sql<{ block_id: number; file_name: string; format: 'musicxml' | 'mxl'; warning: string | null }[]>`
+			SELECT block_id, file_name, format, warning FROM score_originals WHERE document_id = ${document.id}`
+	])
+	return {
+		...document,
+		can_delete: canDeleteScoreDocument(user, { song_id: songId, user_id: row?.user_id ?? null, group_id: user.current_group_id }),
+		originals: [...originals]
+	}
+}
+
 export type SheetSave =
 	| { ok: true; document: SheetState }
 	| { ok: false; reason: 'missing' }

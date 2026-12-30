@@ -3,7 +3,9 @@
 	let completenessFilter = $state('')
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import type { PageData } from './$types'
-	import { formatDateOnly, formatModifiedAt } from '$lib/date'
+	import { formatDateOnly } from '$lib/date'
+	import { isMeasured } from '$lib/chordpro'
+	import SongChartPrototype from '$lib/components/SongChartPrototype.svelte'
 	import SongDetails from '$lib/components/SongDetails.svelte'
 	import RecordingRow from '$lib/components/RecordingRow.svelte'
 	import AddToSetlistButton from '$lib/components/AddToSetlistButton.svelte'
@@ -30,7 +32,9 @@
 	import { qualityClass } from '$lib/quality'
 	import { recordingHref } from '$lib/recording-origin'
 	import { formatTimecode } from '$lib/youtube'
-	import { afterNavigate } from '$app/navigation'
+	import { tick } from 'svelte'
+	import { afterNavigate, replaceState } from '$app/navigation'
+	import { navigating, page } from '$app/state'
 	import { tabFromHash } from '$lib/page-tabs'
 	import { enhance } from '$app/forms'
 
@@ -156,17 +160,31 @@
 		song.key
 	].filter((v): v is string => !!v))
 
-	// Les mots de l'appli : les « partitions » sont les PDF ; la feuille de répétition met en
-	// page les paroles et les accords, elle va avec eux.
-	const tabs = ['Prises', 'Grille', 'Paroles', 'Partitions', 'Infos'] as const
-	let tab = $state<(typeof tabs)[number]>('Prises')
-	// Onglet « Grille » : la référence du morceau, ou ce que les prises ont en commun, dont on la tire.
+	// Tout ce qui s'écrit du morceau est dans « Feuille » : la feuille, ce que les prises en disent,
+	// les PDF. Les anciennes ancres y mènent.
+	const tabs = ['Prises', 'Feuille', 'Infos'] as const
+	type Tab = (typeof tabs)[number]
+	const tabOf = (hash: string): Tab | null => /^#(paroles|grille|partitions)$/.test(hash) ? 'Feuille' : tabFromHash(tabs, hash)
+	// Connu dès le départ en arrivant d'une autre page : revenir de l'atelier rend aussi l'endroit où l'on lisait.
+	// L'ancre se lit dans la barre d'adresse : « précédent » rend à SvelteKit l'adresse d'avant `replaceState`.
+	let tab = $state<Tab>((navigating.to && tabOf(location.hash)) || 'Prises')
+	/** L'onglet reste dans l'adresse, pour qu'on y revienne. */
+	function showTab(name: Tab) {
+		tab = name
+		replaceState(name === 'Prises' ? page.url.pathname : `#${name.toLowerCase()}`, page.state)
+	}
+
+	const measuredSheet = $derived(!!data.sheet?.manifest.some((block) => block.type === 'chordpro' && isMeasured(data.sheet?.contents[block.id] ?? '')))
+
+	// La grille d'après les prises : la référence du morceau, ou ce que les prises ont en commun, dont on la tire.
+	let gridOpen = $state(false)
 	let gridView = $state<'reference' | 'takes'>('reference')
+	let commonReady = $state(false)
 	const audioTakes = $derived(allRecordings.filter((r) => r.file_path))
 	/** Une fois ouverte, la grille commune reste montée : des choix en cours survivent au changement d'onglet. */
 	let takesSeen = $state(false)
-	const showsTakes = $derived(tab === 'Grille' && (gridView === 'takes' || (!data.reference && audioTakes.length > 1)))
-	$effect(() => { if (showsTakes) takesSeen = true })
+	const showsTakes = $derived(gridOpen && (gridView === 'takes' || (!data.reference && audioTakes.length > 1)))
+	$effect(() => { if (showsTakes && tab === 'Feuille') takesSeen = true })
 
 	// Par session, repliées : on déplie celle dont on veut réentendre les prises.
 	let bySession = $state(true)
@@ -181,18 +199,25 @@
 
 	// SvelteKit réutilise la page en passant d'un morceau à l'autre.
 	let displayedId: number | undefined
-	afterNavigate(({ to }) => {
+	afterNavigate(async ({ type }) => {
 		if (displayedId !== song.id) {
 			displayedId = song.id
 			tab = 'Prises'
 			bySession = true
 			opened = []
 			editing = false
+			gridOpen = false
 			gridView = 'reference'
 			takesSeen = false
+			commonReady = false
 		}
-		// Un onglet s'ouvre par son ancre : le programme d'une setlist vise les partitions.
-		tab = tabFromHash(tabs, to?.url.hash) ?? tab
+		// Un onglet s'ouvre par son ancre, et le programme d'une setlist vise les partitions.
+		const hash = location.hash
+		tab = tabOf(hash) ?? tab
+		if (hash === '#grille') gridOpen = true
+		if (type === 'popstate' || (hash !== '#grille' && hash !== '#partitions')) return
+		await tick()
+		document.getElementById(hash.slice(1))?.scrollIntoView()
 	})
 </script>
 
@@ -218,15 +243,6 @@
 			{#if !editing}
 				<PlayAllButton full tracks={tracks} label="Écouter toutes les prises de {song.title} à la suite" />
 				<span class="sleeve-now">{nowPlaying ?? ''}</span>
-				<!-- Au téléphone, « Travailler » prend sa place : la feuille reste dans « Paroles ». -->
-				<a class="btn btn-ghost mh-secondary" class:roomy={data.sheet?.measured && audioTakes.length} href="/songs/{song.id}/partition" title="Feuille de répétition">
-					<Icon name="sheet" size="0.9rem" /> <span class="mh-label">Feuille de répétition</span>
-				</a>
-				{#if data.sheet?.measured && audioTakes.length}
-					<a class="btn btn-ghost mh-secondary" href="/songs/{song.id}/travail" title="Travailler sur une prise, paroles et accords qui défilent">
-						<Icon name="headphones" size="0.9rem" /> <span class="mh-label">Travailler</span>
-					</a>
-				{/if}
 				<!-- Une setlist programme des morceaux, pas des prises : l'action appartient à
 				     la page du morceau, pas aux lignes de prises qui portent celle des playlists. -->
 				<AddToSetlistButton songId={song.id} songStatus={song.status} buttonClass="btn btn-ghost mh-secondary" />
@@ -340,55 +356,31 @@
 			</div>
 		{/if}
 
-		<PageTabs label="Rubriques du morceau" bind:value={tab} tabs={[{ name: 'Prises', count: allRecordings.length }, { name: 'Grille' }, { name: 'Paroles' }, { name: 'Partitions', count: data.attachments.length }, { name: 'Infos' }]} />
+		<div id="feuille" class="tabs">
+			<PageTabs label="Rubriques du morceau" bind:value={() => tab, showTab} tabs={[{ name: 'Prises', count: allRecordings.length }, { name: 'Feuille' }, { name: 'Infos' }]} />
+		</div>
 
-		{#if tab === 'Paroles'}
-			{#if data.sheet?.measured && audioTakes.length}
-				<a class="sheet-link" href="/songs/{song.id}/travail">
-					<Icon name="headphones" size="1.4rem" />
-					<span class="sheet-text">
-						<span class="sheet-title">Travailler sur une prise</span>
-						<span class="sheet-state">Les paroles et les accords suivent l’enregistrement</span>
-					</span>
-					<Icon name="chevron-right" />
-				</a>
-			{/if}
-			<a class="sheet-link" href="/songs/{song.id}/partition">
-				<Icon name="sheet" size="1.4rem" />
-				<span class="sheet-text">
-					<span class="sheet-title">Feuille de répétition</span>
-					<span class="sheet-state">
-						{#if data.sheet}
-							Modifiée {formatModifiedAt(data.sheet.updated_at)}{data.sheet.updated_by ? ` par ${data.sheet.updated_by}` : ''}
-						{:else}
-							Pas encore de feuille
-						{/if}
-					</span>
-				</span>
-				<Icon name="chevron-right" />
-			</a>
+		{#if tab === 'Feuille'}
+			{#key song.id}
+				<SongChartPrototype
+					embedded
+					songId={song.id}
+					songTitle={song.title}
+					songLyrics={song.lyrics}
+					songMusicNotes={song.music_notes}
+					songDuration={song.reference_duration_s}
+					songTempo={song.tempo_bpm}
+					initialSheet={data.sheet}
+					audioTakes={audioTakes.length}
+				/>
+			{/key}
 			{#if song.lyrics || song.music_notes}
-				<SongDetails lyrics={song.lyrics} musicNotes={song.music_notes} open />
-			{:else}
-				<p class="muted">Ni paroles ni accords sur la fiche. « Modifier » les ajoute ; la feuille de répétition les reprend.</p>
+				<section class="part">
+					<h2>Sur la fiche du morceau</h2>
+					<!-- Sans feuille, c'est tout ce qu'on a à lire : déplié. -->
+					{#key data.sheet === null}<SongDetails lyrics={song.lyrics} musicNotes={song.music_notes} open={!data.sheet} />{/key}
+				</section>
 			{/if}
-		{:else if tab === 'Grille'}
-			{#if data.reference && audioTakes.length > 1}
-				<div class="grid-views" role="group" aria-label="Grille du morceau">
-					<button type="button" aria-pressed={gridView === 'reference'} onclick={() => (gridView = 'reference')}>Référence</button>
-					<button type="button" aria-pressed={gridView === 'takes'} onclick={() => (gridView = 'takes')}>Ce qu’on joue</button>
-				</div>
-			{/if}
-			{#if !showsTakes}
-				<SongReferenceGrid songId={song.id} reference={data.reference} canRemove={data.can_remove_reference} take={representative(allRecordings)} />
-			{/if}
-		{:else if tab === 'Partitions'}
-			<SongAttachments
-				songId={song.id}
-				attachments={data.attachments}
-				user={data.user}
-				groupId={data.user?.current_group_id}
-			/>
 		{:else if tab === 'Infos'}
 			<dl class="facts-list">
 				<dt>Interprète</dt><dd>{credit.artist}</dd>
@@ -504,17 +496,57 @@
 	{/if}
 
 	<!-- Masquée et non démontée : des choix en cours survivent au changement d'onglet. -->
-	{#key song.id}
-		{#if takesSeen}
-			<div hidden={!showsTakes || editing}>
-				<SongTakesGrid
-					songId={song.id} reference={data.reference}
-					trackOf={(id) => { const r = allRecordings.find((r) => r.id === id); return r ? trackOf(r) : null }}
-					onvalidated={() => (gridView = 'reference')}
-				/>
+	{#if data.reference || audioTakes.length}
+		<section class="part" id="grille" hidden={tab !== 'Feuille' || editing}>
+			<button type="button" class="part-toggle" aria-expanded={gridOpen} aria-controls="grille-contenu" onclick={() => (gridOpen = !gridOpen)}>
+				<Icon name={gridOpen ? 'chevron-down' : 'chevron-right'} />
+				<span class="part-text">
+					<span class="part-title">Grille d’après les prises</span>
+					<span class="part-hint">Les accords entendus dans {audioTakes.length > 1 ? `vos ${audioTakes.length} prises` : 'votre prise'}, pour écrire la feuille ou la vérifier</span>
+				</span>
+			</button>
+			<div id="grille-contenu" class="part-body" hidden={!gridOpen}>
+				{#if (data.reference && audioTakes.length > 1) || (!measuredSheet && (data.reference || commonReady))}
+					<div class="grid-head">
+						{#if data.reference && audioTakes.length > 1}
+							<div class="grid-views" role="group" aria-label="Grille du morceau">
+								<button type="button" aria-pressed={gridView === 'reference'} onclick={() => (gridView = 'reference')}>Référence</button>
+								<button type="button" aria-pressed={gridView === 'takes'} onclick={() => (gridView = 'takes')}>Ce qu’on joue</button>
+							</div>
+						{/if}
+						{#if !measuredSheet && (data.reference || commonReady)}
+							<a class="btn btn-secondary btn-sm" href="/songs/{song.id}/partition?modifier&grille"><Icon name="pencil" /> Écrire la feuille avec cette grille</a>
+						{/if}
+					</div>
+				{/if}
+				{#if gridOpen && !showsTakes}
+					<SongReferenceGrid songId={song.id} reference={data.reference} canRemove={data.can_remove_reference} take={representative(allRecordings)} />
+				{/if}
+				{#key song.id}
+					{#if takesSeen}
+						<div hidden={!showsTakes}>
+							<SongTakesGrid
+								songId={song.id} reference={data.reference} bind:ready={commonReady}
+								trackOf={(id) => { const r = allRecordings.find((r) => r.id === id); return r ? trackOf(r) : null }}
+								onvalidated={() => (gridView = 'reference')}
+							/>
+						</div>
+					{/if}
+				{/key}
 			</div>
-		{/if}
-	{/key}
+		</section>
+	{/if}
+
+	{#if tab === 'Feuille' && !editing}
+		<div class="part" id="partitions">
+			<SongAttachments
+				songId={song.id}
+				attachments={data.attachments}
+				user={data.user}
+				groupId={data.user?.current_group_id}
+			/>
+		</div>
+	{/if}
 
 	<ConfirmDialog
 		open={ask.pending !== null}
@@ -543,7 +575,20 @@
 
 	.message-error { margin: 1rem 0; }
 
-	.grid-views { display: inline-flex; margin-bottom: var(--space-3); padding: 3px; border-radius: var(--radius-xl); background: var(--color-bg-muted); }
+	.tabs, .part { scroll-margin-top: calc(var(--top-bar-h) + var(--banners-h, 0px) + .5rem); }
+	.part { margin-top: 1.75rem; }
+	.part h2 { margin: 0 0 .5rem; font-size: var(--text-base); font-weight: 600; }
+	.part-toggle {
+		display: flex; align-items: center; gap: .75rem; width: 100%; padding: .75rem .9rem; text-align: left; cursor: pointer;
+		border: 1px solid var(--color-border-light); border-radius: var(--radius-card); background: var(--color-bg); color: var(--color-text); font: inherit;
+	}
+	.part-toggle:hover { border-color: var(--color-accent); }
+	.part-text { display: flex; flex-direction: column; min-width: 0; }
+	.part-title { font-weight: 600; }
+	.part-hint { color: var(--color-text-secondary); font-size: var(--text-sm); }
+	.part-body { margin-top: var(--space-3); }
+	.grid-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+	.grid-views { display: inline-flex; padding: 3px; border-radius: var(--radius-xl); background: var(--color-bg-muted); }
 	.grid-views button {
 		min-height: 36px; padding: 0 .9rem; border: 0; border-radius: var(--radius-lg); background: none;
 		color: var(--color-text-secondary); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer;
@@ -570,17 +615,7 @@
 	.featured-duration { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 	@container (max-width: 560px) { .featured-wave { display: none; } }
 
-	.sheet-link {
-		display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1rem; padding: 0.75rem 0.9rem;
-		background: var(--color-bg); border: 1px solid var(--color-border-light); border-radius: var(--radius-card);
-		color: var(--color-text); text-decoration: none;
-	}
-	@media (max-width: 640px) { .roomy { display: none; } }
-	.sheet-link:hover { border-color: var(--color-accent); }
-	.sheet-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-	.sheet-title { font-weight: 600; }
 	.measured { color: var(--color-text-secondary); font-size: var(--text-sm); }
-	.sheet-state { font-size: var(--text-xs); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 	.star { color: var(--color-accent-dark); }
 	.take { padding: .3rem .8rem; border-top: 1px solid var(--color-border-light); margin-top: .2rem; }

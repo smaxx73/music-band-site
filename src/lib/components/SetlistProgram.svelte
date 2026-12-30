@@ -32,7 +32,7 @@
 			</span>
 			<span class="links">
 				{#if item.has_sheet}
-					<a href="/songs/{item.song_id}/partition" title="Feuille de répétition" aria-label="Feuille de répétition de {item.song_title}"><Icon name="sheet" size="1.15rem" /></a>
+					<a href="/songs/{item.song_id}#feuille" title="Feuille de répétition" aria-label="Feuille de répétition de {item.song_title}"><Icon name="sheet" size="1.15rem" /></a>
 				{/if}
 				{#if item.attachment_count > 0}
 					<a href="/songs/{item.song_id}#partitions" title="Partitions PDF ({item.attachment_count})" aria-label="Partitions PDF de {item.song_title}"><Icon name="music" size="1.15rem" /></a>

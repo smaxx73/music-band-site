@@ -316,8 +316,7 @@ remplace le tout sans changer de morceau. Il prend en plus `expected_revision`, 
 `reason: 'practice'` et `loss` si « Travailler » la suivrait moins bien : renvoyer avec `accept: true` pour passer outre.
 `GET .../revisions` et `.../revisions/[revision]` relisent les versions remplacées ; en rétablir une est un `PATCH`. `originals/[blockId]` reçoit ou sert l'original
 MusicXML/MXL d'une mini-partition. Une feuille sans morceau reste à son auteur, admins
-seuls. La page `/songs/[id]/partition` charge la feuille elle-même, pour l'afficher en
-lecture dès le rendu. Passer par `src/lib/server/score-documents.ts`.
+seuls. La page du morceau et l'atelier la chargent eux-mêmes, par `songSheet`. Passer par `src/lib/server/score-documents.ts`.
 
 `POST /api/songs` répond `409` avec `{ error, song: { id, title, status } }` quand le titre
 existe déjà : un sélecteur qui crée un morceau à la volée choisit alors l'existant.

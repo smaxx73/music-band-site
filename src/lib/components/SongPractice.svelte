@@ -469,7 +469,7 @@
 					</select>
 				</label>
 			{/if}
-			<a class="sheet-link" href="/songs/{song.id}/partition" title="Feuille de répétition" aria-label="Feuille de répétition"><Icon name="sheet" size="1.15rem" /></a>
+			<a class="sheet-link" href="/songs/{song.id}#feuille" title="Feuille de répétition" aria-label="Feuille de répétition"><Icon name="sheet" size="1.15rem" /></a>
 		</div>
 	</header>
 
@@ -490,13 +490,13 @@
 					<p><strong>À corriger dans la feuille :</strong></p>
 					{#each sheet.errors.slice(0, 8) as fault}<p>{fault}</p>{/each}
 					{#if sheet.errors.length > 8}<p>et {sheet.errors.length - 8} autres.</p>{/if}
-					<p><a href="/songs/{song.id}/partition">Ouvrir la feuille</a></p>
+					<p><a href="/songs/{song.id}/partition?modifier">Modifier la feuille</a></p>
 				</div>
 			{/if}
 			{#if !sheet?.beats.length}
 				<div class="blank"><EmptyState icon="sheet" title={saved ? 'Cette feuille n’est pas encore en mesures' : 'Pas encore de feuille de répétition'}
-					text="Écrite en mesures, la feuille suit chaque prise du morceau. Dans l’atelier, « Partir de la grille » pose les sections et les accords ; il reste à placer les paroles.">
-					<a class="btn btn-primary" href="/songs/{song.id}/partition"><Icon name="sheet" /> Ouvrir la feuille</a>
+					text="Écrite en mesures, la feuille suit chaque prise du morceau. La grille tirée des prises en pose les sections et les accords ; il reste à placer les paroles.">
+					<a class="btn btn-primary" href="/songs/{song.id}#grille"><Icon name="sheet" /> Partir de la grille des prises</a>
 				</EmptyState></div>
 			{:else if !take}
 				<p class="notice">Ce morceau n’a pas de prise audio à suivre.</p>

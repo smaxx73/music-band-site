@@ -1164,17 +1164,23 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
   morceau**, à la teinte et à l'initiale qu'il a dans les listes (`SleeveDisc.svelte`). Une pochette déposée prend sa
   place : floutée en fond, nette à droite comme un album, le texte s'arrêtant avant elle
   (en haut à droite au téléphone). Ses commandes : « Tout écouter » (« Pause »,
-  « Reprendre »), la prise en cours nommée à côté, puis en icônes la feuille de répétition,
+  « Reprendre »), la prise en cours nommée à côté, puis en icônes
   « Ajouter à une setlist » et « Modifier ». Le ▶ enchaîne toutes les prises dans l'ordre
   de la page
 - **La prise mise en avant**, en carte sous le bandeau : la prise de référence (★), sinon
   la dernière, avec sa session (type, date), sa forme d'onde, sa durée et son ▶. C'est
   celle qu'on réécoute d'abord ; son titre mène au lecteur complet
-- **Onglets** : Prises · n, Grille (voir « Grille de référence d'un morceau » et « Ce qu'on joue »), Paroles, Partitions · n, Infos. Les mots de l'appli : les
-  « partitions » sont les PDF (`SongAttachments.svelte`) ; « Paroles » porte la feuille de
-  répétition (carte, avec sa dernière modification) et les paroles et accords de la fiche,
-  qu'elle met en page ; « Infos » relit la fiche (interprète, origine, statut, année,
-  tonalité, tempo, durée de référence) et propose de la modifier
+- **Trois onglets** : Prises · n, **Feuille**, Infos. « Infos » relit la fiche (interprète, origine, statut, année,
+  tonalité, tempo, durée de référence) et propose de la modifier. L'onglet reste dans l'adresse (`#feuille`), pour qu'on y
+  revienne d'une page ouverte depuis lui. Avant, Grille, Paroles et Partitions en faisaient trois de plus, qui disaient souvent
+  la même chose ; leurs ancres (`#grille`, `#paroles`, `#partitions`) mènent à « Feuille »
+- **« Feuille » rassemble ce qui s'écrit du morceau**, dans cet ordre :
+  - la **feuille de répétition**, à lire (voir « Feuille de répétition »), avec « Jouer » et « Modifier la feuille »
+  - **« Sur la fiche du morceau »** : ses deux champs libres, repliés quand il y a une feuille, dépliés sinon
+  - **« Grille d'après les prises »**, repliée : la grille de référence et « Ce qu'on joue ». C'est un outil pour écrire la feuille ou
+    la vérifier, plus une vue à part. « Écrire la feuille avec cette grille » ouvre l'atelier avec ses mesures et ses accords
+    (`/partition?modifier&grille`), tant que la feuille n'est pas en mesures
+  - les **partitions PDF**
 - **Les prises, par session et repliées** : une ligne par session (`TrackGroupRow.svelte`,
   la même que les morceaux d'une session) — feuillet de la session, son titre ou sa date,
   « Répétition · lieu », forme d'onde, nombre de prises et ▶. Comme en vue session, la
@@ -1284,7 +1290,7 @@ public de Deezer (API sans clé) les connaît.
 Une partition reçue d'un professeur, une grille imprimée, une tablature : le groupe les
 retrouve sur la page du morceau plutôt que dans une messagerie.
 
-- Section **« Partitions »** de `/songs/[id]`, sous les paroles (`SongAttachments.svelte`) :
+- Section **« Partitions »** de `/songs/[id]`, en bas de l'onglet « Feuille » (`SongAttachments.svelte`) :
   le nom du fichier, son poids, qui l'a déposé et quand. Le nom ouvre le PDF dans un nouvel
   onglet (lecteur du navigateur) ; le bouton à côté le télécharge sous son nom d'origine
 - **Tout membre** en dépose, comme il gère le reste du référentiel. « Ajouter un PDF »
@@ -1302,31 +1308,26 @@ retrouve sur la page du morceau plutôt que dans une messagerie.
   MusicXML n'est pas accepté ici — il s'importe dans la feuille de répétition, en
   mini-partition
 
-## Feuille de répétition (`/songs/[id]/partition`)
+## Feuille de répétition (`/songs/[id]#feuille`)
 
 Ce qu'on pose sur le pupitre : les paroles avec les accords placés au-dessus, les sections
 dans l'ordre du morceau, et au besoin quelques mesures de partition. Une feuille par
 morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et la modifie.
 
-- **Accès** : sur la page du morceau, le bouton de l'en-tête perd son libellé sous 720 px et
-  se perdait parmi trois autres icônes. Au téléphone (≤ 640 px), une **ligne pleine largeur**
-  sous l'en-tête le remplace : « Feuille de répétition » et son état (« Modifiée hier à 14:05
-  par Julie », « Pas encore de feuille »). Dans la liste `/songs`, un morceau qui a une feuille
-  porte un pictogramme qui y mène directement
-- **Elle se lit d'abord.** La page s'ouvre en **lecture** : la feuille mise en forme,
-  rendue avec la page, sans l'atelier. « Modifier » ouvre l'**édition** (blocs, source,
-  aperçu) ; « Enregistrer » y revient, « Annuler » abandonne tout après confirmation
-  `warning` — rien n'est appliqué avant. On vient la suivre en répétition bien plus souvent
-  que la corriger, comme une playlist ou le référentiel
-- **Bandeau « Pochette »** en lecture (`SongSleeve`, compact) : « Feuille de répétition » en
-  surtitre, le titre, la dernière modification, et la pochette du morceau s'il en a une. Ses
-  commandes : « Pupitre », puis en icônes « Imprimer / PDF » et « Modifier ». Les réglages de
-  lecture (Afficher, Colonnes, Transposer, clic) sont dans une barre soudée sous le bandeau. Ni
-  bandeau ni barre à l'impression : la feuille imprimée garde son titre simple
+- **Accès** : l'onglet « Feuille » du morceau. Dans la liste `/songs` et le programme d'une setlist, un morceau qui a une
+  feuille porte un pictogramme qui y mène directement
+- **Elle se lit d'abord**, mise en forme et rendue avec la page. On vient la suivre en répétition bien plus souvent que la corriger
+- **L'atelier a son adresse** (`/songs/[id]/partition?modifier`) : blocs, source, aperçu. « Enregistrer » et « Annuler » ramènent
+  à l'onglet ; rien n'est appliqué avant, et « Annuler » le demande (`warning`) s'il y a des changements. Sans `?modifier`,
+  l'ancienne adresse de la feuille mène à l'onglet
+- **« Jouer »**, l'action principale, demande comment : **avec une prise** (« Travailler », qui dit ce qui manque si la feuille n'est
+  pas en mesures) ou **sans prise** (le pupitre). Sans prise audio, il ouvre le pupitre. À côté, « Modifier la feuille » et
+  l'impression ; dessous, les réglages de lecture (Afficher, Colonnes, Transposer, clic) et « Versions précédentes »
+- **À l'impression, la feuille seule** : ni bandeau, ni onglets, ni ce qui la suit
 - **Transposer** en lecture décale les accords **et** les mini-partitions (`visualTranspose`
   d'abcjs), pour l'écran comme pour l'impression, sans toucher la feuille enregistrée. Pour
   réécrire les accords d'un bloc, c'est « Appliquer au bloc » en édition
-- **Dernière modification** sous le titre : « Modifiée aujourd'hui à 14:05 par Julie »,
+- **Dernière modification** au-dessus de la feuille : « Modifiée aujourd'hui à 14:05 par Julie »,
   « hier à 09:12 », « le 17 sept. à 12:35 » (`formatModifiedAt`, `src/lib/date.ts`), la
   date complète au survol ; en édition, l'aperçu dit « Enregistrée … ». Tout membre
   modifie la feuille : la date seule ne dit pas à qui demander ce qui a changé. Moment et
@@ -1389,7 +1390,7 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
   - Un seul clic pour la lecture et le pupitre : ouvrir le pupitre ne le coupe pas.
     « Modifier » l'arrête. Pas de temps fort : la fiche ne dit pas la mesure, et un
     accent sur le mauvais temps gênerait plus qu'un clic égal
-- **Pupitre** (action principale de la lecture) : la feuille seule, en plein écran, pour
+- **Pupitre** (« Jouer », « Sans prise ») : la feuille seule, en plein écran, pour
   une tablette posée sur le pupitre ou un écran au bout de la salle. Ni navigation, ni
   barre du haut, ni mini-lecteur ; une colonne qui défile. L'écran est **gardé allumé**
   (Wake Lock, comme à l'enregistrement, et l'écran dit quand le navigateur ne le permet
@@ -1559,8 +1560,9 @@ Du ChordPro, avec des barres (`readMeasuredSheet`, `src/lib/measured-sheet.ts`, 
   - Une feuille modifiée entre-temps par un autre membre n'est jamais écrasée : la page la recharge, et l'on recommence
   - Prise jouée dans un autre ton : la fenêtre est dans le ton de la feuille, et le dit
   - Ni les paroles, ni les mesures ne se changent là : c'est l'atelier
-- **On y arrive** par « Travailler » : page du morceau, onglet « Paroles », feuille, bandeau du lecteur d'une prise. Seulement si la
-  feuille est en mesures (`hasMeasuredSheet`, `src/lib/server/practice.ts`)
+- **On y arrive** par « Jouer », « Avec une prise », dans l'onglet « Feuille » du morceau, et par « Travailler » dans le bandeau du
+  lecteur d'une prise, si la feuille est en mesures (`hasMeasuredSheet`, `src/lib/server/practice.ts`). Sinon, la page mène à la
+  grille des prises, d'où l'écrire
 - Le son passe par le lecteur partagé : une écoute y compte comme ailleurs. L'écran reste allumé pendant la lecture
 - **Limite** : la page vaut ce que vaut la grille de la prise. Un premier temps mal placé s'y entend tout de suite ; c'est là qu'il se corrige
 
@@ -2265,7 +2267,7 @@ prise du 12 mars, on programme « Sunny », et le jour venu on la jouera.
 - **Programme** (`SetlistProgram.svelte`) : numéro, pochette, titre, puis tonalité, tempo et
   compositeur **s'ils sont connus** — une colonne de tirets n'aiderait personne —, statut d'un
   morceau pas encore au répertoire, liens vers la **feuille de répétition** et les **partitions
-  PDF** quand il y en a (`/songs/[id]#partitions` ouvre l'onglet), durée et, dessous, la **durée
+  PDF** quand il y en a (`/songs/[id]#partitions` y mène), durée et, dessous, la **durée
   jouée à la fin de ce morceau** (`runningTimes`, `src/lib/setlist-running-time.ts`). Elle prend
   « ≈ » dès la première durée inconnue, et le garde ensuite
 - « Ajouter des morceaux au programme », en dernière ligne, ouvre l'édition et le choix
@@ -3564,7 +3566,7 @@ première.
   Une par morceau : la remplacer demande confirmation (`warning`) et nomme ce qu'on remplace
 - **Une copie, en mesures et en temps** (`song_grids`, migration 076), jamais en secondes : chaque prise a son tempo. Corriger
   la prise d'origine ne la change pas, « Mettre à jour la référence » le propose. Supprimer la prise ne l'emporte pas
-- **La lire** : onglet « Grille » du morceau (`/songs/[id]#grille`), avec la prise d'où elle vient, et de quoi la copier pour la
+- **La lire** : « Grille d'après les prises », dans l'onglet « Feuille » du morceau (`/songs/[id]#grille`), avec la prise d'où elle vient, et de quoi la copier pour la
   feuille de répétition. Elle s'y établit aussi à partir de plusieurs prises, voir « Ce qu'on joue ». **Retirer** : qui l'a validée et les admins du groupe (`canDeleteGroupContent`)
 - **Comparer** : la page d'une prise dit la part de mesures semblables, que sa grille soit proposée, enregistrée ou en cours
   de correction. « Comparer » marque les mesures : **différente** (« réf. A B »), **en plus**, et à leur place celles qui
@@ -3587,7 +3589,7 @@ première.
 Une reprise a déjà sa grille. Une composition se cherche : il faut entendre ce qu'on joue, voir ce qui change d'une prise à
 l'autre, puis fixer une façon de jouer.
 
-- **Où** : onglet « Grille » du morceau (`SongTakesGrid.svelte`). Avec une référence, une bascule « Référence / Ce qu'on joue ».
+- **Où** : « Grille d'après les prises », dans l'onglet « Feuille » du morceau (`SongTakesGrid.svelte`). Avec une référence, une bascule « Référence / Ce qu'on joue ».
   « Analyser les prises » écoute celles qui n'ont pas de grille, une à la fois, 30 au plus, les plus récentes d'abord ; tout membre
   la lance ou l'arrête, et on peut quitter la page. Il faut deux prises
 - **La grille commune** (`gatherTakes`, `src/lib/takes-grid.ts`) : les prises sont recalées sur l'une d'elles, dite « Structure de la

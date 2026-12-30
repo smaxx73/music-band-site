@@ -4,20 +4,19 @@
 	let { data }: { data: PageData } = $props()
 </script>
 
-<svelte:head><title>Feuille de répétition — {data.song.title}</title></svelte:head>
+<!-- L'atelier : la feuille se lit dans l'onglet « Feuille » du morceau. -->
+<svelte:head><title>{data.sheet ? 'Modifier' : 'Créer'} la feuille — {data.song.title}</title></svelte:head>
 {#key data.song.id}
 	<SongChartPrototype
 		songId={data.song.id}
 		songTitle={data.song.title}
 		songLyrics={data.song.lyrics}
 		songMusicNotes={data.song.music_notes}
-		songDuration={data.song.reference_duration_s}
-		songTempo={data.song.tempo_bpm}
-		songCoverVersion={data.song.cover_version}
 		initialSheet={data.sheet}
+		withGrid={data.with_grid}
 	>
 		{#snippet breadcrumb()}
-			<nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="/songs">Morceaux</a> / <a href="/songs/{data.song.id}">{data.song.title}</a> / <span>Feuille de répétition</span></nav>
+			<nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="/songs">Morceaux</a> / <a href="/songs/{data.song.id}#feuille">{data.song.title}</a> / <span>{data.sheet ? 'Modifier' : 'Créer'} la feuille</span></nav>
 		{/snippet}
 	</SongChartPrototype>
 {/key}

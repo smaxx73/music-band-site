@@ -21,8 +21,10 @@ Appliquer `migrations/078_score_revisions.sql`, puis reconstruire l'image de l'a
 
 - **Travailler chez soi sur une prise** — les paroles et les accords défilent avec l'enregistrement, au temps où le groupe les a
   joués. Touchez une ligne pour y aller, ralentissez jusqu'à moitié, faites tourner une section, et affichez les schémas de guitare
-  ou de clavier, celui de l'accord en cours et les suivants. « Travailler » paraît sur le morceau et sur ses prises dès que sa
-  feuille de répétition est écrite en mesures.
+  ou de clavier, celui de l'accord en cours et les suivants. Il faut que la feuille de répétition soit écrite en mesures. On y va par
+  « Jouer », « Avec une prise », dans l'onglet « Feuille » du morceau, ou par « Travailler » sur une prise.
+- **Page d'un morceau plus simple** — trois onglets au lieu de cinq : Prises, Feuille, Infos. « Feuille » montre directement la feuille
+  de répétition, avec « Jouer » et « Modifier la feuille ». La grille tirée de vos prises et les partitions PDF sont juste dessous.
 - **Feuille de répétition en mesures** — dans l'atelier, « Partir de la grille » pose les sections, les mesures et les accords du
   morceau : il ne reste que les paroles à placer. Une même feuille suit toutes les prises, à leur tempo et dans leur ton.
 - **Schémas de guitare** — chaque accord a d'office sa position classique. Pour une autre, touchez l'accord dans l'atelier de la

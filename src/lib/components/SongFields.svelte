@@ -222,7 +222,7 @@
 		     reprennent la prise et la playlist, la feuille en part à sa création. -->
 		<p class="form-hint sheet-hint">
 			Pour placer les accords au-dessus des paroles, découper en sections ou ajouter
-			quelques mesures de partition : « Feuille de répétition », sur la page du morceau.
+			quelques mesures de partition : onglet « Feuille » de la page du morceau.
 			À sa création, elle reprend ces deux champs.
 		</p>
 	</details>

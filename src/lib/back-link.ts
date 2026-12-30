@@ -18,7 +18,7 @@ const PAGE_LABELS: [RegExp, string][] = [
 	[/^\/recording\/\d+$/, 'Prise'],
 	[/^\/songs$/, 'Morceaux'],
 	[/^\/songs\/\d+$/, 'Morceau'],
-	[/^\/songs\/\d+\/partition$/, 'Feuille'],
+	[/^\/songs\/\d+\/partition$/, 'Atelier'],
 	[/^\/playlists$/, 'Playlists'],
 	[/^\/playlists\/\d+$/, 'Playlist'],
 	[/^\/setlists$/, 'Setlists'],

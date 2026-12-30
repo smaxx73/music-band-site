@@ -251,9 +251,9 @@ affiché, saisie du nom exigée, puis cascade complète (contenu + fichiers audi
                     le formulaire « Nouvelle date »
 /sessions/[id]      détail session → morceaux groupés → prises
 /songs              liste + gestion du référentiel de morceaux (tout membre du groupe actif)
-/songs/[id]         historique d'un morceau toutes sessions confondues + modification de sa fiche, grille de référence, partitions PDF
-/songs/[id]/partition  feuille de répétition du morceau : lecture, pupitre plein écran,
-                    « Modifier » pour l'atelier
+/songs/[id]         un morceau : ses prises toutes sessions confondues, sa feuille de répétition (`#feuille` : lecture, pupitre,
+                    grille d'après les prises, partitions PDF), sa fiche
+/songs/[id]/partition  atelier de la feuille (`?modifier`) ; sans ce paramètre, mène à `#feuille`
 /songs/[id]/travail travailler une prise : paroles et accords de la feuille qui la suivent (`?prise=`)
 /recording/[id]     lecteur waveform + commentaires (`?t=1:23` ouvre au repère,
                     `#comment-<id>` cible un commentaire, `?depuis=morceau` : ouverte

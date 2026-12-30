@@ -67,7 +67,7 @@
 {#snippet actions()}
 	<!-- Seulement quand la feuille existe : le raccourci vaut aussi indication. -->
 	{#if song.has_sheet}
-		<a class="sheet-shortcut" href="/songs/{song.id}/partition" title="Feuille de répétition" aria-label="Feuille de répétition de {song.title}">
+		<a class="sheet-shortcut" href="/songs/{song.id}#feuille" title="Feuille de répétition" aria-label="Feuille de répétition de {song.title}">
 			<Icon name="sheet" size="1.1rem" />
 		</a>
 	{/if}

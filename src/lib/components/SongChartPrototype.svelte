@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { scrollBehavior } from '$lib/motion'
 	import { onMount, tick, untrack, type Snippet } from 'svelte'
-	import { beforeNavigate, goto } from '$app/navigation'
+	import { afterNavigate, beforeNavigate, goto, invalidateAll } from '$app/navigation'
 	import { chartSections, chordProTitle, chordRows, collapseEmpty, isMeasured, lineBars, lyricLines, parseChordPro, withoutBars, type SheetView } from '$lib/chordpro'
 	import type { SheetLoss } from '$lib/practice'
 	import { gridToChordPro, readMeasuredSheet } from '$lib/measured-sheet'
@@ -13,7 +13,7 @@
 	import GuitarShapes from '$lib/components/GuitarShapes.svelte'
 	import MetronomeControl from '$lib/components/Metronome.svelte'
 	import SheetVersions from '$lib/components/SheetVersions.svelte'
-	import SongSleeve from '$lib/components/SongSleeve.svelte'
+	import Menu from '$lib/components/Menu.svelte'
 	import { Metronome } from '$lib/metronome.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import type { ConfirmRequest } from '$lib/confirm-submit.svelte'
@@ -52,7 +52,9 @@
 		songDuration = null,
 		songTempo = null,
 		initialSheet = null,
-		songCoverVersion = null,
+		embedded = false,
+		audioTakes = 0,
+		withGrid = false,
 		breadcrumb
 	}: {
 		songId?: number | null
@@ -64,10 +66,14 @@
 		songDuration?: number | null
 		/** Tempo de référence du morceau (BPM) : la feuille propose un clic à ce tempo. */
 		songTempo?: number | null
-		/** Version de la pochette du morceau : le bandeau de lecture la montre. */
-		songCoverVersion?: number | null
 		/** Feuille du morceau déjà enregistrée, chargée avec la page. */
 		initialSheet?: Sheet | null
+		/** Dans l'onglet « Feuille » du morceau, pour la lire. Sinon, pour un morceau, c'est l'atelier. */
+		embedded?: boolean
+		/** Combien de prises la feuille pourrait suivre. */
+		audioTakes?: number
+		/** Ouvrir l'atelier sur la grille du morceau, écrite en mesures. */
+		withGrid?: boolean
 		breadcrumb?: Snippet
 	} = $props()
 
@@ -129,10 +135,12 @@ K:D
 	const flats = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
 	const noteIndex: Record<string, number> = { C: 0, 'B#': 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, Fb: 4, F: 5, 'E#': 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11, Cb: 11 }
 
-	// Une feuille se lit d'abord : on vient la suivre en répétition bien plus souvent
-	// que la corriger. « Modifier » ouvre l'atelier, comme une playlist ou /songs.
-	// Une feuille libre (sans morceau) n'a pas de page de lecture tant qu'aucune n'est ouverte.
-	let mode = $state<'read' | 'edit'>(untrack(() => songId ? 'read' : 'edit'))
+	// Une feuille se lit d'abord : on vient la suivre en répétition bien plus souvent que la
+	// corriger. Celle d'un morceau se lit sur sa page, et l'atelier a son adresse. Une feuille
+	// libre, elle, passe de l'un à l'autre sur place.
+	let mode = $state<'read' | 'edit'>(untrack(() => embedded ? 'read' : 'edit'))
+	let root = $state<HTMLElement>()
+	let playOpen = $state(false)
 	// Transposition de lecture : ne touche pas la feuille, sert à qui joue avec un capo.
 	let readTranspose = $state(0)
 	// Part de la feuille affichée en lecture : le chanteur n'a que faire des accords, le
@@ -253,8 +261,12 @@ K:D
 		// La feuille d'un morceau arrive avec la page ; seules les feuilles libres se listent.
 		if (!songId) void loadDocuments()
 		loadStagePrefs()
+		if (songId && !embedded) {
+			void catchUp()
+			if (withGrid) void insertGrid()
+		}
 		// Sortir du plein écran par le navigateur (Échap, geste) referme le pupitre.
-		const onFullscreenChange = () => { if (stage && !document.fullscreenElement) closeStage() }
+		const onFullscreenChange = () => { if (stage && !document.fullscreenElement) leaveStage() }
 		// Le verrou d'écran tombe quand l'onglet passe en arrière-plan : on le reprend au retour.
 		const onVisibility = () => { if (stage && document.visibilityState === 'visible') void acquireStageWakeLock() }
 		document.addEventListener('fullscreenchange', onFullscreenChange)
@@ -281,6 +293,17 @@ K:D
 			void goto(target)
 		})
 	})
+
+	let fromSong = false
+	afterNavigate(({ from }) => { fromSong = from?.url.pathname === `/songs/${songId}` })
+
+	/** Sort de l'atelier vers la feuille, à lire. Par l'historique si l'on en vient : « précédent » n'y ramène pas. */
+	function toReading() {
+		if (!songId) { mode = 'read'; return }
+		leaving = true
+		if (fromSong) history.back()
+		else void goto(`/songs/${songId}#feuille`, { replaceState: true })
+	}
 
 	// L'atelier ne montre pas le clic : il ne doit pas y battre sans moyen de l'arrêter.
 	$effect(() => {
@@ -528,6 +551,7 @@ K:D
 	// « Enregistrer », comme à l'édition d'une session.
 	async function cancelEditing() {
 		if (dirty && !(await ask(discardRequest))) return
+		if (songId) { toReading(); return }
 		if (documentId) showSaved()
 		else resetToStart()
 		// Ce qu'un autre a enregistré entre-temps est désormais la feuille du groupe.
@@ -605,7 +629,7 @@ K:D
 	}
 
 	async function saveAndRead() {
-		if (await saveAsked()) mode = 'read'
+		if (await saveAsked()) toReading()
 	}
 
 	// --- À deux sur la même feuille ---
@@ -624,7 +648,7 @@ K:D
 		if (!conflict) return
 		const id = conflict.id
 		if (dirty && !(await ask({ ...discardRequest, title: 'Prendre sa version ?', message: 'Tes changements ne sont enregistrés nulle part : ils seront perdus.', confirmLabel: 'Prendre sa version' }))) return
-		try { adopt(await fetchDocument(id)); saveError = null; mode = 'read' }
+		try { adopt(await fetchDocument(id)); saveError = null; toReading() }
 		catch (error) { saveError = error instanceof Error ? error.message : 'Ouverture impossible.' }
 	}
 
@@ -643,7 +667,7 @@ K:D
 			viewing = version
 			documentTitle = version.title; blocks = version.manifest; blockContent = version.contents
 			selectedId = blocks[0]?.id ?? 1
-			window.scrollTo({ top: 0, behavior: scrollBehavior() })
+			root?.scrollIntoView({ behavior: scrollBehavior() })
 		} catch (error) { saveError = error instanceof Error ? error.message : 'Version illisible.' }
 	}
 
@@ -666,6 +690,8 @@ K:D
 		const refused = !!conflict
 		await openDocument(documentId)
 		if (refused) saveError = 'Quelqu’un vient de modifier la feuille : la voici. L’ancienne version n’a pas été rétablie.'
+		// La page garde la feuille d'avant : changer d'onglet la remontrerait.
+		if (embedded) await invalidateAll()
 	}
 
 	async function deleteDocument() {
@@ -683,7 +709,8 @@ K:D
 			documents = documents.filter((item) => item.id !== documentId)
 			resetToStart()
 			markSaved()
-			mode = songId ? 'read' : 'edit'
+			if (songId) { toReading(); return }
+			mode = 'edit'
 			if (documents.length) await openDocument(documents[0].id)
 		} catch (error) { saveError = error instanceof Error ? error.message : 'Suppression impossible.' }
 		finally { deleting = false }
@@ -711,10 +738,12 @@ K:D
 			const reference: SongReference | null = await apiJson(await fetch(`/api/songs/${songId}/grid`))
 			const grid = reference ? showSongGrid(reference.grid)
 				: ((await apiJson(await fetch(`/api/songs/${songId}/takes-grid`))) as SongTakesState).common?.grid
-			if (!grid) { gridError = 'Ce morceau n’a pas encore de grille. Son onglet « Grille » en tire une de ses prises.'; return }
+			if (!grid) { gridError = 'Ce morceau n’a pas encore de grille. Sur sa page, onglet « Feuille », « Grille d’après les prises » en tire une.'; return }
 			const id = newBlockId()
-			const index = Math.max(0, blocks.findIndex((block) => block.id === selectedId) + 1)
-			blocks = [...blocks.slice(0, index), { id, type: 'chordpro', label: 'Feuille en mesures' }, ...blocks.slice(index)]
+			// Une feuille neuve s'ouvre sur un bloc vide : la grille prend sa place.
+			const kept = documentId ? blocks : blocks.filter((block) => blockContent[block.id]?.trim())
+			const index = Math.max(0, kept.findIndex((block) => block.id === selectedId) + 1)
+			blocks = [...kept.slice(0, index), { id, type: 'chordpro', label: 'Feuille en mesures' }, ...kept.slice(index)]
 			blockContent = { ...blockContent, [id]: gridToChordPro(grid) }
 			selectedId = id; selectedNoteIndex = null; transpose = 0
 		} catch (error) { gridError = error instanceof Error ? error.message : 'Grille illisible.' }
@@ -850,7 +879,10 @@ K:D
 		} catch { stageWakeLockOk = false }
 	}
 
+	let pageScroll = 0
 	async function openStage() {
+		playOpen = false
+		pageScroll = window.scrollY
 		stage = true
 		scrolling = false
 		// Par défaut à chaque ouverture : une vitesse choisie à la main vaut pour une
@@ -869,6 +901,13 @@ K:D
 		stageWakeLock?.release().catch(() => {})
 		stageWakeLock = null
 		if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+	}
+
+	/** Le pupitre prend la place de la feuille : la page raccourcit, et perdrait l'endroit où l'on était. */
+	async function leaveStage() {
+		closeStage()
+		await tick()
+		window.scrollTo({ top: pageScroll, behavior: 'instant' })
 	}
 
 	function changeColumns(value: string) {
@@ -1016,7 +1055,7 @@ K:D
 	// Les pédales de tourne-page Bluetooth envoient des flèches ou PageDown/PageUp.
 	function onStageKeydown(event: KeyboardEvent) {
 		if (!stage || event.altKey || event.ctrlKey || event.metaKey) return
-		if (event.key === 'Escape') { event.preventDefault(); closeStage(); return }
+		if (event.key === 'Escape') { event.preventDefault(); void leaveStage(); return }
 		const target = event.target as HTMLElement
 		if (target.closest('select, input, textarea')) return
 		if (event.key === ' ') {
@@ -1329,7 +1368,7 @@ K:D
 	     conteneur de gravure à la fois (abcTargets). -->
 	<div class="stage" class:stage-dark={stageDark} bind:this={stageEl} style:--stage-scale={stageScale} role="dialog" aria-modal="true" aria-label="Pupitre — {documentTitle}">
 		<div class="stage-bar">
-			<button class="btn btn-ghost btn-sm" onclick={closeStage} title="Échap"><Icon name="close" /> Quitter</button>
+			<button class="btn btn-ghost btn-sm" onclick={leaveStage} title="Échap"><Icon name="close" /> Quitter</button>
 			<strong class="stage-title">{documentTitle}</strong>
 			<div class="stage-controls">
 				<div class="stage-group" role="group" aria-label="Taille du texte">
@@ -1367,31 +1406,37 @@ K:D
 		</div>
 	</div>
 {:else if mode === 'read'}
-	<main class="page page-wide sheet">
+	<svelte:element this={embedded ? 'section' : 'main'} class={['sheet', { 'page page-wide': !embedded }]} aria-label={embedded ? 'Feuille de répétition' : undefined} bind:this={root}>
 		{@render breadcrumb?.()}
-		{#if songId}
-			<!-- La feuille d'un morceau porte son bandeau, comme sa page : on sait d'où l'on
-			     vient. Les réglages de lecture se rangent dessous, sur une barre claire. -->
-			<div class="sheet-band">
-				<SongSleeve
-					compact
-					songId={songId ?? null}
-					kicker="Feuille de répétition"
-					title={documentTitle}
-					visualKey="song-{songId}"
-					meta={updatedLabel && documentId ? [`${viewing ? 'Version enregistrée' : 'Modifiée'} ${updatedLabel}`] : []}
-					coverUrl={songCoverVersion ? `/api/songs/${songId}/cover?v=${songCoverVersion}` : null}
-				>
-					{#snippet actions()}
-						{#if documentId}
-							<button type="button" class="sleeve-btn" onclick={openStage}><Icon name="fullscreen" size="0.95rem" /> Pupitre</button>
-							{#if measured?.beats.length && !viewing}<a class="sleeve-btn" href="/songs/{songId}/travail" title="Paroles et accords suivent une prise du morceau"><Icon name="headphones" size="0.95rem" /> Travailler</a>{/if}
-							<button type="button" class="btn btn-ghost mh-secondary" onclick={printDocument} title="Imprimer / PDF"><Icon name="printer" /> <span class="mh-label">Imprimer / PDF</span></button>
-							{#if !viewing}<button type="button" class="btn btn-ghost mh-secondary" onclick={startEditing} title="Modifier"><Icon name="pencil" /> <span class="mh-label">Modifier</span></button>{/if}
-						{/if}
-					{/snippet}
-				</SongSleeve>
-				{#if documentId}
+		{#if embedded}
+			{#if documentId}
+				<div class="sheet-band">
+					<div class="sheet-head">
+						<p class="sheet-updated" title={documentUpdatedAt ? formatDateTimeFull(viewing?.updated_at ?? documentUpdatedAt) : undefined}>{#if updatedLabel}{viewing ? 'Version enregistrée' : 'Modifiée'} {updatedLabel}{/if}</p>
+						<div class="sheet-actions">
+							{#if audioTakes && !viewing}
+								<Menu bind:open={playOpen} --menu-min-width="17rem">
+									{#snippet trigger(menu)}
+										<button {...menu} type="button" class="btn btn-primary"><Icon name="play" /> Jouer <Icon name="chevron-down" size="0.9rem" /></button>
+									{/snippet}
+									<a class="menu-item" role="menuitem" href="/songs/{songId}/travail">
+										<Icon name="headphones" />
+										<span class="menu-item-text"><span class="menu-item-title">Avec une prise</span>
+											<span class="menu-item-hint">{measured?.beats.length ? 'Paroles et accords suivent l’enregistrement' : 'Il faut d’abord l’écrire en mesures'}</span></span>
+									</a>
+									<button type="button" class="menu-item" role="menuitem" onclick={openStage}>
+										<Icon name="fullscreen" />
+										<span class="menu-item-text"><span class="menu-item-title">Sans prise</span>
+											<span class="menu-item-hint">Au pupitre, en plein écran</span></span>
+									</button>
+								</Menu>
+							{:else}
+								<button type="button" class="btn btn-primary" onclick={openStage} title="Au pupitre, en plein écran"><Icon name="play" /> Jouer</button>
+							{/if}
+							{#if !viewing}<a class="btn btn-secondary edit-sheet" href="/songs/{songId}/partition?modifier"><Icon name="pencil" /> Modifier la feuille</a>{/if}
+							<button type="button" class="btn btn-ghost btn-icon" onclick={printDocument} title="Imprimer / PDF" aria-label="Imprimer / PDF"><Icon name="printer" /></button>
+						</div>
+					</div>
 					<div class="sheet-tools">
 						{#if hasChords}{@render viewSelect()}{/if}{@render columnsSelect()}
 						{#if canTranspose}
@@ -1402,9 +1447,9 @@ K:D
 						{#if metronome}<MetronomeControl {metronome} />{/if}
 						{#if documentRevision > 1}<button type="button" class="btn-link btn-link-muted versions-link" onclick={() => (versionsOpen = true)}>Versions précédentes</button>{/if}
 					</div>
-				{/if}
-			</div>
-			<!-- Le papier n'a que faire du bandeau : un titre, sa date, ses réglages. -->
+				</div>
+			{/if}
+			<!-- Le papier n'a que faire des boutons : un titre, sa date, ses réglages. -->
 			<header class="print-head">
 				<h1>{documentTitle}</h1>
 				{#if updatedLabel && documentUpdatedAt}<p class="sheet-updated">{viewing ? 'Version enregistrée' : 'Modifiée'} {updatedLabel}</p>{/if}
@@ -1459,10 +1504,11 @@ K:D
 				{#if songLyrics?.trim() || songMusicNotes?.trim()}
 					<p>Elle partira des {songLyrics?.trim() && songMusicNotes?.trim() ? 'paroles et des accords' : songLyrics?.trim() ? 'paroles' : 'accords'} déjà saisis dans la fiche du morceau.</p>
 				{/if}
-				<button class="btn btn-primary" onclick={startEditing}><Icon name="plus" /> Créer la feuille</button>
+				{#if embedded}<a class="btn btn-primary" href="/songs/{songId}/partition?modifier"><Icon name="plus" /> Créer la feuille</a>
+				{:else}<button class="btn btn-primary" onclick={startEditing}><Icon name="plus" /> Créer la feuille</button>{/if}
 			</div>
 		{/if}
-	</main>
+	</svelte:element>
 {:else}
 	<main class="composer" aria-labelledby="composer-title">
 		{@render breadcrumb?.()}
@@ -1608,14 +1654,13 @@ K:D
 
 	/* Lecture : la feuille seule, dans une colonne de lecture. */
 	.sheet-band { margin-bottom: 1.25rem; }
-	.sheet-band :global(.sleeve-banner) { margin-bottom: 0; }
-	.sheet-band:has(.sheet-tools) :global(.sleeve-banner) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-	/* Soudée au bandeau, comme la carte du lecteur sous celui d'une prise. */
-	.sheet-tools {
-		display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; padding: .7rem 1.1rem;
-		border: 1px solid var(--color-border-light); border-top: 0; border-radius: 0 0 var(--radius-card) var(--radius-card);
-		background: var(--color-bg-subtle);
-	}
+	.sheet-band { border: 1px solid var(--color-border-light); border-radius: var(--radius-card); background: var(--color-bg-subtle); }
+	.sheet-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; padding: .7rem 1.1rem; }
+	.sheet-head .sheet-updated { margin: 0; }
+	.sheet-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+	.sheet-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; padding: .6rem 1.1rem; border-top: 1px solid var(--color-border-light); }
+	/* Au téléphone, les trois commandes tiennent sur une ligne. */
+	@media (max-width: 640px) { .sheet-head, .sheet-tools { padding-inline: .8rem; } .sheet-actions { gap: .4rem; } .edit-sheet :global(svg) { display: none; } }
 	.print-head { display: none; }
 	.sheet-header h1 { margin-top: .15rem; } .sheet-updated { margin-top: .2rem; color: var(--color-text-muted); font-size: var(--text-xs); } .print-settings { display: none; } .read-transpose { display: flex; align-items: center; gap: .4rem; color: var(--color-text-secondary); font-size: var(--text-sm); } .read-transpose select { padding: .3rem .4rem; }
 	.sheet .message-error, .sheet > .abc-error { margin-bottom: 1rem; }
@@ -1714,6 +1759,8 @@ K:D
 		.composer, .sheet { box-sizing: border-box; max-width: none; margin: 0; padding: 12mm 14mm; color: #000; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 		.composer-header, .document-tools, .block-list, .editor-panel, .preview-tabs, .load-error, .score-scroll-hint, .sheet-header .page-actions, .sheet-header .eyebrow, .choice { display: none !important; }
 		.sheet-header, .print-head { margin-bottom: 0; padding: 0 0 5mm; border-bottom: 1px solid #222; } .sheet-header h1, .print-head h1 { font-size: 16pt; margin: 0; }
+		/* Dans l'onglet du morceau, seule la feuille s'imprime. */
+		:global(main:has(> .sheet)) { max-width: none !important; margin: 0 !important; padding: 0 !important; } :global(main:has(> .sheet) > :not(.sheet)) { display: none !important; }
 		.sheet-band { display: none !important; } .print-head { display: block; }
 		.multi { column-width: auto; column-gap: 8mm; }
 		.sheet-body { border: 0; border-radius: 0; overflow: visible; background: #fff; } .sheet-body .rendered { padding: 5mm 0; }
