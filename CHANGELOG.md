@@ -17,6 +17,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [4.2.0] — 2026-12-30
+
 Aucune migration. Reconstruire l'image de l'application.
 
 - **Ce qu'on joue, d'une prise à l'autre** — dans l'onglet « Grille » d'un morceau, BandStash écoute toutes ses prises, en tire la
