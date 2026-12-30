@@ -18,6 +18,7 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 ## [Non publié]
 
 Appliquer `migrations/078_score_revisions.sql` et `migrations/079_song_text.sql`, dans cet ordre, puis reconstruire l'image de l'application.
+Pour relire les accords des prises déjà analysées : `docker compose exec -T app node scripts/music/chords.mjs --all`.
 
 - **Un seul écran pour jouer** — « Jouer », dans l'onglet « Feuille » du morceau, remplace le pupitre. Choisissez à côté du titre : avec une prise,
   ou sans. Sans prise, une feuille écrite en mesures avance au tempo du morceau, avec un clic qui peut compter une mesure avant de
@@ -46,6 +47,8 @@ Appliquer `migrations/078_score_revisions.sql` et `migrations/079_song_text.sql`
 - **Une feuille de répétition ratée se rattrape** — chaque enregistrement garde la version d'avant : relisez-la et rétablissez-la
   depuis « Versions précédentes ». Si quelqu'un a modifié la feuille en même temps que vous, vous choisissez laquelle garder. Et si
   « Jouer » doit la suivre moins bien, une question le dit avant d'enregistrer.
+- **Accords diminués** — l'analyse d'une prise sait maintenant les reconnaître : « C° » au lieu de « Cm ». Ils sont soulignés dans la grille,
+  à vérifier à l'oreille, et ne se confondent plus avec un accord mineur quand vous comparez vos prises. La septième s'ajoute à la main.
 - Les accords « Fadd9 » et « Faug » sont maintenant reconnus dans une grille et dans une feuille.
 
 ## [4.2.0] — 2026-12-30

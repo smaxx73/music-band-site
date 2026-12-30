@@ -3462,8 +3462,8 @@ La feuille dit la grille **écrite**, la prise montre les accords **joués**. Ri
 - **À l'écran** : « Grille et accords », sous le lecteur de `/recording/[id]`, déplie une bande (`TakeChords.svelte`) qui suit la
   lecture. L'accord en cours est allumé, au tiers de la bande, pour lire ceux qui viennent ; en toucher un y va ; la
   largeur dit la durée
-- **Majeur, mineur ou quinte**, en notation anglaise comme les feuilles : `F#m`, et `B5` quand la tierce ne s'entend pas
-  assez pour trancher. Dièses ou bémols selon la tonalité entendue ; « – » là où rien ne joue. Une septième ou un sus4 se
+- **Majeur, mineur, diminué ou quinte**, en notation anglaise comme les feuilles : `F#m`, `C°`, et `B5` quand la tierce ne s'entend
+  pas assez pour trancher. Dièses ou bémols selon la tonalité entendue ; « – » là où rien ne joue. Une septième ou un sus4 se
   lit comme l'accord le plus proche : la reconnaissance n'y est pas assez sûre
 - **L'écran dit que c'est automatique, à vérifier à l'oreille.** Cette lecture ne se corrige pas : c'est la grille de la
   prise qui se corrige (voir plus bas), et elle prend la place de la bande dès qu'elle existe
@@ -3472,6 +3472,12 @@ La feuille dit la grille **écrite**, la prise montre les accords **joués**. Ri
 - **Comment** (`scripts/music/chords.py`) : un petit modèle libre, Basic Pitch (Spotify, Apache 2.0), dit quelles notes
   sonnent, dix fois par seconde. Chaque instant est comparé aux 24 accords, la basse comptant davantage, et la suite la
   plus plausible est retenue. Tout reste sur le serveur
+- **Accord diminué** : un accord lu mineur s'écrit `C°` quand la quinte diminuée ressort nettement plus que la quinte juste
+  (`FIFTH`, `chords.py`). Sa septième n'est jamais écrite, elle s'entend trop peu : `C°7` se complète à la main. Réglé sur
+  « D'Allemagne » (Bm, C°7, C#, confirmé à l'oreille) : trouvé 13 fois sur 14, une fausse alerte sur 38 prises de quatre autres
+  morceaux, aucune sur 19 prises de cinq morceaux gardés pour le contrôle. **Un seul morceau** en a un : à revoir sur un deuxième.
+  Dans « D'Allemagne » même, deux à trois marques de plus par prise ne sont pas confirmées, surtout sur des accords mineurs où
+  passe une quinte diminuée, et le même enchaînement dans les deux autres tons se lit encore mineur ou majeur
 - **Pourquoi pas Librosa seule** : les deux ont été comparés sur 16 prises de 5 morceaux dont le groupe a écrit la grille,
   et qui n'ont servi à aucun réglage. Fondamentale juste 83 % du temps contre 80,5 %, majeur ou mineur compris 73 % contre
   71 %, et moins de quintes sans tierce (27 % contre 37 %). Les fondre en une seule lecture n'a rien ajouté (82 % et 72 %).
@@ -3501,7 +3507,7 @@ prise** : c'est son temps à elle, et deux prises du même morceau ne tombent ja
   mêmes voisins (`halves`, `harmony.py`) : isolée, elle se confond avec un accord joué en avance. Contrôlé sur 36 prises,
   seules les quatre du morceau concerné ont changé
 - **Ce qu'elle dit ne pas savoir** : une barre en tirets, premier temps incertain ; un accord souligné, Librosa entend une
-  autre fondamentale. Leur nombre est dit au-dessus de la grille ; « Aller à la suivante » les
+  autre fondamentale, ou l'accord est lu diminué (« C° ou Cm ? »). Leur nombre est dit au-dessus de la grille ; « Aller à la suivante » les
   parcourt en lecture, « Suivante à vérifier » en correction. Là où rien ne bat, un passage **libre** : un accord par case,
   sans numéro de mesure
 - Le son analysé est celui d'avant amélioration. S'il change pendant le calcul, le résultat est jeté
@@ -3564,6 +3570,8 @@ première.
   **manquent**. « Écart suivant » y mène
   - Les deux suites de temps sont recalées l'une sur l'autre : un couplet sauté ou une intro plus longue ne rend pas fausse la
     suite. Une prise partielle n'est pas fausse non plus : ce qu'elle ne joue pas au début ou à la fin est dit à part
+  - **Diminué et mineur** sont deux accords différents, ici comme dans « Ce qu'on joue » et face à la feuille ; `B°`, `Bdim7` et `Bm7b5`
+    n'en font qu'un
   - **Ne compte pas comme un écart** : une tierce qu'on n'entend pas (`B5` pour `Bm`), une septième, une basse, un accord posé
     un temps plus tôt ou plus tard, un passage que l'une des deux grilles laisse libre
   - **Jouée dans un autre ton** : la référence est transposée, l'écran dit de combien. **Premier temps décalé** : dit à part

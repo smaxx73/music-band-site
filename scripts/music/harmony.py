@@ -251,7 +251,7 @@ def trusted(clues, count, short=None):
 
 
 def pitch_class(name):
-    root = name.rstrip('m5')
+    root = name.rstrip('m5°')
     return (chords.SHARPS if root in chords.SHARPS else chords.FLATS).index(root)
 
 
@@ -266,9 +266,12 @@ def during(events, a, b):
 
 
 def chord(name, other, names):
-    """Un accord de la grille. `alt` : Librosa y entend une autre fondamentale, à vérifier."""
+    """Un accord de la grille. `alt` : l'autre lecture possible, à vérifier. Librosa y entend une autre
+    fondamentale ; un accord diminué, que ses gabarits ignorent, se confond avec le mineur."""
     result = dict(symbol=name or 'N')
-    if name and other and pitch_class(name) != pitch_class(other):
+    if name and name.endswith('°'):
+        result['alt'] = name[:-1] + 'm'
+    elif name and other and pitch_class(name) != pitch_class(other):
         result['alt'] = names[pitch_class(other)] + other[len(other.rstrip('m5')):]
     return result
 

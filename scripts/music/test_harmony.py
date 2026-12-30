@@ -115,6 +115,11 @@ class PureTest(unittest.TestCase):
         self.assertEqual(harmony.chord('Bb', 'A#5', names), dict(symbol='Bb'))
         self.assertEqual(harmony.chord(None, 'C', names), dict(symbol='N'))
 
+    def test_a_diminished_chord_is_to_be_checked_against_the_minor(self):
+        for other in ('Cm', 'D#m', None):
+            self.assertEqual(harmony.chord('C°', other, harmony.chords.SHARPS), dict(symbol='C°', alt='Cm'))
+        self.assertEqual(harmony.pitch_class('C#°'), 1)
+
     def test_an_early_chord_does_not_move_the_bar(self):
         at = np.arange(0, 16, .5)
         events = [[0, 'Am'], [1.85, 'F'], [4, 'C'], [6, 'G'], [8, 'Am']]

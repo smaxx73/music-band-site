@@ -330,7 +330,7 @@ dans docs/features.md.
   mode expert, reconnexion audio, coupe
   d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, accords d'une prise, pistes séparées, grille d'une prise, comparaison avec la grille de référence, grille commune aux prises, feuille en mesures, écarts entre feuille et référence, versions d'une feuille, positions de guitare, texte ajusté à un cadre),
   lancés par `pnpm test`. Ni routes, ni composants, ni SQL
-- Accords au-delà du majeur, du mineur et de la quinte (septièmes, sus, renversements), correction à la main des accords entendus,
+- Accords au-delà du majeur, du mineur, du diminué et de la quinte (septièmes, sus, renversements), correction à la main des accords entendus,
   feuille de répétition remplie d'office : non. La correction se fait dans la grille. Voir « Accords d'une prise » dans docs/features.md
 - Grille d'une prise : sections acquises sans validation, noms tirés des paroles ou de la feuille, accords séparés par instrument, analyse d'un enregistrement perso,
   accords repris d'une prise à l'autre (seules les sections de la référence se reportent, à valider), barres corrigées ou choix gardés en cours de route sur la page du morceau, grille écrite collée depuis un texte : non. Voir « Grille d'une prise » dans docs/features.md

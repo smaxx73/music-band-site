@@ -66,6 +66,15 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(self.names((4, bare)), ['A5'])
         self.assertEqual(self.names((3, triad(5)), (4, bare), (3, triad(5))), ['D', 'A5', 'D'])
 
+    def test_a_diminished_fifth_is_said(self):
+        # si m, do dim7 (do à la basse), do# : l'enchaînement de D'Allemagne
+        dim = [A4 - 21, A4 + 3, A4 + 6, A4 + 9]
+        for held in (dim, dim + [A4 + 12]):
+            self.assertEqual(self.names((3, triad(2, True)), (3, held), (3, triad(4)))[1], 'C°')
+
+    def test_a_passing_flat_fifth_is_still_minor(self):
+        self.assertEqual(self.names((2, triad(0, True)), (.5, triad(0, True) + [A4 + 6]), (2, triad(0, True))), ['Am'])
+
     def test_silence_has_no_chord(self):
         self.assertEqual(self.names((3, []), (4, triad(0)), (3, [])), [None, 'A', None])
 

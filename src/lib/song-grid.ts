@@ -72,13 +72,13 @@ export const pitchOf = (symbol: string) => pitch(symbol.slice(0, 2))
 
 const REST = 12
 const UNKNOWN = 13
-/** Ce que l'analyse sait entendre : une fondamentale, et une tierce ou son absence. */
-export type Heard = { root: number; third: 'major' | 'minor' | null }
+/** Ce que l'analyse sait entendre : une fondamentale, et une tierce ou son absence. `dim` : mineure, sous une quinte diminuée. */
+export type Heard = { root: number; third: 'major' | 'minor' | 'dim' | null }
 export function heard(symbol: string | null): Heard {
 	if (symbol === null) return { root: UNKNOWN, third: null }
 	if (symbol === 'N') return { root: REST, third: null }
 	const [, note, rest] = symbol.match(/^([A-G][#b]?)(.*)$/)!
-	const third = /^(5|7?sus)/.test(rest) ? null : /^(m(?!aj)|-|dim|°|ø)/.test(rest) ? 'minor' : 'major'
+	const third = /^(5|7?sus)/.test(rest) ? null : /^(dim|°|ø|(m(?!aj)|-)7?\(?b5)/.test(rest) ? 'dim' : /^(m(?!aj)|-)/.test(rest) ? 'minor' : 'major'
 	return { root: pitch(note), third }
 }
 /** Une septième, une basse ou une tierce qu'on n'entend pas ne font pas un autre accord. */
@@ -108,7 +108,9 @@ function likeness(a: Beat, b: Beat, shift: number): number {
 	if (a.root === UNKNOWN || b.root === UNKNOWN) return .2 + bar
 	if (a.root === REST || b.root === REST) return (a.root === b.root ? 1 : -.6) + bar
 	if (a.root !== (b.root + shift) % 12) return -1 + bar
-	return (a.third === b.third || a.third === null || b.third === null ? 1 : -.2) + bar
+	// Diminué ou mineur : un écart à montrer, pas de quoi recaler les deux grilles autrement.
+	const plain = (third: Heard['third']) => (third === 'dim' ? 'minor' : third)
+	return (plain(a.third) === plain(b.third) || a.third === null || b.third === null ? 1 : -.2) + bar
 }
 
 /**

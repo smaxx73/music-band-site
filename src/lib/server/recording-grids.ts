@@ -17,7 +17,7 @@ import type { GridRun, GridState } from '$lib/recording-grid-state'
 // gardent (`recording_grids`) ne se mélangent pas. Seul un enregistrement écrit la grille.
 
 /** À changer avec harmony.py : une proposition d'une ancienne version se recalcule. */
-const ANALYSIS_VERSION = 6
+const ANALYSIS_VERSION = 7
 
 export type AudioTake = {
 	id: number

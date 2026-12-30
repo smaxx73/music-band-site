@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { shiftDownbeat } from '../src/lib/recording-grid.ts'
-import { compareGrids, showSongGrid, songGridFrom } from '../src/lib/song-grid.ts'
+import { agrees, compareGrids, heard, showSongGrid, songGridFrom } from '../src/lib/song-grid.ts'
 
 const four = { numerator: 4, denominator: 4 }
 /** Une prise à partir de ses mesures : « Bm » ou « Bm G » (un accord par moitié). */
@@ -137,4 +137,16 @@ test('la référence s’affiche comme une grille, et redonne la même référen
 	assert.deepEqual(songGridFrom(shown), reference)
 	const real = songGridFrom(JSON.parse(readFileSync(new URL('./fixtures/grid-prise-5.json', import.meta.url))))
 	assert.deepEqual(songGridFrom(showSongGrid(real)), real)
+})
+
+test('un accord diminué n’est pas un accord mineur, quelle que soit son écriture', () => {
+	const same = (a, b) => agrees(heard(a), heard(b))
+	for (const symbol of ['B°', 'Bdim', 'Bdim7', 'B°7', 'Bø', 'Bm7b5', 'Bm7(b5)']) {
+		assert.ok(same(symbol, 'B°'), symbol)
+		assert.ok(!same(symbol, 'Bm'), symbol)
+		assert.ok(same(symbol, 'B5'), symbol)
+	}
+	for (const symbol of ['Bm', 'Bm7', 'Bm9', 'B-7']) assert.ok(same(symbol, 'Bm'), symbol)
+	const result = compareGrids(take(SONG.map((bar, i) => (i === 4 ? 'B°' : bar)), PARTS), reference)
+	assert.deepEqual(kinds(result, 'changed'), ['b5'])
 })

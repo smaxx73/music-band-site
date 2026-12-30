@@ -33,6 +33,10 @@ MIN_S = .5
 # Écart minimal entre les deux tierces pour trancher : en deçà, l'accord s'écrit « B5 ». Plus
 # haut, un accord sur deux perdrait son majeur ou son mineur sans qu'on se trompe moins.
 THIRD = .05
+# De combien la quinte diminuée doit dépasser la quinte juste pour qu'un accord mineur s'écrive « B° ».
+# Réglé sur 7 prises d'un morceau qui en a un et 38 prises de quatre morceaux qui n'en ont pas : à ,05,
+# cinq fausses alertes sur ces 38, une seule ici. Au-delà, l'accord lui-même se perd.
+FIFTH = .08
 
 TRIADS = np.zeros((24, 12))
 for root in range(12):
@@ -136,9 +140,14 @@ def spelling(rows):
 
 
 def quality(tones, root):
-    """Majeur, mineur, ou quinte seule quand aucune des deux tierces ne ressort."""
+    """Majeur, mineur, diminué, ou quinte seule quand aucune des deux tierces ne ressort. La septième
+    d'un accord diminué s'entend trop peu pour être écrite."""
     minor, major = tones[(root + 3) % 12], tones[(root + 4) % 12]
-    return '5' if abs(major - minor) < THIRD else 'm' if minor > major else ''
+    if abs(major - minor) < THIRD:
+        return '5'
+    if major > minor:
+        return ''
+    return '°' if tones[(root + 6) % 12] - tones[(root + 7) % 12] > FIFTH else 'm'
 
 
 def read(rows):

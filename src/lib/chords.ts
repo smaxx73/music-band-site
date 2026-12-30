@@ -1,6 +1,6 @@
 // Accords entendus dans une prise, tels que les écrit scripts/music/chords.py.
 
-/** Début en secondes, et l'accord (« B », « Bm », ou « B5 » sans tierce nette) ; `null` là où rien ne joue. */
+/** Début en secondes, et l'accord (« B », « Bm », ou « B° » diminué, « B5 » sans tierce nette) ; `null` là où rien ne joue. */
 export type HeardChord = [at: number, name: string | null]
 
 export type ChordSpan = { at: number; end: number; name: string | null }

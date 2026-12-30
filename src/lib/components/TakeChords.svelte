@@ -12,6 +12,7 @@
 
 	const spans = $derived(chordSpans(chords, duration))
 	const bareFifths = $derived(chords.some(([, name]) => name?.endsWith('5')))
+	const diminished = $derived(chords.some(([, name]) => name?.endsWith('°')))
 	const current = $derived(chordIndexAt(chords, time))
 	let strip = $state<HTMLElement | null>(null)
 
@@ -42,6 +43,9 @@
 </div>
 {#if bareFifths}
 	<p class="legend">« 5 » : la tierce ne s'entend pas assez pour dire majeur ou mineur.</p>
+{/if}
+{#if diminished}
+	<p class="legend">« ° » : accord diminué. La septième, s'il y en a une, n'est pas écrite.</p>
 {/if}
 
 <style>

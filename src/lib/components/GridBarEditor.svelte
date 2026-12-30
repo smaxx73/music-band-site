@@ -106,7 +106,7 @@
 		{/if}
 		{#each doubts as chord (chord.offset_ms)}
 			<p class="doubt">
-				{showChord(chord.symbol)} ou {showChord(chord.alt ?? null)} ? Les deux analyses ne s’accordent pas.
+				{showChord(chord.symbol)} ou {showChord(chord.alt ?? null)} ? {chord.symbol?.endsWith('°') ? 'Accord diminué ou mineur : la quinte se vérifie à l’oreille.' : 'Les deux analyses ne s’accordent pas.'}
 				<button type="button" class="btn-link" onclick={() => onchange(setPulseChord(grid, barId, pulseOf(bar, chord), chord.alt))}>Prendre {showChord(chord.alt ?? null)}</button>
 			</p>
 		{/each}
