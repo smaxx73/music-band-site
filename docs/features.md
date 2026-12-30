@@ -362,8 +362,8 @@ fait perdre le fil, surtout au téléphone en répétition.
   trou, comme à la suppression d'une prise — on ne renumérote pas
 - Un morceau « À nommer » vidé de sa dernière prise **disparaît** avec le déplacement :
   il n'existait que pour la porter. Pas s'il est programmé dans une setlist ou à une date, ni un morceau
-  nommé — quelqu'un l'a choisi —, ni s'il porte ce qu'on y a mis : paroles, notes
-  musicales, pochette, feuille de répétition, partition PDF, grille de référence, ou la suggestion dont il est issu
+  nommé — quelqu'un l'a choisi —, ni s'il porte ce qu'on y a mis : notes
+  de jeu, pochette, feuille de répétition, partition PDF, grille de référence, ou la suggestion dont il est issu
 - `/songs` marque ces morceaux d'une étiquette « à nommer » et propose un filtre dédié,
   pour qu'ils ne s'accumulent pas sans qu'on le voie
 
@@ -993,7 +993,7 @@ date ». Rien n'y change de place d'une vue à l'autre ; au téléphone, « Nouv
 - La carte des présents dit « 4 sur 6 présents » (sur la liste de la session ; avant la
   date, « prévus » sur les membres du groupe), et « 1 à vérifier » s'il reste des cases
   inconnues
-- **Pas de paroles ni de notes musicales** sous les morceaux : on vient ici réécouter et
+- **Pas de paroles ni de notes de jeu** sous les morceaux : on vient ici réécouter et
   comparer des prises, et des paroles dépliées sous chaque morceau poussaient les prises
   hors de l'écran. Elles se lisent sur la page du morceau, sur la prise et en playlist
 - **Photo de bandeau** : voir « Photo de bandeau d'une session » plus bas
@@ -1176,7 +1176,7 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
   la même chose ; leurs ancres (`#grille`, `#paroles`, `#partitions`) mènent à « Feuille »
 - **« Feuille » rassemble ce qui s'écrit du morceau**, dans cet ordre :
   - la **feuille de répétition**, à lire (voir « Feuille de répétition »), avec « Jouer » et « Modifier la feuille »
-  - **« Sur la fiche du morceau »** : ses deux champs libres, repliés quand il y a une feuille, dépliés sinon
+  - les **notes de jeu** de la fiche, s'il y en a
   - **« Grille d'après les prises »**, repliée : la grille de référence et « Ce qu'on joue ». C'est un outil pour écrire la feuille ou
     la vérifier, plus une vue à part. « Écrire la feuille avec cette grille » ouvre l'atelier avec ses mesures et ses accords
     (`/partition?modifier&grille`), tant que la feuille n'est pas en mesures
@@ -1200,7 +1200,7 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
 - **La fiche du morceau s'y modifie** : « Modifier » dans le bandeau (ou dans « Infos »)
   ouvre sous le bandeau le même formulaire que le tableau de `/songs` (`SongFields.svelte`,
   recherche Deezer comprise) — titre, compositeur, tonalité, statut, reprise, année,
-  durée, paroles et accords. Les commandes du bandeau et les onglets s'effacent le temps
+  durée, tempo, notes de jeu. Les commandes du bandeau et les onglets s'effacent le temps
   de l'édition ; rien n'est appliqué avant « Enregistrer », « Annuler » rend la fiche telle
   qu'elle était. « Supprimer le morceau » s'y trouve aussi, aux mêmes conditions qu'en
   `/songs` : sans prise, après confirmation `danger`, puis retour au référentiel. Les deux
@@ -1345,7 +1345,7 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
   - **Paroles** : les accords retirés, les sections gardées. Une ligne qui ne portait que
     des accords disparaît, et les **mini-partitions** aussi — presque toujours des passages
     instrumentaux. Des accords écrits sans crochets (« Intro : D G A », fréquent dans les
-    infos musicales reprises de la fiche) ne se distinguent pas du texte et restent
+    textes venus de l'ancienne fiche) ne se distinguent pas du texte et restent
   - **Accords** : une rangée d'accords par ligne de paroles, en colonnes de largeur fixe
     pour qu'ils s'alignent d'une rangée à l'autre. Les rangées identiques qui se suivent
     n'en font qu'une, suivie de « ×2 ». ChordPro ne dit pas où tombent les mesures : on
@@ -1454,17 +1454,16 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
   - Pas de raccourci clavier : Ctrl+Alt est AltGr sur un clavier français Windows — celui
     qui tape `[` et `{` —, Option tape des caractères sur Mac, et les combinaisons
     restantes sont prises par le navigateur
-- **Fiche et feuille.** La fiche du morceau garde ses deux champs libres, « Paroles » et
-  « Accords / infos musicales » (`songs.lyrics`, `songs.music_notes`) : ce sont eux que
-  reprennent la page d'une prise, la playlist en cours de lecture et l'envoi d'une prise.
-  La feuille est la mise en page de répétition. Une feuille **neuve part de la fiche** —
-  un bloc par champ rempli, le texte libre étant déjà du ChordPro valide —, au lieu de
-  faire tout retaper. Ensuite, les deux ne se synchronisent pas : « Reprendre la fiche du
-  morceau », en édition, insère de nouveau ses deux champs tels qu'ils sont, pour une fiche
-  complétée depuis. Le formulaire de `/songs` le rappelle sous ces deux champs
+- **Un seul texte par morceau** : les paroles et les accords s'écrivent dans la feuille, nulle part ailleurs. La page d'une prise et la
+  playlist la relisent. La fiche garde des **notes de jeu** (`songs.music_notes`) : son du clavier, qui joue quoi. Elles
+  s'écrivent avec la fiche et se lisent sous la feuille
+  - Avant la migration 079, la fiche avait ses propres paroles, qui finissaient par dire autre chose. Sans feuille, elles en sont
+    devenues une. Avec une feuille, elle est restée, et le texte de la fiche est la plus ancienne de ses versions précédentes
+    (« Paroles et accords de l'ancienne fiche », version 0). Des notes ne sont parties que les lignes déjà mot pour mot dans la feuille
+  - `songs.lyrics` n'est plus lue ni écrite ; elle reste en base le temps de vérifier la reprise
 - **Une édition ratée se rattrape** : tout membre modifie la feuille, et les autres travaillent dessus
   - **Versions précédentes** (`score_document_revisions`, migration 078) : chaque enregistrement garde la feuille qu'il remplace, avec
-    son auteur et sa date, sans limite (les 50 dernières se listent). Le lien paraît sous le bandeau dès la première modification.
+    son auteur et sa date, sans limite (les 50 dernières se listent). Le lien paraît dès qu'il y en a une.
     Tout membre en **relit** une à la place de la feuille, puis la **rétablit** : elle redevient celle du groupe, et celle qu'elle
     remplace rejoint les précédentes. Un enregistrement sans changement n'en crée pas
   - **À deux en même temps** : chacun enregistre par-dessus la version qu'il a ouverte (`revision`), sinon `409`. Le second voit qui a
@@ -1478,7 +1477,7 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
   - L'original MusicXML d'une partition retirée est gardé, pour qu'une version rétablie le retrouve. Un numéro de bloc ne sert donc
     qu'une fois (`last_block_id`)
 - **Suppression** réservée à son auteur et aux admins du groupe (`canDeleteScoreDocument`),
-  en édition, confirmation `danger`. Les paroles et accords de la fiche restent,
+  en édition, confirmation `danger`. Les notes de jeu de la fiche restent,
   les versions précédentes non
 - La feuille reste au groupe quand le compte de son auteur disparaît (migration 043) ; elle
   part avec le morceau. Elle compte parmi ce qu'on a mis dans un morceau « À nommer » :
@@ -1635,10 +1634,11 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
   c'est le geste attendu
 - **Bandeau du lecteur**, en bas de sa carte : à gauche ce qui touche au son (« Son
   amélioré · Comparer », proposition d'amélioration, recadrage à rétablir), à droite
-  **Paroles**, **Grille et accords** et **Pistes**, qui se déplient sous la carte — hors de la partie
+  **Feuille**, **Grille et accords** et **Pistes**, qui se déplient sous la carte — hors de la partie
   collée, qui ne doit pas grandir en défilant. Repliés par défaut. « Grille et accords » montre la
-  grille de la prise, à défaut les accords entendus, puis ceux de la fiche — voir « Accords d'une prise » et « Grille d'une prise ». « Pistes » sépare les instruments — voir « Pistes séparées
-  d'une prise »
+  grille de la prise, à défaut les accords entendus — voir « Accords d'une prise » et « Grille d'une prise ». « Pistes » sépare les instruments — voir « Pistes séparées
+  d'une prise ». « Feuille » donne à lire la feuille de répétition, accords au-dessus des paroles, et les notes de jeu dessous
+  (`SheetText.svelte`) ; sans feuille, le bouton dit « Notes de jeu ». Ses réglages et ses mini-partitions restent sur le morceau
 
 ## Mini-lecteur
 
@@ -2194,7 +2194,7 @@ que personne n'écoute plus — c'est le préalable à tout rangement pour gagne
   était identique à la tuile de ce morceau
 - Commandes : « Tout écouter », la prise en cours nommée à côté, puis en icônes « Créer une
   setlist » et « Modifier »
-- **Onglets** : Pistes · n, Paroles, Infos (auteur, dates, contenu, durée)
+- **Onglets** : Pistes · n, Feuilles, Infos (auteur, dates, contenu, durée)
 - **Pistes** (`PlaylistTrackRow.svelte`) : numéro (égaliseur sur la piste en cours), pochette,
   morceau (lien vers lui), « Prise n » (vers le lecteur complet), date, lieu, note de
   playlist, qualité, forme d'onde (`SongWave.svelte`, demandée une fois à l'écran, masquée
@@ -2202,9 +2202,9 @@ que personne n'écoute plus — c'est le préalable à tout rangement pour gagne
 - Lecture en continu **par le mini-lecteur** : le ▶ du bandeau enchaîne la playlist dans
   l'ordre `position`, le ▶ d'une piste l'enchaîne à partir d'elle, ⏭ passe à la suivante.
   La lecture survit donc à la navigation, comme celle d'une session
-- **Paroles** : les morceaux de la playlist qui ont des paroles ou des accords, celui qu'on
+- **Feuilles** : la feuille de répétition et les notes de jeu des morceaux qui en ont, celui qu'on
   écoute déplié et marqué « En cours » — c'est en répétant sur une playlist qu'on en a
-  besoin. Un point sur l'onglet dit que le morceau en cours en a
+  besoin. Un point sur l'onglet dit que le morceau en cours en a une
 - **« Ajouter des prises »** en dernière ligne, en lecture comme en édition
 - **Mode édition** (« Modifier », `PlaylistQueue.svelte`) : réordonner, retirer. Un geste de
   lecture ne doit rien déplacer par mégarde. L'ordre se change au glisser-déposer **et aux
@@ -3106,7 +3106,7 @@ autre par mégarde, ou laisser son téléphone ouvert, engageait toute la platef
 - Déroulé en deux étapes imposées : **1. sauvegarder**, puis **2. confirmer**. Le champ de
   confirmation et le bouton restent verrouillés tant qu'aucune sauvegarde n'a été lancée
 - Deux téléchargements proposés :
-  - `GET /api/groups/[id]/export` — archive JSON du seul groupe (morceaux, sessions, prises,
+  - `GET /api/groups/[id]/export` — archive JSON du seul groupe (morceaux et leurs feuilles, sessions, prises,
     commentaires, playlists, agenda, membres) + **manifeste audio** (nom de fichier, taille,
     SHA-256). Une prise recadrée y ajoute `kind: 'cut_head'` et `'cut_tail'`
     (`{id}.head`, `{id}.tail`, ce qu'elle a écarté). Une prise au son amélioré y figure deux fois : `kind: 'audio'` (`{id}.mp3`, la
@@ -3466,11 +3466,11 @@ Quatre cas (`songs.tempo_kind`, migration 073), choisis dans la fiche du morceau
 
 ## Accords d'une prise
 
-La fiche et la feuille disent la grille **écrite**, la prise montre les accords **joués**. Rien ne passe de l'un à l'autre.
+La feuille dit la grille **écrite**, la prise montre les accords **joués**. Rien ne passe de l'un à l'autre.
 
 - **À l'écran** : « Grille et accords », sous le lecteur de `/recording/[id]`, déplie une bande (`TakeChords.svelte`) qui suit la
   lecture. L'accord en cours est allumé, au tiers de la bande, pour lire ceux qui viennent ; en toucher un y va ; la
-  largeur dit la durée. Les accords de la fiche se lisent dessous, pour comparer
+  largeur dit la durée
 - **Majeur, mineur ou quinte**, en notation anglaise comme les feuilles : `F#m`, et `B5` quand la tierce ne s'entend pas
   assez pour trancher. Dièses ou bémols selon la tonalité entendue ; « – » là où rien ne joue. Une septième ou un sus4 se
   lit comme l'accord le plus proche : la reconnaissance n'y est pas assez sûre
@@ -3550,7 +3550,7 @@ prise** : c'est son temps à elle, et deux prises du même morceau ne tombent ja
 - **À deux en même temps** : le second à valider apprend que l'autre a enregistré, voit combien de mesures diffèrent, et choisit.
   Chaque version remplacée reste dans « Versions précédentes »
 - **Partir d'une grille vide**, au tempo donné et depuis la position du lecteur, quand l'analyse n'aboutit pas
-- **Copier pour la feuille de répétition** : la grille en ChordPro, à coller. La feuille et la fiche ne changent pas d'elles-mêmes
+- **Copier pour la feuille de répétition** : la grille en ChordPro, à coller. La feuille ne change pas d'elle-même
 - Quitter la page avec des corrections demande confirmation ; replier le panneau les garde
 - **Recadrage défait** : la grille glisse d'autant, comme les repères des commentaires
 - Prises avec piste audio seulement, pas sur l'onglet Vidéo, dont le temps n'est pas celui de la piste. Ni enregistrement

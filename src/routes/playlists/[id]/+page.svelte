@@ -4,7 +4,7 @@
 	import { formatDateOnly } from '$lib/date'
 	import type { CoverSong } from '$lib/songs'
 	import PlaylistQueue from '$lib/components/PlaylistQueue.svelte'
-	import SongDetails from '$lib/components/SongDetails.svelte'
+	import SheetText from '$lib/components/SheetText.svelte'
 	import Modal from '$lib/components/Modal.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import { player, type RecordingTrack } from '$lib/player.svelte'
@@ -26,7 +26,6 @@
 		recording_status: string | null; file_path: string
 		song_id: number; song_title: string; song_status: string | null; song_composer: string | null
 		cover_version: number | null
-		song_lyrics: string | null; song_music_notes: string | null
 		session_id: number; session_date: string; session_location: string | null
 	}
 	type Playlist = {
@@ -41,7 +40,6 @@
 		recording_status: string | null; file_path: string
 		song_id: number; song_title: string; song_status: string | null; song_composer: string | null
 		cover_version: number | null
-		song_lyrics: string | null; song_music_notes: string | null
 		session_id: number; session_date: string; session_location: string | null
 		in_playlist: boolean
 	}
@@ -75,12 +73,13 @@
 
 	const nowPlaying = $derived(currentItem ? `${currentItem.song_title} · prise ${currentItem.take}` : '')
 
-	// Les morceaux de la playlist, chacun une fois : la mosaïque et les paroles.
+	// Les morceaux de la playlist, chacun une fois : la mosaïque et les feuilles.
 	const songs = $derived(items.filter((item, i) => items.findIndex((other) => other.song_id === item.song_id) === i))
 	const covers = $derived<CoverSong[]>(songs.map((s) => ({ id: s.song_id, title: s.song_title, cover_version: s.cover_version })))
-	const songsWithText = $derived(songs.filter((s) => s.song_lyrics || s.song_music_notes))
+	const texts = $derived(new Map(data.songTexts.map((text) => [text.song_id, text])))
+	const songsWithText = $derived(songs.filter((s) => texts.has(s.song_id)))
 
-	let tab = $state<'Pistes' | 'Paroles' | 'Infos'>('Pistes')
+	let tab = $state<'Pistes' | 'Feuilles' | 'Infos'>('Pistes')
 	let displayedId: number | undefined
 	afterNavigate(() => {
 		if (displayedId === playlist.id) return
@@ -153,8 +152,6 @@
 				song_status: recording.song_status,
 				song_composer: recording.song_composer,
 				cover_version: recording.cover_version,
-				song_lyrics: recording.song_lyrics,
-				song_music_notes: recording.song_music_notes,
 				session_id: recording.session_id,
 				session_date: recording.session_date,
 				session_location: recording.session_location
@@ -342,7 +339,7 @@
 	{#if !editMode && items.length > 0}
 		<PageTabs label="Rubriques de la playlist" bind:value={tab} tabs={[
 			{ name: 'Pistes', count: items.length },
-			{ name: 'Paroles', dot: currentItem && (currentItem.song_lyrics || currentItem.song_music_notes) ? 'Le morceau en cours a des paroles ou des accords' : null },
+			{ name: 'Feuilles', dot: currentItem && texts.has(currentItem.song_id) ? 'Le morceau en cours a une feuille' : null },
 			{ name: 'Infos' }
 		]} />
 	{/if}
@@ -371,16 +368,18 @@
 			onRemove={requestRemove}
 		/>
 		{@render addRow()}
-	{:else if tab === 'Paroles'}
+	{:else if tab === 'Feuilles'}
 		<!-- Dans l'ordre de la playlist, le morceau qu'on écoute déplié : on répète dessus. -->
 		{#each songsWithText as item (item.song_id)}
 			{@const playing = item.song_id === currentItem?.song_id}
-			<section class="lyrics" class:playing>
-				<h2><a href="/songs/{item.song_id}">{item.song_title}</a>{#if playing}<span class="playing-label">En cours</span>{/if}</h2>
-				<SongDetails lyrics={item.song_lyrics} musicNotes={item.song_music_notes} compact open={playing} />
-			</section>
+			{@const text = texts.get(item.song_id)}
+			<details class="song-sheet" class:playing open={playing}>
+				<summary><h2>{item.song_title}</h2>{#if playing}<span class="playing-label">En cours</span>{/if}</summary>
+				<div class="sheet-text"><SheetText songId={item.song_id} sheet={text?.sheet ?? null} notes={text?.notes} /></div>
+				<a class="link-more" href="/songs/{item.song_id}#feuille">Ouvrir sur le morceau <Icon name="chevron-right" /></a>
+			</details>
 		{:else}
-			<p class="empty">Aucun morceau de cette playlist n'a de paroles ni d'accords sur sa fiche.</p>
+			<p class="empty">Aucun morceau de cette playlist n'a de feuille de répétition.</p>
 		{/each}
 	{:else if tab === 'Infos'}
 		{#if playlist.description}<p class="description">{playlist.description}</p>{/if}
@@ -476,10 +475,11 @@
 </main>
 
 <style>
-	.lyrics { padding: .5rem 0; border-bottom: 1px solid var(--color-border-light); }
-	.lyrics h2 { display: flex; align-items: center; gap: .6rem; margin: .4rem 0 0; font-size: var(--text-lg); }
-	.lyrics h2 a { color: inherit; text-decoration: none; }
-	.lyrics h2 a:hover, .playing h2 a { color: var(--color-accent-dark); }
+	.song-sheet { padding: .6rem 0; border-bottom: 1px solid var(--color-border-light); }
+	.song-sheet summary { min-height: 34px; cursor: pointer; }
+	.song-sheet h2 { display: inline; margin-right: .6rem; font-size: var(--text-lg); }
+	.playing h2 { color: var(--color-accent-dark); }
+	.sheet-text { margin: .5rem 0 .75rem; }
 	.playing-label {
 		padding: .1rem .5rem; border-radius: var(--radius-pill); background: var(--color-accent-light);
 		color: var(--color-accent-dark); font-size: var(--text-xs);

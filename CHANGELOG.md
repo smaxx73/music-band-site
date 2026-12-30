@@ -17,7 +17,7 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
-Appliquer `migrations/078_score_revisions.sql`, puis reconstruire l'image de l'application.
+Appliquer `migrations/078_score_revisions.sql` et `migrations/079_song_text.sql`, dans cet ordre, puis reconstruire l'image de l'application.
 
 - **Travailler chez soi sur une prise** — les paroles et les accords défilent avec l'enregistrement, au temps où le groupe les a
   joués. Touchez une ligne pour y aller, ralentissez jusqu'à moitié, faites tourner une section, et affichez les schémas de guitare
@@ -25,6 +25,9 @@ Appliquer `migrations/078_score_revisions.sql`, puis reconstruire l'image de l'a
   « Jouer », « Avec une prise », dans l'onglet « Feuille » du morceau, ou par « Travailler » sur une prise.
 - **Page d'un morceau plus simple** — trois onglets au lieu de cinq : Prises, Feuille, Infos. « Feuille » montre directement la feuille
   de répétition, avec « Jouer » et « Modifier la feuille ». La grille tirée de vos prises et les partitions PDF sont juste dessous.
+- **Paroles et accords à un seul endroit** — ils s'écrivent dans la feuille de répétition, que vous retrouvez aussi sur la page d'une
+  prise et dans une playlist. Les paroles saisies dans la fiche d'un morceau sont devenues sa feuille. S'il en avait déjà une, elle n'a pas
+  changé, et l'ancien texte se relit dans « Versions précédentes ». La fiche garde des notes de jeu : son du clavier, qui joue quoi.
 - **Feuille de répétition en mesures** — dans l'atelier, « Partir de la grille » pose les sections, les mesures et les accords du
   morceau : il ne reste que les paroles à placer. Une même feuille suit toutes les prises, à leur tempo et dans leur ton.
 - **Schémas de guitare** — chaque accord a d'office sa position classique. Pour une autre, touchez l'accord dans l'atelier de la

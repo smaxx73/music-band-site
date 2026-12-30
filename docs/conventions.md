@@ -242,7 +242,7 @@ src/
 │       │                          #   ChordPro / ABC en édition
 │       ├── Metronome.svelte       # clic au tempo du morceau et son témoin (feuille de
 │       │                          #   répétition) ; moteur : src/lib/metronome.svelte.ts
-│       └── SongDetails.svelte     # paroles et notes musicales
+│       └── SheetText.svelte       # feuille de répétition en lecture seule (page d'une prise, playlist)
 ├── routes/
 │   ├── mode-admin/+page.svelte    # activation du mode admin
 │   ├── mot-de-passe-oublie/+page.svelte # demande d'un lien, sans compte

@@ -17,7 +17,6 @@
 		original_artist: string | null
 		release_year: number | null
 		reference_duration_s: number | null
-		lyrics: string | null
 		music_notes: string | null
 	}
 
@@ -200,32 +199,17 @@
 	{#if tempoKind === 'variable'}
 		<p class="form-hint tempo-hint">Un morceau qui accélère ou ralentit exprès. Pour un groupe qui presse sans le vouloir, choisis « Un seul ».</p>
 	{/if}
-	<details class="optional-details" open={Boolean(song?.lyrics || song?.music_notes)}>
-		<summary>Paroles et accords <span class="optional-hint">(optionnel)</span></summary>
-		<div class="fields-optional">
-			<label class="form-label">
-				Paroles
-				<textarea class="form-input" name="lyrics" rows="6" value={song?.lyrics ?? ''}></textarea>
-			</label>
-			<label class="form-label">
-				Accords / infos musicales
-				<textarea
-					class="form-input"
-					name="music_notes"
-					rows="6"
-					value={song?.music_notes ?? ''}
-					placeholder="Accords, structure, tempo, remarques..."
-				></textarea>
-			</label>
-		</div>
-		<!-- Deux supports, sans synchronisation : la fiche reste le texte libre que
-		     reprennent la prise et la playlist, la feuille en part à sa création. -->
-		<p class="form-hint sheet-hint">
-			Pour placer les accords au-dessus des paroles, découper en sections ou ajouter
-			quelques mesures de partition : onglet « Feuille » de la page du morceau.
-			À sa création, elle reprend ces deux champs.
-		</p>
-	</details>
+	<label class="form-label notes-field">
+		<span>Notes de jeu <span class="optional-hint">(optionnel)</span></span>
+		<textarea
+			class="form-input"
+			name="music_notes"
+			rows="4"
+			value={song?.music_notes ?? ''}
+			placeholder="Son du clavier, qui joue quoi, à quel moment…"
+		></textarea>
+	</label>
+	<p class="form-hint field-hint">Les paroles et les accords s’écrivent dans l’onglet « Feuille » du morceau.</p>
 </div>
 
 <style>
@@ -264,54 +248,17 @@
 
 	[hidden] { display: none !important; }
 
-	.optional-details {
-		border: 1px solid var(--color-border-light);
-		border-radius: var(--radius-md);
-		overflow: hidden;
-	}
-
-	.optional-details summary {
-		padding: 0.5rem 0.75rem;
-		font-size: var(--text-sm);
-		font-weight: 600;
-		cursor: pointer;
-		user-select: none;
-		background: var(--color-bg-subtle);
-		list-style: none;
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-	}
-
-	.optional-details summary::before {
-		content: '▸';
-		font-size: 0.7rem;
-		transition: transform var(--motion-fast);
-	}
-
-	.optional-details[open] summary::before {
-		transform: rotate(90deg);
-	}
-
 	.optional-hint {
 		font-weight: 400;
 		color: var(--color-text-muted);
 		font-size: var(--text-xs);
 	}
 
-	.tempo-hint { margin: 0; }
-	.sheet-hint { margin: 0; padding: 0 0.75rem 0.75rem; }
-
-	.fields-optional {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 0.65rem;
-		padding: 0.75rem;
-	}
+	.tempo-hint, .field-hint { margin: 0; }
 
 	textarea.form-input {
 		resize: vertical;
-		min-height: 7rem;
+		min-height: 5rem;
 	}
 
 	.required { color: var(--color-error); }
@@ -321,7 +268,5 @@
 		/* Seul, en tête : ses libellés débordent d'une demi-largeur, et les quatre autres vont par paires. */
 		.fields-row > .statut { grid-column: 1 / -1; order: -1; }
 		.fields-row-credit { grid-template-columns: 1fr; }
-
-		.fields-optional { grid-template-columns: 1fr; }
 	}
 </style>

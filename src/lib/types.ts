@@ -203,6 +203,12 @@ export type UserGroup = {
 	joined_at: Date
 }
 
+/** Ce qu'il faut d'une feuille de répétition pour la lire (`sheetContent`, `SheetText.svelte`). */
+export type SheetContent = {
+	manifest: { id: number; type: 'chordpro' | 'notation'; label: string }[]
+	contents: Record<string, string>
+}
+
 export type SongStatus =
 	| 'en_apprentissage'
 	| 'proposition_de_travail'
@@ -218,7 +224,7 @@ export type Song = import('./tempo').SongTempo & {
 	release_year: number | null
 	original_artist: string | null
 	reference_duration_s: number | null
-	lyrics: string | null
+	/** Notes de jeu. Les paroles et les accords sont dans la feuille de répétition. */
 	music_notes: string | null
 	status: SongStatus
 	created_at: Date

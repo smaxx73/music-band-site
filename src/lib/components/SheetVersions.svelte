@@ -33,7 +33,8 @@
 			<ul>
 				{#each versions as version (version.revision)}
 					<li>
-						<span>{formatModifiedAt(version.updated_at)}{version.updated_by ? ` par ${version.updated_by}` : ''}</span>
+						<!-- La version 0 vient de la migration 079. -->
+						<span>{#if version.revision === 0}Paroles et accords de l’ancienne fiche{:else}{formatModifiedAt(version.updated_at)}{version.updated_by ? ` par ${version.updated_by}` : ''}{/if}</span>
 						<button type="button" class="btn btn-secondary btn-sm" onclick={() => onRead(version.revision)}>Relire</button>
 					</li>
 				{/each}

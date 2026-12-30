@@ -3,6 +3,7 @@
 	import TakeChoice from '$lib/components/TakeChoice.svelte'
 	import TakeLabel from '$lib/components/TakeLabel.svelte'
 	import TakeTempoDialog from '$lib/components/TakeTempoDialog.svelte'
+	import SheetText from '$lib/components/SheetText.svelte'
 	import TakeChords from '$lib/components/TakeChords.svelte'
 	import TakeGrid from '$lib/components/TakeGrid.svelte'
 	import TakeStems from '$lib/components/TakeStems.svelte'
@@ -55,7 +56,7 @@
 		song_title: string; song_composer: string | null; song_key: string | null
 		/** La feuille du morceau est en mesures : elle peut suivre cette prise. */
 		measured_sheet: boolean
-		song_lyrics: string | null; song_music_notes: string | null
+		song_sheet: import('$lib/types').SheetContent | null; song_music_notes: string | null
 		session_date: string; session_location: string | null; song_cover_version: number | null
 	}
 	type Comment = CommentWithReactions
@@ -359,19 +360,18 @@
 		action()
 	}
 
-	// --- Paroles et accords ---
+	// --- Feuille, grille et accords ---
 	//
 	// Dépliés sous le lecteur, hors de sa partie collée : ils se lisent en écoutant, mais
 	// ne doivent pas suivre le défilement à sa place. Repliés par défaut, comme avant.
-	let lyricsOpen = $state(false)
+	let sheetOpen = $state(false)
 	let chordsOpen = $state(false)
-	const hasLyrics = $derived(!!recording.song_lyrics?.trim())
-	const hasSheetChords = $derived(!!recording.song_music_notes?.trim())
+	const hasSheet = $derived(!!recording.song_sheet || !!recording.song_music_notes?.trim())
 	// Repérés dans la piste audio : sur la vidéo, leurs instants ne tomberaient pas juste.
 	const heardChords = $derived(!showVideo && hasHeardChords(recording.heard_chords) ? recording.heard_chords : null)
 	// La grille se cale sur la piste audio, comme eux.
 	const canGrid = $derived(hasAudio && !showVideo)
-	const hasChords = $derived(hasSheetChords || !!heardChords || canGrid)
+	const hasChords = $derived(!!heardChords || canGrid)
 	let gridShown = $state(false)
 	let gridOpened = $state(false)
 	$effect(() => { if (chordsOpen) gridOpened = true })
@@ -855,7 +855,7 @@
 
 		<!-- Ce qui touche au son de la prise, et de quoi jouer avec : dans la carte du
 		     lecteur, sur une ligne, plutôt qu'en lignes séparées entre lui et l'en-tête. -->
-		{#if showTrim || soundLine || hasLyrics || hasChords || recording.measured_sheet}
+		{#if showTrim || soundLine || hasSheet || hasChords}
 			<div class="player-strip" class:suggest={soundLine === 'suggest'}>
 				{#if showTrim && recording.trim_start_s !== null && recording.trim_end_s !== null}
 					<div class="strip-trim">
@@ -884,16 +884,16 @@
 						{/if}
 					</p>
 				{/if}
-				{#if hasLyrics || hasChords || recording.measured_sheet}
+				{#if hasSheet || hasChords}
 					<span class="strip-toggles">
 						{#if recording.measured_sheet && hasAudio}
 							<a class="strip-toggle" href="/songs/{recording.song_id}/travail?prise={recording.id}" title="La feuille de répétition suit la prise">
 								<Icon name="headphones" size="0.8rem" /> Travailler
 							</a>
 						{/if}
-						{#if hasLyrics}
-							<button class="strip-toggle" class:active={lyricsOpen} aria-expanded={lyricsOpen} aria-controls="song-lyrics" onclick={() => (lyricsOpen = !lyricsOpen)}>
-								<Icon name="list" size="0.8rem" /> Paroles
+						{#if hasSheet}
+							<button class="strip-toggle" class:active={sheetOpen} aria-expanded={sheetOpen} aria-controls="song-sheet" onclick={() => (sheetOpen = !sheetOpen)}>
+								<Icon name="sheet" size="0.8rem" /> {recording.song_sheet ? 'Feuille' : 'Notes de jeu'}
 							</button>
 						{/if}
 						{#if hasChords}
@@ -1027,32 +1027,22 @@
 		</div>
 	{/if}
 
-	{#if (lyricsOpen && hasLyrics) || (chordsOpen && (hasSheetChords || showStrip))}
+	{#if (sheetOpen && hasSheet) || (chordsOpen && showStrip)}
 		<div class="song-texts">
-			{#if lyricsOpen && hasLyrics}
-				<section class="song-text reveal" id="song-lyrics" aria-label="Paroles">
-					<h2>Paroles</h2>
-					<div class="song-text-body">{recording.song_lyrics}</div>
+			{#if chordsOpen && showStrip && heardChords}
+				<section class="song-text wide reveal" id="song-chords" aria-label="Accords entendus dans cette prise">
+					<h2>Accords entendus dans cette prise <span class="text-hint">· repérés automatiquement, à vérifier à l'oreille</span></h2>
+					{#key recording.id}
+						<TakeChords chords={heardChords} time={playerState.currentTime}
+							duration={playerState.duration || (recording.duration_s ?? 0)} onseek={seekTo} />
+					{/key}
 				</section>
 			{/if}
-			{#if chordsOpen && (hasSheetChords || showStrip)}
-				<div class="chord-texts" id="song-chords">
-					{#if showStrip && heardChords}
-						<section class="song-text reveal" aria-label="Accords entendus dans cette prise">
-							<h2>Accords entendus dans cette prise <span class="text-hint">· repérés automatiquement, à vérifier à l'oreille</span></h2>
-							{#key recording.id}
-								<TakeChords chords={heardChords} time={playerState.currentTime}
-									duration={playerState.duration || (recording.duration_s ?? 0)} onseek={seekTo} />
-							{/key}
-						</section>
-					{/if}
-					{#if hasSheetChords}
-						<section class="song-text reveal" aria-label="Accords et infos musicales du morceau">
-							<h2>{heardChords || canGrid ? 'Sur la fiche du morceau' : 'Accords / infos musicales'}</h2>
-							<div class="song-text-body">{recording.song_music_notes}</div>
-						</section>
-					{/if}
-				</div>
+			{#if sheetOpen && hasSheet}
+				<section class="song-text wide reveal" id="song-sheet" aria-label="Feuille de répétition du morceau">
+					<h2>{recording.song_sheet ? 'Feuille de répétition' : 'Notes de jeu'} · <a href="/songs/{recording.song_id}#feuille">{recording.song_title}</a></h2>
+					<div class="song-text-body"><SheetText songId={recording.song_id} sheet={recording.song_sheet} notes={recording.song_music_notes} /></div>
+				</section>
 			{/if}
 		</div>
 	{/if}
@@ -1466,7 +1456,7 @@
 		color: var(--color-accent-dark);
 	}
 
-	/* Paroles et accords dépliés : sous la carte, hors de sa partie collée. */
+	/* Feuille et accords dépliés : sous la carte, hors de sa partie collée. */
 	.song-texts {
 		display: flex;
 		flex-wrap: wrap;
@@ -1484,14 +1474,7 @@
 		background: var(--color-bg-subtle);
 	}
 
-	/* La bande d'accords a besoin de la largeur ; la fiche se lit dessous. */
-	.chord-texts {
-		flex: 1 1 100%;
-		min-width: 0;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-3);
-	}
+	.song-text.wide { flex-basis: 100%; }
 
 	.text-hint { font-weight: 400; }
 
@@ -1505,12 +1488,9 @@
 	}
 
 	.song-text-body {
-		white-space: pre-wrap;
-		line-height: 1.5;
 		font-size: var(--text-sm);
-		color: var(--color-text-secondary);
 		padding: 0.6rem;
-		max-height: 18rem;
+		max-height: 24rem;
 		overflow-y: auto;
 	}
 

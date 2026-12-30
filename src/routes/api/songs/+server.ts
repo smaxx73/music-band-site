@@ -35,7 +35,6 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	const release_year: unknown = body.release_year
 	const original_artist: unknown = body.original_artist
 	const reference_duration_s: unknown = body.reference_duration_s
-	const lyrics: unknown = body.lyrics
 	const music_notes: unknown = body.music_notes
 	const status: unknown = body.status
 
@@ -61,7 +60,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 		const [song] = await sql`
 			INSERT INTO songs (
 				group_id, title, composer, key, release_year, original_artist,
-				reference_duration_s, lyrics, music_notes, status
+				reference_duration_s, music_notes, status
 			)
 			VALUES (
 				${locals.user.current_group_id},
@@ -71,7 +70,6 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 				${releaseYearValue},
 				${typeof original_artist === 'string' && original_artist.trim() ? original_artist.trim() : null},
 				${referenceDurationValue},
-				${typeof lyrics === 'string' && lyrics.trim() ? lyrics.trim() : null},
 				${typeof music_notes === 'string' && music_notes.trim() ? music_notes.trim() : null},
 				${typeof status === 'string' && status ? status : 'en_apprentissage'}
 			)

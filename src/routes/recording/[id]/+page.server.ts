@@ -4,6 +4,7 @@ import sql from '$lib/server/db'
 import { retargetActiveGroup } from '$lib/server/group-scope'
 import { loadPeaks } from '$lib/server/peaks'
 import { hasMeasuredSheet } from '$lib/server/practice'
+import { sheetContent } from '$lib/server/score-documents'
 import { commentsWithReactions } from '$lib/server/comments'
 import { loginRedirect } from '$lib/redirect'
 import { activeShareCount } from '$lib/server/share-links'
@@ -28,7 +29,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			s.key        AS song_key,
 			s.tempo_kind, s.tempo_bpm, s.tempo_count,
 			(SELECT chords FROM recording_chords WHERE recording_id = r.id) AS heard_chords,
-			s.lyrics     AS song_lyrics,
+			${sheetContent(sql`s.id`)} AS song_sheet,
 			s.music_notes AS song_music_notes,
 			ses.date     AS session_date,
 			ses.location AS session_location,

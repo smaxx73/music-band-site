@@ -6,7 +6,6 @@
 	import { formatDateOnly } from '$lib/date'
 	import { isMeasured } from '$lib/chordpro'
 	import SongChartPrototype from '$lib/components/SongChartPrototype.svelte'
-	import SongDetails from '$lib/components/SongDetails.svelte'
 	import RecordingRow from '$lib/components/RecordingRow.svelte'
 	import AddToSetlistButton from '$lib/components/AddToSetlistButton.svelte'
 	import SongCoverEditor from '$lib/components/SongCoverEditor.svelte'
@@ -66,7 +65,6 @@
 		id: number; title: string; composer: string | null
 		key: string | null; release_year: number | null
 		original_artist: string | null; reference_duration_s: number | null
-		lyrics: string | null
 		music_notes: string | null; status: string
 		cover_version: number | null
 	}
@@ -323,7 +321,7 @@
 					if (ask.intercept(formElement, cancel, {
 						level: 'danger',
 						title: 'Supprimer ce morceau ?',
-						message: `« ${song.title} » sera retiré du référentiel, avec ses paroles, ses notes, sa pochette, sa feuille de répétition, sa grille de référence, ses partitions PDF et sa place dans les setlists. Cette action est irréversible.`,
+						message: `« ${song.title} » sera retiré du référentiel, avec ses notes de jeu, sa pochette, sa feuille de répétition, sa grille de référence, ses partitions PDF et sa place dans les setlists. Cette action est irréversible.`,
 						confirmLabel: 'Supprimer le morceau'
 					})) return
 					editError = null
@@ -366,19 +364,16 @@
 					embedded
 					songId={song.id}
 					songTitle={song.title}
-					songLyrics={song.lyrics}
-					songMusicNotes={song.music_notes}
 					songDuration={song.reference_duration_s}
 					songTempo={song.tempo_bpm}
 					initialSheet={data.sheet}
 					audioTakes={audioTakes.length}
 				/>
 			{/key}
-			{#if song.lyrics || song.music_notes}
+			{#if song.music_notes}
 				<section class="part">
-					<h2>Sur la fiche du morceau</h2>
-					<!-- Sans feuille, c'est tout ce qu'on a à lire : déplié. -->
-					{#key data.sheet === null}<SongDetails lyrics={song.lyrics} musicNotes={song.music_notes} open={!data.sheet} />{/key}
+					<h2>Notes de jeu</h2>
+					<p class="notes">{song.music_notes}</p>
 				</section>
 			{/if}
 		{:else if tab === 'Infos'}
@@ -578,6 +573,7 @@
 	.tabs, .part { scroll-margin-top: calc(var(--top-bar-h) + var(--banners-h, 0px) + .5rem); }
 	.part { margin-top: 1.75rem; }
 	.part h2 { margin: 0 0 .5rem; font-size: var(--text-base); font-weight: 600; }
+	.notes { margin: 0; white-space: pre-wrap; line-height: 1.5; overflow-wrap: anywhere; color: var(--color-text-secondary); }
 	.part-toggle {
 		display: flex; align-items: center; gap: .75rem; width: 100%; padding: .75rem .9rem; text-align: left; cursor: pointer;
 		border: 1px solid var(--color-border-light); border-radius: var(--radius-card); background: var(--color-bg); color: var(--color-text); font: inherit;

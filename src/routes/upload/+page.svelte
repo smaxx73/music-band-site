@@ -5,7 +5,6 @@
 	import { afterNavigate, goto, invalidateAll } from '$app/navigation'
 	import { backLinkFrom, type BackLink } from '$lib/back-link'
 	import { activityOfDay, formatDateOnly, localDateOnly, nearDayLabel } from '$lib/date'
-	import SongDetails from '$lib/components/SongDetails.svelte'
 	import LocationInput from '$lib/components/LocationInput.svelte'
 	import type { Coords } from '$lib/places'
 	import YouTubePlayer from '$lib/components/YouTubePlayer.svelte'
@@ -40,12 +39,11 @@
 		'.mp3,.wav,.flac,.aac,.m4a,.ogg,.oga,.opus,.webm,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/flac,audio/x-flac,audio/aac,audio/mp4,audio/m4a,audio/x-m4a,audio/ogg,audio/opus,audio/webm,video/webm'
 
 	import { activityKey, activityLabel, type AudioActivity as SessionRow } from '$lib/activity'
-	type SongRow = { id: number; title: string; lyrics: string | null; music_notes: string | null; cover_version: number | null }
+	type SongRow = { id: number; title: string; cover_version: number | null }
 
 	const sessions = $derived(data.sessions as unknown as SessionRow[])
 	// $derived inscriptible : un morceau créé depuis le sélecteur s'y ajoute sur place.
 	let songs = $derived(data.songs as unknown as SongRow[])
-	const selectedSongData = $derived(songs.find((song) => String(song.id) === selectedSong) ?? null)
 	const requestedSessionId = $derived(data.selectedSessionId)
 	const requestedSongId = $derived(data.selectedSongId)
 
@@ -705,13 +703,6 @@
 				{/if}
 				{#if file && !fromAudio && proposedSong !== '' && selectedSong === proposedSong}
 					<p class="hint">Proposé d'après le nom du fichier.</p>
-				{/if}
-				{#if selectedSongData}
-					<SongDetails
-						lyrics={selectedSongData.lyrics}
-						musicNotes={selectedSongData.music_notes}
-						compact
-					/>
 				{/if}
 			{/if}
 

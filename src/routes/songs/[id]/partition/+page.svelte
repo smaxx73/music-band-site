@@ -10,8 +10,6 @@
 	<SongChartPrototype
 		songId={data.song.id}
 		songTitle={data.song.title}
-		songLyrics={data.song.lyrics}
-		songMusicNotes={data.song.music_notes}
 		initialSheet={data.sheet}
 		withGrid={data.with_grid}
 	>

@@ -11,8 +11,8 @@ export const load: PageServerLoad = async ({ locals, params, url, cookies, isDat
 	// La feuille se lit sur la page du morceau : un ancien lien y mène, sans ouvrir l'atelier.
 	if (!url.searchParams.has('modifier')) redirect(302, `/songs/${id}#feuille`)
 	if (!locals.user) redirect(302, loginRedirect(url))
-	const [song] = await sql<{ id: number; title: string; lyrics: string | null; music_notes: string | null }[]>`
-		SELECT id, title, lyrics, music_notes FROM songs
+	const [song] = await sql<{ id: number; title: string }[]>`
+		SELECT id, title FROM songs
 		WHERE id = ${id} AND group_id = ${locals.user.current_group_id}
 	`
 	if (!song) {

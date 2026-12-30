@@ -117,3 +117,40 @@ export function chordRows(source: string): ChordRow[] {
 	}
 	return collapseEmpty(rows)
 }
+
+export type ChartToken = { chord: string | null; text: string }
+export type ChartLine =
+	| { kind: 'section'; label: string }
+	/** Des mesures sans paroles : une rangée d'accords, barres comprises. */
+	| { kind: 'bars'; bars: string[][] }
+	| { kind: 'words'; tokens: ChartToken[]; chorded: boolean }
+	| { kind: 'empty' }
+
+/** Une ligne coupée à ses accords, chacun avec le texte qui le suit. */
+function chartTokens(source: string, measured: boolean): ChartToken[] {
+	const tokens: ChartToken[] = []
+	let position = 0
+	let chord: string | null = null
+	for (const match of source.matchAll(CHORD)) {
+		const text = source.slice(position, match.index)
+		if (text || chord) tokens.push({ chord, text })
+		chord = match[1]
+		position = match.index + match[0].length
+	}
+	const tail = source.slice(position)
+	if (tail || chord || !tokens.length) tokens.push({ chord, text: tail })
+	if (!measured) return tokens
+	return tokens.map((token) => ({ ...token, text: withoutBars(token.text) })).filter((token, k) => k || token.chord || token.text.trim())
+}
+
+/** La feuille entière, telle qu'elle se lit : accords au-dessus des paroles. */
+export function fullChart(source: string): ChartSection<ChartLine>[] {
+	const measured = isMeasured(source)
+	const lines = parseChordPro(source).map((line): ChartLine => {
+		if (line.kind !== 'line') return line
+		if (measured && line.source.includes('|') && !line.source.replace(/\[[^\]]*\]|[|\s]/g, '')) return { kind: 'bars', bars: lineBars(line.source) ?? [] }
+		const tokens = chartTokens(line.source, measured)
+		return { kind: 'words', tokens, chorded: tokens.some((token) => token.chord) }
+	})
+	return chartSections(measured ? collapseEmpty(lines) : lines)
+}

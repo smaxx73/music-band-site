@@ -1,5 +1,7 @@
 import type { PageServerLoad } from './$types'
 import { error, redirect } from '@sveltejs/kit'
+import type { SheetContent } from '$lib/types'
+import { sheetContent } from '$lib/server/score-documents'
 import sql from '$lib/server/db'
 import { retargetActiveGroup } from '$lib/server/group-scope'
 import { loginRedirect } from '$lib/redirect'
@@ -24,7 +26,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		error(404, 'Playlist introuvable')
 	}
 
-	const [items, availableRecordings] = await Promise.all([sql`
+	const [items, availableRecordings, songTexts] = await Promise.all([sql`
 		SELECT
 			pi.id, pi.position, pi.note,
 			r.id         AS recording_id,
@@ -37,8 +39,6 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			s.status     AS song_status,
 			floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version,
 			s.composer   AS song_composer,
-			s.lyrics     AS song_lyrics,
-			s.music_notes AS song_music_notes,
 			ses.id       AS session_id,
 			ses.date     AS session_date,
 			ses.location AS session_location
@@ -54,7 +54,6 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			r.id AS recording_id, r.take, r.duration_s, r.completeness_auto, r.completeness_manual, r.coverage_pct, r.status AS recording_status, r.file_path,
 			s.id AS song_id, s.title AS song_title, s.status AS song_status, s.composer AS song_composer,
 			floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version,
-			s.lyrics AS song_lyrics, s.music_notes AS song_music_notes,
 			ses.id AS session_id, ses.date AS session_date, ses.location AS session_location,
 			EXISTS (
 				SELECT 1 FROM playlist_items pi
@@ -66,8 +65,14 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 		JOIN sessions ses ON ses.id = r.session_id
 		WHERE ses.group_id = ${locals.user.current_group_id} AND r.file_path IS NOT NULL
 		ORDER BY ses.date DESC, s.title ASC, r.take ASC
+	`, sql<{ song_id: number; sheet: SheetContent | null; notes: string | null }[]>`
+		-- Tout le groupe, pas la seule playlist : une prise ajoutée sur place apporte la feuille de son morceau.
+		SELECT s.id AS song_id, ${sheetContent(sql`s.id`)} AS sheet, NULLIF(btrim(s.music_notes), '') AS notes
+		FROM songs s
+		WHERE s.group_id = ${locals.user.current_group_id}
+		  AND (NULLIF(btrim(s.music_notes), '') IS NOT NULL OR EXISTS (SELECT 1 FROM score_documents d WHERE d.song_id = s.id))
 	`])
 
 	// Pas de pics ici : chaque ligne demande les siens au navigateur, une fois à l'écran.
-	return { playlist, items, availableRecordings }
+	return { playlist, items, availableRecordings, songTexts }
 }

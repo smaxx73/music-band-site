@@ -41,7 +41,6 @@ export type SongFormFields = SongTempo & {
 	original_artist: string | null
 	release_year: number | null
 	reference_duration_s: number | null
-	lyrics: string | null
 	music_notes: string | null
 }
 
@@ -97,7 +96,6 @@ export function parseSongForm(data: FormData): { ok: true; fields: SongFormField
 			release_year,
 			reference_duration_s,
 			...tempo.tempo,
-			lyrics: text('lyrics'),
 			music_notes: text('music_notes')
 		}
 	}
@@ -125,7 +123,6 @@ export async function updateSong(
 				tempo_kind = ${f.tempo_kind},
 				tempo_bpm = ${f.tempo_bpm},
 				tempo_count = ${f.tempo_count},
-				lyrics = ${f.lyrics},
 				music_notes = ${f.music_notes},
 				status = ${f.status}
 			WHERE id = ${songId} AND group_id = ${groupId}

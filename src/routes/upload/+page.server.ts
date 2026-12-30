@@ -17,7 +17,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const [sessions, songs, imports] = await Promise.all([
 		audioActivities(groupId),
 		sql`
-			SELECT s.id, s.title, s.lyrics, s.music_notes,
+			SELECT s.id, s.title,
 			       floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version
 			FROM songs s
 			LEFT JOIN song_covers sc ON sc.song_id = s.id

@@ -168,8 +168,9 @@ CREATE TABLE songs (
                                              -- à plusieurs ; donne le clic de la feuille de répétition
     tempo_count SMALLINT CHECK (tempo_count BETWEEN 2 AND 9),
                                              -- 'multiple' : combien de tempi différents
-    lyrics      TEXT,
-    music_notes TEXT,                        -- accords, structure, tempo, remarques musicales
+    lyrics      TEXT,                        -- plus lue ni écrite depuis la migration 079 : les paroles sont
+                                             -- dans score_documents. À supprimer une fois la reprise vérifiée
+    music_notes TEXT,                        -- notes de jeu : son du clavier, qui joue quoi
     status      TEXT DEFAULT 'en_apprentissage',
                                              -- en_apprentissage | proposition_de_travail | au_repertoire | abandonne
     created_at  TIMESTAMPTZ DEFAULT now(),
@@ -819,7 +820,7 @@ CREATE TABLE score_documents (
 -- src/lib/server/score-documents.ts.
 CREATE TABLE score_document_revisions (
     document_id        INTEGER NOT NULL REFERENCES score_documents(id) ON DELETE CASCADE,
-    revision           INTEGER NOT NULL,
+    revision           INTEGER NOT NULL,        -- 0 : le texte de l'ancienne fiche (migration 079)
     title              TEXT NOT NULL,
     manifest           JSONB NOT NULL,
     contents           JSONB NOT NULL,

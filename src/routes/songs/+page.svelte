@@ -442,7 +442,7 @@
 													ask.intercept(formElement, cancel, {
 														level: 'danger',
 														title: 'Supprimer ce morceau ?',
-														message: `« ${song.title} » sera retiré du référentiel, avec ses paroles, ses notes, sa pochette, sa feuille de répétition et sa place dans les setlists. Cette action est irréversible.`,
+														message: `« ${song.title} » sera retiré du référentiel, avec ses notes de jeu, sa pochette, sa feuille de répétition et sa place dans les setlists. Cette action est irréversible.`,
 														confirmLabel: 'Supprimer le morceau'
 													})
 												}}

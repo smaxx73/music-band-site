@@ -1,3 +1,4 @@
+import type { PendingQuery, Row } from 'postgres'
 import sql from '$lib/server/db'
 import { canDeleteGroupContent, type RoleBearer } from '$lib/types'
 import { practiceLoss } from '$lib/server/practice'
@@ -62,7 +63,7 @@ export function canDeleteScoreDocument(
 
 export type SheetVersion = { revision: number; updated_at: string; updated_by: string | null }
 /** Une feuille telle qu'enregistrée. `last_block_id` : un bloc neuf prend la suite, pour ne jamais hériter de l'original d'un bloc retiré. */
-export type SheetState = SheetVersion & { id: number; title: string; manifest: ScoreBlock[]; contents: Record<string, string>; last_block_id: number }
+export type SheetState = SheetVersion & { id: number; title: string; manifest: ScoreBlock[]; contents: Record<string, string>; last_block_id: number; has_versions: boolean }
 
 /** L'identifiant de bloc le plus haut jamais employé par cette feuille, versions comprises. */
 const lastBlockId = () => sql`(
@@ -75,7 +76,8 @@ const lastBlockId = () => sql`(
 export async function sheetState(by: { id: number } | { song_id: number }): Promise<SheetState | null> {
 	const [row] = await sql<SheetState[]>`
 		SELECT d.id, d.revision, d.title, d.manifest, d.contents, d.updated_at, u.display_name AS updated_by,
-		       ${lastBlockId()} AS last_block_id
+		       ${lastBlockId()} AS last_block_id,
+		       EXISTS (SELECT 1 FROM score_document_revisions v WHERE v.document_id = d.id) AS has_versions
 		FROM score_documents d LEFT JOIN users u ON u.id = d.updated_by_user_id
 		WHERE ${'id' in by ? sql`d.id = ${by.id}` : sql`d.song_id = ${by.song_id}`}
 	`
@@ -143,6 +145,11 @@ export async function saveScoreDocument(id: number, payload: ScorePayload, { exp
 	if (!document) return { ok: false, reason: 'missing' }
 	return saved ? { ok: true, document } : { ok: false, reason: 'revision', document }
 }
+
+/** Le contenu d'une feuille, à lire ailleurs que sur le morceau (`SheetText.svelte`) ; en SQL, `null` sans feuille. */
+export const sheetContent = (songId: PendingQuery<Row[]>) => sql`(
+	SELECT jsonb_build_object('manifest', d.manifest, 'contents', d.contents) FROM score_documents d WHERE d.song_id = ${songId}
+)`
 
 /** Les versions remplacées, la plus récente d'abord, sans leur contenu. */
 export const sheetVersions = (id: number) => sql<SheetVersion[]>`

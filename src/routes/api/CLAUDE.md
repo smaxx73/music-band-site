@@ -314,12 +314,14 @@ actif (`?song_id=`), lisible et modifiable par tout membre ; la supprimer suit
 remplace le tout sans changer de morceau. Il prend en plus `expected_revision`, la version ouverte (`400` sans), et répond `409` avec
 `reason: 'revision'` et `document` si quelqu'un a enregistré entre-temps (`POST` aussi, si la feuille vient d'être créée), ou
 `reason: 'practice'` et `loss` si « Travailler » la suivrait moins bien : renvoyer avec `accept: true` pour passer outre.
-`GET .../revisions` et `.../revisions/[revision]` relisent les versions remplacées ; en rétablir une est un `PATCH`. `originals/[blockId]` reçoit ou sert l'original
+`GET .../revisions` et `.../revisions/[revision]` relisent les versions remplacées ; en rétablir une est un `PATCH`. La révision `0` est le texte de l'ancienne
+fiche (migration 079). `originals/[blockId]` reçoit ou sert l'original
 MusicXML/MXL d'une mini-partition. Une feuille sans morceau reste à son auteur, admins
 seuls. La page du morceau et l'atelier la chargent eux-mêmes, par `songSheet`. Passer par `src/lib/server/score-documents.ts`.
 
 `POST /api/songs` répond `409` avec `{ error, song: { id, title, status } }` quand le titre
 existe déjà : un sélecteur qui crée un morceau à la volée choisit alors l'existant.
+`music_notes` porte les notes de jeu ; les paroles et les accords sont dans la feuille de répétition.
 `PATCH /api/songs/[id]` prend le tempo par ses trois champs ensemble, `{ tempo_kind: 'fixed' | 'multiple' |
 'variable' | null, tempo_bpm, tempo_count }` (`parseSongTempo`, `400` si incomplet ou hors bornes) ; sans `tempo_kind`,
 le tempo ne change pas. Le changer fait remesurer les prises du morceau.
@@ -328,7 +330,7 @@ n'a pas été analysée. Lecture seule.
 `PATCH /api/recordings/[id]` accepte `{ song_id }`, **seul** (`400` avec un autre champ) :
 la prise change de morceau et prend le numéro suivant de celui-ci, dans une transaction qui
 verrouille le morceau visé (`400` s'il est `abandonne`). Un morceau « À nommer — … » vidé de
-sa dernière prise, absent de toute setlist et de tout programme de travail, et sans rien d'écrit ni déposé (paroles, notes,
+sa dernière prise, absent de toute setlist et de tout programme de travail, et sans rien d'écrit ni déposé (notes de jeu,
 pochette, feuille, partition PDF, grille de référence, suggestion d'origine) est supprimé au passage (`removed_song_id`).
 
 Une **playlist** (`api/playlists/`) désigne des prises du groupe actif.

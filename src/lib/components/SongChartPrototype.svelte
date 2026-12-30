@@ -2,9 +2,9 @@
 	import { scrollBehavior } from '$lib/motion'
 	import { onMount, tick, untrack, type Snippet } from 'svelte'
 	import { afterNavigate, beforeNavigate, goto, invalidateAll } from '$app/navigation'
-	import { chartSections, chordProTitle, chordRows, collapseEmpty, isMeasured, lineBars, lyricLines, parseChordPro, withoutBars, type SheetView } from '$lib/chordpro'
+	import { chartSections, chordProTitle, chordRows, fullChart, isMeasured, lyricLines, parseChordPro, type SheetView } from '$lib/chordpro'
 	import type { SheetLoss } from '$lib/practice'
-	import { gridToChordPro, readMeasuredSheet } from '$lib/measured-sheet'
+	import { gridToChordPro, readMeasuredSheet, withoutVariants } from '$lib/measured-sheet'
 	import { correctChord, type ChordFix } from '$lib/chord-correction'
 	import { showSongGrid } from '$lib/song-grid'
 	import type { SongReference, SongTakesState } from '$lib/recording-grid-state'
@@ -23,7 +23,6 @@
 
 	type BlockType = 'chordpro' | 'notation'
 	type Block = { id: number; type: BlockType; label: string }
-	type Token = { chord: string | null; text: string }
 	type ImportedScore = {
 		file?: File
 		file_name: string
@@ -40,6 +39,7 @@
 		contents: Record<string, string>
 		updated_at: Date | string
 		updated_by: string | null
+		has_versions?: boolean
 		can_delete: boolean
 		originals: { block_id: number; file_name: string; format: 'musicxml' | 'mxl'; warning: string | null }[]
 	}
@@ -47,8 +47,6 @@
 	let {
 		songId = null,
 		songTitle = 'Nouvelle feuille de répétition',
-		songLyrics = null,
-		songMusicNotes = null,
 		songDuration = null,
 		songTempo = null,
 		initialSheet = null,
@@ -59,9 +57,6 @@
 	}: {
 		songId?: number | null
 		songTitle?: string
-		/** Paroles et accords de la fiche du morceau : une feuille neuve en part. */
-		songLyrics?: string | null
-		songMusicNotes?: string | null
 		/** Durée de référence du morceau, en secondes : le pupitre défile à son rythme. */
 		songDuration?: number | null
 		/** Tempo de référence du morceau (BPM) : la feuille propose un clic à ce tempo. */
@@ -101,24 +96,8 @@ K:D
 {end_of_chorus}`
 	}
 
-	// Les paroles et les accords saisis dans la fiche du morceau (/songs) deviennent des
-	// blocs : une feuille neuve en part au lieu de les faire retaper. Le texte libre est
-	// déjà du ChordPro valide — sans crochets, il s'affiche tel quel.
-	function songFieldBlocks(firstId: number): { blocks: Block[]; contents: Record<number, string> } {
-		const fields = [
-			{ label: 'Paroles', source: songLyrics?.trim() },
-			{ label: 'Accords / infos musicales', source: songMusicNotes?.trim() }
-		].filter((field): field is { label: string; source: string } => Boolean(field.source))
-		return {
-			blocks: fields.map((field, index) => ({ id: firstId + index, type: 'chordpro', label: field.label })),
-			contents: Object.fromEntries(fields.map((field, index) => [firstId + index, field.source]))
-		}
-	}
-
 	function startingSheet(): { blocks: Block[]; contents: Record<number, string> } {
 		if (!songId) return { blocks: structuredClone(sampleBlocks), contents: structuredClone(sampleContent) }
-		const fromSong = songFieldBlocks(1)
-		if (fromSong.blocks.length) return fromSong
 		return { blocks: [{ id: 1, type: 'chordpro', label: 'Paroles et accords' }], contents: { 1: '' } }
 	}
 
@@ -191,6 +170,8 @@ K:D
 	/** Ce qu'un autre a enregistré pendant qu'on modifiait. */
 	let conflict = $state.raw<Sheet | null>(null)
 	let versionsOpen = $state(false)
+	// Une feuille jamais modifiée peut en avoir une : le texte de la fiche, d'avant la migration 079.
+	const hasVersions = $derived(documentRevision > 1 || (initialSheet?.id === documentId && !!initialSheet?.has_versions))
 	/** Une version précédente, à l'écran à la place de la feuille du groupe. */
 	let viewing = $state.raw<Version | null>(null)
 	// Dernier enregistrement : dit si la feuille a bougé depuis la dernière répétition.
@@ -243,8 +224,7 @@ K:D
 	// Écrite en mesures, la feuille peut suivre une prise (page « Travailler »).
 	const measured = $derived(readMeasuredSheet(blocks.filter((block) => block.type === 'chordpro').map((block) => ({ label: block.label, source: blockContent[block.id] ?? '' }))))
 	const selectedMeasured = $derived(selected?.type === 'chordpro' ? readMeasuredSheet([{ label: selected.label, source: selectedSource }]) : null)
-	/** Une variante `Bm(2)` n'a de sens que pour son schéma : à la lecture, c'est un Bm. */
-	const chartSource = (id: number) => Object.entries(measured?.shapes.names ?? {}).reduce((source, [symbol, name]) => source.replaceAll(`[${symbol}]`, `[${name}]`), blockContent[id] ?? '')
+	const chartSource = (id: number) => withoutVariants(blockContent[id] ?? '', measured)
 	const canTranspose = $derived(blocks.some((block) => block.type === 'notation' || getChords(blockContent[block.id] ?? '').length > 0))
 	// À l'écran, les sélecteurs disent comment la feuille est lue ; sur papier, rien ne le
 	// dirait : une feuille transposée imprimée passerait pour la tonalité d'origine.
@@ -699,7 +679,7 @@ K:D
 		const confirmed = await ask({
 			level: 'danger',
 			title: 'Supprimer cette feuille ?',
-			message: `« ${documentTitle} » sera supprimée avec tous ses blocs, les partitions importées et ses versions précédentes${songId ? ', pour tout le groupe. Les paroles et accords de la fiche du morceau restent' : ''}. Cette action est irréversible.`,
+			message: `« ${documentTitle} » sera supprimée avec tous ses blocs, les partitions importées et ses versions précédentes${songId ? ', pour tout le groupe. Les notes de jeu de la fiche restent' : ''}. Cette action est irréversible.`,
 			confirmLabel: 'Supprimer la feuille'
 		})
 		if (!confirmed) return
@@ -714,18 +694,6 @@ K:D
 			if (documents.length) await openDocument(documents[0].id)
 		} catch (error) { saveError = error instanceof Error ? error.message : 'Suppression impossible.' }
 		finally { deleting = false }
-	}
-
-	// Reprendre la fiche dans une feuille déjà commencée : les deux ne se synchronisent
-	// pas, et la fiche a pu être complétée depuis.
-	function insertSongFields() {
-		const id = newBlockId()
-		const fromSong = songFieldBlocks(id)
-		if (!fromSong.blocks.length) return
-		const index = Math.max(0, blocks.findIndex((block) => block.id === selectedId) + 1)
-		blocks = [...blocks.slice(0, index), ...fromSong.blocks, ...blocks.slice(index)]
-		blockContent = { ...blockContent, ...fromSong.contents }
-		selectedId = id; selectedNoteIndex = null; transpose = 0
 	}
 
 	// La grille du morceau, écrite en mesures : il ne reste que les paroles à poser. La référence du
@@ -1074,18 +1042,6 @@ K:D
 	}
 
 
-	function tokens(source: string): Token[] {
-		const result: Token[] = []; let position = 0; let chord: string | null = null
-		for (const match of source.matchAll(/\[([^\]]+)\]/g)) {
-			const text = source.slice(position, match.index)
-			if (text || chord) result.push({ chord, text })
-			chord = match[1]; position = (match.index ?? 0) + match[0].length
-		}
-		const tail = source.slice(position)
-		if (tail || chord) result.push({ chord, text: tail })
-		return result.length ? result : [{ chord: null, text: source }]
-	}
-
 	function getChords(source: string) { return [...new Set([...source.matchAll(/\[([^\]]+)\]/g)].map((match) => match[1]).filter((chord) => !chord.startsWith('*')))] }
 
 	function transposed(chord: string, semitones = transpose) {
@@ -1334,19 +1290,16 @@ K:D
 				</div>
 			{:else if block.type === 'chordpro'}
 				{@const inBars = isMeasured(blockContent[block.id] ?? '')}
-				{@const chartLines = parseChordPro(chartSource(block.id))}
 				<div class="chart" class:in-bars={inBars}>
-					{#each chartSections(inBars ? collapseEmpty(chartLines) : chartLines) as section}
+					{#each fullChart(chartSource(block.id)) as section}
 						<div class="chart-section">
 							{#if section.heading !== null}<h3>{section.heading}</h3>{/if}
 							{#each section.lines as line}
-								{#if line.kind === 'line' && inBars && line.source.includes('|') && !line.source.replace(/\[[^\]]*\]|[|\s]/g, '')}
-									<!-- Des mesures sans paroles : une rangée d'accords, barres comprises. -->
-									<p class="chord-row">{@render barRow(lineBars(line.source) ?? [], reading ? readTranspose : block.id === selectedId ? transpose : 0)}</p>
-								{:else if line.kind === 'line'}
-									{@const lineTokens = tokens(line.source).map((token) => (inBars ? { ...token, text: withoutBars(token.text) } : token)).filter((token, k) => k || token.chord || token.text.trim())}
+								{#if line.kind === 'bars'}
+									<p class="chord-row">{@render barRow(line.bars, reading ? readTranspose : block.id === selectedId ? transpose : 0)}</p>
+								{:else if line.kind === 'words'}
 									<!-- Sur papier, une ligne sans accord ne garde pas sa rangée d'accords vide (@media print). -->
-									<p class="chart-line" class:unchorded={!lineTokens.some((token) => token.chord)}>{#each lineTokens as token}<span class="token"><span class="chord">{token.chord ? transposed(token.chord, reading ? readTranspose : block.id === selectedId ? transpose : 0) : ' '}</span><span class="lyric">{token.text || ' '}</span></span>{/each}</p>
+									<p class="chart-line" class:unchorded={!line.chorded}>{#each line.tokens as token}<span class="token"><span class="chord">{token.chord ? transposed(token.chord, reading ? readTranspose : block.id === selectedId ? transpose : 0) : ' '}</span><span class="lyric">{token.text || ' '}</span></span>{/each}</p>
 								{:else}<div class="space"></div>{/if}
 							{/each}
 						</div>
@@ -1445,7 +1398,7 @@ K:D
 							</label>
 						{/if}
 						{#if metronome}<MetronomeControl {metronome} />{/if}
-						{#if documentRevision > 1}<button type="button" class="btn-link btn-link-muted versions-link" onclick={() => (versionsOpen = true)}>Versions précédentes</button>{/if}
+						{#if hasVersions}<button type="button" class="btn-link btn-link-muted versions-link" onclick={() => (versionsOpen = true)}>Versions précédentes</button>{/if}
 					</div>
 				</div>
 			{/if}
@@ -1473,7 +1426,7 @@ K:D
 					{/if}
 					{#if metronome}<MetronomeControl {metronome} />{/if}
 					<button class="btn btn-secondary" onclick={printDocument}><Icon name="printer" /> Imprimer / PDF</button>
-					{#if documentRevision > 1}<button class="btn-link btn-link-muted" onclick={() => (versionsOpen = true)}>Versions précédentes</button>{/if}
+					{#if hasVersions}<button class="btn-link btn-link-muted" onclick={() => (versionsOpen = true)}>Versions précédentes</button>{/if}
 					{#if !viewing}<button class="btn btn-secondary" onclick={startEditing}><Icon name="pencil" /> Modifier</button>{/if}
 					<button class="btn btn-primary" onclick={openStage}><Icon name="fullscreen" /> Pupitre</button>
 				{/if}
@@ -1501,9 +1454,7 @@ K:D
 		{:else}
 			<div class="sheet-empty">
 				<p>Ce morceau n’a pas encore de feuille de répétition : les paroles avec les accords placés au-dessus, les sections dans l’ordre du morceau et, si besoin, quelques mesures de partition. Elle se lit ici et s’imprime.</p>
-				{#if songLyrics?.trim() || songMusicNotes?.trim()}
-					<p>Elle partira des {songLyrics?.trim() && songMusicNotes?.trim() ? 'paroles et des accords' : songLyrics?.trim() ? 'paroles' : 'accords'} déjà saisis dans la fiche du morceau.</p>
-				{/if}
+				<p>Pour commencer, il suffit d’y coller les paroles. Les accords se placent ensuite, quand on veut.</p>
 				{#if embedded}<a class="btn btn-primary" href="/songs/{songId}/partition?modifier"><Icon name="plus" /> Créer la feuille</a>
 				{:else}<button class="btn btn-primary" onclick={startEditing}><Icon name="plus" /> Créer la feuille</button>{/if}
 			</div>
@@ -1544,9 +1495,6 @@ K:D
 				<div class="add-buttons">
 					<button class="btn btn-secondary btn-sm" onclick={() => add('chordpro')}><Icon name="plus" /> Paroles et accords</button>
 					<button class="btn btn-secondary btn-sm" onclick={() => add('notation')}><Icon name="plus" /> Mini-partition vide</button>
-					{#if songId && (songLyrics?.trim() || songMusicNotes?.trim())}
-						<button class="btn btn-secondary btn-sm import-button" onclick={insertSongFields} title="Ajoute les paroles et les accords de la fiche du morceau, tels qu’ils y sont aujourd’hui">Reprendre la fiche du morceau</button>
-					{/if}
 					{#if songId}<button class="btn btn-secondary btn-sm import-button" onclick={insertGrid} disabled={gridBusy} title="Ajoute un bloc avec les sections, les mesures et les accords de la grille du morceau">{gridBusy ? 'Lecture de la grille…' : 'Partir de la grille'}</button>{/if}
 					<button class="btn btn-secondary btn-sm import-button" onclick={() => chordFileInput?.click()}>Importer ChordPro</button>
 					<button class="btn btn-secondary btn-sm import-button" onclick={chooseScoreFile} disabled={importInProgress}>{importInProgress ? 'Conversion…' : 'Importer MusicXML / MXL'}</button>

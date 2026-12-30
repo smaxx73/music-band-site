@@ -239,3 +239,7 @@ export function gridToChordPro(grid: GridV1): string {
 	}
 	return sheet.join('\n\n')
 }
+
+/** Une variante `Bm(2)` n'a de sens que pour son schéma : à la lecture, c'est un Bm. */
+export const withoutVariants = (source: string, sheet: MeasuredSheet | null): string =>
+	Object.entries(sheet?.shapes.names ?? {}).reduce((text, [symbol, name]) => text.replaceAll(`[${symbol}]`, `[${name}]`), source)

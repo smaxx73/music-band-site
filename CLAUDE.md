@@ -198,7 +198,8 @@ NODE_ENV=production
   toutes les prises ; un membre la valide. Passer par `src/lib/server/song-grids.ts` ; comparer par
   `compareGrids` (`src/lib/song-grid.ts`). Voir « Grille de référence d'un morceau » dans docs/features.md
 - IMPORTANT : une feuille de répétition s'enregistre par `saveScoreDocument` (`src/lib/server/score-documents.ts`), jamais par un `UPDATE` :
-  c'est lui qui garde la version remplacée et refuse d'écraser celle d'un autre. Voir « Feuille de répétition » dans docs/features.md
+  c'est lui qui garde la version remplacée et refuse d'écraser celle d'un autre. Les paroles et les accords d'un morceau n'existent que là ; hors de sa
+  page, ils se lisent par `SheetText.svelte`. `songs.lyrics` ne se lit ni ne s'écrit plus. Voir « Feuille de répétition » dans docs/features.md
 - La page « Travailler » (`/songs/[id]/travail`) n'a rien en base : le texte est la feuille de répétition écrite en mesures, lue par
   `readMeasuredSheet` (`src/lib/measured-sheet.ts`), le temps vient de la grille de la prise, par `followTake` (`src/lib/practice.ts`).
   Jamais de temps de paroles enregistré à part. Un accord d'une feuille se corrige par `correctChord`

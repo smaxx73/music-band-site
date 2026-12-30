@@ -69,8 +69,6 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 		if (!parsed.ok) return json({ error: parsed.error }, { status: 400 })
 		Object.assign(updates, parsed.tempo)
 	}
-	if ('lyrics' in body)
-		updates.lyrics = typeof body.lyrics === 'string' && body.lyrics.trim() ? body.lyrics.trim() : null
 	if ('music_notes' in body)
 		updates.music_notes =
 			typeof body.music_notes === 'string' && body.music_notes.trim() ? body.music_notes.trim() : null
