@@ -41,8 +41,8 @@ export function chordProTitle(source: string): string | null {
 	return match?.[1].trim() || null
 }
 
-/** Ce qu'une feuille montre en lecture : tout, ou la part de chaque musicien. */
-export type SheetView = 'all' | 'lyrics' | 'chords'
+/** Ce qu'une feuille montre en lecture : tout, la part de chaque musicien, ou ses mesures par quatre (feuille en mesures). */
+export type SheetView = 'all' | 'lyrics' | 'chords' | 'grid'
 
 export type LyricLine = { kind: 'section'; label: string } | { kind: 'lyrics'; text: string } | { kind: 'empty' }
 export type ChordRow = { kind: 'section'; label: string } | { kind: 'chords'; chords: string[]; repeat: number; bars?: string[][] } | { kind: 'empty' }

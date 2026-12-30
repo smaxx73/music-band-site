@@ -42,7 +42,8 @@ export function songGridFrom(grid: GridV1): SongGridV1 {
 /** Suite d'accords d'une mesure, sans répéter celui qui tient. */
 const changes = (beats: (string | null)[]) => beats.filter((symbol, i) => i === 0 || symbol !== beats[i - 1])
 
-const BEAT_MS = 500
+/** Un temps d'une grille sans instants (`showSongGrid`). */
+export const BEAT_MS = 500
 /** La référence, dans la forme que les écrans de grille savent montrer. Ses instants ne veulent rien dire. */
 export function showSongGrid(song: SongGridV1): GridV1 {
 	let at = 0

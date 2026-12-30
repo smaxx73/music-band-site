@@ -29,7 +29,7 @@ export function readSheetPrefs(): Partial<SheetPrefs> {
 	const { view, columns, scale, speed, dark, instrument } = stored()
 	const within = (value: unknown, min: number, max: number) => typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : undefined
 	const prefs: Partial<SheetPrefs> = {
-		view: view === 'all' || view === 'lyrics' || view === 'chords' ? view : undefined,
+		view: view === 'all' || view === 'lyrics' || view === 'chords' || view === 'grid' ? view : undefined,
 		columns: within(columns, 1, MAX_COLUMNS),
 		scale: within(scale, 0, SHEET_SCALES.length - 1),
 		speed: within(speed, 0, 7),

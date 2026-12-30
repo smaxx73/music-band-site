@@ -4,10 +4,10 @@ import { frequencyOf, midiNotes, pluck } from '../src/lib/chord-sound.ts'
 import { classicShapes } from '../src/lib/guitar-positions.ts'
 import { guitarEdit, guitarLine, guitarShape, hasGuitarLine, keyboardShape, keysOf, noShapes, readShape } from '../src/lib/chord-shapes.ts'
 import { chordRows, isMeasured, lyricLines, parseChordPro } from '../src/lib/chordpro.ts'
-import { gridToChordPro, lineText, readMeasuredSheet } from '../src/lib/measured-sheet.ts'
+import { gridToChordPro, lineText, readMeasuredSheet, sheetGrid } from '../src/lib/measured-sheet.ts'
 import { followTake, sheetLoss } from '../src/lib/practice.ts'
 import { lossMessage, sheetGap } from '../src/lib/sheet-versions.ts'
-import { blankGrid, meterFrom, setBar, setPart } from '../src/lib/recording-grid.ts'
+import { blankGrid, meterFrom, partSpans, setBar, setPart } from '../src/lib/recording-grid.ts'
 import { pitchOf } from '../src/lib/song-grid.ts'
 import { playBar } from '../src/lib/takes-grid.ts'
 
@@ -260,4 +260,14 @@ test('deux versions d’une feuille se comparent par lignes', () => {
 	assert.equal(sheetGap(sheet('a\nb\nc'), sheet('a\nB\nc')), 1)
 	assert.equal(sheetGap(sheet('a'), sheet('a\nb\nc', 'B')), 3)
 	assert.equal(sheetGap(sheet('a\nb'), sheet('b\na')), 1, 'l’ordre compte')
+})
+
+test('une feuille se montre en grille', () => {
+	const sheet = read('{start_of_chorus: Refrain}\n|[Bm]Le matin | se |[D][G]lève\n{end_of_chorus}\n{time: 3/4}\n{comment: Pont}\n|[Em(2)]\n{chorus}\n{define-guitar: Em(2) base-fret 7 frets x 1 3 3 2 1 display Em}')
+	assert.deepEqual(sheet.errors, [])
+	const grid = sheetGrid(sheet, (symbol) => sheet.shapes.names[symbol] ?? symbol)
+	assert.deepEqual(grid.bars.map((bar) => bar.chords.map((chord) => chord.symbol).join(' ')), ['Bm', 'Bm', 'D G', 'Em', 'Bm', 'Bm', 'D G'])
+	// Le refrain rappelé garde sa mesure à lui.
+	assert.deepEqual(grid.bars.map((bar) => bar.meter.numerator), [4, 4, 4, 3, 4, 4, 4])
+	assert.deepEqual(partSpans(grid).map(({ label, first, last }) => [label, first, last]), [['Refrain', 0, 2], ['Pont', 3, 3], ['Refrain', 4, 6]])
 })

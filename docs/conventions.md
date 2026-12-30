@@ -221,7 +221,7 @@ src/
 │       ├── ChordEditor.svelte     # corriger un accord d'une feuille : nom, position, pour lui seul ou pour tous
 │       │                          #   (« Jouer » et atelier ; réécriture : src/lib/chord-correction.ts)
 │       ├── GuitarNeck.svelte      # un manche à toucher, note à note (nom des notes : src/lib/chord-names.ts)
-│       ├── RecordingGrid.svelte   # la grille affichée : mesures par quatre, sections, mesure en cours
+│       ├── RecordingGrid.svelte   # la grille affichée : mesures par quatre, sections, mesure en cours (prise, référence, feuille)
 │       ├── GridStructure.svelte   # frise du morceau, une bande par section, proposée ou validée
 │       ├── GridSections.svelte    # sections à valider : écouter, nommer, déplacer, confirmer avec les semblables
 │       ├── GridBarEditor.svelte   # une mesure en retouche : accords, premier temps, barre, section

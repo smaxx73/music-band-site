@@ -7,7 +7,8 @@
  */
 import { noShapes, readShape, type ChordShapes } from './chord-shapes.ts'
 import { isMeasured, parseChordPro } from './chordpro.ts'
-import { barPulses, meterLabel, parseChordSymbol, partSpans, partTitles, pulseOf, pulsesOf, usualMeter, type Bar, type GridV1 } from './recording-grid.ts'
+import { barPulses, meterLabel, parseChordSymbol, partSpans, partTitles, pulseOf, pulsesOf, usualMeter, type Bar, type GridV1, type Meter } from './recording-grid.ts'
+import { showSongGrid } from './song-grid.ts'
 import { spread } from './takes-grid.ts'
 
 /** Où un accord est écrit : son `[Bm]` dans la source du bloc. `from` = `to` : une mesure vide, où l'écrire. */
@@ -31,6 +32,8 @@ export type MeasuredSheet = {
 	beats: (string | null)[]
 	/** Le premier temps de chaque mesure. */
 	bars: number[]
+	/** Et sa signature. */
+	meters: Meter[]
 	/** Ce que la source écrit dans chacune, entre ses barres. */
 	cells: ChordMark[]
 	sections: SheetSection[]
@@ -46,10 +49,11 @@ const clean = (text: string) => text.replace(/\s+/g, ' ').replace(/^ $/, '')
 export function readMeasuredSheet(blocks: { label: string; source: string }[]): MeasuredSheet | null {
 	const measured = blocks.map((block, index) => ({ ...block, index })).filter((block) => isMeasured(block.source))
 	if (!measured.length) return null
-	const sheet: MeasuredSheet = { beats: [], bars: [], cells: [], sections: [], shapes: noShapes(), errors: [] }
-	const { beats, bars, cells } = sheet
+	const sheet: MeasuredSheet = { beats: [], bars: [], meters: [], cells: [], sections: [], shapes: noShapes(), errors: [] }
+	const { beats, bars, meters, cells } = sheet
 	type Open = SheetSection & { chorus: boolean }
 	const sections: Open[] = []
+	let meter: Meter = { numerator: 4, denominator: 4 }
 	let pulses = 4
 
 	for (const { label, source, index } of measured) {
@@ -75,8 +79,11 @@ export function readMeasuredSheet(blocks: { label: string; source: string }[]): 
 			}
 			const time = row.match(/^\s*\{\s*time\s*:\s*(.*?)\s*\}\s*$/i)
 			if (time) {
-				const meter = time[1].match(/^(\d{1,2})\/(2|4|8)$/)
-				if (meter && +meter[1]) pulses = pulsesOf({ numerator: +meter[1], denominator: +meter[2] })
+				const read = time[1].match(/^(\d{1,2})\/(2|4|8)$/)
+				if (read && +read[1]) {
+					meter = { numerator: +read[1], denominator: +read[2] }
+					pulses = pulsesOf(meter)
+				}
 				else wrong(`« ${time[1]} » n’est pas une mesure que je connais.`)
 				return
 			}
@@ -91,6 +98,7 @@ export function readMeasuredSheet(blocks: { label: string; source: string }[]): 
 				const by = section.from - model.from
 				const redone = bars.flatMap((at, k) => (at >= model.from && at < model.to ? [k] : []))
 				cells.push(...redone.map((k) => cells[k]))
+				meters.push(...redone.map((k) => meters[k]))
 				bars.push(...redone.map((k) => bars[k] + by))
 				beats.push(...beats.slice(model.from, model.to))
 				section.lines = model.lines.map((l) => ({ ...l, from: l.from + by, to: l.to + by, chords: l.chords.map((chord) => ({ ...chord, at: chord.at + by, sung: chord.sung.map((bit) => ({ ...bit, at: bit.at + by, to: bit.to + by })) })) }))
@@ -117,6 +125,7 @@ export function readMeasuredSheet(blocks: { label: string; source: string }[]): 
 			for (const cell of written) {
 				const at = beats.length
 				bars.push(at)
+				meters.push(meter)
 				const [lead, ...bits] = cell.split(/\[([^\]]*)\]/)
 				const chords: { symbol: string | null; text: string; mark: ChordMark }[] = []
 				const empty: ChordMark = { block: index, from: cursor, to: cursor }
@@ -180,6 +189,16 @@ export function readMeasuredSheet(blocks: { label: string; source: string }[]): 
 
 /** Les paroles d'une ligne, d'un seul tenant. */
 export const lineText = (line: SheetLine) => line.under ?? clean(line.pickup + line.chords.map((chord) => chord.text).join('')).trim()
+
+/** La feuille en grille, dans la forme que RecordingGrid et GridStructure savent montrer. `named` : le nom d'un accord, dans le ton lu. */
+export function sheetGrid(sheet: MeasuredSheet, named: (symbol: string | null) => string | null): GridV1 {
+	return showSongGrid({
+		schema_version: 1,
+		key: null,
+		bars: sheet.bars.map((from, i) => ({ meter: sheet.meters[i], beats: sheet.beats.slice(from, sheet.bars[i + 1]).map(named) })),
+		parts: sheet.sections.map(({ name, from }) => ({ first: sheet.bars.indexOf(from), label: name }))
+	})
+}
 
 // --- D'une grille à une feuille ---
 

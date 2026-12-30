@@ -70,7 +70,7 @@
 	{/if}
 	<div class="sheet">
 		{#if grid.parts.length}<GridStructure {grid} />{/if}
-		<RecordingGrid {grid} />
+		<RecordingGrid {grid} whole />
 	</div>
 {:else}
 	<EmptyState

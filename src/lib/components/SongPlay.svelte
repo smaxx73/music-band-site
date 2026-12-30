@@ -18,18 +18,19 @@
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import MetronomeControl from '$lib/components/Metronome.svelte'
+	import RecordingGrid from '$lib/components/RecordingGrid.svelte'
 	import SheetText from '$lib/components/SheetText.svelte'
 	import { formatDateOnly } from '$lib/date'
-	import { lineText, type MeasuredSheet, type SheetChord, type SheetLine } from '$lib/measured-sheet'
+	import { lineText, sheetGrid, type MeasuredSheet, type SheetChord, type SheetLine } from '$lib/measured-sheet'
 	import { Metronome, type Pulse } from '$lib/metronome.svelte'
 	import { player } from '$lib/player.svelte'
 	import { FOLLOWS, type SheetLoss, type TakeTiming } from '$lib/practice'
-	import { partTint, showChord } from '$lib/recording-grid'
+	import { partTint, showChord, type Bar, type GridChord } from '$lib/recording-grid'
 	import type { GridRun } from '$lib/recording-grid-state'
 	import { MAX_COLUMNS, readSheetPrefs, saveSheetPrefs, SHEET_SCALES, type SheetPrefs } from '$lib/sheet-prefs'
 	import { SCROLL_SPEEDS, SheetScroll } from '$lib/sheet-scroll.svelte'
 	import { lossMessage } from '$lib/sheet-versions'
-	import { transpose } from '$lib/song-grid'
+	import { BEAT_MS, transpose } from '$lib/song-grid'
 	import type { SheetContent } from '$lib/types'
 	import { formatTimecode } from '$lib/youtube'
 
@@ -228,6 +229,17 @@
 		// Lancée d'un toucher, une ligne laisse le temps de sa levée.
 		seek(play ? at - .8 : at, play)
 	}
+	/** Une mesure touchée dans la grille : la joue, comme une ligne. */
+	function toBar(bar: Bar) {
+		const to = sheet!.bars[grid!.bars.indexOf(bar)]
+		until = null
+		const at = timeOf(to)
+		if (at === null) return
+		if (loop !== null) loop = sheet!.sections.findIndex((part) => to >= part.from && to < part.to)
+		following = true
+		if (free) go(to, true)
+		else seek(at, true)
+	}
 	function toSection(index: number) {
 		until = null
 		const at = timeOf(sheet!.sections[index].from)
@@ -243,7 +255,7 @@
 	$effect(() => scroll.run())
 	const rows: HTMLElement[] = []
 	function reveal() {
-		const row = rows[current]
+		const row = grid ? scroll.node?.querySelector<HTMLElement>('.bar[aria-current]') : rows[current]
 		// Masquée par l'affichage choisi, une ligne se montre par sa section.
 		if (row) scroll.show(row.offsetParent ? row : row.closest('section')!)
 	}
@@ -252,7 +264,7 @@
 		scroll.turn(direction)
 	}
 	$effect(() => {
-		void current; void prefs.view; void prefs.scale; void prefs.columns; void prefs.instrument; void fixing
+		void (grid ? sheet!.bars.findLastIndex((start) => start <= beat) : current); void prefs.view; void prefs.scale; void prefs.columns; void prefs.instrument; void fixing
 		if (following && current >= 0) void tick().then(reveal)
 	})
 	// Les colonnes se remplissent à l'ouverture, au zoom, au changement de vue ou de ton.
@@ -309,11 +321,25 @@
 		trouble = done = null
 		editing = { chord, section }
 	}
+	/** L'accord de la feuille sous celui qu'on touche dans la grille. */
+	function openInGrid(bar: Bar, chord: GridChord) {
+		const at = sheet!.bars[grid!.bars.indexOf(bar)] + chord.offset_ms / BEAT_MS
+		for (const { line, section } of lines) {
+			const found = line.chords.find((held) => at >= held.at && at < held.at + held.beats)
+			if (found) return open(found, section)
+		}
+	}
 	function close() {
 		if (until !== null) { until = null; player.pause() }
 		editing = null
 	}
-	const place = $derived(editing && sheet && `${sheet.sections[editing.section].name}, mesure ${barsIn(sheet.sections[editing.section].from, editing.chord.at + 1)}`)
+	const place = $derived.by(() => {
+		if (!editing || !sheet) return ''
+		const { name, from } = sheet.sections[editing.section]
+		const { at, beats } = editing.chord
+		const [first, last] = [barsIn(from, at + 1), barsIn(from, at + beats)]
+		return `${name}, ${last > first ? `mesures ${first} à ${last}` : `mesure ${first}`}`
+	})
 	const hearable = $derived(!!editing && timing?.at[editing.chord.at] != null)
 	function hear() {
 		if (until !== null) { until = null; return player.pause() }
@@ -426,7 +452,10 @@
 	let prefs = $state<Pick<SheetPrefs, 'view' | 'scale' | 'columns' | 'dark' | 'instrument'>>({ view: 'all', scale: 1, columns: 1, dark: false, instrument: '' })
 	let speed = $state(1)
 	let settings = $state(false)
-	const views: [SheetView, string][] = [['all', 'Tout'], ['lyrics', 'Paroles'], ['chords', 'Accords']]
+	const views: [SheetView, string][] = [['all', 'Tout'], ['lyrics', 'Paroles'], ['chords', 'Accords'], ...(measured ? [['grid', 'Grille'] as [SheetView, string]] : [])]
+	const view = $derived<SheetView>(prefs.view === 'grid' && !measured ? 'all' : prefs.view)
+	const grid = $derived(view === 'grid' && sheet ? sheetGrid(sheet, named) : null)
+	const skipped = $derived(new Set(grid?.parts.filter((_, i) => !isPlayed(i)).map((part) => part.id)))
 	onMount(() => {
 		const { speed, ...saved } = readSheetPrefs()
 		// Au pupitre on lit de loin ; un téléphone, on le tient. Une feuille blanche éblouit dans une salle sombre.
@@ -580,7 +609,7 @@
 	{:else}<button type="button" class={looks} aria-current={here ? 'true' : undefined} disabled={!led} onclick={() => toLine(index, true)} {@attach (node) => { rows[index] = node }}>{@render lineCells(line, index, here)}</button>{/if}
 {/snippet}
 
-<main class={['play-screen', `view-${fixing && prefs.view === 'lyrics' ? 'all' : prefs.view}`, { fixing, night: prefs.dark, paged: prefs.columns > 1 }]} style:--scale={SHEET_SCALES[prefs.scale]} style:--cols={prefs.columns}>
+<main class={['play-screen', `view-${fixing && view === 'lyrics' ? 'all' : view}`, { fixing, night: prefs.dark, paged: prefs.columns > 1 }]} style:--scale={SHEET_SCALES[prefs.scale]} style:--cols={prefs.columns}>
 	<header>
 		<div class="inner">
 			<a class="back" href={home} onclick={leave} title="Quitter (Échap)" aria-label={back.label}><Icon name="chevron-left" /> <span>{back.label}</span></a>
@@ -640,7 +669,9 @@
 					<div>{#each palette as symbol (symbol)}{@render hand(symbol, false)}{/each}</div>
 				</details>
 			{/if}
-			{#each sheet?.sections ?? [] as part, s}
+			{#if grid}
+				<div class="whole-grid"><RecordingGrid {grid} whole time={beat < 0 ? -1 : (beat * BEAT_MS) / 1000} {skipped} onpick={led ? toBar : undefined} onchord={fixing ? openInGrid : undefined} /></div>
+			{:else}{#each sheet?.sections ?? [] as part, s}
 				{@const first = lines.findIndex((item) => item.section === s)}
 				{@const count = barsIn(part.from, part.to)}
 				<section class={[partTint(part.name), { skipped: !isPlayed(s) }]}>
@@ -648,8 +679,8 @@
 					{#if !part.lines.some(lineText)}<p class="instrumental">Instrumental</p>{/if}
 					{#each part.lines as line, k}{@render sheetLine(line, first + k)}{/each}
 				</section>
-			{/each}
-			{#if others?.manifest.length}<div class="text"><SheetText songId={song.id} sheet={others} view={prefs.view} semitones={shift} scores /></div>{/if}
+			{/each}{/if}
+			{#if others?.manifest.length}<div class="text"><SheetText songId={song.id} sheet={others} view={view === 'grid' ? 'chords' : view} semitones={shift} scores /></div>{/if}
 		</div>
 	</div>
 
@@ -713,7 +744,7 @@
 				{#if settings}
 					<div class="settings" id="play-settings">
 						<div class="group" role="group" aria-label="Afficher">
-							{#each views as [value, label]}<button class="control" aria-pressed={prefs.view === value} onclick={() => set({ view: value })}>{label}</button>{/each}
+							{#each views as [value, label]}<button class="control" aria-pressed={view === value} onclick={() => set({ view: value })}>{label}</button>{/each}
 						</div>
 						<div class="group" role="group" aria-label="Taille du texte">
 							<button class="control" onclick={() => zoom(-1)} disabled={prefs.scale === 0} aria-label="Réduire le texte">A−</button>
@@ -733,7 +764,7 @@
 
 {#if editing && sheet}
 	<ChordEditor
-		{sheet} symbol={editing.chord.symbol} chord={editing.chord} where={place ?? ''} {busy} problem={trouble}
+		{sheet} symbol={editing.chord.symbol} chord={editing.chord} where={place} {busy} problem={trouble}
 		note={shift ? `La feuille est écrite ${Math.abs(shift)} demi-ton${Math.abs(shift) > 1 ? 's' : ''} plus ${shift > 0 ? 'bas' : 'haut'} que ce que tu lis : l’accord se corrige dans le ton de la feuille.` : undefined}
 		hearing={until !== null} onHear={hearable ? hear : undefined}
 		saveLabel="Corriger pour le groupe" onSave={correct} onRemove={remove} {sources} onMove={move} onClose={close}
@@ -834,6 +865,8 @@
 	.ticks i.done { --tick: var(--color-accent-strong); --mark: var(--color-accent-strong); }
 	.sung { white-space: pre; }
 	.under { display: block; }
+	/* Quatre mesures par ligne à toutes les tailles : le texte s'arrête de grossir quand un accord remplirait sa case. */
+	.whole-grid { margin-top: .75rem; --grid-text: min(calc(var(--text-lg) * var(--scale)), calc((100vw - 3rem) / var(--cols) / 15)); --grid-now: var(--color-accent-strong); --grid-now-soft: #fff; }
 	.instrumental { display: none; margin: 0; color: var(--color-text-secondary); font-style: italic; }
 
 	.view-lyrics :is(.name, .ticks, .hyphen, .bare), .view-chords :is(.sung, .under, .pickup) { display: none; }

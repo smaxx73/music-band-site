@@ -1336,7 +1336,7 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
   migration, ou dont l'auteur de la modification a supprimé son compte, n'affiche que la
   date : l'auteur de la feuille n'est pas forcément le dernier à l'avoir modifiée. La
   ligne s'imprime aussi : une feuille papier dit de quelle version elle date
-- **Afficher : Tout / Paroles / Accords**, en lecture comme sur l'écran « Jouer » : chacun lit sa part,
+- **Afficher : Tout / Paroles / Accords / Grille**, en lecture comme sur l'écran « Jouer » : chacun lit sa part,
   le chanteur sans les accords, le guitariste sans les paroles. Un filtre d'affichage
   (`lyricLines`, `chordRows`, `src/lib/chordpro.ts`) : la feuille enregistrée ne change
   pas, la transposition s'applique, et l'impression suit — on imprime les paroles seules
@@ -1350,6 +1350,10 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
     pour qu'ils s'alignent d'une rangée à l'autre. Les rangées identiques qui se suivent
     n'en font qu'une, suivie de « ×2 ». ChordPro ne dit pas où tombent les mesures : on
     garde l'ordre des accords, pas leur place dans la phrase. Les mini-partitions restent
+  - **Grille**, sur une feuille en mesures seulement : la frise des sections, puis les mesures numérotées, quatre par ligne. C'est la
+    feuille elle-même (`sheetGrid`, `src/lib/measured-sheet.ts`), dessinée comme la grille d'une prise (`RecordingGrid.svelte`, `whole`) :
+    un accord corrigé l'est dans toutes les vues. Pour voir la forme du morceau et compter les mesures. Sans « Colonnes » ; à
+    l'impression, sans la frise. Les blocs hors mesures suivent, comme en « Accords »
   - Un bloc à qui la vue ne laisse rien disparaît, titre compris
 - **Colonnes** (1 à 4), à côté de « Afficher », en lecture comme sur l'écran « Jouer » : le texte coule
   d'une colonne à l'autre, équilibré, pour une tablette en paysage ou un écran au bout de la
@@ -1512,10 +1516,12 @@ Du ChordPro, avec des barres (`readMeasuredSheet`, `src/lib/measured-sheet.ts`, 
 
 ### Lire de loin
 
-- **« Affichage »** : tout, paroles ou accords ; sept tailles de texte, de ×1 à ×3 (`-` / `+`) ; **schémas** de guitare ou de clavier,
+- **« Affichage »** : tout, paroles, accords ou grille ; sept tailles de texte, de ×1 à ×3 (`-` / `+`) ; **schémas** de guitare ou de clavier,
   l'accord en cours et les suivants (position classique si la feuille n'en dessine pas) ; colonnes ; ton, par-dessus celui de la prise ;
   thème sombre, qui suit le système tant qu'on ne l'a pas choisi ; plein écran, si le navigateur le permet. Gardé dans le
   navigateur pour tous les morceaux (`src/lib/sheet-prefs.ts`), sauf le ton
+- **En grille**, la mesure en cours est allumée, avec une prise ou au tempo ; toucher une mesure la joue. En correction, ce sont les
+  accords qui se touchent ; tenu sur plusieurs mesures, un accord se corrige en entier, et la fenêtre dit lesquelles
 - **En colonnes**, la feuille se lit de gauche à droite : chacune a la hauteur de l'écran, N tiennent exactement. La colonne où l'on joue
   vient à gauche ; une feuille sans mesures avance en continu
 - **Tourner la page** : PageUp / PageDown, et ← → sans prise. C'est ce qu'envoient les pédales Bluetooth

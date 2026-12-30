@@ -4,7 +4,7 @@
 	import { afterNavigate, beforeNavigate, goto, invalidateAll } from '$app/navigation'
 	import { chartSections, chordProTitle, chordRows, fullChart, isMeasured, lyricLines, parseChordPro, transposeChord, type SheetView } from '$lib/chordpro'
 	import type { SheetLoss } from '$lib/practice'
-	import { gridToChordPro, readMeasuredSheet, withoutVariants } from '$lib/measured-sheet'
+	import { gridToChordPro, readMeasuredSheet, sheetGrid, withoutVariants } from '$lib/measured-sheet'
 	import { correctChord, type ChordFix } from '$lib/chord-correction'
 	import { showSongGrid } from '$lib/song-grid'
 	import type { SongReference, SongTakesState } from '$lib/recording-grid-state'
@@ -12,9 +12,11 @@
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import GuitarShapes from '$lib/components/GuitarShapes.svelte'
 	import MetronomeControl from '$lib/components/Metronome.svelte'
+	import RecordingGrid from '$lib/components/RecordingGrid.svelte'
 	import SheetVersions from '$lib/components/SheetVersions.svelte'
 	import Menu from '$lib/components/Menu.svelte'
 	import { Metronome } from '$lib/metronome.svelte'
+	import GridStructure from '$lib/components/GridStructure.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import type { ConfirmRequest } from '$lib/confirm-submit.svelte'
 	import { MAX_COLUMNS, readSheetPrefs, saveSheetPrefs } from '$lib/sheet-prefs'
@@ -179,17 +181,18 @@ K:D
 	// Sans accord entre crochets, il n'y a rien à séparer : un réglage resté d'une autre
 	// feuille ne doit rien masquer ici.
 	const hasChords = $derived(blocks.some((block) => block.type === 'chordpro' && getChords(blockContent[block.id] ?? '').length > 0))
-	const effectiveView = $derived<SheetView>(hasChords ? sheetView : 'all')
 	// Écrite en mesures, la feuille peut suivre une prise (écran « Jouer »).
 	const measured = $derived(readMeasuredSheet(blocks.filter((block) => block.type === 'chordpro').map((block) => ({ label: block.label, source: blockContent[block.id] ?? '' }))))
 	const selectedMeasured = $derived(selected?.type === 'chordpro' ? readMeasuredSheet([{ label: selected.label, source: selectedSource }]) : null)
+	const effectiveView = $derived<SheetView>(!hasChords || (sheetView === 'grid' && !measured?.bars.length) ? 'all' : sheetView)
+	const grid = $derived(effectiveView === 'grid' && measured ? sheetGrid(measured, (symbol) => symbol && transposeChord(measured.shapes.names[symbol] ?? symbol, readTranspose)) : null)
 	const chartSource = (id: number) => withoutVariants(blockContent[id] ?? '', measured)
 	const canTranspose = $derived(blocks.some((block) => block.type === 'notation' || getChords(blockContent[block.id] ?? '').length > 0))
 	// À l'écran, les sélecteurs disent comment la feuille est lue ; sur papier, rien ne le
 	// dirait : une feuille transposée imprimée passerait pour la tonalité d'origine.
 	const printSettings = $derived([
 		readTranspose ? `Transposée de ${readTranspose > 0 ? '+' : '−'}${Math.abs(readTranspose)} demi-ton${Math.abs(readTranspose) > 1 ? 's' : ''}` : null,
-		effectiveView === 'lyrics' ? 'Paroles seules' : effectiveView === 'chords' ? 'Accords seuls' : null
+		effectiveView === 'lyrics' ? 'Paroles seules' : effectiveView === 'chords' ? 'Accords seuls' : effectiveView === 'grid' ? 'En grille' : null
 	].filter(Boolean).join(' · '))
 
 	// Ne jamais laisser l'import asynchrone du moteur de gravure interrompre
@@ -749,7 +752,7 @@ K:D
 	}
 
 	function changeView(view: string) {
-		sheetView = view === 'lyrics' || view === 'chords' ? view : 'all'
+		sheetView = view === 'lyrics' || view === 'chords' || view === 'grid' ? view : 'all'
 		saveSheetPrefs({ view: sheetView })
 	}
 
@@ -957,16 +960,16 @@ K:D
 
 {#snippet viewSelect()}
 	<label class="read-transpose" title="Pour la lecture et l’impression : la feuille enregistrée ne change pas">
-		Afficher <select value={sheetView} onchange={(event) => changeView(event.currentTarget.value)}><option value="all">Tout</option><option value="lyrics">Paroles</option><option value="chords">Accords</option></select>
+		Afficher <select value={effectiveView} onchange={(event) => changeView(event.currentTarget.value)}><option value="all">Tout</option><option value="lyrics">Paroles</option><option value="chords">Accords</option>{#if measured?.bars.length}<option value="grid">Grille</option>{/if}</select>
 	</label>
 {/snippet}
 
 <!-- Un maximum, pas une promesse : la largeur d'une colonne a un plancher (voir `.multi`), un
      téléphone en garde donc une ou deux quel que soit le choix. -->
 {#snippet columnsSelect()}
-	<label class="read-transpose" title="Pour la lecture, l’écran « Jouer » et l’impression : la feuille enregistrée ne change pas">
+	{#if !grid}<label class="read-transpose" title="Pour la lecture, l’écran « Jouer » et l’impression : la feuille enregistrée ne change pas">
 		Colonnes <select value={sheetColumns} onchange={(event) => changeColumns(event.currentTarget.value)}>{#each [1, 2, 3, 4] as n}<option value={n}>{n}</option>{/each}</select>
-	</label>
+	</label>{/if}
 {/snippet}
 
 {#snippet transposeOptions()}
@@ -980,8 +983,16 @@ K:D
 
 <!-- Les blocs mis en forme, communs à la lecture et à l'aperçu d'édition. -->
 {#snippet renderedBlocks(reading: boolean)}
-	{@const view = reading ? effectiveView : 'all'}
-	{#each blocks.filter((block) => shownInView(block, view)) as block (block.id)}
+	{@const inGrid = reading && !!grid}
+	<!-- La grille tient lieu des blocs en mesures ; les autres suivent, comme en « Accords ». -->
+	{@const view = !reading ? 'all' : inGrid ? 'chords' : effectiveView}
+	{#if reading && grid}
+		<div class="sheet-grid">
+			<GridStructure {grid} />
+			<RecordingGrid {grid} whole />
+		</div>
+	{/if}
+	{#each blocks.filter((block) => shownInView(block, view) && !(inGrid && block.type === 'chordpro' && isMeasured(blockContent[block.id] ?? ''))) as block (block.id)}
 		<section class="rendered" class:notation={block.type === 'notation'}>
 			{#if !contentRepeatsBlockLabel(block, blockContent[block.id] ?? '')}<div class="caption"><strong>{block.label || 'Sans titre'}</strong></div>{/if}
 			{#if block.type === 'chordpro' && view === 'lyrics'}
@@ -1105,7 +1116,7 @@ K:D
 		{#if notationLoadError}<p class="abc-error">{notationLoadError}</p>{/if}
 
 		{#if documentId}
-			<div class="sheet-body" class:multi={sheetColumns > 1} style:--sheet-cols={sheetColumns}>{@render renderedBlocks(true)}</div>
+			<div class="sheet-body" class:multi={sheetColumns > 1 && !grid} style:--sheet-cols={sheetColumns}>{@render renderedBlocks(true)}</div>
 		{:else if loading}
 			<p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Chargement…</p>
 		{:else}
@@ -1314,6 +1325,7 @@ K:D
 		.sheet-header, .print-head { margin-bottom: 0; padding: 0 0 5mm; border-bottom: 1px solid #222; } .sheet-header h1, .print-head h1 { font-size: 16pt; margin: 0; }
 		/* Dans l'onglet du morceau, seule la feuille s'imprime. */
 		:global(main:has(> .sheet)) { max-width: none !important; margin: 0 !important; padding: 0 !important; } :global(main:has(> .sheet) > :not(.sheet)) { display: none !important; }
+		.sheet-grid :global(.structure) { display: none; }
 		.sheet-band { display: none !important; } .print-head { display: block; }
 		.multi { column-width: auto; column-gap: 8mm; }
 		.sheet-body { border: 0; border-radius: 0; overflow: visible; background: #fff; } .sheet-body .rendered { padding: 5mm 0; }
