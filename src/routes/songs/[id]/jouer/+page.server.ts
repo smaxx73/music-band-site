@@ -10,8 +10,10 @@ export const load: PageServerLoad = async ({ locals, params, url, cookies, isDat
 	if (!locals.user) redirect(302, loginRedirect(url))
 	const id = validId(params.id)
 	if (!id) error(400, 'Morceau invalide')
-	const [song] = await sql<{ id: number; title: string; cover_version: number | null }[]>`
-		SELECT s.id, s.title, floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version
+	const [song] = await sql<{ id: number; title: string; cover_version: number | null; tempo_bpm: number | null; reference_duration_s: number | null; has_takes: boolean }[]>`
+		SELECT s.id, s.title, s.tempo_bpm, s.reference_duration_s,
+		       EXISTS (SELECT 1 FROM recordings r WHERE r.song_id = s.id AND r.file_path IS NOT NULL) AS has_takes,
+		       floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS cover_version
 		FROM songs s LEFT JOIN song_covers sc ON sc.song_id = s.id
 		WHERE s.id = ${id} AND s.group_id = ${locals.user.current_group_id}
 	`
@@ -19,7 +21,8 @@ export const load: PageServerLoad = async ({ locals, params, url, cookies, isDat
 		await retargetActiveGroup(locals.user, { cookies, url, isDataRequest }, 'song', id)
 		error(404, 'Morceau introuvable')
 	}
+	const wanted = url.searchParams.get('prise') ?? ''
 	const { saved, sheet } = await practiceSheet(id)
-	const practice = sheet?.beats.length ? await practiceTake(id, sheet, validId(url.searchParams.get('prise') ?? '')) : null
+	const practice = sheet?.beats.length ? await practiceTake(id, sheet, wanted === 'aucune' ? 'none' : validId(wanted)) : null
 	return { song: { ...song }, saved, sheet, practice }
 }

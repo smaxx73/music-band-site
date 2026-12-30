@@ -364,10 +364,8 @@
 					embedded
 					songId={song.id}
 					songTitle={song.title}
-					songDuration={song.reference_duration_s}
 					songTempo={song.tempo_bpm}
 					initialSheet={data.sheet}
-					audioTakes={audioTakes.length}
 				/>
 			{/key}
 			{#if song.music_notes}

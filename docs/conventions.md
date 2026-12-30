@@ -29,7 +29,7 @@ src/
 │   │   │                  #   découpage et réglages : src/lib/stems.ts ; écoute : src/lib/stem-mixer.svelte.ts)
 │   │   ├── song-grids.ts  # grille de référence d'un morceau : validation, lecture, retrait (comparaison : src/lib/song-grid.ts)
 │   │   ├── song-takes.ts  # grille commune aux prises d'un morceau : analyses manquantes, état (calcul : src/lib/takes-grid.ts)
-│   │   ├── practice.ts    # « Travailler » : feuille en mesures d'un morceau, prises et temps de chacune (calcul :
+│   │   ├── practice.ts    # « Jouer » : feuille en mesures d'un morceau, prises et temps de chacune (calcul :
 │   │   │                  #   src/lib/practice.ts ; format : src/lib/measured-sheet.ts, schémas : src/lib/chord-shapes.ts,
 │   │   │                  #   positions de guitare : src/lib/guitar-positions.ts,
 │   │   │                  #   leur son : src/lib/chord-sound.ts)
@@ -212,12 +212,14 @@ src/
 │       ├── GridReference.svelte   # la grille d'une prise face à la référence du morceau : valider, comparer
 │       ├── SongReferenceGrid.svelte # la grille de référence d'un morceau, en lecture (onglet « Feuille »)
 │       ├── SongTakesGrid.svelte   # « Ce qu'on joue » : grille commune aux prises, endroits qui diffèrent, validation
-│       ├── SongPractice.svelte    # « Travailler » : la feuille suit une prise, en pleine fenêtre
+│       ├── SongPlay.svelte        # écran « Jouer » : la feuille en pleine fenêtre, avec une prise ou au tempo
+│       │                          #   (réglages de lecture : src/lib/sheet-prefs.ts ; défilement : src/lib/sheet-scroll.svelte.ts)
+│       ├── AbcScore.svelte        # une mini-partition gravée, en lecture (moteur chargé à la demande)
 │       ├── ChordDiagram.svelte    # schéma d'un accord, guitare ou clavier
 │       ├── SheetVersions.svelte   # versions précédentes d'une feuille de répétition : liste, à relire
 │       ├── GuitarShapes.svelte    # atelier d'une feuille : ses accords et leur position à la guitare
 │       ├── ChordEditor.svelte     # corriger un accord d'une feuille : nom, position, pour lui seul ou pour tous
-│       │                          #   (« Travailler » et atelier ; réécriture : src/lib/chord-correction.ts)
+│       │                          #   (« Jouer » et atelier ; réécriture : src/lib/chord-correction.ts)
 │       ├── GuitarNeck.svelte      # un manche à toucher, note à note (nom des notes : src/lib/chord-names.ts)
 │       ├── RecordingGrid.svelte   # la grille affichée : mesures par quatre, sections, mesure en cours
 │       ├── GridStructure.svelte   # frise du morceau, une bande par section, proposée ou validée
@@ -255,7 +257,7 @@ src/
 │   ├── sessions/[id]/+page.svelte
 │   ├── songs/+page.svelte         # liste + gestion référentiel (tout membre du groupe)
 │   ├── songs/[id]/+page.svelte
-│   ├── songs/[id]/travail/+page.svelte # travailler une prise, feuille à l'appui
+│   ├── songs/[id]/jouer/+page.svelte # la feuille en pleine fenêtre, avec une prise ou sans
 │   ├── songs/[id]/partition/+page.svelte # atelier de la feuille de répétition (elle se lit sur songs/[id])
 │   ├── recording/[id]/+page.svelte
 │   ├── playlists/[id]/+page.svelte

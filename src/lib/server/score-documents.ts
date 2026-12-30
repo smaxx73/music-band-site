@@ -110,7 +110,7 @@ export type SheetSave =
 
 /**
  * Enregistre une feuille par-dessus la version `expected`, qui rejoint les précédentes.
- * `accept` : l'auteur sait ce que « Travailler » y perd, et le veut quand même.
+ * `accept` : l'auteur sait ce que « Jouer » y perd, et le veut quand même.
  */
 export async function saveScoreDocument(id: number, payload: ScorePayload, { expected, accept, userId }: { expected: number; accept: boolean; userId: number }): Promise<SheetSave> {
 	const before = await sheetState({ id })

@@ -29,7 +29,7 @@ export function parseChordPro(source: string): ChordProLine[] {
 		if (name === 'comment' || name === 'c' || name === 'comment_italic' || name === 'ci' || name === 'comment_box' || name === 'cb' || name === 'highlight') {
 			return value ? { kind: 'section', label: value } : { kind: 'empty' }
 		}
-		// `{define-guitar: …}` : un schéma d'accord, pour la page « Travailler ».
+		// `{define-guitar: …}` : un schéma d'accord, pour l'écran « Jouer ».
 		if (metadata.has(name) || name.startsWith('define_')) return { kind: 'empty' }
 		// Une directive inconnue reste visible : ne pas faire disparaître du contenu.
 		return { kind: 'line', source: raw }
@@ -153,4 +153,16 @@ export function fullChart(source: string): ChartSection<ChartLine>[] {
 		return { kind: 'words', tokens, chorded: tokens.some((token) => token.chord) }
 	})
 	return chartSections(measured ? collapseEmpty(lines) : lines)
+}
+
+const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
+const PITCH: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
+
+/** Un accord tel qu'écrit dans une feuille, décalé d'autant de demi-tons ; ce qui n'en est pas un ne change pas. */
+export function transposeChord(chord: string, semitones: number): string {
+	if (!semitones || chord === 'N.C.' || chord === 'NC') return chord
+	const names = chord.includes('b') && !chord.includes('#') ? FLATS : SHARPS
+	return chord.replace(/(^|\/)([A-G])([#b]?)/g, (_, prefix: string, root: string, accidental: string) =>
+		`${prefix}${names[(PITCH[root] + (accidental === '#' ? 1 : accidental ? -1 : 0) + semitones + 120) % 12]}`)
 }

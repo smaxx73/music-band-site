@@ -22,11 +22,11 @@ const percent = (part: number) => `${Math.round(part * 100)} %`
 
 /** Ce que l'écran en dit, avant d'enregistrer quand même. */
 export function lossMessage({ unmeasured, faults, bars, take }: SheetLoss): string {
-	if (unmeasured) return 'La feuille n’est plus écrite en mesures : « Travailler » ne pourra plus suivre aucune prise, pour tout le groupe.'
+	if (unmeasured) return 'La feuille n’est plus écrite en mesures : « Jouer » ne pourra plus suivre aucune prise, pour tout le groupe.'
 	return [
 		faults ? `La feuille a ${faults} faute${faults > 1 ? 's' : ''} de plus qu’avant : ${faults > 1 ? 'elles sont signalées' : 'elle est signalée'} sous le texte.` : '',
 		take ? `Elle retrouve ${percent(take.after)} de la prise ${take.take}, contre ${percent(take.before)} avant.` : '',
 		bars.before !== bars.after ? `Elle compte ${bars.after} mesures au lieu de ${bars.before}.` : '',
-		'« Travailler » la suivra moins bien, pour tout le groupe.'
+		'« Jouer » la suivra moins bien, pour tout le groupe.'
 	].filter(Boolean).join(' ')
 }

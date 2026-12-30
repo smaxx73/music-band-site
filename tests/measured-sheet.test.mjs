@@ -78,7 +78,7 @@ test('une feuille ordinaire n’est pas lue, une faute se dit avec sa ligne', ()
 	assert.deepEqual([two.errors, two.sections[0].name, two.beats.length], [[], 'Grille', 8])
 })
 
-test('hors de la page « Travailler », les barres ne gênent pas la lecture', () => {
+test('hors de l’écran « Jouer », les barres ne gênent pas la lecture', () => {
 	assert.deepEqual(lyricLines(SONG).filter((l) => l.kind === 'lyrics').map((l) => l.text),
 		['Le matin se lève sur la ville', 'Une ligne sans place précise', 'On repart maintenant'])
 	const rows = chordRows(SONG).filter((r) => r.kind === 'chords')
@@ -227,7 +227,7 @@ test('une position s’entend : ses notes, et des cordes justes', () => {
 	}
 })
 
-test('ce qu’un enregistrement ferait perdre à « Travailler »', () => {
+test('ce qu’un enregistrement ferait perdre à « Jouer »', () => {
 	const read = (source) => readMeasuredSheet([{ label: 'x', source }])
 	const verse = '|[C] |[Am] |[F] |[G]\n|[C] |[Am] |[Dm] |[G]'
 	const chorus = '|[F] |[G] |[Em] |[Am]\n|[F] |[G] |[C] |[E]'

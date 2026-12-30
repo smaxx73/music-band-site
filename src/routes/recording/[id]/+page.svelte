@@ -887,8 +887,8 @@
 				{#if hasSheet || hasChords}
 					<span class="strip-toggles">
 						{#if recording.measured_sheet && hasAudio}
-							<a class="strip-toggle" href="/songs/{recording.song_id}/travail?prise={recording.id}" title="La feuille de répétition suit la prise">
-								<Icon name="headphones" size="0.8rem" /> Travailler
+							<a class="strip-toggle" href="/songs/{recording.song_id}/jouer?prise={recording.id}" title="Jouer avec cette prise : la feuille de répétition la suit">
+								<Icon name="headphones" size="0.8rem" /> Jouer avec
 							</a>
 						{/if}
 						{#if hasSheet}

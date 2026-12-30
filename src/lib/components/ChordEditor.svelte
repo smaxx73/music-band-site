@@ -1,7 +1,7 @@
 <!--
 	Corriger un accord de la feuille : son nom, sa position à la guitare, pour lui seul ou pour tous les mêmes ;
 	en ajouter un pendant qu'il tient, le changer de syllabe, ou le retirer.
-	Dessiné note à note, il dit quel accord c'est. Sert à « Travailler » et à l'atelier.
+	Dessiné note à note, il dit quel accord c'est. Sert à l'écran « Jouer » et à l'atelier.
 -->
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte'

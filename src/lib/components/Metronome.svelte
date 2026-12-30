@@ -2,10 +2,9 @@
 	import type { Metronome } from '$lib/metronome.svelte'
 
 	/**
-	 * Clic au tempo du morceau, et son témoin lumineux : la feuille de répétition (lecture
-	 * et pupitre). Au repos, un seul bouton ; le réglage du tempo n'apparaît qu'en jouant,
-	 * pour ne pas charger une barre déjà pleine. Le moteur vient de la page, qui le garde
-	 * d'une vue à l'autre : ouvrir le pupitre ne coupe pas le clic.
+	 * Clic au tempo du morceau, et son témoin lumineux : la feuille de répétition (onglet
+	 * du morceau, écran « Jouer »). Au repos, un seul bouton ; le réglage du tempo n'apparaît qu'en jouant,
+	 * pour ne pas charger une barre déjà pleine. Le moteur vient de la page.
 	 */
 	let { metronome, small = false }: { metronome: Metronome; small?: boolean } = $props()
 </script>

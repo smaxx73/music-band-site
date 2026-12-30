@@ -200,10 +200,10 @@ NODE_ENV=production
 - IMPORTANT : une feuille de répétition s'enregistre par `saveScoreDocument` (`src/lib/server/score-documents.ts`), jamais par un `UPDATE` :
   c'est lui qui garde la version remplacée et refuse d'écraser celle d'un autre. Les paroles et les accords d'un morceau n'existent que là ; hors de sa
   page, ils se lisent par `SheetText.svelte`. `songs.lyrics` ne se lit ni ne s'écrit plus. Voir « Feuille de répétition » dans docs/features.md
-- La page « Travailler » (`/songs/[id]/travail`) n'a rien en base : le texte est la feuille de répétition écrite en mesures, lue par
+- L'écran « Jouer » (`/songs/[id]/jouer`), avec une prise ou sans, n'a rien en base : le texte est la feuille de répétition écrite en mesures, lue par
   `readMeasuredSheet` (`src/lib/measured-sheet.ts`), le temps vient de la grille de la prise, par `followTake` (`src/lib/practice.ts`).
   Jamais de temps de paroles enregistré à part. Un accord d'une feuille se corrige par `correctChord`
-  (`src/lib/chord-correction.ts`), jamais par un remplacement de texte. Voir « Travailler une prise » dans docs/features.md
+  (`src/lib/chord-correction.ts`), jamais par un remplacement de texte. Voir « Jouer un morceau » dans docs/features.md
 - Une annonce en bandeau se déclare dans `ANNOUNCEMENTS` (`src/lib/server/announcements.ts`),
   jamais en base ni par un bandeau écrit à la main dans le layout. Son `id` ne se réutilise
   pas : c'est lui que mémorise la fermeture, par compte. Voir « Annonces » dans docs/features.md
@@ -252,10 +252,10 @@ affiché, saisie du nom exigée, puis cascade complète (contenu + fichiers audi
                     le formulaire « Nouvelle date »
 /sessions/[id]      détail session → morceaux groupés → prises
 /songs              liste + gestion du référentiel de morceaux (tout membre du groupe actif)
-/songs/[id]         un morceau : ses prises toutes sessions confondues, sa feuille de répétition (`#feuille` : lecture, pupitre,
+/songs/[id]         un morceau : ses prises toutes sessions confondues, sa feuille de répétition (`#feuille` : lecture,
                     grille d'après les prises, partitions PDF), sa fiche
 /songs/[id]/partition  atelier de la feuille (`?modifier`) ; sans ce paramètre, mène à `#feuille`
-/songs/[id]/travail travailler une prise : paroles et accords de la feuille qui la suivent (`?prise=`)
+/songs/[id]/jouer   la feuille en pleine fenêtre : elle suit une prise (`?prise=`), ou avance au tempo
 /recording/[id]     lecteur waveform + commentaires (`?t=1:23` ouvre au repère,
                     `#comment-<id>` cible un commentaire, `?depuis=morceau` : ouverte
                     depuis le morceau, y revient et parcourt ses prises)
@@ -331,8 +331,8 @@ dans docs/features.md.
   feuille de répétition remplie d'office : non. La correction se fait dans la grille. Voir « Accords d'une prise » dans docs/features.md
 - Grille d'une prise : sections acquises sans validation, noms tirés des paroles ou de la feuille, accords séparés par instrument, analyse d'un enregistrement perso,
   accords repris d'une prise à l'autre (seules les sections de la référence se reportent, à valider), barres corrigées ou choix gardés en cours de route sur la page du morceau, grille écrite collée depuis un texte : non. Voir « Grille d'une prise » dans docs/features.md
-- Travailler une prise : paroles placées d'office, paroles ou mesures corrigées sur la page, pistes séparées réglées là : non. Voir
-  « Travailler une prise » dans docs/features.md
+- Écran « Jouer » : paroles placées d'office, paroles ou mesures corrigées sur la page, pistes séparées réglées là : non. Voir
+  « Jouer un morceau » dans docs/features.md
 - Pistes séparées : séparation d'office de toutes les prises, plus de quatre pistes (guitare et piano à part), réglages gardés ou partagés,
   enregistrement perso, lien d'écoute public : non. Voir « Pistes séparées d'une prise » dans docs/features.md
 - Autres outils d'amélioration audio (fondus, déclippage) : seules la découpe sur les

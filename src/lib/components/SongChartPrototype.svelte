@@ -2,7 +2,7 @@
 	import { scrollBehavior } from '$lib/motion'
 	import { onMount, tick, untrack, type Snippet } from 'svelte'
 	import { afterNavigate, beforeNavigate, goto, invalidateAll } from '$app/navigation'
-	import { chartSections, chordProTitle, chordRows, fullChart, isMeasured, lyricLines, parseChordPro, type SheetView } from '$lib/chordpro'
+	import { chartSections, chordProTitle, chordRows, fullChart, isMeasured, lyricLines, parseChordPro, transposeChord, type SheetView } from '$lib/chordpro'
 	import type { SheetLoss } from '$lib/practice'
 	import { gridToChordPro, readMeasuredSheet, withoutVariants } from '$lib/measured-sheet'
 	import { correctChord, type ChordFix } from '$lib/chord-correction'
@@ -17,6 +17,7 @@
 	import { Metronome } from '$lib/metronome.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import type { ConfirmRequest } from '$lib/confirm-submit.svelte'
+	import { MAX_COLUMNS, readSheetPrefs, saveSheetPrefs } from '$lib/sheet-prefs'
 	import { lossMessage, sheetGap } from '$lib/sheet-versions'
 	import { formatTimecode } from '$lib/youtube'
 	import { formatDateTimeFull, formatModifiedAt } from '$lib/date'
@@ -47,26 +48,20 @@
 	let {
 		songId = null,
 		songTitle = 'Nouvelle feuille de répétition',
-		songDuration = null,
 		songTempo = null,
 		initialSheet = null,
 		embedded = false,
-		audioTakes = 0,
 		withGrid = false,
 		breadcrumb
 	}: {
 		songId?: number | null
 		songTitle?: string
-		/** Durée de référence du morceau, en secondes : le pupitre défile à son rythme. */
-		songDuration?: number | null
 		/** Tempo de référence du morceau (BPM) : la feuille propose un clic à ce tempo. */
 		songTempo?: number | null
 		/** Feuille du morceau déjà enregistrée, chargée avec la page. */
 		initialSheet?: Sheet | null
 		/** Dans l'onglet « Feuille » du morceau, pour la lire. Sinon, pour un morceau, c'est l'atelier. */
 		embedded?: boolean
-		/** Combien de prises la feuille pourrait suivre. */
-		audioTakes?: number
 		/** Ouvrir l'atelier sur la grille du morceau, écrite en mesures. */
 		withGrid?: boolean
 		breadcrumb?: Snippet
@@ -110,55 +105,19 @@ K:D
 			}
 		: { ...startingSheet(), assets: {} as Record<number, ImportedScore> })
 
-	const sharps = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
-	const flats = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
-	const noteIndex: Record<string, number> = { C: 0, 'B#': 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, Fb: 4, F: 5, 'E#': 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11, Cb: 11 }
-
 	// Une feuille se lit d'abord : on vient la suivre en répétition bien plus souvent que la
 	// corriger. Celle d'un morceau se lit sur sa page, et l'atelier a son adresse. Une feuille
 	// libre, elle, passe de l'un à l'autre sur place.
 	let mode = $state<'read' | 'edit'>(untrack(() => embedded ? 'read' : 'edit'))
 	let root = $state<HTMLElement>()
-	let playOpen = $state(false)
 	// Transposition de lecture : ne touche pas la feuille, sert à qui joue avec un capo.
 	let readTranspose = $state(0)
 	// Part de la feuille affichée en lecture : le chanteur n'a que faire des accords, le
 	// guitariste des paroles. Réglage du lecteur, gardé dans son navigateur.
 	let sheetView = $state<SheetView>('all')
-	// Colonnes de la lecture, du pupitre et du papier : jusqu'à 4, selon l'écran et la distance.
+	// Colonnes de la lecture et du papier : jusqu'à 4, selon l'écran.
 	let sheetColumns = $state(1)
 
-	// Pupitre : la feuille seule, en plein écran, posée à un mètre sur une tablette.
-	// Taille et vitesse sont des paliers : on règle d'un toucher, mains sur l'instrument.
-	const STAGE_SCALES = [1, 1.25, 1.5, 1.75, 2, 2.5, 3]
-	// Pixels par seconde à la taille 1 : le défilement grossit avec le texte, pour que
-	// zoomer ne change pas le nombre de lignes lues à la minute.
-	const STAGE_SPEEDS = [6, 9, 12, 16, 21, 27, 35, 45]
-	const STAGE_PREFS_KEY = 'sheet-stage'
-	const MAX_COLUMNS = 4
-	let stage = $state(false)
-	let stageEl = $state<HTMLElement>()
-	let stageScroller = $state<HTMLElement>()
-	let scaleIndex = $state(1)
-	let speedIndex = $state(2)
-	// Vitesse déduite de la durée du morceau : la feuille arrive en bas quand il finit.
-	let autoSpeed = $state(false)
-	// Une feuille blanche éblouit sur une scène ou dans une salle sombre. Suit le réglage
-	// du système tant qu'on n'a pas choisi.
-	let stageDark = $state(false)
-	let scrolling = $state(false)
-	// Plusieurs colonnes au pupitre : la feuille se lit de gauche à droite, colonne après
-	// colonne, sur la hauteur de l'écran. Défiler verticalement ferait fuir le début de la
-	// colonne suivante pendant qu'on lit encore la première.
-	const stagePaged = $derived(stage && sheetColumns > 1)
-	let stageColumn = $state(1)
-	let stageColumnTotal = $state(1)
-	let stageWakeLockOk = $state(true)
-	let stageWakeLock: WakeLockSentinel | null = null
-	// Un doigt posé sur la feuille la retient : le défilement ne lutte pas contre lui.
-	let stageHeld = false
-	const stageScale = $derived(STAGE_SCALES[scaleIndex])
-	// Un seul clic pour la lecture et le pupitre : ouvrir le pupitre ne le coupe pas.
 	const metronome = untrack(() => songTempo ? new Metronome(songTempo) : null)
 	let documentId = $state<number | null>(untrack(() => initialSheet?.id ?? null))
 	let documentTitle = $state(untrack(() => initialSheet?.title ?? songTitle))
@@ -221,7 +180,7 @@ K:D
 	// feuille ne doit rien masquer ici.
 	const hasChords = $derived(blocks.some((block) => block.type === 'chordpro' && getChords(blockContent[block.id] ?? '').length > 0))
 	const effectiveView = $derived<SheetView>(hasChords ? sheetView : 'all')
-	// Écrite en mesures, la feuille peut suivre une prise (page « Travailler »).
+	// Écrite en mesures, la feuille peut suivre une prise (écran « Jouer »).
 	const measured = $derived(readMeasuredSheet(blocks.filter((block) => block.type === 'chordpro').map((block) => ({ label: block.label, source: blockContent[block.id] ?? '' }))))
 	const selectedMeasured = $derived(selected?.type === 'chordpro' ? readMeasuredSheet([{ label: selected.label, source: selectedSource }]) : null)
 	const chartSource = (id: number) => withoutVariants(blockContent[id] ?? '', measured)
@@ -240,23 +199,14 @@ K:D
 		void loadAbc()
 		// La feuille d'un morceau arrive avec la page ; seules les feuilles libres se listent.
 		if (!songId) void loadDocuments()
-		loadStagePrefs()
+		const { view, columns } = readSheetPrefs()
+		if (view) sheetView = view
+		if (columns) sheetColumns = columns
 		if (songId && !embedded) {
 			void catchUp()
 			if (withGrid) void insertGrid()
 		}
-		// Sortir du plein écran par le navigateur (Échap, geste) referme le pupitre.
-		const onFullscreenChange = () => { if (stage && !document.fullscreenElement) leaveStage() }
-		// Le verrou d'écran tombe quand l'onglet passe en arrière-plan : on le reprend au retour.
-		const onVisibility = () => { if (stage && document.visibilityState === 'visible') void acquireStageWakeLock() }
-		document.addEventListener('fullscreenchange', onFullscreenChange)
-		document.addEventListener('visibilitychange', onVisibility)
-		return () => {
-			document.removeEventListener('fullscreenchange', onFullscreenChange)
-			document.removeEventListener('visibilitychange', onVisibility)
-			if (stage) closeStage()
-			metronome?.destroy()
-		}
+		return () => metronome?.destroy()
 	})
 
 	// Un lien, « précédent » ou l'onglet qui se ferme : rien ne s'enregistre tout seul.
@@ -288,35 +238,6 @@ K:D
 	// L'atelier ne montre pas le clic : il ne doit pas y battre sans moyen de l'arrêter.
 	$effect(() => {
 		if (mode === 'edit') untrack(() => metronome?.stop())
-	})
-
-	$effect(() => {
-		if (!scrolling) return
-		let frame = 0
-		let last = 0
-		let carry = 0
-		const step = (time: number) => {
-			const scroller = stageScroller
-			if (!scroller) return
-			// Borné : après une suspension de l'onglet, la feuille ne saute pas d'un écran.
-			const elapsed = last ? Math.min(time - last, 100) / 1000 : 0
-			last = time
-			if (stageHeld) carry = 0
-			else {
-				// scrollTop s'arrondit : on cumule les fractions pour garder une vitesse juste.
-				carry += scrollRate(scroller) * elapsed
-				const whole = Math.floor(carry)
-				if (whole) {
-					if (stagePaged) scroller.scrollLeft += whole
-					else scroller.scrollTop += whole
-					carry -= whole
-				}
-			}
-			if (atStageEnd(scroller)) { scrolling = false; return }
-			frame = requestAnimationFrame(step)
-		}
-		frame = requestAnimationFrame(step)
-		return () => cancelAnimationFrame(frame)
 	})
 
 	$effect(() => {
@@ -391,7 +312,7 @@ K:D
 		const bytes = new Uint8Array(await file.arrayBuffer())
 		if (!compressed) return decodeXml(bytes)
 
-		// Chargé ici, comme abc-tools : seul l'import d'un MXL s'en sert, pas la lecture au pupitre.
+		// Chargé ici, comme abc-tools : seul l'import d'un MXL s'en sert, pas la lecture.
 		const { strFromU8, unzipSync } = await import('fflate')
 		let archive: Record<string, Uint8Array>
 		try {
@@ -594,10 +515,10 @@ K:D
 		}
 	}
 
-	/** Ce que le dernier enregistrement refusé ferait perdre à « Travailler ». */
+	/** Ce que le dernier enregistrement refusé ferait perdre à « Jouer ». */
 	let lost: SheetLoss | null = null
 
-	/** Enregistre ; si « Travailler » y perd, le demande d'abord. */
+	/** Enregistre ; si « Jouer » y perd, le demande d'abord. */
 	async function saveAsked(): Promise<boolean> {
 		if (await saveDocument()) return true
 		if (!lost) return false
@@ -760,8 +681,7 @@ K:D
 				// En lecture, la partition suit la transposition des accords ; l'aperçu
 				// d'édition montre toujours la source telle qu'elle est.
 				visualTranspose: mode === 'read' ? readTranspose : 0,
-				// La gravure prend la couleur du texte : elle suit le thème sombre du pupitre
-				// sans être redessinée.
+				// La gravure prend la couleur du texte : noire à l'écran comme sur papier.
 				foregroundColor: 'currentColor'
 			})
 			const firstSystem = target.firstElementChild
@@ -822,74 +742,15 @@ K:D
 		window.print()
 	}
 
-	function loadStagePrefs() {
-		try {
-			stageDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
-			const prefs = JSON.parse(localStorage.getItem(STAGE_PREFS_KEY) ?? '{}') as { scale?: unknown; speed?: unknown; dark?: unknown; view?: unknown; columns?: unknown }
-			if (typeof prefs.dark === 'boolean') stageDark = prefs.dark
-			if (Number.isInteger(prefs.columns) && (prefs.columns as number) >= 1 && (prefs.columns as number) <= MAX_COLUMNS) sheetColumns = prefs.columns as number
-			if (prefs.view === 'lyrics' || prefs.view === 'chords') sheetView = prefs.view
-			if (Number.isInteger(prefs.scale) && STAGE_SCALES[prefs.scale as number] !== undefined) scaleIndex = prefs.scale as number
-			if (Number.isInteger(prefs.speed) && STAGE_SPEEDS[prefs.speed as number] !== undefined) speedIndex = prefs.speed as number
-		} catch { /* navigation privée : les réglages par défaut suffisent */ }
-	}
-
-	// La distance au pupitre est celle du musicien, pas de la feuille : un réglage pour toutes.
-	function saveStagePrefs() {
-		try { localStorage.setItem(STAGE_PREFS_KEY, JSON.stringify({ scale: scaleIndex, speed: speedIndex, dark: stageDark, view: sheetView, columns: sheetColumns })) } catch { /* idem */ }
-	}
-
-	async function acquireStageWakeLock() {
-		if (!('wakeLock' in navigator)) { stageWakeLockOk = false; return }
-		try {
-			stageWakeLock = await navigator.wakeLock.request('screen')
-			stageWakeLockOk = true
-		} catch { stageWakeLockOk = false }
-	}
-
-	let pageScroll = 0
-	async function openStage() {
-		playOpen = false
-		pageScroll = window.scrollY
-		stage = true
-		scrolling = false
-		// Par défaut à chaque ouverture : une vitesse choisie à la main vaut pour une
-		// interprétation, la durée de référence pour le morceau.
-		autoSpeed = Boolean(songDuration)
-		await tick()
-		stageScroller?.focus({ preventScroll: true })
-		void acquireStageWakeLock()
-		// Sans plein écran (iPhone), le pupitre couvre quand même toute la fenêtre.
-		try { await stageEl?.requestFullscreen?.() } catch { /* refusé : la superposition suffit */ }
-	}
-
-	function closeStage() {
-		stage = false
-		scrolling = false
-		stageWakeLock?.release().catch(() => {})
-		stageWakeLock = null
-		if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
-	}
-
-	/** Le pupitre prend la place de la feuille : la page raccourcit, et perdrait l'endroit où l'on était. */
-	async function leaveStage() {
-		closeStage()
-		await tick()
-		window.scrollTo({ top: pageScroll, behavior: 'instant' })
-	}
-
 	function changeColumns(value: string) {
 		const n = Number(value)
 		sheetColumns = Number.isInteger(n) && n >= 1 && n <= MAX_COLUMNS ? n : 1
-		// Un autre axe de lecture : la position d'avant ne veut plus rien dire.
-		scrolling = false
-		stageScroller?.scrollTo({ left: 0, top: 0 })
-		saveStagePrefs()
+		saveSheetPrefs({ columns: sheetColumns })
 	}
 
 	function changeView(view: string) {
 		sheetView = view === 'lyrics' || view === 'chords' ? view : 'all'
-		saveStagePrefs()
+		saveSheetPrefs({ view: sheetView })
 	}
 
 	// Un bloc à qui la vue n'a rien laissé à lire disparaît, titre compris : en paroles,
@@ -901,140 +762,6 @@ K:D
 		return view === 'lyrics' ? lyricLines(source).some((line) => line.kind === 'lyrics') : chordRows(source).some((row) => row.kind === 'chords')
 	}
 
-	function toggleDark() {
-		stageDark = !stageDark
-		saveStagePrefs()
-	}
-
-	function zoom(direction: -1 | 1) {
-		scaleIndex = Math.min(STAGE_SCALES.length - 1, Math.max(0, scaleIndex + direction))
-		saveStagePrefs()
-	}
-
-	// Mesures des colonnes du pupitre : largeur d'un pas (colonne + gouttière), place du
-	// premier pixel de texte, hauteur d'une colonne, nombre de colonnes que la feuille remplit.
-	function columnMetrics(scroller: HTMLElement) {
-		const sheet = scroller.firstElementChild as HTMLElement | null
-		if (!sheet) return null
-		const style = getComputedStyle(sheet)
-		const gap = parseFloat(style.columnGap) || 0
-		const padLeft = parseFloat(style.paddingLeft) || 0
-		const inner = sheet.clientWidth - padLeft - (parseFloat(style.paddingRight) || 0)
-		const stride = (inner - (sheetColumns - 1) * gap) / sheetColumns + gap
-		const height = sheet.clientHeight - (parseFloat(style.paddingTop) || 0) - (parseFloat(style.paddingBottom) || 0)
-		if (stride <= 0 || height <= 0) return null
-		const total = Math.max(sheetColumns, Math.round((scroller.scrollWidth - padLeft + gap) / stride))
-		return { stride, height, total }
-	}
-
-	function measureColumns() {
-		const scroller = stageScroller
-		const metrics = scroller && stagePaged ? columnMetrics(scroller) : null
-		if (!scroller || !metrics) return
-		stageColumnTotal = metrics.total
-		stageColumn = Math.min(metrics.total, Math.round(scroller.scrollLeft / metrics.stride) + 1)
-	}
-
-	// Les colonnes se remplissent à l'ouverture, au zoom, au changement de vue ou de ton.
-	$effect(() => {
-		stage; sheetColumns; scaleIndex; effectiveView; readTranspose
-		void tick().then(measureColumns)
-	})
-
-	function atStageEnd(scroller: HTMLElement) {
-		return stagePaged
-			? scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 1
-			: scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1
-	}
-
-	// Le palier manuel est une vitesse de lecture à la verticale (px/s à la taille 1). En
-	// colonnes, il devient le temps qu'on met à lire une colonne : la même vitesse, appliquée
-	// à la hauteur d'une colonne — zoomer ne change pas le nombre de lignes lues à la minute.
-	function manualRate(scroller: HTMLElement, speed: number) {
-		const metrics = stagePaged ? columnMetrics(scroller) : null
-		return metrics ? (speed * stageScale * metrics.stride) / metrics.height : speed * stageScale
-	}
-
-	// Pixels par seconde, sur l'axe de lecture. En automatique, toute la feuille défile sur la
-	// durée du morceau ; relue à chaque image, elle suit une gravure ABC arrivée en retard ou
-	// un zoom. En colonnes, une colonne quitte l'écran quand le temps de la lire est écoulé
-	// (durée / nombre de colonnes) : les dernières restent à l'écran pour être lues.
-	function scrollRate(scroller: HTMLElement) {
-		if (autoSpeed && songDuration) {
-			const metrics = stagePaged ? columnMetrics(scroller) : null
-			if (metrics) return (metrics.stride * metrics.total) / songDuration
-			return Math.max(0, scroller.scrollHeight - scroller.clientHeight) / songDuration
-		}
-		return manualRate(scroller, STAGE_SPEEDS[speedIndex])
-	}
-
-	function changeSpeed(direction: -1 | 1) {
-		if (autoSpeed && stageScroller) {
-			// Quitter l'automatique pour le palier juste au-dessus ou au-dessous de lui : le
-			// groupe joue un peu plus vite ou plus lentement que la référence.
-			const rate = scrollRate(stageScroller)
-			const levels = STAGE_SPEEDS.map((speed) => manualRate(stageScroller!, speed))
-			const index = direction === 1 ? levels.findIndex((level) => level > rate) : levels.findLastIndex((level) => level < rate)
-			speedIndex = index === -1 ? (direction === 1 ? levels.length - 1 : 0) : index
-			autoSpeed = false
-		} else {
-			speedIndex = Math.min(STAGE_SPEEDS.length - 1, Math.max(0, speedIndex + direction))
-		}
-		saveStagePrefs()
-	}
-
-	function toggleScroll() {
-		const scroller = stageScroller
-		// Relancé en bas de la feuille, le défilement repart du début : c'est le morceau suivant.
-		if (!scrolling && scroller && atStageEnd(scroller)) {
-			if (stagePaged) scroller.scrollLeft = 0
-			else scroller.scrollTop = 0
-		}
-		scrolling = !scrolling
-	}
-
-	// Écouteurs passifs : retenir le défilement ne doit pas retarder le geste du doigt.
-	function holdOnTouch(node: HTMLElement) {
-		const hold = () => { stageHeld = true }
-		const release = () => { stageHeld = false }
-		node.addEventListener('touchstart', hold, { passive: true })
-		node.addEventListener('touchend', release)
-		node.addEventListener('touchcancel', release)
-		return {
-			destroy: () => {
-				node.removeEventListener('touchstart', hold)
-				node.removeEventListener('touchend', release)
-				node.removeEventListener('touchcancel', release)
-				stageHeld = false
-			}
-		}
-	}
-
-	// Une page ne recouvre pas tout l'écran : la dernière ligne lue reste en haut.
-	// En colonnes, la page est l'écran moins une colonne : la dernière colonne lue reste à gauche.
-	function turnPage(direction: -1 | 1) {
-		const scroller = stageScroller
-		if (!scroller) return
-		const metrics = stagePaged ? columnMetrics(scroller) : null
-		if (metrics) scroller.scrollBy({ left: direction * Math.max(1, sheetColumns - 1) * metrics.stride, behavior: scrollBehavior() })
-		else scroller.scrollBy({ top: direction * scroller.clientHeight * 0.85, behavior: scrollBehavior() })
-	}
-
-	// Les pédales de tourne-page Bluetooth envoient des flèches ou PageDown/PageUp.
-	function onStageKeydown(event: KeyboardEvent) {
-		if (!stage || event.altKey || event.ctrlKey || event.metaKey) return
-		if (event.key === 'Escape') { event.preventDefault(); void leaveStage(); return }
-		const target = event.target as HTMLElement
-		if (target.closest('select, input, textarea')) return
-		if (event.key === ' ') {
-			if (target.closest('button')) return
-			event.preventDefault(); toggleScroll()
-		} else if (event.key === 'ArrowRight' || event.key === 'PageDown') { event.preventDefault(); turnPage(1) }
-		else if (event.key === 'ArrowLeft' || event.key === 'PageUp') { event.preventDefault(); turnPage(-1) }
-		else if (event.key === '+' || event.key === '=') zoom(1)
-		else if (event.key === '-') zoom(-1)
-	}
-
 	function plainTextDocument() {
 		return blocks
 			.map((block, index) => `--- ${index + 1}. ${block.label || 'Sans titre'} — ${block.type === 'chordpro' ? 'ChordPro' : 'ABC'} ---\n${blockContent[block.id] ?? ''}`)
@@ -1044,14 +771,7 @@ K:D
 
 	function getChords(source: string) { return [...new Set([...source.matchAll(/\[([^\]]+)\]/g)].map((match) => match[1]).filter((chord) => !chord.startsWith('*')))] }
 
-	function transposed(chord: string, semitones = transpose) {
-		if (!semitones || chord === 'N.C.' || chord === 'NC') return chord
-		const flat = chord.includes('b') && !chord.includes('#')
-		return chord.replace(/(^|\/)([A-G])([#b]?)/g, (whole, prefix: string, root: string, accidental: string) => {
-			const index = noteIndex[`${root}${accidental}`]
-			return index === undefined ? whole : `${prefix}${(flat ? flats : sharps)[(index + semitones + 120) % 12]}`
-		})
-	}
+	const transposed = (chord: string, semitones = transpose) => transposeChord(chord, semitones)
 
 	function getNotationTokens(source: string) {
 		const keyLine = source.search(/^K:.*$/m)
@@ -1244,7 +964,7 @@ K:D
 <!-- Un maximum, pas une promesse : la largeur d'une colonne a un plancher (voir `.multi`), un
      téléphone en garde donc une ou deux quel que soit le choix. -->
 {#snippet columnsSelect()}
-	<label class="read-transpose" title="Pour la lecture, le pupitre et l’impression : la feuille enregistrée ne change pas">
+	<label class="read-transpose" title="Pour la lecture, l’écran « Jouer » et l’impression : la feuille enregistrée ne change pas">
 		Colonnes <select value={sheetColumns} onchange={(event) => changeColumns(event.currentTarget.value)}>{#each [1, 2, 3, 4] as n}<option value={n}>{n}</option>{/each}</select>
 	</label>
 {/snippet}
@@ -1314,51 +1034,7 @@ K:D
 	{/each}
 {/snippet}
 
-<svelte:window onkeydown={onStageKeydown} />
-
-{#if stage}
-	<!-- Remplace la page de lecture plutôt que de s'y superposer : un bloc ABC n'a qu'un
-	     conteneur de gravure à la fois (abcTargets). -->
-	<div class="stage" class:stage-dark={stageDark} bind:this={stageEl} style:--stage-scale={stageScale} role="dialog" aria-modal="true" aria-label="Pupitre — {documentTitle}">
-		<div class="stage-bar">
-			<button class="btn btn-ghost btn-sm" onclick={leaveStage} title="Échap"><Icon name="close" /> Quitter</button>
-			<strong class="stage-title">{documentTitle}</strong>
-			<div class="stage-controls">
-				<div class="stage-group" role="group" aria-label="Taille du texte">
-					<button class="btn btn-secondary btn-sm" onclick={() => zoom(-1)} disabled={scaleIndex === 0} aria-label="Réduire le texte" title="Réduire le texte (−)">A−</button>
-					<button class="btn btn-secondary btn-sm" onclick={() => zoom(1)} disabled={scaleIndex === STAGE_SCALES.length - 1} aria-label="Agrandir le texte" title="Agrandir le texte (+)">A+</button>
-					<button class="btn btn-secondary btn-sm stage-toggle" onclick={toggleDark} aria-pressed={stageDark} title="Texte clair sur fond sombre">Sombre</button>
-				</div>
-				{#if hasChords}{@render viewSelect()}{/if}{@render columnsSelect()}
-				{#if canTranspose}
-					<label class="read-transpose">Transposer <select bind:value={readTranspose}>{@render transposeOptions()}</select></label>
-				{/if}
-				{#if metronome}<MetronomeControl {metronome} small />{/if}
-				<div class="stage-group" role="group" aria-label="Défilement automatique">
-					<button class="btn btn-primary btn-sm stage-play" onclick={toggleScroll} aria-pressed={scrolling} title="Espace"><Icon name={scrolling ? 'pause' : 'play'} /> {scrolling ? 'Pause' : 'Défiler'}</button>
-					{#if songDuration}
-						<button class="btn btn-secondary btn-sm stage-auto" onclick={() => { autoSpeed = true }} aria-pressed={autoSpeed} title="Défiler sur la durée de référence du morceau ({formatTimecode(songDuration)})">Auto</button>
-					{/if}
-					<button class="btn btn-secondary btn-sm" onclick={() => changeSpeed(-1)} disabled={!autoSpeed && speedIndex === 0} aria-label="Défiler plus lentement" title="Plus lent">−</button>
-					<span class="stage-speed" aria-live="polite">{#if autoSpeed && songDuration}<span title="Toute la feuille défile en {formatTimecode(songDuration)}, la durée de référence du morceau">{formatTimecode(songDuration)}</span>{:else}Vitesse {speedIndex + 1}{/if}</span>
-					<button class="btn btn-secondary btn-sm" onclick={() => changeSpeed(1)} disabled={!autoSpeed && speedIndex === STAGE_SPEEDS.length - 1} aria-label="Défiler plus vite" title="Plus vite">+</button>
-					{#if stagePaged}<span class="stage-speed" aria-live="off" title="Colonnes visibles, sur le total de la feuille">Col. {stageColumn}{sheetColumns > 1 ? `–${Math.min(stageColumn + sheetColumns - 1, stageColumnTotal)}` : ''} / {stageColumnTotal}</span>{/if}
-				</div>
-			</div>
-		</div>
-		{#if !stageWakeLockOk}<p class="stage-note">Ce navigateur ne permet pas de garder l’écran allumé : il peut se mettre en veille pendant la lecture.</p>{/if}
-		<div
-			class="stage-scroll"
-			class:paged={stagePaged}
-			onscroll={measureColumns}
-			bind:this={stageScroller}
-			tabindex="-1"
-			use:holdOnTouch
-		>
-			<div class="stage-sheet" class:multi={sheetColumns > 1} class:paged={stagePaged} style:--sheet-cols={sheetColumns}>{@render renderedBlocks(true)}</div>
-		</div>
-	</div>
-{:else if mode === 'read'}
+{#if mode === 'read'}
 	<svelte:element this={embedded ? 'section' : 'main'} class={['sheet', { 'page page-wide': !embedded }]} aria-label={embedded ? 'Feuille de répétition' : undefined} bind:this={root}>
 		{@render breadcrumb?.()}
 		{#if embedded}
@@ -1367,25 +1043,7 @@ K:D
 					<div class="sheet-head">
 						<p class="sheet-updated" title={documentUpdatedAt ? formatDateTimeFull(viewing?.updated_at ?? documentUpdatedAt) : undefined}>{#if updatedLabel}{viewing ? 'Version enregistrée' : 'Modifiée'} {updatedLabel}{/if}</p>
 						<div class="sheet-actions">
-							{#if audioTakes && !viewing}
-								<Menu bind:open={playOpen} --menu-min-width="17rem">
-									{#snippet trigger(menu)}
-										<button {...menu} type="button" class="btn btn-primary"><Icon name="play" /> Jouer <Icon name="chevron-down" size="0.9rem" /></button>
-									{/snippet}
-									<a class="menu-item" role="menuitem" href="/songs/{songId}/travail">
-										<Icon name="headphones" />
-										<span class="menu-item-text"><span class="menu-item-title">Avec une prise</span>
-											<span class="menu-item-hint">{measured?.beats.length ? 'Paroles et accords suivent l’enregistrement' : 'Il faut d’abord l’écrire en mesures'}</span></span>
-									</a>
-									<button type="button" class="menu-item" role="menuitem" onclick={openStage}>
-										<Icon name="fullscreen" />
-										<span class="menu-item-text"><span class="menu-item-title">Sans prise</span>
-											<span class="menu-item-hint">Au pupitre, en plein écran</span></span>
-									</button>
-								</Menu>
-							{:else}
-								<button type="button" class="btn btn-primary" onclick={openStage} title="Au pupitre, en plein écran"><Icon name="play" /> Jouer</button>
-							{/if}
+							{#if !viewing}<a class="btn btn-primary" href="/songs/{songId}/jouer{readTranspose ? `?ton=${readTranspose}` : ''}" title="En pleine fenêtre, avec une prise ou sans"><Icon name="play" /> Jouer</a>{/if}
 							{#if !viewing}<a class="btn btn-secondary edit-sheet" href="/songs/{songId}/partition?modifier"><Icon name="pencil" /> Modifier la feuille</a>{/if}
 							<button type="button" class="btn btn-ghost btn-icon" onclick={printDocument} title="Imprimer / PDF" aria-label="Imprimer / PDF"><Icon name="printer" /></button>
 						</div>
@@ -1428,7 +1086,6 @@ K:D
 					<button class="btn btn-secondary" onclick={printDocument}><Icon name="printer" /> Imprimer / PDF</button>
 					{#if hasVersions}<button class="btn-link btn-link-muted" onclick={() => (versionsOpen = true)}>Versions précédentes</button>{/if}
 					{#if !viewing}<button class="btn btn-secondary" onclick={startEditing}><Icon name="pencil" /> Modifier</button>{/if}
-					<button class="btn btn-primary" onclick={openStage}><Icon name="fullscreen" /> Pupitre</button>
 				{/if}
 				{#if !songId}<button class="btn btn-secondary" onclick={newDocument}><Icon name="plus" /> Nouvelle feuille</button>{/if}
 			</div>
@@ -1615,46 +1272,6 @@ K:D
 	.sheet-body { border: 1px solid var(--color-border-light); border-radius: var(--radius-lg); background: var(--color-bg); overflow: hidden; } .sheet-body .rendered { padding: 1rem 1.25rem; } .sheet-body .rendered:last-child { border-bottom: 0; } .sheet-body .chart-line { font-size: var(--text-base); }
 	.sheet-empty { display: grid; gap: .75rem; justify-items: start; padding: 1.25rem; border: 1px dashed var(--color-border); border-radius: var(--radius-lg); color: var(--color-text-secondary); font-size: var(--text-sm); line-height: 1.5; } .sheet-empty p { max-width: 40rem; }
 
-	/* Pupitre : la feuille seule, en plein écran, à lire de loin. Au-dessus de toute
-	   l'application, barre du haut et mini-lecteur compris. */
-	.stage { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; background: var(--color-bg); color: var(--color-text); }
-	.stage-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding: .5rem 1rem; border-bottom: 1px solid var(--color-border-light); background: var(--color-bg-subtle); }
-	.stage-title { flex: 1 1 8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-base); }
-	.stage-controls, .stage-group { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; } .stage-group { gap: .3rem; }
-	.stage-play { min-width: 6.5rem; justify-content: center; }
-	.stage-toggle[aria-pressed='true'], .stage-auto[aria-pressed='true'] { border-color: var(--color-accent); color: var(--color-accent-dark); background: var(--color-accent-light); }
-	.stage-speed { min-width: 5rem; text-align: center; color: var(--color-text-secondary); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
-	.stage-note { padding: .35rem 1rem; color: var(--color-warning-text); background: var(--color-warning-bg); font-size: var(--text-xs); }
-	/* Thème sombre : les tokens redéfinis sur le seul pupitre, que boutons, champs, accords
-	   et gravure ABC (currentColor) suivent sans règle de plus. */
-	.stage-dark {
-		color-scheme: dark;
-		--color-bg: #1E1D1B; --color-bg-subtle: #262522; --color-bg-muted: #36342F;
-		--color-border: #57534C; --color-border-light: #3D3B37; --color-border-input: #57534C;
-		--color-text: #ECE8E0; --color-text-secondary: #B8B2A8; --color-text-muted: var(--color-mid);
-		--color-accent-dark: #F2926D; /* accords et sections : l'orange foncé ne se lit pas sur fond sombre */
-		--color-accent-light: #4A2B20;
-		--color-primary: #ECE8E0; --color-primary-hover: #FFFFFF;
-		--color-warning-bg: #3A3118; --color-warning-text: #E9D49A;
-	}
-	/* .btn-primary écrit son texte en blanc : sur le bouton clair du thème sombre, il passe au fond. */
-	.stage-dark .stage-play { color: var(--color-bg); }
-	.stage-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; outline: none; }
-	/* La colonne s'élargit avec le texte, et la gravure ABC (responsive) grossit avec elle.
-	   La marge basse laisse la fin du morceau remonter à hauteur d'yeux. */
-	.stage-sheet { box-sizing: border-box; width: 100%; max-width: calc(46rem * var(--stage-scale) * var(--sheet-cols, 1)); margin: 0 auto; padding: 1.5rem 1.25rem 50vh; }
-	.stage .rendered { padding: 1rem 0; }
-	.stage-sheet.multi { column-width: calc(22rem * var(--stage-scale)); }
-	/* Seul écart aux paliers de taille : c'est le musicien qui la choisit, selon sa distance
-	   à l'écran. Les paliers restent la base, le multiplicateur vient du réglage. */
-	.stage .chart-line { min-height: 2.65em; font-size: calc(var(--text-lg) * var(--stage-scale)); }
-	.stage .chord { min-height: 1.2em; font-size: .8em; }
-	.stage .chord-row { font-size: calc(var(--text-lg) * var(--stage-scale)); }
-	.stage .chart-line.lyrics-line { min-height: 0; }
-	.stage .lyric { min-height: 1.35em; }
-	.stage .space { height: calc(.55rem * var(--stage-scale)); }
-	.stage .chart h3, .stage .caption strong { font-size: calc(var(--text-sm) * var(--stage-scale)); }
-
 	/* Plusieurs colonnes : le texte coule de l'une à l'autre, équilibré. Le plancher de largeur
 	   (`column-width`) ramène seul le nombre à ce que l'écran porte ; sur papier, le nombre
 	   demandé est tenu. Une section ne se coupe pas entre deux colonnes, et une mini-partition,
@@ -1663,18 +1280,6 @@ K:D
 	.multi > :global(.rendered) { border-bottom: 0; }
 	.multi :global(.chart-section), .multi :global(.caption) { break-inside: avoid; }
 	.multi > :global(.rendered.notation) { column-span: all; }
-
-	/* Pupitre en colonnes : une bande horizontale. Chaque colonne a la hauteur de l'écran
-	   (`column-fill: auto`) et le texte déborde vers la droite ; la largeur d'une colonne est
-	   celle de l'écran partagée en N, pour que N colonnes tiennent exactement. */
-	.stage-scroll.paged { overflow-x: auto; overflow-y: hidden; container-type: size; }
-	.stage-sheet.paged {
-		max-width: none; height: 100%; margin: 0; padding: 1.25rem;
-		column-count: auto; column-fill: auto; column-gap: 2rem;
-		column-width: calc((100cqw - 2.5rem - (var(--sheet-cols) - 1) * 2rem) / var(--sheet-cols) - 1px);
-	}
-	.stage-sheet.paged > :global(.rendered.notation) { column-span: none; }
-	.stage-sheet.paged .abc-output :global(div), .stage-sheet.paged .abc-output :global(svg) { min-width: 0; max-width: 100%; }
 
 	/* Édition : l'atelier en trois colonnes. */
 	.composer { max-width: 1400px; margin: 2rem auto 4rem; padding: 0 1rem; color: var(--color-text); } .composer-header h1 { margin-top: .15rem; }

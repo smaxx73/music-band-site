@@ -33,7 +33,7 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 	const result = await saveScoreDocument(id, payload, { expected: expected as number, accept: accept === true, userId: locals.user.id })
 	if (result.ok) return json({ document: result.document })
 	if (result.reason === 'missing') return json({ error: 'Document introuvable' }, { status: 404 })
-	if (result.reason === 'practice') return json({ error: '« Travailler » suivrait moins bien cette feuille.', reason: result.reason, loss: result.loss }, { status: 409 })
+	if (result.reason === 'practice') return json({ error: '« Jouer » suivrait moins bien cette feuille.', reason: result.reason, loss: result.loss }, { status: 409 })
 	return json({ error: 'Quelqu’un a enregistré cette feuille entre-temps.', reason: result.reason, document: result.document }, { status: 409 })
 }
 

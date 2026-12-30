@@ -1320,8 +1320,8 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
 - **L'atelier a son adresse** (`/songs/[id]/partition?modifier`) : blocs, source, aperçu. « Enregistrer » et « Annuler » ramènent
   à l'onglet ; rien n'est appliqué avant, et « Annuler » le demande (`warning`) s'il y a des changements. Sans `?modifier`,
   l'ancienne adresse de la feuille mène à l'onglet
-- **« Jouer »**, l'action principale, demande comment : **avec une prise** (« Travailler », qui dit ce qui manque si la feuille n'est
-  pas en mesures) ou **sans prise** (le pupitre). Sans prise audio, il ouvre le pupitre. À côté, « Modifier la feuille » et
+- **« Jouer »**, l'action principale, l'ouvre en pleine fenêtre, avec une prise ou sans (voir « Jouer un morceau »), dans le ton
+  choisi ici. À côté, « Modifier la feuille » et
   l'impression ; dessous, les réglages de lecture (Afficher, Colonnes, Transposer, clic) et « Versions précédentes »
 - **À l'impression, la feuille seule** : ni bandeau, ni onglets, ni ce qui la suit
 - **Transposer** en lecture décale les accords **et** les mini-partitions (`visualTranspose`
@@ -1336,7 +1336,7 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
   migration, ou dont l'auteur de la modification a supprimé son compte, n'affiche que la
   date : l'auteur de la feuille n'est pas forcément le dernier à l'avoir modifiée. La
   ligne s'imprime aussi : une feuille papier dit de quelle version elle date
-- **Afficher : Tout / Paroles / Accords**, en lecture comme au pupitre : chacun lit sa part,
+- **Afficher : Tout / Paroles / Accords**, en lecture comme sur l'écran « Jouer » : chacun lit sa part,
   le chanteur sans les accords, le guitariste sans les paroles. Un filtre d'affichage
   (`lyricLines`, `chordRows`, `src/lib/chordpro.ts`) : la feuille enregistrée ne change
   pas, la transposition s'applique, et l'impression suit — on imprime les paroles seules
@@ -1351,12 +1351,11 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
     n'en font qu'une, suivie de « ×2 ». ChordPro ne dit pas où tombent les mesures : on
     garde l'ordre des accords, pas leur place dans la phrase. Les mini-partitions restent
   - Un bloc à qui la vue ne laisse rien disparaît, titre compris
-- **Colonnes** (1 à 4), à côté de « Afficher », en lecture comme au pupitre : le texte coule
+- **Colonnes** (1 à 4), à côté de « Afficher », en lecture comme sur l'écran « Jouer » : le texte coule
   d'une colonne à l'autre, équilibré, pour une tablette en paysage ou un écran au bout de la
   salle où une seule colonne laisse la moitié de l'écran vide. Un **maximum**, pas une
   promesse : chaque colonne a une largeur plancher, un téléphone en garde donc une ou deux
-  quel que soit le choix (au pupitre, le plancher grandit avec la taille du texte et la
-  feuille s'élargit d'autant). Une section ne se coupe pas entre deux colonnes ; une
+  quel que soit le choix (sur l'écran « Jouer », le nombre demandé tient toujours). Une section ne se coupe pas entre deux colonnes ; une
   mini-partition, trop large pour une colonne, prend toute la largeur. Sur papier le nombre
   demandé est tenu. Un filtre d'affichage comme « Afficher » : la feuille enregistrée ne
   change pas, le choix est gardé dans le navigateur, pour toutes les feuilles
@@ -1379,7 +1378,7 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
     où le navigateur remettrait les siens
 - **Clic** au tempo du morceau, quand sa fiche a un **tempo de référence** (à plusieurs tempi, celui du départ)
   (`songs.tempo_bpm`, migration 050, 20 à 300 BPM) : un bouton « Clic 96 BPM » en lecture
-  et au pupitre, rien sans tempo (`Metronome.svelte`, moteur `src/lib/metronome.svelte.ts`).
+  et sur l'écran « Jouer », rien sans tempo (`Metronome.svelte`, moteur `src/lib/metronome.svelte.ts`).
   Un **témoin** dans le bouton s'allume à chaque battement, pour qui ne l'entend pas par-dessus
   le groupe ou joue au casque. Au repos, ce seul bouton ; en jouant seulement, − / + règlent
   le tempo d'un BPM et « ↺ 96 » ramène à celui de la fiche — le groupe joue rarement au
@@ -1387,56 +1386,13 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
   - Les clics sont posés sur l'horloge de l'audio (Web Audio), pas sur une minuterie, qui
     dériverait à l'oreille ; le témoin suit la même horloge, latence de sortie comprise.
     Onglet en arrière-plan, ils sont posés plus loin d'avance pour ne pas bégayer
-  - Un seul clic pour la lecture et le pupitre : ouvrir le pupitre ne le coupe pas.
-    « Modifier » l'arrête. Pas de temps fort : la fiche ne dit pas la mesure, et un
+  - « Modifier » et « Jouer » l'arrêtent. Pas de temps fort : la fiche ne dit pas la mesure, et un
     accent sur le mauvais temps gênerait plus qu'un clic égal
-- **Pupitre** (« Jouer », « Sans prise ») : la feuille seule, en plein écran, pour
-  une tablette posée sur le pupitre ou un écran au bout de la salle. Ni navigation, ni
-  barre du haut, ni mini-lecteur ; une colonne qui défile. L'écran est **gardé allumé**
-  (Wake Lock, comme à l'enregistrement, et l'écran dit quand le navigateur ne le permet
-  pas). Sans plein écran (iPhone), le pupitre couvre quand même toute la fenêtre.
-  « Quitter », Échap ou la sortie du plein écran par le navigateur le referment
-  - **Taille du texte** (A− / A+, ou `-` / `+`) : sept paliers de ×1 à ×3, appliqués aux
-    tailles de la lecture. La colonne s'élargit avec le texte, et les mini-partitions
-    grossissent avec elle. C'est la seule taille de texte réglable de l'application : elle
-    dépend de la distance du musicien à l'écran, pas de la feuille
-  - **Défilement automatique** (« Défiler », ou Espace). Quand le morceau a une **durée de
-    référence** (`songs.reference_duration_s`), la vitesse en est déduite par défaut
-    (« Auto ») : toute la feuille défile sur cette durée, et arrive en bas quand le
-    morceau finit. Recalculée à chaque image, elle suit le zoom et une gravure ABC arrivée
-    en retard. − / + quittent l'automatique pour le palier juste au-dessous ou au-dessus —
-    le groupe joue rarement au chrono de la référence —, « Auto » y revient, et chaque
-    ouverture du pupitre y revient aussi. Sans durée, huit vitesses manuelles, qui suivent
-    la taille du texte : zoomer ne change pas le nombre de lignes lues à la minute. Un doigt
-    posé sur la feuille la retient, et le défilement reprend dès qu'on le lève ; arrivé en
-    bas, il s'arrête, et relancé il repart du début. Une marge basse d'une demi-page laisse
-    la fin du morceau remonter à hauteur d'yeux
-  - **En colonnes (2 à 4), la feuille se lit de gauche à droite.** Un défilement vertical
-    ferait fuir le début de la colonne suivante pendant qu'on lit encore la première : au
-    pupitre, chaque colonne prend la hauteur de l'écran, N colonnes tiennent exactement, et le
-    texte déborde vers la droite. « Défiler » avance **d'une colonne à la fois, en continu** :
-    celle de gauche sort, une nouvelle entre à droite. En « Auto », une colonne quitte l'écran
-    quand le temps de la lire est écoulé (durée de référence ÷ nombre de colonnes) ; les
-    dernières restent à l'écran, lues jusqu'à la fin du morceau. En manuel, − / + gardent leurs
-    paliers, appliqués à la hauteur d'une colonne : zoomer ne change pas le nombre de lignes
-    lues à la minute. Une pastille « Col. 3–4 / 7 » dit où l'on en est. Une seule colonne garde
-    le défilement vertical. La lecture et l'impression, elles, restent verticales. Les
-    mini-partitions n'y prennent plus toute la largeur : elles se gravent à celle d'une colonne
-  - **Tourner la page** au clavier : → / PageDown, ← / PageUp, d'un écran moins une
-    marge (en colonnes : moins une colonne), pour garder la dernière ligne lue. C'est ce qu'envoient les pédales de
-    tourne-page Bluetooth
-  - **Thème sombre** (« Sombre ») : texte clair sur fond sombre, pour une scène ou une salle
-    peu éclairée, où une feuille blanche éblouit. Il suit le réglage du système tant qu'on
-    ne l'a pas choisi. Propre au pupitre — l'application n'a pas de thème sombre : ce sont
-    les tokens de couleur redéfinis sur le pupitre seul, et la gravure ABC prend la couleur
-    du texte (`foregroundColor: 'currentColor'`)
-  - La transposition et le choix « Afficher » s'y règlent aussi ; la taille, la vitesse
-    manuelle et le thème sont gardés dans le navigateur, pour toutes les feuilles
 - Une feuille est une suite de **blocs** : « Paroles et accords » en ChordPro (accords
   entre crochets dans le texte, sections par directives `{comment: …}`,
   `{start_of_chorus}`…), ou **mini-partition** en ABC — saisie note à note, source ABC,
   ou import MusicXML/MXL dont l'original est conservé (`score_originals`)
-- **Écrite en mesures**, elle peut suivre une prise : voir « Travailler une prise ». Ailleurs (lecture, pupitre, impression), une
+- **Écrite en mesures**, elle peut suivre une prise ou le tempo : voir « Jouer un morceau ». Ailleurs (lecture, impression), une
   ligne de paroles se montre sans ses barres, et une ligne d'accords seuls en rangée de mesures, `%` là où l'accord ne change pas
 - **Raccourcis de saisie ChordPro**, au-dessus de la source d'un bloc « Paroles et
   accords » : Couplet, Refrain, Pont (`{start_of_verse}` … `{end_of_verse}`, etc.), Rappel
@@ -1469,7 +1425,7 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
   - **À deux en même temps** : chacun enregistre par-dessus la version qu'il a ouverte (`revision`), sinon `409`. Le second voit qui a
     enregistré, combien de lignes diffèrent, et garde la sienne ou prend l'autre. « Modifier » repart de la dernière version, même
     sur une page ouverte depuis des heures
-  - **Contrôle avant d'enregistrer** (`practiceLoss`, `sheetLoss`) : une feuille que « Travailler » suivait ne l'est plus, a des fautes
+  - **Contrôle avant d'enregistrer** (`practiceLoss`, `sheetLoss`) : une feuille que « Jouer » suivait ne l'est plus, a des fautes
     de plus, ou raconte au moins 10 points de moins de la prise ouverte d'office. Une question le chiffre ; on peut passer outre. Un
     accord corrigé ou des paroles posées ne demandent rien
   - **Quitter l'atelier** avec des changements demande confirmation, lien et « précédent » compris
@@ -1485,10 +1441,15 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
 - Un lien vers la feuille d'un autre de ses groupes bascule le groupe actif, comme toute
   page de contenu (voir « Partager un lien vers du contenu »)
 
-## Travailler une prise (`/songs/[id]/travail`)
+## Jouer un morceau (`/songs/[id]/jouer`)
 
-Chez soi, son instrument en main : les paroles et les accords défilent avec une prise, au temps où le groupe les a joués. Le
-pupitre, lui, reste pour jouer sans enregistrement.
+La feuille de répétition en pleine fenêtre, instrument en main. **Un seul écran**, chez soi avec une prise ou en répétition sans
+(`SongPlay.svelte`) ; le choix est à côté du titre, et en changer garde l'endroit du morceau (`?prise=<id>`, `?prise=aucune`).
+
+| | Feuille en mesures | Feuille sans mesures |
+|---|---|---|
+| **Avec une prise** | paroles et accords s'allument au temps où le groupe les a joués | non : l'écran propose de partir de la grille des prises |
+| **Sans prise** | la même feuille avance au tempo du morceau | elle défile sur la durée du morceau |
 
 - **Un seul texte de référence, la feuille de répétition**, écrite en mesures. Rien d'autre en base : ni table, ni copie par prise.
   Une feuille sans mesures reste valable, elle ne peut simplement pas suivre une prise
@@ -1515,7 +1476,7 @@ Du ChordPro, avec des barres (`readMeasuredSheet`, `src/lib/measured-sheet.ts`, 
 - L'atelier dit, sous la source, combien de mesures sont lues, ou la ligne à corriger. Une faute n'empêche pas d'enregistrer
 - « Copier pour la feuille de répétition » d'une grille donne le même format (`gridToChordPro`)
 - **Accords du morceau**, dans l'atelier d'une feuille en mesures : chacun avec sa position à la guitare, « classique » d'office ou
-  « choisi » dans la feuille. En toucher un ouvre la fenêtre de correction (`ChordEditor.svelte`), la même que sur « Travailler », pour
+  « choisi » dans la feuille. En toucher un ouvre la fenêtre de correction (`ChordEditor.svelte`), la même que sur l'écran « Jouer », pour
   tous à la fois : autre nom, position classique, ou dessinée sur un manche (cases, cordes à vide ou non jouées, doigts, première case).
   La ligne `{define-guitar: …}` s'écrit seule, à la place de la précédente ; reprendre la classique la retire. Rien n'est au groupe avant
   « Enregistrer »
@@ -1531,15 +1492,39 @@ Du ChordPro, avec des barres (`readMeasuredSheet`, `src/lib/measured-sheet.ts`, 
   analyse. La feuille y est recalée temps par temps, à chaque ouverture, en une trentaine de millisecondes. Une grille corrigée se
   voit donc aussitôt ici
 - **Toute prise audio du morceau** se choisit en tête ; en changer garde l'endroit du morceau. D'office : celle demandée (`?prise=`),
-  sinon la prise de référence, sinon la plus récente dont la grille est connue
+  sinon la prise de référence, sinon la plus récente dont la grille est connue, sinon aucune
 - **Prise sans grille** : « Caler cette prise » lance son analyse. **Trop différente de la feuille** (sous 62 % de ressemblance) : l'écran
   le dit et ne suit pas. **Jouée dans un autre ton** : les accords s'écrivent dans le sien. Une section qu'elle ne joue pas est grisée
 - **Toucher une ligne** la joue, avec sa levée ; toucher une section, dans la frise du bas, y va. **Section en boucle**, vitesse de 100 à
-  50 % (rendue à la normale en partant), Espace pour lire, ← → d'une ligne à l'autre. Faire défiler soi-même suspend le suivi,
+  50 % (rendue à la normale en partant), ← → d'une ligne à l'autre. Faire défiler soi-même suspend le suivi,
   « Revenir à la lecture » le reprend
-- **Afficher** tout, les paroles ou les accords ; six tailles de texte ; **schémas** de guitare ou de clavier, l'accord en cours et les
-  suivants. Un accord que la feuille ne dessine pas prend sa position classique. Gardé dans le navigateur, pour tous les morceaux
-- **Corriger un accord** : « Corriger » (au téléphone, derrière les réglages), puis toucher l'accord. La prise s'y fait entendre à cet
+### Jouer sans prise
+
+- **Feuille en mesures** : elle avance temps par temps, au tempo de la fiche ; sans tempo, à celui qui tient dans la durée de
+  référence, sinon à 100. − / + le règlent en jouant, toucher le chiffre y revient. Lignes, sections et boucle comme avec une
+  prise ; reprendre après une pause repart du début de la mesure
+- **« Clic »** bat le tempo, plus haut sur le premier temps, et **compte une mesure** avant de partir. C'est lui qui mène la
+  feuille, muet ou non (`Metronome`, `next`) : ce qu'on voit et ce qu'on entend ne se décalent pas
+- **Feuille sans mesures** : elle défile (`SheetScroll`, `src/lib/sheet-scroll.svelte.ts`) sur la durée de référence (« Auto »), sinon à
+  huit vitesses, qui suivent la taille du texte. Un doigt posé la retient ; au bout, elle s'arrête, et relancée repart du début.
+  Le clic, si la fiche a un tempo, bat à part
+- L'écran n'écoute pas le groupe : s'il ralentit, la feuille ne suit pas
+
+### Lire de loin
+
+- **« Affichage »** : tout, paroles ou accords ; sept tailles de texte, de ×1 à ×3 (`-` / `+`) ; **schémas** de guitare ou de clavier,
+  l'accord en cours et les suivants (position classique si la feuille n'en dessine pas) ; colonnes ; ton, par-dessus celui de la prise ;
+  thème sombre, qui suit le système tant qu'on ne l'a pas choisi ; plein écran, si le navigateur le permet. Gardé dans le
+  navigateur pour tous les morceaux (`src/lib/sheet-prefs.ts`), sauf le ton
+- **En colonnes**, la feuille se lit de gauche à droite : chacune a la hauteur de l'écran, N tiennent exactement. La colonne où l'on joue
+  vient à gauche ; une feuille sans mesures avance en continu
+- **Tourner la page** : PageUp / PageDown, et ← → sans prise. C'est ce qu'envoient les pédales Bluetooth
+- Espace lit et arrête, Échap quitte. L'écran reste **allumé** tant qu'on y est, et le dit si le navigateur ne le permet pas
+- Mini-partitions, paroles et accords écrits hors des mesures se lisent à la suite de la feuille
+
+### Corriger
+
+- **Corriger un accord** : « Corriger », en haut de l'écran, puis toucher l'accord, avec une prise ou sans. La prise s'y fait entendre à cet
   endroit seul. La correction va **dans la feuille**, donc pour tout le groupe et toutes les prises ; « Défaire » la reprend aussitôt, et
   la feuille d'avant reste dans ses versions précédentes
   - **Un autre nom**, tapé ou pris parmi les accords du morceau, **ou une autre position**, classique ou dessinée
@@ -1559,11 +1544,11 @@ Du ChordPro, avec des barres (`readMeasuredSheet`, `src/lib/measured-sheet.ts`, 
   - Une feuille modifiée entre-temps par un autre membre n'est jamais écrasée : la page la recharge, et l'on recommence
   - Prise jouée dans un autre ton : la fenêtre est dans le ton de la feuille, et le dit
   - Ni les paroles, ni les mesures ne se changent là : c'est l'atelier
-- **On y arrive** par « Jouer », « Avec une prise », dans l'onglet « Feuille » du morceau, et par « Travailler » dans le bandeau du
-  lecteur d'une prise, si la feuille est en mesures (`hasMeasuredSheet`, `src/lib/server/practice.ts`). Sinon, la page mène à la
+- **On y arrive** par « Jouer », dans l'onglet « Feuille » du morceau, et par « Jouer avec » dans le bandeau du
+  lecteur d'une prise, si la feuille est en mesures (`hasMeasuredSheet`, `src/lib/server/practice.ts`). Sinon, l'écran mène à la
   grille des prises, d'où l'écrire
-- Le son passe par le lecteur partagé : une écoute y compte comme ailleurs. L'écran reste allumé pendant la lecture
-- **Limite** : la page vaut ce que vaut la grille de la prise. Un premier temps mal placé s'y entend tout de suite ; c'est là qu'il se corrige
+- Le son passe par le lecteur partagé : une écoute y compte comme ailleurs. Ouvert sans prise, l'écran met la lecture en cours en pause
+- **Limite** : avec une prise, l'écran vaut ce que vaut la grille de la prise. Un premier temps mal placé s'y entend tout de suite ; c'est là qu'il se corrige
 
 ## Lecteur audio (`/recording/[id]`)
 

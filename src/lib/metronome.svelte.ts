@@ -19,6 +19,9 @@ const AHEAD_HIDDEN_S = 1.5
 // Durée pendant laquelle le témoin reste allumé après chaque battement.
 const FLASH_S = 0.09
 
+/** Un temps à battre : son numéro, et s'il s'entend. */
+export type Pulse = { at: number; sound: boolean; accent: boolean }
+
 export class Metronome {
 	/** Tempo de référence du morceau, où « ↺ » ramène. */
 	readonly reference: number
@@ -26,17 +29,24 @@ export class Metronome {
 	running = $state(false)
 	/** Vrai pendant l'éclair du témoin, à chaque battement. */
 	lit = $state(false)
+	/** Le numéro du temps qu'on entend, quand une feuille mène le clic (`next`). */
+	at = $state<number | null>(null)
 
 	#ctx: AudioContext | null = null
 	// Un bus par lancement : l'arrêt le débranche, et les clics déjà posés d'avance se
 	// taisent avec lui au lieu de sonner après « Arrêter ».
 	#bus: GainNode | null = null
 	#nextAt = 0
-	#beats: number[] = []
+	#beats: { time: number; at: number | null }[] = []
+	#next: (() => Pulse | null) | null
+	#over = false
+	#launch = 0
 	#timer: ReturnType<typeof setInterval> | null = null
 	#frame = 0
 
-	constructor(bpm: number) {
+	/** `next` : le temps suivant, demandé un peu avant de sonner ; `null` arrête au bout du dernier. */
+	constructor(bpm: number, next: (() => Pulse | null) | null = null) {
+		this.#next = next
 		this.reference = clampTempo(bpm)
 		this.bpm = this.reference
 	}
@@ -47,9 +57,13 @@ export class Metronome {
 		// Marqué tout de suite : un double toucher pendant le réveil de l'audio ne lance
 		// pas deux clics superposés.
 		this.running = true
+		const launch = ++this.#launch
+		this.at = null
+		this.#over = false
 		this.#ctx ??= new AudioContext()
 		await this.#ctx.resume().catch(() => {})
-		if (!this.running) return
+		// Arrêté, ou relancé ailleurs, pendant le réveil.
+		if (!this.running || launch !== this.#launch) return
 		this.#bus = this.#ctx.createGain()
 		this.#bus.connect(this.#ctx.destination)
 		// Un léger délai : le premier clic ne tombe pas pendant le réveil de la sortie audio.
@@ -94,14 +108,16 @@ export class Metronome {
 	#schedule() {
 		const ctx = this.#ctx
 		const bus = this.#bus
-		if (!ctx || !bus) return
+		if (!ctx || !bus || this.#over) return
 		const horizon = ctx.currentTime + (document.hidden ? AHEAD_HIDDEN_S : AHEAD_S)
 		// Après une suspension (onglet gelé, veille), on repart de maintenant plutôt que de
 		// rattraper d'un coup tous les clics manqués.
 		if (this.#nextAt < ctx.currentTime) this.#nextAt = ctx.currentTime + 0.05
 		while (this.#nextAt < horizon) {
-			click(ctx, bus, this.#nextAt)
-			this.#beats.push(this.#nextAt)
+			const pulse = this.#next ? this.#next() : { at: null, sound: true, accent: false }
+			if (!pulse) { this.#over = true; return }
+			if (pulse.sound) click(ctx, bus, this.#nextAt, pulse.accent)
+			this.#beats.push({ time: this.#nextAt, at: pulse.at })
 			this.#nextAt += 60 / this.bpm
 		}
 	}
@@ -111,9 +127,12 @@ export class Metronome {
 		if (!ctx || !this.running) return
 		// Ce qu'on entend a traversé la sortie audio : le témoin attend autant.
 		const now = ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0)
-		while (this.#beats.length > 1 && this.#beats[1] <= now) this.#beats.shift()
+		while (this.#beats.length > 1 && this.#beats[1].time <= now) this.#beats.shift()
 		const beat = this.#beats[0]
-		const lit = beat !== undefined && now >= beat && now < beat + FLASH_S
+		const heard = beat !== undefined && now >= beat.time
+		if (heard) this.at = beat.at
+		if (this.#over && now >= this.#nextAt) return this.stop()
+		const lit = heard && now < beat.time + FLASH_S
 		if (lit !== this.lit) this.lit = lit
 		this.#frame = requestAnimationFrame(this.#draw)
 	}
@@ -125,11 +144,12 @@ function clampTempo(bpm: number): number {
 
 // Un clic de bois sec plutôt qu'un bip : court, aigu, il passe au-dessus d'un groupe sans
 // se confondre avec une note tenue.
-function click(ctx: AudioContext, bus: AudioNode, at: number) {
+// Le premier temps d'une mesure sonne plus haut.
+function click(ctx: AudioContext, bus: AudioNode, at: number, accent: boolean) {
 	const osc = ctx.createOscillator()
 	const gain = ctx.createGain()
 	osc.type = 'square'
-	osc.frequency.value = 1800
+	osc.frequency.value = accent ? 2600 : 1800
 	gain.gain.setValueAtTime(0.0001, at)
 	gain.gain.exponentialRampToValueAtTime(0.4, at + 0.001)
 	gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.03)

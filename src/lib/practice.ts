@@ -80,7 +80,7 @@ export function followTake(sheet: MeasuredSheet, grid: GridV1): TakeTiming | nul
 	}
 }
 
-/** Ce qu'une feuille modifiée fait perdre à « Travailler ». */
+/** Ce qu'une feuille modifiée fait perdre à « Jouer ». */
 export type SheetLoss = {
 	/** Elle n'est plus écrite en mesures du tout. */
 	unmeasured: boolean

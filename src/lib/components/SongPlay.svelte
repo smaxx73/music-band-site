@@ -1,8 +1,8 @@
 <!--
-	« Travailler » : la feuille de répétition suit une prise. Paroles, accords et mesures s'allument au
-	temps où le groupe les joue ; on touche une ligne pour y aller, on ralentit, on tourne sur une section.
+	« Jouer » : la feuille de répétition en pleine fenêtre, instrument en main. Le même écran avec une prise ou sans.
+	- Avec une prise, paroles et accords s'allument au temps où le groupe les a joués.
+	- Sans prise, une feuille en mesures avance au tempo du morceau ; une autre défile sur sa durée.
 	« Corriger » change un accord dans la feuille elle-même, pour tout le groupe.
-	Toute la fenêtre, comme le pupitre : on a son instrument en main.
 -->
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte'
@@ -10,36 +10,46 @@
 	import { page } from '$app/state'
 	import { backLinkFrom, type BackLink } from '$lib/back-link'
 	import { correctChord, moveChord, removeChord, type ChordFix, type Span } from '$lib/chord-correction'
-	import { guitarShape, keyboardShape, type Instrument } from '$lib/chord-shapes'
+	import { guitarShape, keyboardShape } from '$lib/chord-shapes'
+	import { isMeasured, type SheetView } from '$lib/chordpro'
 	import ChordDiagram from '$lib/components/ChordDiagram.svelte'
 	import ChordEditor from '$lib/components/ChordEditor.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import Icon from '$lib/components/Icon.svelte'
+	import MetronomeControl from '$lib/components/Metronome.svelte'
+	import SheetText from '$lib/components/SheetText.svelte'
 	import { formatDateOnly } from '$lib/date'
 	import { lineText, type MeasuredSheet, type SheetChord, type SheetLine } from '$lib/measured-sheet'
-	import { scrollBehavior } from '$lib/motion'
+	import { Metronome, type Pulse } from '$lib/metronome.svelte'
 	import { player } from '$lib/player.svelte'
 	import { FOLLOWS, type SheetLoss, type TakeTiming } from '$lib/practice'
 	import { partTint, showChord } from '$lib/recording-grid'
 	import type { GridRun } from '$lib/recording-grid-state'
+	import { MAX_COLUMNS, readSheetPrefs, saveSheetPrefs, SHEET_SCALES, type SheetPrefs } from '$lib/sheet-prefs'
+	import { SCROLL_SPEEDS, SheetScroll } from '$lib/sheet-scroll.svelte'
 	import { lossMessage } from '$lib/sheet-versions'
 	import { transpose } from '$lib/song-grid'
+	import type { SheetContent } from '$lib/types'
 	import { formatTimecode } from '$lib/youtube'
 
 	type Take = { id: number; take: number; session_date: string; duration_s: number | null; ready: boolean }
-	type View = 'all' | 'lyrics' | 'chords'
 
 	let { song, saved, sheet, practice }: {
-		song: { id: number; title: string; cover_version: number | null }
+		song: { id: number; title: string; cover_version: number | null; tempo_bpm: number | null; reference_duration_s: number | null; has_takes: boolean }
 		/** La version de la feuille qu'on lit ; `null` : pas de feuille. */
-		saved: { id: number; revision: number; sources: string[] } | null
+		saved: (SheetContent & { id: number; revision: number }) | null
 		sheet: MeasuredSheet | null
 		practice: { takes: Take[]; current: Take | null; timing: TakeTiming | null } | null
 	} = $props()
 
 	// --- La feuille ---
 
+	/** Écrite en mesures ou non : la page recrée l'écran si cela change. */
+	const measured = untrack(() => !!sheet?.beats.length)
+	const sources = $derived(saved?.manifest.filter((block) => block.type === 'chordpro').map((block) => saved!.contents[block.id] ?? ''))
+	/** Ce que les mesures ne portent pas : mini-partitions, paroles ou accords écrits librement. */
+	const others = $derived(saved && { contents: saved.contents, manifest: saved.manifest.filter((block) => block.type === 'notation' || !isMeasured(saved!.contents[block.id] ?? '')) })
 	const starts = $derived(new Set(sheet?.bars))
 	const barsIn = (from: number, to: number) => sheet?.bars.filter((at) => at >= from && at < to).length ?? 0
 	const lines = $derived(sheet?.sections.flatMap((section, s) => section.lines.map((line) => {
@@ -51,12 +61,26 @@
 	const changes = $derived(lines.flatMap(({ line, section }) => line.chords.map((chord) => ({ ...chord, section })))
 		.filter((chord, i, all) => !i || all[i - 1].symbol !== chord.symbol || all[i - 1].section !== chord.section))
 
+	// --- Ce qui mène la feuille : une prise, le tempo, ou le défilement ---
+
+	/** Le tempo de la fiche, sinon celui qui tient dans la durée du morceau. */
+	const tempo = untrack(() => song.tempo_bpm ?? (measured && song.reference_duration_s ? (sheet!.beats.length * 60) / song.reference_duration_s : measured ? 100 : null))
+	const clock = untrack(() => tempo ? new Metronome(tempo, measured ? nextPulse : null) : null)
+	const scroll = new SheetScroll(() => ({ columns: prefs.columns, scale: SHEET_SCALES[prefs.scale] }), untrack(() => measured ? null : song.reference_duration_s))
+
 	// --- La prise ---
 
 	const take = $derived(practice?.current ?? null)
 	const timing = $derived(practice?.timing && practice.timing.match >= FOLLOWS ? practice.timing : null)
-	const times = $derived(timing?.at.flatMap((ms, i) => (ms === null ? [] : [{ beat: i, s: ms / 1000 }])) ?? [])
-	const shift = $derived(timing?.shift ?? 0)
+	/** Sans prise, c'est le tempo du morceau qui mène la feuille. */
+	const free = $derived(measured && !take)
+	/** Quelque chose mène la feuille : on peut toucher une ligne pour y aller. */
+	const led = $derived(free || !!timing)
+	const times = $derived(free ? sheet!.beats.map((_, i) => ({ beat: i, s: (i * 60) / clock!.bpm }))
+		: timing?.at.flatMap((ms, i) => (ms === null ? [] : [{ beat: i, s: ms / 1000 }])) ?? [])
+	/** Choisie par le lecteur, un capo par exemple ; la feuille ne change pas. */
+	let transposed = $state(untrack(() => Math.max(-5, Math.min(5, Math.trunc(Number(page.url.searchParams.get('ton'))) || 0))))
+	const shift = $derived((timing?.shift ?? 0) + transposed)
 	const flats = $derived(sheet?.beats.some((symbol) => symbol?.[1] === 'b') ?? false)
 	const isPlayed = (section: number) => !timing || timing.played[section]
 
@@ -68,8 +92,8 @@
 		sessionDate: take.session_date, durationS: take.duration_s, coverVersion: song.cover_version
 	})
 	const mine = $derived(!!take && player.isRecording(take.id))
-	const playing = $derived(mine && player.isPlaying)
-	const duration = $derived((mine && player.duration) || take?.duration_s || 0)
+	const playing = $derived(free ? clock!.running : measured ? mine && player.isPlaying : scroll.running)
+	const duration = $derived(free ? (sheet!.beats.length * 60) / clock!.bpm : (mine && player.duration) || take?.duration_s || 0)
 	/** Où l'on en est tant que le lecteur ne porte pas cette prise. */
 	let cue = $state(0)
 
@@ -92,22 +116,60 @@
 		} else cue = to
 		sync()
 	}
+	function pause() {
+		if (free) clock!.stop()
+		else if (measured) player.pause()
+		else scroll.running = false
+	}
 	function toggle() {
 		until = null
-		if (mine) player.toggle()
+		if (!measured) scroll.toggle()
+		else if (free) {
+			if (playing) pause()
+			else { following = true; go(beat >= sheet!.beats.length - 1 ? 0 : beat, true) }
+		} else if (mine) player.toggle()
 		else seek(cue, true)
 	}
 
 	onMount(() => {
 		player.attachView()
 		if (!player.track && track) player.load(track)
-		else if (!mine) player.pause()
+		else if (!mine && player.isPlaying) player.pause()
 		let frame = requestAnimationFrame(function step() {
 			sync()
 			frame = requestAnimationFrame(step)
 		})
-		return () => { cancelAnimationFrame(frame); player.detachView() }
+		return () => { cancelAnimationFrame(frame); player.detachView(); clock?.destroy() }
 	})
+
+	// --- Sans prise : le tempo du morceau ---
+
+	let click = $state(false)
+	/** Le prochain temps à poser, et les coups à compter avant de partir. */
+	let ahead = 0
+	let count = 0
+	let counted = $state(0)
+	function nextPulse(): Pulse | null {
+		if (count) return { at: -count, sound: true, accent: count-- === counted }
+		if (loop !== null) {
+			const { from, to } = sheet!.sections[loop]
+			if (ahead < from || ahead >= to) ahead = from
+		}
+		if (ahead >= sheet!.beats.length) return null
+		return { at: ahead, sound: click, accent: starts.has(ahead++) }
+	}
+	/** Va à ce temps ; en jouant, part du début de sa mesure. Le clic compte d'abord une mesure. */
+	function go(to: number, play = playing) {
+		const fresh = !playing
+		clock!.stop()
+		beat = to
+		if (!play) return
+		const bar = Math.max(0, sheet!.bars.findLastIndex((start) => start <= to))
+		beat = ahead = sheet!.bars[bar]
+		counted = (sheet!.bars[bar + 1] ?? sheet!.beats.length) - ahead
+		count = click && fresh ? counted : 0
+		void clock!.start()
+	}
 
 	// --- Suivre ---
 
@@ -118,6 +180,11 @@
 	const current = $derived(lines.findLastIndex(({ line, early }) => beat >= line.from - early && beat >= 0))
 
 	function sync() {
+		if (free) {
+			if (clock!.running && clock!.at !== null && clock!.at >= 0) beat = clock!.at
+			second = Math.floor((Math.max(0, beat) * 60) / clock!.bpm)
+			return
+		}
 		const at = mine ? player.media?.currentTime ?? 0 : cue
 		if (until !== null && at >= until) { until = null; player.pause() }
 		if (loop !== null && playing && sheet) {
@@ -138,7 +205,9 @@
 		second = Math.floor(at)
 	}
 	const where = $derived.by(() => {
-		if (!timing || !sheet) return { name: take ? `Prise ${take.take}` : '', bar: null }
+		if (!measured) return { name: scroll.auto ? `Défile en ${formatTimecode(song.reference_duration_s!)}` : `Vitesse ${scroll.speed + 1}`, bar: null }
+		if (free && playing && (clock!.at ?? -1) < 0) return { name: `On compte : ${counted + 1 + (clock!.at ?? -counted)}`, bar: null }
+		if (!led || !sheet) return { name: take ? `Prise ${take.take}` : '', bar: null }
 		if (section < 0) return { name: 'Avant le début', bar: null }
 		const { name, from, to } = sheet.sections[section]
 		return { name, bar: { at: barsIn(from, beat + 1), of: barsIn(from, to) } }
@@ -147,6 +216,11 @@
 	function toLine(index: number, play = false) {
 		until = null
 		const target = lines[index]
+		if (free && target) {
+			if (loop !== null) loop = target.section
+			following = true
+			return go(target.line.from, play || playing)
+		}
 		const at = target && timeOf(target.line.from)
 		if (at === null || at === undefined) return
 		if (loop !== null) loop = target.section
@@ -160,35 +234,43 @@
 		if (at === null) return
 		if (loop !== null) loop = index
 		following = true
-		seek(at)
+		if (free) go(sheet!.sections[index].from)
+		else seek(at)
 	}
 
 	// Qui fait défiler la feuille lui-même garde la main, jusqu'à ce qu'il la rende.
 	let following = $state(true)
-	let scroller = $state<HTMLElement>()
-	let hands = $state<HTMLElement>()
+	$effect(() => scroll.run())
 	const rows: HTMLElement[] = []
 	function reveal() {
 		const row = rows[current]
-		if (!row || !scroller) return
 		// Masquée par l'affichage choisi, une ligne se montre par sa section.
-		const shown = row.offsetParent ? row : row.closest('section')!
-		const top = shown.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
-		scroller.scrollTo({ top: top - Math.max(scroller.clientHeight * .28, (hands?.offsetHeight ?? 0) + 32), behavior: scrollBehavior() })
+		if (row) scroll.show(row.offsetParent ? row : row.closest('section')!)
+	}
+	function turn(direction: -1 | 1) {
+		following = false
+		scroll.turn(direction)
 	}
 	$effect(() => {
-		void current; void prefs.view; void prefs.size; void prefs.instrument
+		void current; void prefs.view; void prefs.scale; void prefs.columns; void prefs.instrument; void fixing
 		if (following && current >= 0) void tick().then(reveal)
+	})
+	// Les colonnes se remplissent à l'ouverture, au zoom, au changement de vue ou de ton.
+	$effect(() => {
+		void prefs.columns; void prefs.scale; void prefs.view; void transposed; void saved
+		void tick().then(scroll.measure)
 	})
 
 	// --- Changer de prise, sans perdre l'endroit du morceau ---
 
+	/** 0 : sans prise. */
 	async function pick(id: number) {
 		const [was, on] = [beat, playing]
-		if (on) player.pause()
-		await goto(`?prise=${id}`, { replaceState: true, keepFocus: true, noScroll: true })
+		if (on) pause()
+		await goto(`?prise=${id || 'aucune'}`, { replaceState: true, keepFocus: true, noScroll: true })
 		cue = 0
-		if (was >= 0) seek(timeOf(was) ?? 0, on)
+		if (free) go(was, on)
+		else if (was >= 0) seek(timeOf(was) ?? 0, on)
 		else if (on) seek(0, true)
 		else sync()
 	}
@@ -200,8 +282,13 @@
 	function leave(event: MouseEvent) {
 		if (!back.fromHistory || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
 		event.preventDefault()
-		history.back()
+		quit()
 	}
+	function quit() {
+		if (back.fromHistory) history.back()
+		else void goto(home)
+	}
+	const home = $derived(back.href || `/songs/${song.id}#feuille`)
 
 	// --- Corriger un accord ---
 
@@ -218,7 +305,7 @@
 	const STALE = 'Quelqu’un vient de modifier la feuille : la voici à jour. Vérifie l’accord, puis recommence.'
 
 	function open(chord: SheetChord, section: number) {
-		if (playing) player.pause()
+		if (playing) pause()
 		trouble = done = null
 		editing = { chord, section }
 	}
@@ -323,7 +410,7 @@
 			while (run.state === 'queued' || run.state === 'running') {
 				await new Promise((done) => setTimeout(done, 2000))
 				// Prise changée, ou page quittée : l'analyse continue sans nous.
-				if (take?.id !== id || !scroller) return
+				if (take?.id !== id || !scroll.node) return
 				run = await ask(`${url}/${run.id}`)
 			}
 			if (run.state === 'done') await invalidateAll()
@@ -336,25 +423,44 @@
 
 	// --- Réglages, gardés dans ce navigateur ---
 
-	const PREFS_KEY = 'practice'
-	const SIZES = [.85, 1, 1.2, 1.4, 1.7, 2]
-	let prefs = $state<{ view: View; size: number; instrument: Instrument | '' }>({ view: 'all', size: 1, instrument: '' })
+	let prefs = $state<Pick<SheetPrefs, 'view' | 'scale' | 'columns' | 'dark' | 'instrument'>>({ view: 'all', scale: 1, columns: 1, dark: false, instrument: '' })
 	let speed = $state(1)
 	let settings = $state(false)
-	let loaded = false
+	const views: [SheetView, string][] = [['all', 'Tout'], ['lyrics', 'Paroles'], ['chords', 'Accords']]
 	onMount(() => {
-		try {
-			const saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}')
-			if (['all', 'lyrics', 'chords'].includes(saved.view)) prefs.view = saved.view
-			if (SIZES[saved.size]) prefs.size = saved.size
-			if (['', 'guitar', 'keyboard'].includes(saved.instrument)) prefs.instrument = saved.instrument
-		} catch { /* navigation privée : les réglages de départ suffisent */ }
-		loaded = true
+		const { speed, ...saved } = readSheetPrefs()
+		// Au pupitre on lit de loin ; un téléphone, on le tient. Une feuille blanche éblouit dans une salle sombre.
+		Object.assign(prefs, { scale: innerWidth > 640 ? 1 : 0, dark: matchMedia('(prefers-color-scheme: dark)').matches }, saved)
+		if (speed !== undefined) scroll.speed = speed
 	})
-	$effect(() => {
-		const saved = JSON.stringify(prefs)
-		if (loaded) try { localStorage.setItem(PREFS_KEY, saved) } catch { /* idem */ }
+	function set(change: Partial<SheetPrefs>) {
+		Object.assign(prefs, change)
+		saveSheetPrefs(change)
+	}
+	const zoom = (by: -1 | 1) => set({ scale: Math.max(0, Math.min(SHEET_SCALES.length - 1, prefs.scale + by)) })
+	function columns(count: number) {
+		// Un autre axe de lecture : la position d'avant ne veut plus rien dire.
+		scroll.running = false
+		scroll.top()
+		set({ columns: count })
+	}
+	function pace(direction: -1 | 1) {
+		scroll.change(direction)
+		saveSheetPrefs({ speed: scroll.speed })
+	}
+	let canFill = $state(false)
+	let filled = $state(false)
+	onMount(() => {
+		canFill = document.fullscreenEnabled
+		const look = () => { filled = !!document.fullscreenElement }
+		look()
+		document.addEventListener('fullscreenchange', look)
+		return () => {
+			document.removeEventListener('fullscreenchange', look)
+			if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+		}
 	})
+	const fill = () => void (filled ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})
 	// Le média est partagé avec toute l'application : il reprend sa vitesse en partant.
 	$effect(() => {
 		const media = player.media
@@ -363,13 +469,15 @@
 		return () => { media.defaultPlaybackRate = media.playbackRate = 1 }
 	})
 	// Mains prises, l'écran ne doit pas s'éteindre.
-	$effect(() => {
-		if (!playing || !('wakeLock' in navigator)) return
+	let awake = $state(true)
+	onMount(() => {
+		if (!('wakeLock' in navigator)) { awake = false; return }
 		let lock: WakeLockSentinel | null = null
 		let gone = false
 		const hold = () => {
+			// Le verrou tombe quand l'onglet passe en arrière-plan.
 			if (document.visibilityState !== 'visible') return
-			navigator.wakeLock.request('screen').then((held) => { if (gone) void held.release(); else lock = held }).catch(() => {})
+			navigator.wakeLock.request('screen').then((held) => { awake = true; if (gone) void held.release(); else lock = held }).catch(() => { awake = false })
 		}
 		hold()
 		document.addEventListener('visibilitychange', hold)
@@ -395,22 +503,37 @@
 
 	function onkeydown(event: KeyboardEvent) {
 		const target = event.target as HTMLElement
-		if (editing || event.ctrlKey || event.metaKey || event.altKey || target.closest('select, input, textarea')) return
+		if (editing || question || event.ctrlKey || event.metaKey || event.altKey || target.closest('select, input, textarea')) return
+		const forward = event.key === 'ArrowRight' || event.key === 'PageDown'
 		if (event.key === ' ') {
 			if (target.closest('button, a, summary')) return
 			event.preventDefault()
-			if (!event.repeat) toggle()
-		} else if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && timing) {
+			if (!event.repeat && saved) toggle()
+		} else if (event.key === 'Escape') {
+			if (settings) settings = false
+			else if (fixing) stopFixing()
+			else quit()
+		} else if (event.key === '+' || event.key === '=') zoom(1)
+		else if (event.key === '-') zoom(-1)
+		else if (timing && event.key.startsWith('Arrow') && (forward || event.key === 'ArrowLeft')) {
 			event.preventDefault()
-			toLine(Math.max(0, Math.min(lines.length - 1, current + (event.key === 'ArrowRight' ? 1 : -1))))
+			toLine(Math.max(0, Math.min(lines.length - 1, current + (forward ? 1 : -1))))
+		} else if (forward || event.key === 'ArrowLeft' || event.key === 'PageUp') {
+			// Sans prise, les flèches tournent la page : c'est ce qu'envoient les pédales Bluetooth.
+			event.preventDefault()
+			turn(forward ? 1 : -1)
 		}
+	}
+	function stopFixing() {
+		fixing = false
+		done = trouble = null
 	}
 	// Touché à la souris ou au doigt, un bouton rend la barre d'espace à la lecture ; atteint au clavier, il la garde.
 	function onclick(event: MouseEvent) {
 		if (event.detail) (event.target as HTMLElement).closest('button')?.blur()
 	}
 	const short = (name: string) => name.replace(/^(\p{L}+)/u, (word) => (/^(ref|int|ins|fin|pon)/i.test(word) ? word.slice(0, 3) : word.charAt(0))).replace(/\s+/g, '').slice(0, 4)
-	const takeLabel = (item: Take) => `${item.take} · ${formatDateOnly(item.session_date, { day: 'numeric', month: 'long' })}${item.ready ? '' : ' · à caler'}`
+	const takeLabel = (item: Take) => `Avec la prise ${item.take} · ${formatDateOnly(item.session_date, { day: 'numeric', month: 'long' })}${item.ready ? '' : ' · à caler'}`
 </script>
 
 <svelte:window {onkeydown} {onclick} />
@@ -454,37 +577,37 @@
 	{@const looks = ['line', { here, past: index < current, bare: !lineText(line) }]}
 	<!-- En correction, ce sont les accords qui se touchent, plus la ligne. -->
 	{#if fixing}<div class={looks} aria-current={here ? 'true' : undefined} {@attach (node) => { rows[index] = node }}>{@render lineCells(line, index, here)}</div>
-	{:else}<button type="button" class={looks} aria-current={here ? 'true' : undefined} disabled={!timing} onclick={() => toLine(index, true)} {@attach (node) => { rows[index] = node }}>{@render lineCells(line, index, here)}</button>{/if}
+	{:else}<button type="button" class={looks} aria-current={here ? 'true' : undefined} disabled={!led} onclick={() => toLine(index, true)} {@attach (node) => { rows[index] = node }}>{@render lineCells(line, index, here)}</button>{/if}
 {/snippet}
 
-<main class={['practice', `view-${fixing && prefs.view === 'lyrics' ? 'all' : prefs.view}`, { fixing }]} style:--scale={SIZES[prefs.size]}>
+<main class={['play-screen', `view-${fixing && prefs.view === 'lyrics' ? 'all' : prefs.view}`, { fixing, night: prefs.dark, paged: prefs.columns > 1 }]} style:--scale={SHEET_SCALES[prefs.scale]} style:--cols={prefs.columns}>
 	<header>
 		<div class="inner">
-			<a class="back" href={back.href || `/songs/${song.id}`} onclick={leave}><Icon name="chevron-left" /> <span>{back.label}</span></a>
-			<div class="title"><h1>{song.title}</h1></div>
-			{#if practice?.takes.length}
-				<label><span class="label">Prise</span>
-					<select value={take?.id} onchange={(event) => { const id = Number(event.currentTarget.value); event.currentTarget.blur(); void pick(id) }}>
+			<a class="back" href={home} onclick={leave} title="Quitter (Échap)" aria-label={back.label}><Icon name="chevron-left" /> <span>{back.label}</span></a>
+			<div class="title">
+				<h1>{song.title}</h1>
+				{#if practice?.takes.length}
+					<select value={take?.id ?? 0} aria-label="Jouer avec une prise, ou sans" onchange={(event) => { const id = Number(event.currentTarget.value); event.currentTarget.blur(); void pick(id) }}>
+						<option value={0}>Sans prise, au tempo</option>
 						{#each practice.takes as item (item.id)}<option value={item.id}>{takeLabel(item)}</option>{/each}
 					</select>
-				</label>
-			{/if}
-			<a class="sheet-link" href="/songs/{song.id}#feuille" title="Feuille de répétition" aria-label="Feuille de répétition"><Icon name="sheet" size="1.15rem" /></a>
+				{/if}
+			</div>
+			{#if measured}<button class="control fixer" aria-pressed={fixing} onclick={() => { if (fixing) stopFixing(); else { fixing = true; done = trouble = null } }}><Icon name="pencil" /> Corriger</button>{/if}
 		</div>
 	</header>
 
-	<div class="scroll" role="region" aria-label="Paroles et accords" bind:this={scroller} onwheel={() => { following = false }} ontouchmove={() => { following = false }}>
-		<div class="inner">
-			{#if prefs.instrument && sheet?.beats.length}
-				<div class="hands" role="group" aria-label="Accord en cours et suivants" bind:this={hands} bind:clientWidth={handsWidth}>
-					{#each upcoming as chord}{@render hand(chord.symbol, chord.now)}{/each}
-				</div>
-				<details class="palette">
-					<summary>Les {palette.length} accords du morceau</summary>
-					<div>{#each palette as symbol (symbol)}{@render hand(symbol, false)}{/each}</div>
-				</details>
-			{/if}
+	{#if prefs.instrument && measured}
+		<div class="hands">
+			<div class="inner" role="group" aria-label="Accord en cours et suivants"><div bind:clientWidth={handsWidth}>
+				{#each upcoming as chord}{@render hand(chord.symbol, chord.now)}{/each}
+			</div></div>
+		</div>
+	{/if}
 
+	<div class="scroll" role="region" aria-label="Paroles et accords" bind:this={scroll.node} onscroll={scroll.measure} onwheel={() => { following = false }} ontouchmove={() => { following = false }} {@attach scroll.hold}>
+		<div class="inner">
+			{#if !awake}<p class="notice">Ce navigateur ne permet pas de garder l’écran allumé : il peut se mettre en veille pendant que tu joues.</p>{/if}
 			{#if sheet?.errors.length}
 				<div class="notice" role="alert">
 					<p><strong>À corriger dans la feuille :</strong></p>
@@ -493,25 +616,30 @@
 					<p><a href="/songs/{song.id}/partition?modifier">Modifier la feuille</a></p>
 				</div>
 			{/if}
-			{#if !sheet?.beats.length}
-				<div class="blank"><EmptyState icon="sheet" title={saved ? 'Cette feuille n’est pas encore en mesures' : 'Pas encore de feuille de répétition'}
-					text="Écrite en mesures, la feuille suit chaque prise du morceau. La grille tirée des prises en pose les sections et les accords ; il reste à placer les paroles.">
-					<a class="btn btn-primary" href="/songs/{song.id}#grille"><Icon name="sheet" /> Partir de la grille des prises</a>
+			{#if !saved}
+				<div class="blank"><EmptyState icon="sheet" title="Pas encore de feuille de répétition" text="C’est elle qui se lit ici : les paroles, avec les accords au-dessus.">
+					<a class="btn btn-primary" href="/songs/{song.id}/partition?modifier"><Icon name="plus" /> Créer la feuille</a>
 				</EmptyState></div>
-			{:else if !take}
-				<p class="notice">Ce morceau n’a pas de prise audio à suivre.</p>
-			{:else if !take.ready}
+			{:else if !measured}
+				{#if song.has_takes}<p class="notice">Écrite en mesures, cette feuille suivrait vos prises, accord par accord. <a href="/songs/{song.id}#grille">Partir de la grille des prises</a></p>{/if}
+			{:else if take && !take.ready}
 				<div class="notice">
 					<p>BandStash n’a pas encore repéré les mesures de la prise {take.take} : la feuille ne peut pas la suivre.</p>
 					{#if problem}<p role="alert">{problem}</p>{/if}
 					<button class="btn btn-primary" onclick={analyse} disabled={analysing}>{#if analysing}<span class="spinner" aria-hidden="true"></span> Analyse en cours…{:else}Caler cette prise{/if}</button>
 				</div>
-			{:else if !timing}
+			{:else if take && !timing}
 				<p class="notice">La prise {take.take} ressemble trop peu à la feuille pour la suivre : une autre structure, ou une grille mal lue. <a href="/recording/{take.id}">Voir sa grille</a></p>
-			{:else if shift}
-				<p class="notice">Prise jouée {Math.abs(shift)} demi-ton{Math.abs(shift) > 1 ? 's' : ''} plus {shift > 0 ? 'haut' : 'bas'} que la feuille : les accords sont écrits dans son ton.</p>
+			{:else if timing?.shift}
+				<p class="notice">Prise jouée {Math.abs(timing.shift)} demi-ton{Math.abs(timing.shift) > 1 ? 's' : ''} plus {timing.shift > 0 ? 'haut' : 'bas'} que la feuille : les accords sont écrits dans son ton.</p>
 			{/if}
 
+			{#if prefs.instrument && measured}
+				<details class="palette">
+					<summary>Les {palette.length} accords du morceau</summary>
+					<div>{#each palette as symbol (symbol)}{@render hand(symbol, false)}{/each}</div>
+				</details>
+			{/if}
 			{#each sheet?.sections ?? [] as part, s}
 				{@const first = lines.findIndex((item) => item.section === s)}
 				{@const count = barsIn(part.from, part.to)}
@@ -521,6 +649,7 @@
 					{#each part.lines as line, k}{@render sheetLine(line, first + k)}{/each}
 				</section>
 			{/each}
+			{#if others?.manifest.length}<div class="text"><SheetText songId={song.id} sheet={others} view={prefs.view} semitones={shift} scores /></div>{/if}
 		</div>
 	</div>
 
@@ -529,46 +658,74 @@
 			<div class="inner">
 				<p>{trouble ?? (done ? `${done.said}, pour tout le groupe.` : 'Touche un accord pour le remplacer, le déplacer, le retirer ou en ajouter un.')}</p>
 				{#if done && !trouble}<button class="btn btn-secondary btn-sm" onclick={undo} disabled={busy}>Défaire</button>{/if}
-				<button class="btn btn-primary btn-sm" onclick={() => { fixing = false; done = trouble = null }}>Terminé</button>
+				<button class="btn btn-primary btn-sm" onclick={stopFixing}>Terminé</button>
 			</div>
 		</div>
 	{/if}
-	{#if take && sheet?.beats.length}
+	{#if saved}
 		<footer>
-			{#if !following && timing && current >= 0}<button class="rejoin" onclick={() => { following = true }}>Revenir à la lecture</button>{/if}
+			{#if !following && led && current >= 0}<button class="rejoin" onclick={() => { following = true }}>Revenir à la lecture</button>{/if}
 			<div class="inner">
-				<div class="strip" role="group" aria-label="Structure du morceau">
-					{#each sheet.sections as part, s}
-						<button
-							type="button" class={partTint(part.name)} style:flex-grow={part.to - part.from}
-							aria-label={part.name} title={part.name} aria-current={s === section ? 'true' : undefined}
-							disabled={!timing || !isPlayed(s)}
-							style:--done="{Math.max(0, Math.min(1, (beat + 1 - part.from) / (part.to - part.from))) * 100}%"
-							onclick={() => toSection(s)}
-						><span class="long">{part.name}</span><span class="abbr">{short(part.name)}</span></button>
-					{/each}
-				</div>
+				{#if sheet && measured}
+					<div class="strip" role="group" aria-label="Structure du morceau">
+						{#each sheet.sections as part, s}
+							<button
+								type="button" class={partTint(part.name)} style:flex-grow={part.to - part.from}
+								aria-label={part.name} title={part.name} aria-current={s === section ? 'true' : undefined}
+								disabled={!led || !isPlayed(s)}
+								style:--done="{Math.max(0, Math.min(1, (beat + 1 - part.from) / (part.to - part.from))) * 100}%"
+								onclick={() => toSection(s)}
+							><span class="long">{part.name}</span><span class="abbr">{short(part.name)}</span></button>
+						{/each}
+					</div>
+				{/if}
 				<div class="controls">
-					<button class="play" onclick={toggle} aria-label={playing ? 'Pause' : 'Lire'}><Icon name={playing ? 'pause' : 'play'} size="1.35rem" /></button>
+					<button class="play" onclick={toggle} aria-label={playing ? 'Pause' : measured ? 'Lire' : 'Défiler'} title="Espace"><Icon name={playing ? 'pause' : 'play'} size="1.35rem" /></button>
 					<p class="where">
 						<strong>{where.name}{#if where.bar}<span class="wide">&nbsp;· mesure {where.bar.at} sur {where.bar.of}</span>{/if}</strong>
-						<span class="time">{formatTimecode(second)}<span class="wide">&nbsp;/ {formatTimecode(Math.floor(duration))}</span>{#if where.bar}<span class="narrow">&nbsp;· mes. {where.bar.at}/{where.bar.of}</span>{/if}</span>
+						{#if measured}<span class="time">{formatTimecode(second)}<span class="wide">&nbsp;/ {formatTimecode(Math.floor(duration))}</span>{#if where.bar}<span class="narrow">&nbsp;· mes. {where.bar.at}/{where.bar.of}</span>{/if}</span>
+						{:else if prefs.columns > 1}<span class="time">Col. {scroll.column}–{Math.min(scroll.column + prefs.columns - 1, scroll.total)} / {scroll.total}</span>{/if}
 					</p>
-					<button class="control" aria-pressed={loop !== null} disabled={!timing} onclick={() => { loop = loop === null ? Math.max(0, section) : null }} aria-label="Section en boucle"><Icon name="repeat" /> <span class="wide">Section en boucle</span></button>
-					<select class="control" bind:value={speed} aria-label="Vitesse">{#each [1, .9, .8, .7, .6, .5] as rate}<option value={rate}>{rate * 100} %</option>{/each}</select>
-					<button class="control more" aria-expanded={settings} aria-controls="practice-settings" onclick={() => { settings = !settings }} aria-label="Affichage"><Icon name="sliders" /></button>
-					<div class="settings" class:open={settings} id="practice-settings">
-						<select class="control" bind:value={prefs.instrument} aria-label="Schémas d’accords"><option value="">Sans schéma</option><option value="guitar">Guitare</option><option value="keyboard">Clavier</option></select>
+					{#if measured}<button class="control" aria-pressed={loop !== null} disabled={!led} onclick={() => { loop = loop === null ? Math.max(0, section) : null }} aria-label="Section en boucle"><Icon name="repeat" /> <span class="wide">Section en boucle</span></button>{/if}
+					{#if free && clock}
+						<div class="pace">
+							<div class="group" role="group" aria-label="Tempo">
+								<button class="control" onclick={() => clock.nudge(-1)} aria-label="Ralentir" title="Plus lent">−</button>
+								<button class="control bpm" onclick={() => clock.reset()} disabled={clock.bpm === clock.reference} title="Revenir à {clock.reference} BPM">{clock.bpm} BPM</button>
+								<button class="control" onclick={() => clock.nudge(1)} aria-label="Accélérer" title="Plus vite">+</button>
+							</div>
+							<button class="control" aria-pressed={click} onclick={() => { click = !click }} title="Un clic à chaque temps, plus haut sur le premier de la mesure"><i class="light" class:lit={click && clock.lit}></i> Clic</button>
+						</div>
+					{:else if measured}
+						<select class="control" bind:value={speed} aria-label="Vitesse">{#each [1, .9, .8, .7, .6, .5] as rate}<option value={rate}>{rate * 100} %</option>{/each}</select>
+					{:else}
+						<div class="pace night">
+							<div class="group" role="group" aria-label="Vitesse du défilement">
+								<button class="control" onclick={() => pace(-1)} disabled={!scroll.auto && scroll.speed === 0} aria-label="Défiler plus lentement" title="Plus lent">−</button>
+								{#if song.reference_duration_s}<button class="control" aria-pressed={scroll.auto} onclick={() => { scroll.auto = true }} title="Défiler sur la durée du morceau">Auto</button>{/if}
+								<button class="control" onclick={() => pace(1)} disabled={!scroll.auto && scroll.speed === SCROLL_SPEEDS.length - 1} aria-label="Défiler plus vite" title="Plus vite">+</button>
+							</div>
+							{#if clock}<MetronomeControl metronome={clock} />{/if}
+						</div>
+					{/if}
+					<button class="control" aria-expanded={settings} aria-controls="play-settings" onclick={() => { settings = !settings }} aria-label="Affichage"><Icon name="sliders" /> <span class="wide">Affichage</span></button>
+				</div>
+				{#if settings}
+					<div class="settings" id="play-settings">
 						<div class="group" role="group" aria-label="Afficher">
-							{#each [['all', 'Tout'], ['lyrics', 'Paroles'], ['chords', 'Accords']] as const as [value, label]}<button class="control" aria-pressed={prefs.view === value} onclick={() => { prefs.view = value }}>{label}</button>{/each}
+							{#each views as [value, label]}<button class="control" aria-pressed={prefs.view === value} onclick={() => set({ view: value })}>{label}</button>{/each}
 						</div>
 						<div class="group" role="group" aria-label="Taille du texte">
-							<button class="control" onclick={() => { prefs.size-- }} disabled={prefs.size === 0} aria-label="Réduire le texte">A−</button>
-							<button class="control" onclick={() => { prefs.size++ }} disabled={prefs.size === SIZES.length - 1} aria-label="Agrandir le texte">A+</button>
+							<button class="control" onclick={() => zoom(-1)} disabled={prefs.scale === 0} aria-label="Réduire le texte">A−</button>
+							<button class="control" onclick={() => zoom(1)} disabled={prefs.scale === SHEET_SCALES.length - 1} aria-label="Agrandir le texte">A+</button>
 						</div>
-						<button class="control" aria-pressed={fixing} onclick={() => { fixing = !fixing; settings = false; done = trouble = null }}><Icon name="pencil" /> Corriger</button>
+						{#if measured}<select class="control" value={prefs.instrument} onchange={(event) => set({ instrument: event.currentTarget.value as SheetPrefs['instrument'] })} aria-label="Schémas d’accords"><option value="">Sans schéma</option><option value="guitar">Schémas guitare</option><option value="keyboard">Schémas clavier</option></select>{/if}
+						<select class="control" value={prefs.columns} onchange={(event) => columns(Number(event.currentTarget.value))} aria-label="Colonnes">{#each { length: MAX_COLUMNS } as _, k}<option value={k + 1}>{k + 1} colonne{k ? 's' : ''}</option>{/each}</select>
+						<select class="control" bind:value={transposed} aria-label="Transposer">{#each { length: 11 } as _, k}{@const by = k - 5}<option value={by}>{by ? `Transposer ${by > 0 ? '+' : '−'}${Math.abs(by)}` : 'Ton d’origine'}</option>{/each}</select>
+						<button class="control" aria-pressed={prefs.dark} onclick={() => set({ dark: !prefs.dark })}>Sombre</button>
+						{#if canFill}<button class="control" aria-pressed={filled} onclick={fill}><Icon name="fullscreen" /> Plein écran</button>{/if}
 					</div>
-				</div>
+				{/if}
 			</div>
 		</footer>
 	{/if}
@@ -577,9 +734,9 @@
 {#if editing && sheet}
 	<ChordEditor
 		{sheet} symbol={editing.chord.symbol} chord={editing.chord} where={place ?? ''} {busy} problem={trouble}
-		note={shift ? `La feuille est écrite ${Math.abs(shift)} demi-ton${Math.abs(shift) > 1 ? 's' : ''} plus ${shift > 0 ? 'bas' : 'haut'} que cette prise : l’accord se corrige dans le ton de la feuille.` : undefined}
+		note={shift ? `La feuille est écrite ${Math.abs(shift)} demi-ton${Math.abs(shift) > 1 ? 's' : ''} plus ${shift > 0 ? 'bas' : 'haut'} que ce que tu lis : l’accord se corrige dans le ton de la feuille.` : undefined}
 		hearing={until !== null} onHear={hearable ? hear : undefined}
-		saveLabel="Corriger pour le groupe" onSave={correct} onRemove={remove} sources={saved?.sources} onMove={move} onClose={close}
+		saveLabel="Corriger pour le groupe" onSave={correct} onRemove={remove} {sources} onMove={move} onClose={close}
 	/>
 {/if}
 <ConfirmDialog
@@ -588,10 +745,11 @@
 />
 
 <style>
-	/* Au-dessus de toute l'application, comme le pupitre ; la page derrière ne défile pas. */
-	:global(html:has(.app-shell .practice)) { overflow: hidden; scrollbar-gutter: auto; }
-	.practice { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; margin: 0; padding: 0; background: var(--color-bg); color: var(--color-text); }
-	.inner { box-sizing: border-box; width: 100%; max-width: 900px; margin: 0 auto; padding-inline: 1rem; }
+	/* Au-dessus de toute l'application ; la page derrière ne défile pas. */
+	:global(html:has(.app-shell .play-screen)) { overflow: hidden; scrollbar-gutter: auto; }
+	.play-screen { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; margin: 0; padding: 0; background: var(--color-bg); color: var(--color-text); }
+	/* La colonne s'élargit avec le texte. */
+	.inner { box-sizing: border-box; width: 100%; max-width: calc(900px * var(--scale)); margin: 0 auto; padding-inline: 1rem; }
 
 	header { background: var(--sleeve-bg); color: var(--sleeve-text); }
 	header .inner { display: flex; align-items: center; gap: .75rem; padding-block: .6rem; }
@@ -600,16 +758,38 @@
 	.back:hover span { text-decoration: underline; }
 	.title { flex: 1; min-width: 0; }
 	h1 { margin: 0; overflow: hidden; font-size: var(--text-lg); line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
-	header label { display: flex; flex: none; align-items: center; gap: .5rem; font-size: var(--text-sm); }
-	header select, .sheet-link { min-height: 38px; border: 1px solid var(--sleeve-edge); border-radius: var(--radius-xl); background: var(--sleeve-glass-hover); color: var(--sleeve-text); font: inherit; font-size: var(--text-sm); }
-	header select { padding: .25rem .6rem; }
-	.sheet-link { display: grid; flex: none; width: 38px; place-items: center; }
+	.title { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .75rem; }
+	.title select { max-width: 100%; min-height: 36px; padding: .2rem .5rem; border: 1px solid var(--sleeve-edge); border-radius: var(--radius-xl); background: var(--sleeve-glass-hover); color: var(--sleeve-text); font: inherit; font-size: var(--text-sm); }
+	.title option { background: var(--color-nav); }
 
 	.scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 	/* La fin du morceau remonte à hauteur d'yeux. */
 	.scroll > .inner { padding-bottom: 50vh; }
+	/* En colonnes : une bande horizontale, chaque colonne à la hauteur de l'écran, N tiennent exactement. */
+	.paged .scroll { overflow: auto hidden; scrollbar-gutter: auto; container-type: size; }
+	.paged .scroll > .inner { max-width: none; height: 100%; padding: 1rem; column-fill: auto; column-gap: 2rem; column-width: calc((100cqw - 2rem - (var(--cols) - 1) * 2rem) / var(--cols) - 1px); }
+	.line, h2 { break-inside: avoid; }
+	h2 { break-after: avoid; }
+	.paged section:first-child h2 { margin-top: 0; }
+	.text { margin-top: 1.5rem; font-size: calc(var(--text-lg) * var(--scale)); }
+	.scroll .notice + .text { margin-top: 1rem; }
 
-	.hands { position: sticky; top: 0; z-index: 2; display: flex; gap: 4px; padding-block: .5rem; border-bottom: 1px solid var(--color-border-light); background: var(--color-bg); }
+	/* Les tokens redéfinis sur ce seul écran : boutons, champs, accords et gravure ABC suivent. */
+	.night {
+		color-scheme: dark;
+		--color-bg: #1E1D1B; --color-bg-subtle: #262522; --color-bg-muted: #36342F;
+		--color-border: #57534C; --color-border-light: #3D3B37; --color-border-input: #57534C;
+		--color-text: #ECE8E0; --color-text-secondary: #B8B2A8; --color-text-muted: var(--color-mid);
+		--color-accent-dark: #F2926D; /* accords : l'orange foncé ne se lit pas sur fond sombre */
+		--color-accent-light: #4A2B20;
+		--color-primary: #ECE8E0; --color-primary-hover: #FFFFFF;
+		--color-warning-bg: #3A3118; --color-warning-text: #E9D49A;
+	}
+	/* .btn-primary écrit en blanc : sur le bouton clair du thème sombre, le texte passe au fond. */
+	.night :global(.btn-primary) { color: var(--color-bg); }
+
+	.hands { flex: none; border-bottom: 1px solid var(--color-border-light); }
+	.hands .inner > div { display: flex; gap: 4px; padding-block: .5rem; }
 	.hand { box-sizing: border-box; flex: none; padding: 4px; border: 1px solid transparent; border-radius: var(--radius-xl); color: var(--color-text-secondary); text-align: center; }
 	.hand.now { border-color: var(--color-accent); background: var(--color-accent-light); color: var(--color-text); }
 	.hand b { display: block; font-size: var(--text-base); line-height: 1.3; }
@@ -639,9 +819,10 @@
 	@media (hover: hover) { .line:not(:disabled):hover { background: var(--color-bg-muted); } }
 	.line.here { border-left-color: var(--color-accent); background: var(--color-accent-light); --tick: color-mix(in srgb, var(--color-accent) 22%, var(--color-accent-light)); }
 	.line.past { color: var(--color-text-secondary); --tick: var(--color-mid); }
-	.bars { display: flex; width: var(--w); }
+	.bars { display: flex; flex-wrap: wrap; row-gap: 4px; width: fit-content; min-width: var(--w); max-width: 100%; }
+	.paged .bars { min-width: 100%; }
 	/* La largeur dit la durée, tant que les mots tiennent. */
-	.chord { flex: var(--n) 0 0; min-width: max-content; padding-right: 6px; }
+	.chord { flex: var(--n) 0 0; min-width: max-content; max-width: 100%; padding-right: 6px; }
 	.chord.pickup { flex: none; }
 	.name { display: inline-block; min-height: 1.4em; margin-left: -6px; padding: 0 6px; border-radius: var(--radius-md); color: var(--color-accent-dark); font-size: .85em; font-weight: 700; line-height: 1.4; }
 	.past .name { color: inherit; }
@@ -660,7 +841,7 @@
 	.view-lyrics :is(.bars, .chord) { display: inline; padding: 0; }
 
 	/* Les fenêtres s'ouvrent par-dessus la page, qui couvre déjà toute l'application. */
-	:global(html:has(.practice) .modal-backdrop) { z-index: 210; }
+	:global(html:has(.play-screen) .modal-backdrop) { z-index: 210; }
 	.fixing .line { cursor: default; }
 	@media (hover: hover) { .fixing .line:hover:not(.here) { background: none; } }
 	/* Un bouton centre ce qu'il contient : sans paroles dessous, son accord descendrait. */
@@ -691,8 +872,13 @@
 	.control { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 38px; padding: .25rem .7rem; border: 1px solid var(--sleeve-edge); border-radius: var(--radius-xl); background: var(--color-nav); color: inherit; font: inherit; font-size: var(--text-sm); cursor: pointer; }
 	.control[aria-pressed='true'], .control[aria-expanded='true'] { background: var(--sleeve-text); color: var(--sleeve-bg); }
 	.control:disabled { opacity: .45; cursor: default; }
-	.settings { display: flex; flex-wrap: wrap; gap: .5rem; }
-	.more { display: none; }
+	.settings { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--sleeve-edge); }
+	.pace { display: flex; flex-wrap: wrap; gap: .5rem; }
+	.bpm { min-width: 5.5rem; font-variant-numeric: tabular-nums; }
+	.bpm:disabled { opacity: 1; }
+	.light { width: .7em; height: .7em; border: 1.5px solid currentColor; border-radius: 50%; }
+	.light.lit { border-color: var(--color-accent); background: var(--color-accent); }
+	.fixer { flex: none; border-color: var(--sleeve-edge); background: var(--sleeve-glass-hover); }
 	.group { display: flex; }
 	.group .control { margin-left: -1px; border-radius: 0; }
 	.group .control:first-child { border-radius: var(--radius-xl) 0 0 var(--radius-xl); }
@@ -702,22 +888,21 @@
 	@media (max-width: 640px) {
 		.inner { padding-inline: .5rem; }
 		header .inner { gap: .5rem; }
-		.back span, header .label, .wide, .strip .long { display: none; }
+		.back span, .wide, .strip .long { display: none; }
 		.back { justify-content: center; width: 38px; }
+		.title { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
 		h1 { font-size: var(--text-base); }
-		header select { max-width: 11rem; }
 		.shape { height: 72px; }
 		.shape.keys { height: 38px; }
 		.line { font-size: calc(var(--text-base) * var(--scale)); }
-		.bars { flex-wrap: wrap; width: 100%; row-gap: 4px; }
-		.chord { max-width: 100%; padding-right: 4px; }
+		.text { font-size: calc(var(--text-base) * var(--scale)); }
+		.bars { min-width: 100%; }
+		.chord { padding-right: 4px; }
 		.strip .abbr, .narrow { display: inline; }
 		.where { flex-basis: 6rem; }
-		.controls .control { padding-inline: .55rem; }
-		/* La feuille d'abord : ce qui se règle une fois attend derrière un bouton. */
-		.more { display: inline-flex; }
-		.settings { display: none; }
-		.settings.open { display: flex; }
+		.controls .control { padding-inline: .7rem; }
+		/* Le tempo sur sa rangée : les autres commandes gardent leur place, avec une prise ou sans. */
+		.pace:not(:has(> :only-child)) { order: 1; flex-basis: 100%; }
 	}
-	@media print { .practice { position: static; } header, footer, .hands, .palette { display: none; } }
+	@media print { .play-screen { position: static; } header, footer, .hands, .palette { display: none; } }
 </style>
