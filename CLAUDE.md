@@ -197,6 +197,9 @@ NODE_ENV=production
   ne l'écrit, corriger la prise d'origine ne la change pas. « Ce qu'on joue » (`src/lib/takes-grid.ts`, `src/lib/server/song-takes.ts`) la propose d'après
   toutes les prises ; un membre la valide. Passer par `src/lib/server/song-grids.ts` ; comparer par
   `compareGrids` (`src/lib/song-grid.ts`). Voir « Grille de référence d'un morceau » dans docs/features.md
+- La grille de référence (ce que le groupe a décidé) et la feuille de répétition (ce qu'il lit) restent deux choses : aucune ne se récrit
+  d'après l'autre sans un membre. Leurs écarts se calculent par `sheetGaps` (`src/lib/sheet-reference.ts`) et se reprennent par `setBars`,
+  enregistrés par `rewriteSheet` (`src/lib/sheet-edit.ts`). Voir « La référence et la feuille de répétition » dans docs/features.md
 - IMPORTANT : une feuille de répétition s'enregistre par `saveScoreDocument` (`src/lib/server/score-documents.ts`), jamais par un `UPDATE` :
   c'est lui qui garde la version remplacée et refuse d'écraser celle d'un autre. Les paroles et les accords d'un morceau n'existent que là ; hors de sa
   page, ils se lisent par `SheetText.svelte`. `songs.lyrics` ne se lit ni ne s'écrit plus. Voir « Feuille de répétition » dans docs/features.md
@@ -325,7 +328,7 @@ dans docs/features.md.
 - Tests automatisés couvrant l'application : seuls quelques modules purs sont testés
   (`tests/` : éditeur ABC, ChordPro, chaîne d'amélioration du son, courbes et profil de son
   mode expert, reconnexion audio, coupe
-  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, accords d'une prise, pistes séparées, grille d'une prise, comparaison avec la grille de référence, grille commune aux prises, feuille en mesures, versions d'une feuille, positions de guitare, texte ajusté à un cadre),
+  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, accords d'une prise, pistes séparées, grille d'une prise, comparaison avec la grille de référence, grille commune aux prises, feuille en mesures, écarts entre feuille et référence, versions d'une feuille, positions de guitare, texte ajusté à un cadre),
   lancés par `pnpm test`. Ni routes, ni composants, ni SQL
 - Accords au-delà du majeur, du mineur et de la quinte (septièmes, sus, renversements), correction à la main des accords entendus,
   feuille de répétition remplie d'office : non. La correction se fait dans la grille. Voir « Accords d'une prise » dans docs/features.md

@@ -3575,6 +3575,24 @@ première.
 - Un morceau « À nommer » qui a une référence n'est plus supprimé quand sa dernière prise le quitte. Elle part avec le
   morceau, et entre dans l'archive JSON d'un groupe
 
+### La référence et la feuille de répétition
+
+La référence est ce que le groupe a **décidé**, prises à l'appui ; la feuille est ce qu'on **lit** pour jouer. L'une ne remplace pas
+l'autre, et rien ne les accorde d'office : l'écran dit où elles diffèrent.
+
+- **Où** : en tête de l'onglet « Feuille », « La feuille diffère de la grille de référence à 3 endroits » ; « Voir » mène à la liste,
+  au-dessus de la référence (`SheetReference.svelte`), où l'on arrive aussi en validant « Ce qu'on joue ». Feuille en mesures seulement
+- **Mesure contre mesure** (`sheetGaps`, `src/lib/sheet-reference.ts`, testé) : ni tempo ni bord flou, contrairement à une prise. Une
+  septième, une tierce qu'on n'entend pas, un accord posé un temps plus tôt ne sont pas des écarts. Jouée dans un autre ton, la
+  référence est transposée dans celui de la feuille
+- **« Reprendre »**, un endroit à la fois ou tous, écrit les accords de la référence dans la feuille (`setBars`,
+  `src/lib/chord-correction.ts`) : paroles, barres et autres mesures ne bougent pas. Tout membre, pour tout le groupe ; « Défaire »
+  aussitôt, et la feuille d'avant reste dans ses versions précédentes. Mêmes gardes que dans l'atelier (`src/lib/sheet-edit.ts`)
+- **À faire dans l'atelier** : des mesures en plus ou en moins, et un refrain écrit une fois que la référence joue autrement d'un
+  passage à l'autre
+- Les noms de sections ne se comparent pas. Un écart voulu reste affiché : la référence se change dans « Ce qu'on joue »
+- Pas de notification, pas de migration
+
 ### Ce qu'on joue : la grille commune aux prises
 
 Une reprise a déjà sa grille. Une composition se cherche : il faut entendre ce qu'on joue, voir ce qui change d'une prise à

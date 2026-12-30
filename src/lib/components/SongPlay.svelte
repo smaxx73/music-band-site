@@ -29,6 +29,7 @@
 	import type { GridRun } from '$lib/recording-grid-state'
 	import { MAX_COLUMNS, readSheetPrefs, saveSheetPrefs, SHEET_SCALES, type SheetPrefs } from '$lib/sheet-prefs'
 	import { SCROLL_SPEEDS, SheetScroll } from '$lib/sheet-scroll.svelte'
+	import { rewriteSheet, saveSheet, type SheetText as SheetSource } from '$lib/sheet-edit'
 	import { lossMessage } from '$lib/sheet-versions'
 	import { BEAT_MS, transpose } from '$lib/song-grid'
 	import type { SheetContent } from '$lib/types'
@@ -311,9 +312,8 @@
 	let busy = $state(false)
 	let trouble = $state<string | null>(null)
 	let question = $state<{ message: string; answer: (sure: boolean) => void } | null>(null)
-	type Text = { title: string; manifest: { id: number; type: string; label: string }[]; contents: Record<string, string> }
 	/** La dernière correction, et la feuille d'avant. */
-	let done = $state<{ said: string; before: Text; revision: number } | null>(null)
+	let done = $state<{ said: string; before: SheetSource; revision: number } | null>(null)
 	const STALE = 'Quelqu’un vient de modifier la feuille : la voici à jour. Vérifie l’accord, puis recommence.'
 
 	function open(chord: SheetChord, section: number) {
@@ -351,20 +351,10 @@
 		seek(start, true)
 	}
 
-	async function call(init?: RequestInit) {
-		const response = await fetch(`/api/score-documents/${saved!.id}`, init && { ...init, headers: { 'Content-Type': 'application/json' } })
-		return { status: response.status, body: await response.json().catch(() => null) }
-	}
-	/** `null` : enregistrée ailleurs entre-temps, ou l'on a renoncé. */
-	async function write(text: Text, revision: number, accept = false): Promise<number | null> {
-		const { title, manifest, contents } = text
-		const { status, body } = await call({ method: 'PATCH', body: JSON.stringify({ title, song_id: song.id, manifest, contents, expected_revision: revision, accept }) })
-		if (status === 200) return body.document.revision
-		if (status !== 409) throw new Error(body?.error ?? 'Le serveur ne répond pas.')
-		if (body.reason !== 'practice') { trouble = STALE; return null }
-		const sure = await new Promise<boolean>((answer) => { question = { message: lossMessage(body.loss as SheetLoss), answer } })
+	async function sure(loss: SheetLoss) {
+		const answer = await new Promise<boolean>((answer) => { question = { message: lossMessage(loss), answer } })
 		question = null
-		return sure ? write(text, revision, true) : null
+		return answer
 	}
 	const say = (name: string | null) => (name === 'N' ? 'N.C.' : showChord(name && (sheet!.shapes.names[name] ?? name)))
 	function correct(fix: ChordFix, chord?: SheetChord, span?: Span) {
@@ -383,19 +373,9 @@
 		busy = true
 		trouble = null
 		try {
-			const { status, body } = await call()
-			if (status !== 200) throw new Error(body?.error ?? 'Le serveur ne répond pas.')
-			const before: Text & { revision: number } = body.document
-			// Les places des accords sont celles de la feuille affichée.
-			if (before.revision !== saved!.revision) trouble = STALE
-			else {
-				const ids = before.manifest.filter((block) => block.type === 'chordpro').map((block) => block.id)
-				const sources = edit(ids.map((id) => before.contents[id] ?? ''))
-				if (!sources) throw new Error('Cette mesure a une faute : corrige-la d’abord dans la feuille.')
-				const contents = { ...before.contents, ...Object.fromEntries(ids.map((id, i) => [id, sources[i]])) }
-				const revision = await write({ ...before, contents }, before.revision)
-				if (revision !== null) done = { said, before, revision }
-			}
+			const written = await rewriteSheet(saved!, song.id, edit, sure)
+			if (written === 'stale') trouble = STALE
+			else if (written !== 'given-up') done = { said, ...written }
 			if (trouble || done) { close(); await invalidateAll() }
 		} catch (error) {
 			trouble = error instanceof Error ? error.message : 'Le serveur ne répond pas.'
@@ -407,8 +387,8 @@
 		trouble = null
 		try {
 			// La feuille d'avant suivait la prise : rien à redemander.
-			const revision = await write(done.before, done.revision, true)
-			if (revision === null) trouble = 'Quelqu’un a modifié la feuille depuis. L’ancienne reste dans ses versions précédentes.'
+			const written = await saveSheet(saved!.id, song.id, done.before, done.revision)
+			if (written === 'stale') trouble = 'Quelqu’un a modifié la feuille depuis. L’ancienne reste dans ses versions précédentes.'
 			done = null
 			await invalidateAll()
 		} catch (error) {

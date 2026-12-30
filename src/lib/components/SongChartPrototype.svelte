@@ -414,6 +414,12 @@ K:D
 		markSaved()
 	}
 
+	// Récrite ailleurs sur la page (accords repris de la référence) : l'onglet montre la nouvelle.
+	$effect(() => {
+		const latest = initialSheet
+		if (embedded && latest) untrack(() => { if (latest.id === documentId && latest.revision > documentRevision) adopt(latest) })
+	})
+
 	async function openDocument(id: number) {
 		if (dirty && !(await ask(discardRequest))) return
 		loading = true; saveError = null

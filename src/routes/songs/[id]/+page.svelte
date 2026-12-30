@@ -10,6 +10,7 @@
 	import AddToSetlistButton from '$lib/components/AddToSetlistButton.svelte'
 	import SongCoverEditor from '$lib/components/SongCoverEditor.svelte'
 	import SongAttachments from '$lib/components/SongAttachments.svelte'
+	import SheetReference from '$lib/components/SheetReference.svelte'
 	import SongReferenceGrid from '$lib/components/SongReferenceGrid.svelte'
 	import SongTakesGrid from '$lib/components/SongTakesGrid.svelte'
 	import SongSleeve from '$lib/components/SongSleeve.svelte'
@@ -30,10 +31,13 @@
 	import { SONG_STATUS_LABELS, songCredit } from '$lib/songs'
 	import { qualityClass } from '$lib/quality'
 	import { recordingHref } from '$lib/recording-origin'
+	import { readMeasuredSheet } from '$lib/measured-sheet'
+	import { sheetGaps } from '$lib/sheet-reference'
 	import { formatTimecode } from '$lib/youtube'
 	import { tick } from 'svelte'
 	import { afterNavigate, replaceState } from '$app/navigation'
 	import { navigating, page } from '$app/state'
+	import { scrollBehavior } from '$lib/motion'
 	import { tabFromHash } from '$lib/page-tabs'
 	import { enhance } from '$app/forms'
 
@@ -178,6 +182,17 @@
 	let gridOpen = $state(false)
 	let gridView = $state<'reference' | 'takes'>('reference')
 	let commonReady = $state(false)
+
+	// La référence est ce que le groupe a décidé, la feuille ce qu'il lit : on dit où elles diffèrent.
+	const readSheet = $derived(tab === 'Feuille' && data.reference && data.sheet && measuredSheet
+		? readMeasuredSheet(data.sheet.manifest.filter((block) => block.type === 'chordpro').map((block) => ({ label: block.label, source: data.sheet!.contents[block.id] ?? '' }))) : null)
+	const gaps = $derived(readSheet && data.reference ? sheetGaps(readSheet, data.reference.grid) : null)
+	async function showGaps() {
+		gridOpen = true
+		gridView = 'reference'
+		await tick()
+		document.getElementById('grille')?.scrollIntoView({ behavior: scrollBehavior() })
+	}
 	const audioTakes = $derived(allRecordings.filter((r) => r.file_path))
 	/** Une fois ouverte, la grille commune reste montée : des choix en cours survivent au changement d'onglet. */
 	let takesSeen = $state(false)
@@ -359,6 +374,12 @@
 		</div>
 
 		{#if tab === 'Feuille'}
+			{#if gaps && (gaps.unlike || gaps.places.length)}
+				<p class="gap-notice">
+					{gaps.unlike ? 'La feuille ressemble peu à la grille de référence du morceau.' : `La feuille diffère de la grille de référence à ${gaps.places.length} endroit${gaps.places.length > 1 ? 's' : ''}.`}
+					<button type="button" class="btn-link" onclick={showGaps}>Voir</button>
+				</p>
+			{/if}
 			{#key song.id}
 				<SongChartPrototype
 					embedded
@@ -513,6 +534,9 @@
 					</div>
 				{/if}
 				{#if gridOpen && !showsTakes}
+					{#if gaps && readSheet && data.sheet}
+						{#key song.id}<SheetReference songId={song.id} saved={data.sheet} sheet={readSheet} {gaps} ontakes={audioTakes.length > 1 ? () => (gridView = 'takes') : undefined} />{/key}
+					{/if}
 					<SongReferenceGrid songId={song.id} reference={data.reference} canRemove={data.can_remove_reference} take={representative(allRecordings)} />
 				{/if}
 				{#key song.id}
@@ -579,6 +603,7 @@
 	.part-toggle:hover { border-color: var(--color-accent); }
 	.part-text { display: flex; flex-direction: column; min-width: 0; }
 	.part-title { font-weight: 600; }
+	.gap-notice { margin: 0 0 var(--space-3); color: var(--color-text-secondary); font-size: var(--text-sm); }
 	.part-hint { color: var(--color-text-secondary); font-size: var(--text-sm); }
 	.part-body { margin-top: var(--space-3); }
 	.grid-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }

@@ -24,6 +24,8 @@ Appliquer `migrations/078_score_revisions.sql` et `migrations/079_song_text.sql`
   partir, et chaque section peut tourner en boucle. Les autres défilent comme avant. Colonnes, grand texte, thème sombre, plein écran et pédales sont toujours là, sous « Affichage ».
 - **La feuille en grille** — « Afficher : Grille » montre une feuille écrite en mesures quatre mesures par ligne, avec la structure du morceau
   en couleurs. Dans « Jouer », la mesure en cours s'allume, et toucher une mesure la joue. C'est la même feuille : un accord corrigé change partout.
+- **La feuille face à la grille de référence** — une fois la référence du morceau validée, l'onglet « Feuille » dit à combien d'endroits la
+  feuille s'en écarte, et lesquels. « Reprendre » y met les accords décidés par le groupe, un par un ou tous, sans toucher aux paroles.
 - **Travailler chez soi sur une prise** — les paroles et les accords défilent avec l'enregistrement, au temps où le groupe les a
   joués. Touchez une ligne pour y aller, ralentissez jusqu'à moitié, faites tourner une section, et affichez les schémas de guitare
   ou de clavier, celui de l'accord en cours et les suivants. Il faut que la feuille de répétition soit écrite en mesures. On y va par

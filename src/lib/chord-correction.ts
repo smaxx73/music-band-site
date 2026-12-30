@@ -204,6 +204,52 @@ export function correctChord(sources: string[], sheet: MeasuredSheet, symbol: st
 	return next
 }
 
+/** Les bornes d'une ligne ne se franchissent pas : une mesure vide n'y tient que l'accord de la même ligne. */
+const sameRow = (source: string, a: ChordMark, b: ChordMark) => a.block === b.block && a.to <= b.from && !source.slice(a.to, b.from).includes('\n')
+
+/**
+ * Les sources avec d'autres accords dans ces mesures, temps par temps (`wanted` : rang de la mesure → ses accords).
+ * Paroles, barres et autres mesures ne bougent pas. Une mesure redite par `{chorus}` change à tous ses passages.
+ * `null` : une de ces mesures a une faute à corriger d'abord.
+ */
+export function setBars(sources: string[], sheet: MeasuredSheet, wanted: ReadonlyMap<number, (string | null)[]>): string[] | null {
+	const byCell = new Map([...wanted].map(([i, beats]) => [place(sheet.cells[i]), beats]))
+	const old = (i: number) => sheet.beats.slice(sheet.bars[i], sheet.bars[i + 1])
+	const now = (i: number) => byCell.get(place(sheet.cells[i])) ?? old(i)
+	const opens = new Set(sheet.sections.map((section) => section.from))
+	const edits: Edits = new Map()
+	for (const [i, start] of sheet.bars.entries()) {
+		const cell = sheet.cells[i]
+		const source = sources[cell.block].slice(cell.from, cell.to)
+		const [beats, before] = [now(i), old(i)]
+		const first = opens.has(start)
+		const changed = beats.some((symbol, k) => symbol !== before[k])
+		if (!changed) {
+			// Vide, elle tenait l'accord d'avant, qui vient de changer : il faut l'y écrire.
+			if (!first && !source.includes('[') && before[0] !== null && now(i - 1).at(-1) !== old(i - 1).at(-1)) edits.set(place(cell), { ...cell, to: cell.from, text: bracket(before[0]) })
+			continue
+		}
+		let text: string | null = source
+		const whole = beats.every((symbol) => symbol === beats[0])
+		if (whole && !first && beats[0] === now(i - 1).at(-1) && sameRow(sources[cell.block], sheet.cells[i - 1], cell)) text = source.replace(/\[[^\]]*\]/g, '')
+		else for (let from = 0; from < beats.length && text !== null;) {
+			let to = from + 1
+			while (to < beats.length && beats[to] === beats[from]) to++
+			if (beats[from] !== null) text = splitCell(text, beats.length, before[0] ?? 'N', beats[from]!, from, to)
+			from = to
+		}
+		if (text === null) return null
+		// « [Bm]|[G] » sous-entend sa première barre : sans son accord, il faut l'écrire.
+		const bar = sources[cell.block][cell.from - 1] === '|' || text.startsWith('[') ? '' : '|'
+		edits.set(place(cell), { ...cell, text: bar + text })
+	}
+	const next = applyEdits(sources, edits)
+	// Un accord que plus personne ne joue n'a plus besoin de son schéma.
+	const played = new Set(sheet.bars.flatMap((_, i) => now(i)))
+	for (const symbol of new Set(sheet.beats)) if (symbol !== null && !played.has(symbol)) setGuitarLine(next, symbol, null)
+	return next
+}
+
 /** Qui prend la place d'un accord retiré : celui d'avant, ou celui d'après au début d'une partie. */
 export type Heir = { chord: SheetChord; before: boolean }
 /** `held` : il ne fait que tenir celui de la ligne d'avant ; `alone` : le seul de sa partie. */
