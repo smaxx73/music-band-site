@@ -328,13 +328,14 @@ dans docs/features.md.
 - Tests automatisés couvrant l'application : seuls quelques modules purs sont testés
   (`tests/` : éditeur ABC, ChordPro, chaîne d'amélioration du son, courbes et profil de son
   mode expert, reconnexion audio, coupe
-  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, accords d'une prise, pistes séparées, grille d'une prise, comparaison avec la grille de référence, grille commune aux prises, feuille en mesures, écarts entre feuille et référence, versions d'une feuille, positions de guitare, texte ajusté à un cadre),
+  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, accords d'une prise, pistes séparées, grille d'une prise, comparaison avec la grille de référence, grille commune aux prises, feuille en mesures, paroles posées sur une grille, écarts entre feuille et référence, versions d'une feuille, positions de guitare, texte ajusté à un cadre),
   lancés par `pnpm test`. Ni routes, ni composants, ni SQL
 - Accords au-delà du majeur, du mineur, du diminué et de la quinte (septièmes, sus, renversements), correction à la main des accords entendus,
   feuille de répétition remplie d'office : non. La correction se fait dans la grille. Voir « Accords d'une prise » dans docs/features.md
 - Grille d'une prise : sections acquises sans validation, noms tirés des paroles ou de la feuille, accords séparés par instrument, analyse d'un enregistrement perso,
   accords repris d'une prise à l'autre (seules les sections de la référence se reportent, à valider), barres corrigées ou choix gardés en cours de route sur la page du morceau, grille écrite collée depuis un texte : non. Voir « Grille d'une prise » dans docs/features.md
-- Écran « Jouer » : paroles placées d'office, paroles ou mesures corrigées sur la page, pistes séparées réglées là : non. Voir
+- Paroles placées à l'écoute : non, leur place dans une feuille est estimée (`src/lib/lyric-placement.ts`), à relire. Voir « Commencer une feuille » dans docs/features.md
+- Écran « Jouer » : paroles ou mesures corrigées sur la page, pistes séparées réglées là : non. Voir
   « Jouer un morceau » dans docs/features.md
 - Pistes séparées : séparation d'office de toutes les prises, plus de quatre pistes (guitare et piano à part), réglages gardés ou partagés,
   enregistrement perso, lien d'écoute public : non. Voir « Pistes séparées d'une prise » dans docs/features.md

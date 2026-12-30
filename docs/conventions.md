@@ -210,6 +210,8 @@ src/
 │       ├── TakeStems.svelte       # pistes séparées d'une prise : demander, régler, couper, télécharger
 │       ├── TakeGrid.svelte        # grille d'une prise : demander l'analyse, lire, corriger, enregistrer
 │       ├── GridReference.svelte   # la grille d'une prise face à la référence du morceau : valider, comparer
+│       ├── SheetStart.svelte      # départ d'une feuille : paroles collées, mesures et accords des prises (placement :
+│       │                          #   src/lib/lyric-placement.ts)
 │       ├── SheetReference.svelte  # la feuille face à la référence : écarts, reprise (calcul : src/lib/sheet-reference.ts ;
 │       │                          #   enregistrement, commun avec « Jouer » : src/lib/sheet-edit.ts)
 │       ├── SongReferenceGrid.svelte # la grille de référence d'un morceau, en lecture (onglet « Feuille »)

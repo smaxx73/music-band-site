@@ -1177,9 +1177,8 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
 - **« Feuille » rassemble ce qui s'écrit du morceau**, dans cet ordre :
   - la **feuille de répétition**, à lire (voir « Feuille de répétition »), avec « Jouer » et « Modifier la feuille »
   - les **notes de jeu** de la fiche, s'il y en a
-  - **« Grille d'après les prises »**, repliée : la grille de référence et « Ce qu'on joue ». C'est un outil pour écrire la feuille ou
-    la vérifier, plus une vue à part. « Écrire la feuille avec cette grille » ouvre l'atelier avec ses mesures et ses accords
-    (`/partition?modifier&grille`), tant que la feuille n'est pas en mesures
+  - **« Grille d'après les prises »**, repliée : la grille de référence et « Ce qu'on joue ». On y décide
+    ensemble de la grille du morceau, prises à l'appui. Elle sert ensuite à écrire la feuille, voir « Commencer une feuille »
   - les **partitions PDF**
 - **Les prises, par session et repliées** : une ligne par session (`TrackGroupRow.svelte`,
   la même que les morceaux d'une session) — feuillet de la session, son titre ou sa date,
@@ -1452,7 +1451,7 @@ La feuille de répétition en pleine fenêtre, instrument en main. **Un seul éc
 
 | | Feuille en mesures | Feuille sans mesures |
 |---|---|---|
-| **Avec une prise** | paroles et accords s'allument au temps où le groupe les a joués | non : l'écran propose de partir de la grille des prises |
+| **Avec une prise** | paroles et accords s'allument au temps où le groupe les a joués | non : l'écran propose de la mettre en mesures |
 | **Sans prise** | la même feuille avance au tempo du morceau | elle défile sur la durée du morceau |
 
 - **Un seul texte de référence, la feuille de répétition**, écrite en mesures. Rien d'autre en base : ni table, ni copie par prise.
@@ -1475,8 +1474,7 @@ Du ChordPro, avec des barres (`readMeasuredSheet`, `src/lib/measured-sheet.ts`, 
 | `{define-keyboard: Bm keys 0 3 7}` | schéma de clavier, en demi-tons depuis la fondamentale ; les accords courants en ont un d'office (`src/lib/chord-shapes.ts`) |
 | `# …` | une remarque, qui ne s'affiche pas |
 
-- **Partir de la grille**, dans l'atelier : ajoute un bloc avec les sections, les mesures et les accords de la grille de référence du
-  morceau, à défaut de la grille commune à ses prises. **Les paroles se placent à la main** : aucune analyse ne les entend
+- Elle s'écrit rarement à la main : voir « Commencer une feuille »
 - L'atelier dit, sous la source, combien de mesures sont lues, ou la ligne à corriger. Une faute n'empêche pas d'enregistrer
 - « Copier pour la feuille de répétition » d'une grille donne le même format (`gridToChordPro`)
 - **Accords du morceau**, dans l'atelier d'une feuille en mesures : chacun avec sa position à la guitare, « classique » d'office ou
@@ -1489,6 +1487,26 @@ Du ChordPro, avec des barres (`readMeasuredSheet`, `src/lib/measured-sheet.ts`, 
   - **Écouter** joue la position affichée, choisie ou en cours de dessin, avant de l'écrire : ses notes MIDI (`midiNotes`), grattées de la
     grave à l'aiguë sur des cordes pincées calculées dans le navigateur (`src/lib/chord-sound.ts`). Ni fichier son, ni service tiers
   - Pas d'éditeur pour le clavier : son schéma s'écrit à la main
+
+### Commencer une feuille
+
+**Un seul départ** (`SheetStart.svelte`), à l'ouverture de l'atelier d'un morceau sans feuille, ou par « La mettre en mesures » sur
+une feuille qui ne l'est pas (`/songs/[id]/partition?modifier&grille`) : des paroles à coller, et « Écrire la feuille ».
+
+- **Mesures et accords** viennent de la grille de référence, à défaut de la grille commune aux prises. Si elles n'ont pas été
+  analysées, elles le sont là, avec l'avancement. Moins de deux prises et pas de référence : les paroles seules, à compléter à la main
+- **Les paroles** sont celles de la feuille actuelle, ou collées telles quelles : ChordPro, « Refrain : » en toutes lettres, ou
+  strophes sans titre. Un titre par partie aide beaucoup. Nom du morceau, date et tablature deviennent des remarques (`# …`)
+- **Leur place est une estimation** (`placeLyrics`, `src/lib/lyric-placement.ts`, testé) : rien n'entend les mots. Le calcul cherche des
+  lignes de longueur voisine, des strophes qui commencent avec une section, les accords du texte s'il en a, et la même place d'un
+  couplet à l'autre. L'écran demande de relire
+  - Accords du texte retrouvés dans les mesures : ils restent sur leur syllabe. Sinon la ligne est écrite sous ses mesures
+  - Les accords sont toujours ceux de la grille, et les titres ceux du texte
+  - Trop de lignes pour les mesures : les paroles restent dans leur propre bloc
+- **Rien n'est enregistré** avant « Enregistrer ». Les mini-partitions restent, à la suite ; l'ancienne feuille rejoint les versions précédentes
+- **Ce que ça vaut**, sur deux morceaux : « Shower of Seeds », dont la feuille est écrite, 24 lignes sur 35 à la bonne mesure et 33 à
+  une près avec les titres, 18 et 26 sans eux ; sur « Restart », les couplets qui portent leurs accords tombent juste, le pont et le
+  dernier refrain sont à reprendre
 
 ### Suivre la prise
 

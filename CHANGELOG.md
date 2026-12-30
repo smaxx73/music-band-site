@@ -36,8 +36,8 @@ Pour relire les accords des prises déjà analysées : `docker compose exec -T a
 - **Paroles et accords à un seul endroit** — ils s'écrivent dans la feuille de répétition, que vous retrouvez aussi sur la page d'une
   prise et dans une playlist. Les paroles saisies dans la fiche d'un morceau sont devenues sa feuille. S'il en avait déjà une, elle n'a pas
   changé, et l'ancien texte se relit dans « Versions précédentes ». La fiche garde des notes de jeu : son du clavier, qui joue quoi.
-- **Feuille de répétition en mesures** — dans l'atelier, « Partir de la grille » pose les sections, les mesures et les accords du
-  morceau : il ne reste que les paroles à placer. Une même feuille suit toutes les prises, à leur tempo et dans leur ton.
+- **Une feuille à partir de vos prises** — collez les paroles, ou partez de la feuille que vous avez déjà : BandStash les pose sur les
+  mesures et les accords entendus dans vos prises. Leur place est une estimation : relisez avant d'enregistrer. Une même feuille suit toutes les prises, à leur tempo et dans leur ton.
 - **Schémas de guitare** — chaque accord a d'office sa position classique. Pour une autre, touchez l'accord dans l'atelier de la
   feuille : choisissez un barré, ou dessinez votre position sur le manche, et écoutez-la avant de la garder.
 - **Corriger un accord sans quitter la prise** — dans « Jouer », « Corriger » puis touchez l'accord : réécoutez la prise à cet

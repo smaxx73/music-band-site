@@ -4,15 +4,15 @@
 	import { afterNavigate, beforeNavigate, goto, invalidateAll } from '$app/navigation'
 	import { chartSections, chordProTitle, chordRows, fullChart, isMeasured, lyricLines, parseChordPro, transposeChord, type SheetView } from '$lib/chordpro'
 	import type { SheetLoss } from '$lib/practice'
-	import { gridToChordPro, readMeasuredSheet, sheetGrid, withoutVariants } from '$lib/measured-sheet'
+	import { readMeasuredSheet, sheetGrid, withoutVariants } from '$lib/measured-sheet'
 	import { correctChord, type ChordFix } from '$lib/chord-correction'
-	import { showSongGrid } from '$lib/song-grid'
-	import type { SongReference, SongTakesState } from '$lib/recording-grid-state'
+	import { kindOf } from '$lib/lyric-placement'
 	import { moveAbcPitch } from '$lib/abc-editor'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import GuitarShapes from '$lib/components/GuitarShapes.svelte'
 	import MetronomeControl from '$lib/components/Metronome.svelte'
 	import RecordingGrid from '$lib/components/RecordingGrid.svelte'
+	import SheetStart, { type StartedSheet } from '$lib/components/SheetStart.svelte'
 	import SheetVersions from '$lib/components/SheetVersions.svelte'
 	import Menu from '$lib/components/Menu.svelte'
 	import { Metronome } from '$lib/metronome.svelte'
@@ -54,6 +54,7 @@
 		initialSheet = null,
 		embedded = false,
 		withGrid = false,
+		canMeasure = false,
 		breadcrumb
 	}: {
 		songId?: number | null
@@ -64,8 +65,10 @@
 		initialSheet?: Sheet | null
 		/** Dans l'onglet « Feuille » du morceau, pour la lire. Sinon, pour un morceau, c'est l'atelier. */
 		embedded?: boolean
-		/** Ouvrir l'atelier sur la grille du morceau, écrite en mesures. */
+		/** Ouvrir l'atelier sur la mise en mesures de la feuille. */
 		withGrid?: boolean
+		/** Assez de prises, ou une référence : la feuille peut se mettre en mesures. */
+		canMeasure?: boolean
 		breadcrumb?: Snippet
 	} = $props()
 
@@ -177,7 +180,9 @@ K:D
 	const selectedSource = $derived(selected ? blockContent[selected.id] ?? '' : '')
 	const chords = $derived(selected?.type === 'chordpro' ? getChords(selectedSource) : [])
 	const notationTokens = $derived(selected?.type === 'notation' ? getNotationTokens(selectedSource) : [])
-	const dirty = $derived(mode === 'edit' && (snapshot() !== savedSnapshot || Object.values(notationAssets).some((asset) => asset.file)))
+	/** Des paroles collées au départ, pas encore écrites dans la feuille. */
+	let startTouched = $state(false)
+	const dirty = $derived(mode === 'edit' && (startTouched || snapshot() !== savedSnapshot || Object.values(notationAssets).some((asset) => asset.file)))
 	// Sans accord entre crochets, il n'y a rien à séparer : un réglage resté d'une autre
 	// feuille ne doit rien masquer ici.
 	const hasChords = $derived(blocks.some((block) => block.type === 'chordpro' && getChords(blockContent[block.id] ?? '').length > 0))
@@ -205,10 +210,7 @@ K:D
 		const { view, columns } = readSheetPrefs()
 		if (view) sheetView = view
 		if (columns) sheetColumns = columns
-		if (songId && !embedded) {
-			void catchUp()
-			if (withGrid) void insertGrid()
-		}
+		if (songId && !embedded) void catchUp()
 		return () => metronome?.destroy()
 	})
 
@@ -453,7 +455,11 @@ K:D
 			const latest = await fetchDocument(id)
 			if (mode !== 'edit' || documentId !== id || saving || latest.revision === documentRevision) return
 			if (dirty) conflict = latest
-			else adopt(latest)
+			else {
+				adopt(latest)
+				// Quelqu'un vient de la mettre en mesures.
+				if (measured) starting = false
+			}
 		} catch { /* Hors ligne : l'enregistrement le dira. */ }
 	}
 
@@ -626,26 +632,36 @@ K:D
 		finally { deleting = false }
 	}
 
-	// La grille du morceau, écrite en mesures : il ne reste que les paroles à poser. La référence du
-	// groupe d'abord, sinon ce que ses prises ont en commun.
-	let gridBusy = $state(false)
-	let gridError = $state<string | null>(null)
-	async function insertGrid() {
-		gridBusy = true; gridError = null
-		try {
-			const reference: SongReference | null = await apiJson(await fetch(`/api/songs/${songId}/grid`))
-			const grid = reference ? showSongGrid(reference.grid)
-				: ((await apiJson(await fetch(`/api/songs/${songId}/takes-grid`))) as SongTakesState).common?.grid
-			if (!grid) { gridError = 'Ce morceau n’a pas encore de grille. Sur sa page, onglet « Feuille », « Grille d’après les prises » en tire une.'; return }
-			const id = newBlockId()
-			// Une feuille neuve s'ouvre sur un bloc vide : la grille prend sa place.
-			const kept = documentId ? blocks : blocks.filter((block) => blockContent[block.id]?.trim())
-			const index = Math.max(0, kept.findIndex((block) => block.id === selectedId) + 1)
-			blocks = [...kept.slice(0, index), { id, type: 'chordpro', label: 'Feuille en mesures' }, ...kept.slice(index)]
-			blockContent = { ...blockContent, [id]: gridToChordPro(grid) }
-			selectedId = id; selectedNoteIndex = null; transpose = 0
-		} catch (error) { gridError = error instanceof Error ? error.message : 'Grille illisible.' }
-		finally { gridBusy = false }
+	// --- Le départ : paroles collées, mesures et accords des prises ---
+
+	/** Sans feuille, ou sur demande quand elle n'est pas en mesures. */
+	let starting = $state(untrack(() => !!songId && !embedded && (!initialSheet || (withGrid && !measured))))
+	/** Ce que le départ a écrit, à relire avant d'enregistrer. */
+	let startMessage = $state<string | null>(null)
+	const textBlocks = $derived(blocks.filter((block) => block.type === 'chordpro' && blockContent[block.id]?.trim()))
+	// Un bloc « Refrain » dont le texte ne redit pas le titre le perdrait en rejoignant les autres.
+	const currentLyrics = $derived(textBlocks.map((block) => {
+		const source = blockContent[block.id].trim()
+		return kindOf(block.label) && !contentRepeatsBlockLabel(block, source) ? `{comment: ${block.label}}\n${source}` : source
+	}).join('\n\n'))
+
+	function writeStart({ source, lyrics, message }: StartedSheet) {
+		const id = newBlockId()
+		const made: [Block, string][] = []
+		if (source) made.push([{ id, type: 'chordpro', label: 'Feuille en mesures' }, source])
+		if (lyrics.trim() || !source) made.push([{ id: id + made.length, type: 'chordpro', label: 'Paroles et accords' }, lyrics])
+		// L'ancien texte est dans le nouveau ; la feuille remplacée reste dans les versions précédentes.
+		const kept = blocks.filter((block) => block.type === 'notation')
+		blocks = [...made.map(([block]) => block), ...kept]
+		blockContent = Object.fromEntries([...made.map(([block, text]) => [block.id, text]), ...kept.map((block) => [block.id, blockContent[block.id]])])
+		selectedId = id; selectedNoteIndex = null; transpose = 0
+		startMessage = message
+		starting = startTouched = false
+	}
+
+	function skipStart(lyrics: string) {
+		if (!documentId) { writeStart({ source: null, lyrics, message: null }); return }
+		starting = startTouched = false
 	}
 
 	async function importChordPro(event: Event) {
@@ -679,6 +695,10 @@ K:D
 		const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr')
 		return heading !== null && normalize(heading) === normalize(block.label)
 	}
+
+	/** Seul bloc de la feuille, et ses sections ont leurs titres : le sien ne sépare rien. */
+	const speaksForItself = (block: Block) => blocks.length === 1 && block.type === 'chordpro'
+		&& parseChordPro(blockContent[block.id] ?? '').find((line) => line.kind !== 'empty')?.kind === 'section'
 
 	function drawAbc(target: HTMLElement, blockId: number, source: string) {
 		if (!renderAbc) return
@@ -1000,7 +1020,7 @@ K:D
 	{/if}
 	{#each blocks.filter((block) => shownInView(block, view) && !(inGrid && block.type === 'chordpro' && isMeasured(blockContent[block.id] ?? ''))) as block (block.id)}
 		<section class="rendered" class:notation={block.type === 'notation'}>
-			{#if !contentRepeatsBlockLabel(block, blockContent[block.id] ?? '')}<div class="caption"><strong>{block.label || 'Sans titre'}</strong></div>{/if}
+			{#if !speaksForItself(block) && !contentRepeatsBlockLabel(block, blockContent[block.id] ?? '')}<div class="caption"><strong>{block.label || 'Sans titre'}</strong></div>{/if}
 			{#if block.type === 'chordpro' && view === 'lyrics'}
 				<div class="chart">
 					{#each chartSections(lyricLines(chartSource(block.id))) as section}
@@ -1121,14 +1141,20 @@ K:D
 		{#if saveError}<p class="message-error" role="alert">{saveError}</p>{/if}
 		{#if notationLoadError}<p class="abc-error">{notationLoadError}</p>{/if}
 
+		{#if embedded && canMeasure && documentId && !measured && !viewing}
+			<div class="message-info choice to-measure">
+				<p>Cette feuille n’est pas en mesures : « Jouer » ne peut pas lui faire suivre une prise.</p>
+				<a class="btn btn-secondary btn-sm" href="/songs/{songId}/partition?modifier&grille">La mettre en mesures</a>
+			</div>
+		{/if}
 		{#if documentId}
 			<div class="sheet-body" class:multi={sheetColumns > 1 && !grid} style:--sheet-cols={sheetColumns}>{@render renderedBlocks(true)}</div>
 		{:else if loading}
 			<p class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Chargement…</p>
 		{:else}
 			<div class="sheet-empty">
-				<p>Ce morceau n’a pas encore de feuille de répétition : les paroles avec les accords placés au-dessus, les sections dans l’ordre du morceau et, si besoin, quelques mesures de partition. Elle se lit ici et s’imprime.</p>
-				<p>Pour commencer, il suffit d’y coller les paroles. Les accords se placent ensuite, quand on veut.</p>
+				<p>Ce morceau n’a pas encore de feuille de répétition : les paroles, avec les accords au-dessus. Elle se lit ici, se joue avec une prise et s’imprime.</p>
+				<p>{canMeasure ? 'Pour commencer, colle les paroles : BandStash les pose sur les mesures et les accords de vos prises, et tu relis.' : 'Pour commencer, il suffit d’y coller les paroles. Les accords se placent ensuite, quand on veut.'}</p>
 				{#if embedded}<a class="btn btn-primary" href="/songs/{songId}/partition?modifier"><Icon name="plus" /> Créer la feuille</a>
 				{:else}<button class="btn btn-primary" onclick={startEditing}><Icon name="plus" /> Créer la feuille</button>{/if}
 			</div>
@@ -1140,28 +1166,35 @@ K:D
 		<header class="page-header composer-header">
 			<div>
 				<p class="eyebrow">Feuille de répétition</p>
-				<h1 id="composer-title">{documentId ? 'Modifier la feuille' : 'Créer la feuille'}</h1>
-				<p class="intro">Assemble des sections de paroles et accords (ChordPro) et des mini-partitions dans l’ordre du morceau. Rien n’est appliqué avant « Enregistrer ».</p>
+				<h1 id="composer-title">{!documentId ? 'Créer la feuille' : starting ? 'Mettre la feuille en mesures' : 'Modifier la feuille'}</h1>
+				<p class="intro">{#if starting}Les paroles d’un côté, les mesures et les accords de vos prises de l’autre : BandStash en fait une feuille, que tu relis. Rien n’est enregistré d’ici là.{:else}Assemble des sections de paroles et accords (ChordPro) et des mini-partitions dans l’ordre du morceau. Rien n’est appliqué avant « Enregistrer ».{/if}</p>
 			</div>
 			<div class="page-actions">
-				{#if documentId && canDelete}<button class="btn btn-danger" onclick={deleteDocument} disabled={deleting || saving}>{deleting ? 'Suppression…' : 'Supprimer la feuille'}</button>{/if}
+				{#if documentId && canDelete && !starting}<button class="btn btn-danger" onclick={deleteDocument} disabled={deleting || saving}>{deleting ? 'Suppression…' : 'Supprimer la feuille'}</button>{/if}
 				{#if songId || documentId}<button class="btn btn-secondary" onclick={cancelEditing} disabled={saving}>Annuler</button>{/if}
-				<button class="btn btn-primary" onclick={saveAndRead} disabled={saving || loading || !!conflict}>{saving ? 'Sauvegarde…' : 'Enregistrer'}</button>
+				{#if !starting}<button class="btn btn-primary" onclick={saveAndRead} disabled={saving || loading || !!conflict}>{saving ? 'Sauvegarde…' : 'Enregistrer'}</button>{/if}
 			</div>
 		</header>
 
 		<div class="document-tools">
 			{#if !songId}<label>Document <select value={documentId ?? ''} onchange={(event) => { const id = Number(event.currentTarget.value); if (id) void openDocument(id) }}><option value="">Nouvelle feuille</option>{#each documents as document}<option value={document.id}>{document.title}</option>{/each}</select></label>{/if}
-			<label>Titre <input bind:value={documentTitle} maxlength="200" /></label>
+			{#if !starting}<label>Titre <input bind:value={documentTitle} maxlength="200" /></label>{/if}
 			{#if saveError}<p class="message-error" role="alert">{saveError}</p>{/if}
 		</div>
-		{#if conflict}
+		<!-- Au départ, il n'y a encore rien à garder ni à comparer. -->
+		{#if conflict && !starting}
 			<div class="message-info choice" role="alert">
 				<p><strong>{conflict.updated_by ?? 'Quelqu’un'} a enregistré cette feuille entre-temps.</strong> {conflictGap ? `${conflictGap} ligne${conflictGap > 1 ? 's' : ''} ${conflictGap > 1 ? 'diffèrent' : 'diffère'} de la tienne.` : 'Le texte est le même que le tien.'} Si tu gardes la tienne, la sienne restera dans les versions précédentes.</p>
 				<button class="btn btn-secondary btn-sm" onclick={keepMine} disabled={saving}>Garder la mienne</button>
 				<button class="btn btn-secondary btn-sm" onclick={takeTheirs} disabled={saving}>Prendre la sienne</button>
 			</div>
 		{/if}
+		{#if starting && songId}
+			{#key documentRevision}
+				<SheetStart {songId} initialLyrics={currentLyrics} fresh={!documentId} bind:touched={startTouched} onwrite={writeStart} onskip={skipStart} />
+			{/key}
+		{:else}
+		{#if startMessage}<p class="message-info start-message" role="status">{startMessage}</p>{/if}
 		<div class="workspace">
 			<aside class="block-list" aria-label="Blocs de la feuille">
 				<div class="list-heading"><h2>Blocs</h2><span>{blocks.length}</span></div>
@@ -1169,14 +1202,13 @@ K:D
 				<div class="add-buttons">
 					<button class="btn btn-secondary btn-sm" onclick={() => add('chordpro')}><Icon name="plus" /> Paroles et accords</button>
 					<button class="btn btn-secondary btn-sm" onclick={() => add('notation')}><Icon name="plus" /> Mini-partition vide</button>
-					{#if songId}<button class="btn btn-secondary btn-sm import-button" onclick={insertGrid} disabled={gridBusy} title="Ajoute un bloc avec les sections, les mesures et les accords de la grille du morceau">{gridBusy ? 'Lecture de la grille…' : 'Partir de la grille'}</button>{/if}
+					{#if songId && !measured}<button class="btn btn-secondary btn-sm import-button" onclick={() => (starting = true)} title="Pose les paroles sur les mesures et les accords entendus dans les prises">Mettre en mesures</button>{/if}
 					<button class="btn btn-secondary btn-sm import-button" onclick={() => chordFileInput?.click()}>Importer ChordPro</button>
 					<button class="btn btn-secondary btn-sm import-button" onclick={chooseScoreFile} disabled={importInProgress}>{importInProgress ? 'Conversion…' : 'Importer MusicXML / MXL'}</button>
 				</div>
 				<input bind:this={chordFileInput} class="file-input" type="file" accept=".cho,.chordpro,.pro,.txt,text/plain" onchange={importChordPro} />
 				<input bind:this={scoreFileInput} class="file-input" type="file" accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/xml" onchange={importScore} />
 				{#if importError}<p class="import-error">{importError}</p>{/if}
-				{#if gridError}<p class="import-error" role="alert">{gridError}</p>{/if}
 			</aside>
 
 			<section class="editor-panel">
@@ -1249,6 +1281,7 @@ K:D
 				{/if}
 			</section>
 		</div>
+		{/if}
 	</main>
 {/if}
 
@@ -1271,6 +1304,7 @@ K:D
 	button:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
 	input, select { border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: .4rem .5rem; color: var(--color-text); background: var(--color-bg); font: inherit; text-transform: none; letter-spacing: normal; }
 
+	.start-message { margin-bottom: 1rem; }
 	.choice { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; } .choice p { flex: 1 1 100%; }
 	.versions-link { margin-left: auto; font-size: var(--text-sm); }
 
@@ -1332,7 +1366,7 @@ K:D
 		/* Dans l'onglet du morceau, seule la feuille s'imprime. */
 		:global(main:has(> .sheet)) { max-width: none !important; margin: 0 !important; padding: 0 !important; } :global(main:has(> .sheet) > :not(.sheet)) { display: none !important; }
 		.sheet-grid :global(.structure) { display: none; }
-		.sheet-band { display: none !important; } .print-head { display: block; }
+		.sheet-band, .to-measure { display: none !important; } .print-head { display: block; }
 		.multi { column-width: auto; column-gap: 8mm; }
 		.sheet-body { border: 0; border-radius: 0; overflow: visible; background: #fff; } .sheet-body .rendered { padding: 5mm 0; }
 		.workspace { display: block; border: 0; border-radius: 0; overflow: visible; background: #fff; }

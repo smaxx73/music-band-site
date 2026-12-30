@@ -630,7 +630,7 @@
 					<a class="btn btn-primary" href="/songs/{song.id}/partition?modifier"><Icon name="plus" /> Créer la feuille</a>
 				</EmptyState></div>
 			{:else if !measured}
-				{#if song.has_takes}<p class="notice">Écrite en mesures, cette feuille suivrait vos prises, accord par accord. <a href="/songs/{song.id}#grille">Partir de la grille des prises</a></p>{/if}
+				{#if song.has_takes}<p class="notice">Écrite en mesures, cette feuille suivrait vos prises, accord par accord. <a href="/songs/{song.id}/partition?modifier&grille">La mettre en mesures</a></p>{/if}
 			{:else if take && !take.ready}
 				<div class="notice">
 					<p>BandStash n’a pas encore repéré les mesures de la prise {take.take} : la feuille ne peut pas la suivre.</p>

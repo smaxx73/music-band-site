@@ -64,6 +64,14 @@ export function lineChords(source: string): string[] {
 	return [...source.matchAll(CHORD)].map((match) => match[1].trim()).filter(Boolean)
 }
 
+const BARE_CHORD = /^(?:[A-G][#b]?|(?:do|r[ée]|mi|fa|sol|la|si)[#b]?)(?:m|maj|min|dim|aug|sus|add|[\d°ø+#b()/]|(?<=\/)(?:[A-G]|do|r[ée]|mi|fa|sol|la|si))*$/i
+
+/** Rien que des accords, même sans crochets (« Fa – Mi – Ré# »). */
+export const chordOnly = (text: string) => {
+	const words = text.replace(/[[\]|:]/g, ' ').split(/[\s,–—-]+/).filter(Boolean)
+	return words.length > 0 && words.every((word) => BARE_CHORD.test(word)) && (words.length > 1 || text.includes('['))
+}
+
 // Les blancs répétés de suite n'en font qu'un : retirer une ligne laisse sinon deux trous.
 export function collapseEmpty<T extends { kind: string }>(lines: T[]): T[] {
 	return lines.filter((line, index) => line.kind !== 'empty' || (index > 0 && lines[index - 1].kind !== 'empty'))

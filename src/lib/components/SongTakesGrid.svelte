@@ -18,14 +18,12 @@
 	import type { SongReference, SongTakesState } from '$lib/recording-grid-state'
 	import { followReference, playBar, questionsOf, spread, type BarVersion, type Question } from '$lib/takes-grid'
 
-	let { songId, reference, trackOf, onvalidated, ready = $bindable(false) }: {
+	let { songId, reference, trackOf, onvalidated }: {
 		songId: number
 		reference: SongReference | null
 		/** La piste d'une prise de ce morceau, pour le lecteur partagé. */
 		trackOf: (recordingId: number) => RecordingTrack | null
 		onvalidated: () => void
-		/** Les prises ont une grille en commun. */
-		ready?: boolean
 	} = $props()
 
 	const url = $derived(`/api/songs/${songId}/takes-grid`)
@@ -45,7 +43,6 @@
 	let naming = $state(false)
 
 	const common = $derived(server?.common ?? null)
-	$effect(() => { ready = !!common })
 	const takes = $derived(new Map(server?.takes.map((take) => [take.id, take])))
 	const missing = $derived(server?.takes.filter((take) => take.state !== 'ready') ?? [])
 	const failed = $derived(server?.takes.filter((take) => take.state === 'failed') ?? [])

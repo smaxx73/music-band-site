@@ -181,7 +181,6 @@
 	// La grille d'après les prises : la référence du morceau, ou ce que les prises ont en commun, dont on la tire.
 	let gridOpen = $state(false)
 	let gridView = $state<'reference' | 'takes'>('reference')
-	let commonReady = $state(false)
 
 	// La référence est ce que le groupe a décidé, la feuille ce qu'il lit : on dit où elles diffèrent.
 	const readSheet = $derived(tab === 'Feuille' && data.reference && data.sheet && measuredSheet
@@ -222,7 +221,6 @@
 			gridOpen = false
 			gridView = 'reference'
 			takesSeen = false
-			commonReady = false
 		}
 		// Un onglet s'ouvre par son ancre, et le programme d'une setlist vise les partitions.
 		const hash = location.hash
@@ -387,6 +385,7 @@
 					songTitle={song.title}
 					songTempo={song.tempo_bpm}
 					initialSheet={data.sheet}
+					canMeasure={!!data.reference || audioTakes.length > 1}
 				/>
 			{/key}
 			{#if song.music_notes}
@@ -516,20 +515,17 @@
 				<Icon name={gridOpen ? 'chevron-down' : 'chevron-right'} />
 				<span class="part-text">
 					<span class="part-title">Grille d’après les prises</span>
-					<span class="part-hint">Les accords entendus dans {audioTakes.length > 1 ? `vos ${audioTakes.length} prises` : 'votre prise'}, pour écrire la feuille ou la vérifier</span>
+					<span class="part-hint">Les accords entendus dans {audioTakes.length > 1 ? `vos ${audioTakes.length} prises` : 'votre prise'}, pour décider ensemble de la grille du morceau</span>
 				</span>
 			</button>
 			<div id="grille-contenu" class="part-body" hidden={!gridOpen}>
-				{#if (data.reference && audioTakes.length > 1) || (!measuredSheet && (data.reference || commonReady))}
+				{#if data.reference && audioTakes.length > 1}
 					<div class="grid-head">
 						{#if data.reference && audioTakes.length > 1}
 							<div class="grid-views" role="group" aria-label="Grille du morceau">
 								<button type="button" aria-pressed={gridView === 'reference'} onclick={() => (gridView = 'reference')}>Référence</button>
 								<button type="button" aria-pressed={gridView === 'takes'} onclick={() => (gridView = 'takes')}>Ce qu’on joue</button>
 							</div>
-						{/if}
-						{#if !measuredSheet && (data.reference || commonReady)}
-							<a class="btn btn-secondary btn-sm" href="/songs/{song.id}/partition?modifier&grille"><Icon name="pencil" /> Écrire la feuille avec cette grille</a>
 						{/if}
 					</div>
 				{/if}
@@ -543,7 +539,7 @@
 					{#if takesSeen}
 						<div hidden={!showsTakes}>
 							<SongTakesGrid
-								songId={song.id} reference={data.reference} bind:ready={commonReady}
+								songId={song.id} reference={data.reference}
 								trackOf={(id) => { const r = allRecordings.find((r) => r.id === id); return r ? trackOf(r) : null }}
 								onvalidated={() => (gridView = 'reference')}
 							/>
