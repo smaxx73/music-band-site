@@ -4,7 +4,7 @@ import {
 } from './recording-grids'
 import type { GridProposal, GridV1 } from '$lib/recording-grid'
 import type { SongTakesState } from '$lib/recording-grid-state'
-import { gatherTakes, type TakesGrid } from '$lib/takes-grid'
+import { gatherTakes, type TakeGridInput, type TakesGrid } from '$lib/takes-grid'
 
 // Ce que joue le groupe, d'après les prises d'un morceau : analyser celles qui ne l'ont pas été, puis les
 // mettre ensemble (takes-grid.ts). Rien ne s'écrit ici, hors les analyses elles-mêmes : la grille commune
@@ -13,7 +13,7 @@ import { gatherTakes, type TakesGrid } from '$lib/takes-grid'
 /** Au-delà, les plus récentes : ce sont elles qui disent comment le morceau se joue aujourd'hui. */
 const MAX_TAKES = 30
 
-type TakeRow = AudioTake & {
+export type TakeRow = AudioTake & {
 	take: number
 	session_date: string
 	/** Grille gardée par un membre, `null` si elle est d'un autre son. */
@@ -23,7 +23,7 @@ type TakeRow = AudioTake & {
 	last_state: string | null
 }
 
-async function takesOf(songId: number): Promise<TakeRow[]> {
+export async function takesOf(songId: number, limit = MAX_TAKES): Promise<TakeRow[]> {
 	const rows = await sql<(TakeRow & { saved_version: string | null; runs: { id: number; version: string }[] | null })[]>`
 		SELECT r.id, r.song_id, r.file_path, r.file_hash, r.duration_s, r.trim_start_s, r.trim_end_s, r.enhanced_at,
 			r.tempo_analysis, r.take, ses.date AS session_date, g.revision AS saved_revision, g.source_version AS saved_version,
@@ -33,7 +33,7 @@ async function takesOf(songId: number): Promise<TakeRow[]> {
 		FROM recordings r JOIN sessions ses ON ses.id = r.session_id
 		LEFT JOIN recording_grids g ON g.recording_id = r.id
 		WHERE r.song_id = ${songId} AND r.file_path IS NOT NULL AND r.file_path != 'pending'
-		ORDER BY ses.date DESC, r.take DESC LIMIT ${MAX_TAKES}
+		ORDER BY ses.date DESC, r.take DESC LIMIT ${limit}
 	`
 	return rows.map(({ saved_version, runs, ...row }) => {
 		const version = sourceVersion(row)
@@ -44,7 +44,8 @@ async function takesOf(songId: number): Promise<TakeRow[]> {
 		}
 	})
 }
-const ready = (take: TakeRow) => take.saved_revision !== null || take.run_id !== null
+/** Quelqu'un a gardé sa grille, ou l'analyse en a proposé une. */
+export const ready = (take: TakeRow) => take.saved_revision !== null || take.run_id !== null
 
 // --- Analyser ce qui manque ---
 
@@ -121,21 +122,26 @@ async function commonOf(songId: number, takes: TakeRow[], base: number | null): 
 	return common
 }
 
-async function gather(takes: TakeRow[], base: number | null) {
+/** La grille de chaque prise lue : celle qu'un membre a gardée, sinon la dernière proposée. */
+export async function gridsOf(takes: TakeRow[]): Promise<TakeGridInput[]> {
 	const saved = takes.filter((take) => take.saved_revision !== null).map((take) => take.id)
-	const runs = takes.filter((take) => take.saved_revision === null).map((take) => take.run_id!)
+	const runs = takes.filter((take) => take.saved_revision === null && take.run_id !== null).map((take) => take.run_id!)
 	const [grids, proposals] = await Promise.all([
 		saved.length ? sql<{ recording_id: number; document: GridV1 }[]>`SELECT recording_id, document FROM recording_grids WHERE recording_id = ANY(${saved})` : [],
 		runs.length ? sql<{ recording_id: number; params: { meter: string; bpm: number | null }; proposal: GridProposal }[]>`
 			SELECT recording_id, params, proposal FROM recording_grid_runs WHERE id = ANY(${runs}) AND state = 'done'` : []
 	])
-	const inputs = [
+	return [
 		...grids.map((row) => ({ id: row.recording_id, grid: row.document, saved: true })),
 		...proposals.flatMap((row) => {
 			const grid = proposalOf(row)
 			return grid ? [{ id: row.recording_id, grid, saved: false }] : []
 		})
 	]
+}
+
+async function gather(takes: TakeRow[], base: number | null) {
+	const inputs = await gridsOf(takes)
 	// Dans l'ordre des prises : le résultat ne dépend pas de celui de la base.
 	inputs.sort((a, b) => a.id - b.id)
 	return gatherTakes(inputs, base, () => new Promise((done) => setImmediate(done)))

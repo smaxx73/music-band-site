@@ -38,18 +38,19 @@ export type TakesGrid = {
  * d'un même morceau : 66 % au moins sur 31 prises de deux morceaux ; deux morceaux différents : 58 % au plus.
  * Ce n'est alors pas le même morceau, ou il est compté de travers.
  */
-const ALIKE = .62
+export const ALIKE = .62
 /** Part de mesures semblables sous laquelle la référence ne guide plus rien. */
 const CLOSE = .5
 /** Une façon de jouer se demande si deux prises au moins l'ont, et au moins une sur cinq. */
 const REPEATED = 2
 const SHARE = .2
 
-type Take = { id: number; saved: boolean; grid: GridV1; beats: Beat[]; at: number[]; pace: number }
+/** Une prise, temps par temps. `at` : l'instant de chacun ; `pace` : la durée habituelle d'un temps. */
+export type Take = { id: number; saved: boolean; grid: GridV1; beats: Beat[]; at: number[]; pace: number }
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0
 
-function read({ id, grid, saved }: TakeGridInput): Take {
+export function readTake({ id, grid, saved }: TakeGridInput): Take {
 	const beats = beatsIn(grid.bars.map((bar) => ({ meter: bar.meter, beats: beatsOf(bar) })))
 	const at = beats.map(({ bar, pulse }) => {
 		const { start_ms, end_ms } = grid.bars[bar]
@@ -59,7 +60,7 @@ function read({ id, grid, saved }: TakeGridInput): Take {
 }
 
 /** Une prise comptée à moitié ou au double des autres : le même battement, écrit autrement. */
-function recount(take: Take, pace: number): Take {
+export function recount(take: Take, pace: number): Take {
 	const ratio = take.pace / pace
 	if (ratio > 1.6) return {
 		...take,
@@ -150,7 +151,7 @@ export const playBar = (grid: GridV1, id: string, beats: (string | null)[]): Gri
  * parmi celles dont un membre a gardé la grille. `null` s'il n'y a pas deux prises à comparer.
  */
 export async function gatherTakes(inputs: TakeGridInput[], wanted: number | null = null, breathe = async () => {}): Promise<TakesGrid | null> {
-	const read_ = inputs.map(read).filter((take) => take.beats.length >= 16)
+	const read_ = inputs.map(readTake).filter((take) => take.beats.length >= 16)
 	if (read_.length < 2) return null
 	const pace = median(read_.map((take) => take.pace))
 	const counted = read_.map((take) => recount(take, pace))

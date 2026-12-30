@@ -4,6 +4,7 @@ export type ConfirmRequest = {
 	title: string
 	message: string
 	confirmLabel: string
+	cancelLabel?: string
 	/** Voir « Confirmations d'action » dans docs/conventions.md. */
 	level?: 'info' | 'warning' | 'danger'
 	/** Case à cocher de la question, décochée au départ ; cochée, le formulaire envoie `name` = « 1 ». */

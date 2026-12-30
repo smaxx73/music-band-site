@@ -1,14 +1,23 @@
 <script lang="ts">
 	import { scrollBehavior } from '$lib/motion'
 	import { onMount, tick, untrack, type Snippet } from 'svelte'
-	import { chartSections, chordProTitle, chordRows, lyricLines, parseChordPro, type SheetView } from '$lib/chordpro'
+	import { beforeNavigate, goto } from '$app/navigation'
+	import { chartSections, chordProTitle, chordRows, collapseEmpty, isMeasured, lineBars, lyricLines, parseChordPro, withoutBars, type SheetView } from '$lib/chordpro'
+	import type { SheetLoss } from '$lib/practice'
+	import { gridToChordPro, readMeasuredSheet } from '$lib/measured-sheet'
+	import { correctChord, type ChordFix } from '$lib/chord-correction'
+	import { showSongGrid } from '$lib/song-grid'
+	import type { SongReference, SongTakesState } from '$lib/recording-grid-state'
 	import { moveAbcPitch } from '$lib/abc-editor'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
+	import GuitarShapes from '$lib/components/GuitarShapes.svelte'
 	import MetronomeControl from '$lib/components/Metronome.svelte'
+	import SheetVersions from '$lib/components/SheetVersions.svelte'
 	import SongSleeve from '$lib/components/SongSleeve.svelte'
 	import { Metronome } from '$lib/metronome.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import type { ConfirmRequest } from '$lib/confirm-submit.svelte'
+	import { lossMessage, sheetGap } from '$lib/sheet-versions'
 	import { formatTimecode } from '$lib/youtube'
 	import { formatDateTimeFull, formatModifiedAt } from '$lib/date'
 
@@ -21,8 +30,11 @@
 		format: 'musicxml' | 'mxl'
 		warning: string | null
 	}
+	type Version = Pick<Sheet, 'revision' | 'title' | 'manifest' | 'contents' | 'updated_at' | 'updated_by'>
 	type Sheet = {
 		id: number
+		revision: number
+		last_block_id: number
 		title: string
 		manifest: Block[]
 		contents: Record<string, string>
@@ -163,15 +175,25 @@ K:D
 	const metronome = untrack(() => songTempo ? new Metronome(songTempo) : null)
 	let documentId = $state<number | null>(untrack(() => initialSheet?.id ?? null))
 	let documentTitle = $state(untrack(() => initialSheet?.title ?? songTitle))
+	/** La version qu'on modifie : le serveur refuse d'en écraser une plus récente. */
+	let documentRevision = $state(untrack(() => initialSheet?.revision ?? 0))
+	let lastBlockId = $state(untrack(() => initialSheet?.last_block_id ?? 0))
+	/** Jamais le numéro d'un bloc retiré : une version précédente peut le rendre, avec son original. */
+	const newBlockId = () => Math.max(lastBlockId, 0, ...blocks.map((block) => block.id)) + 1
+	/** Ce qu'un autre a enregistré pendant qu'on modifiait. */
+	let conflict = $state.raw<Sheet | null>(null)
+	let versionsOpen = $state(false)
+	/** Une version précédente, à l'écran à la place de la feuille du groupe. */
+	let viewing = $state.raw<Version | null>(null)
 	// Dernier enregistrement : dit si la feuille a bougé depuis la dernière répétition.
 	let documentUpdatedAt = $state<Date | string | null>(untrack(() => initialSheet?.updated_at ?? null))
 	// Et par qui : tout membre du groupe la modifie. Inconnu pour une feuille antérieure à
 	// la migration 049, ou si son compte a disparu.
 	let documentUpdatedBy = $state<string | null>(untrack(() => initialSheet?.updated_by ?? null))
 	// « aujourd'hui à 14:05 par Julie », après « Modifiée » (lecture) ou « Enregistrée » (atelier).
-	const updatedLabel = $derived(documentId && documentUpdatedAt
-		? `${formatModifiedAt(documentUpdatedAt)}${documentUpdatedBy ? ` par ${documentUpdatedBy}` : ''}`
-		: null)
+	const signed = (at: Date | string, by: string | null) => `${formatModifiedAt(at)}${by ? ` par ${by}` : ''}`
+	const updatedLabel = $derived(viewing ? signed(viewing.updated_at, viewing.updated_by)
+		: documentId && documentUpdatedAt ? signed(documentUpdatedAt, documentUpdatedBy) : null)
 	let documents = $state<{ id: number; title: string }[]>([])
 	// Décidé par le serveur (canDeleteScoreDocument) : auteur ou admin du groupe.
 	let canDelete = $state(untrack(() => initialSheet?.can_delete === true))
@@ -205,11 +227,16 @@ K:D
 	const selectedSource = $derived(selected ? blockContent[selected.id] ?? '' : '')
 	const chords = $derived(selected?.type === 'chordpro' ? getChords(selectedSource) : [])
 	const notationTokens = $derived(selected?.type === 'notation' ? getNotationTokens(selectedSource) : [])
-	const dirty = $derived(snapshot() !== savedSnapshot || Object.values(notationAssets).some((asset) => asset.file))
+	const dirty = $derived(mode === 'edit' && (snapshot() !== savedSnapshot || Object.values(notationAssets).some((asset) => asset.file)))
 	// Sans accord entre crochets, il n'y a rien à séparer : un réglage resté d'une autre
 	// feuille ne doit rien masquer ici.
 	const hasChords = $derived(blocks.some((block) => block.type === 'chordpro' && getChords(blockContent[block.id] ?? '').length > 0))
 	const effectiveView = $derived<SheetView>(hasChords ? sheetView : 'all')
+	// Écrite en mesures, la feuille peut suivre une prise (page « Travailler »).
+	const measured = $derived(readMeasuredSheet(blocks.filter((block) => block.type === 'chordpro').map((block) => ({ label: block.label, source: blockContent[block.id] ?? '' }))))
+	const selectedMeasured = $derived(selected?.type === 'chordpro' ? readMeasuredSheet([{ label: selected.label, source: selectedSource }]) : null)
+	/** Une variante `Bm(2)` n'a de sens que pour son schéma : à la lecture, c'est un Bm. */
+	const chartSource = (id: number) => Object.entries(measured?.shapes.names ?? {}).reduce((source, [symbol, name]) => source.replaceAll(`[${symbol}]`, `[${name}]`), blockContent[id] ?? '')
 	const canTranspose = $derived(blocks.some((block) => block.type === 'notation' || getChords(blockContent[block.id] ?? '').length > 0))
 	// À l'écran, les sélecteurs disent comment la feuille est lue ; sur papier, rien ne le
 	// dirait : une feuille transposée imprimée passerait pour la tonalité d'origine.
@@ -226,21 +253,33 @@ K:D
 		// La feuille d'un morceau arrive avec la page ; seules les feuilles libres se listent.
 		if (!songId) void loadDocuments()
 		loadStagePrefs()
-		const warnBeforeLeaving = (event: BeforeUnloadEvent) => { if (dirty) event.preventDefault() }
 		// Sortir du plein écran par le navigateur (Échap, geste) referme le pupitre.
 		const onFullscreenChange = () => { if (stage && !document.fullscreenElement) closeStage() }
 		// Le verrou d'écran tombe quand l'onglet passe en arrière-plan : on le reprend au retour.
 		const onVisibility = () => { if (stage && document.visibilityState === 'visible') void acquireStageWakeLock() }
-		window.addEventListener('beforeunload', warnBeforeLeaving)
 		document.addEventListener('fullscreenchange', onFullscreenChange)
 		document.addEventListener('visibilitychange', onVisibility)
 		return () => {
-			window.removeEventListener('beforeunload', warnBeforeLeaving)
 			document.removeEventListener('fullscreenchange', onFullscreenChange)
 			document.removeEventListener('visibilitychange', onVisibility)
 			if (stage) closeStage()
 			metronome?.destroy()
 		}
+	})
+
+	// Un lien, « précédent » ou l'onglet qui se ferme : rien ne s'enregistre tout seul.
+	let leaving = false
+	beforeNavigate((navigation) => {
+		if (!dirty || leaving) return
+		navigation.cancel()
+		// Onglet fermé : c'est le navigateur qui pose la question.
+		if (navigation.willUnload) return
+		const target = navigation.to?.url
+		void ask({ ...discardRequest, message: 'Tu quittes l’atelier : les changements non enregistrés de cette feuille seront perdus.', cancelLabel: 'Continuer à modifier' }).then((ok) => {
+			if (!ok || !target) return
+			leaving = true
+			void goto(target)
+		})
 	})
 
 	// L'atelier ne montre pas le clic : il ne doit pas y battre sans moyen de l'arrêter.
@@ -326,7 +365,7 @@ K:D
 			const xml = await readMusicXml(file, extension === 'mxl')
 			const { convertMusicXmlToAbc } = await import('@educandu/abc-tools')
 			const { result, warningMessage } = convertMusicXmlToAbc(xml, { d: 4 })
-			const id = Math.max(0, ...blocks.map((block) => block.id)) + 1
+			const id = newBlockId()
 			const insertionIndex = Math.max(0, blocks.findIndex((block) => block.id === selectedId) + 1)
 			const label = file.name.replace(/\.(musicxml|xml|mxl)$/i, '') || 'Mini-partition'
 			const block: Block = { id, type: 'notation', label }
@@ -409,6 +448,7 @@ K:D
 
 	function resetToStart() {
 		const start = startingSheet()
+		documentRevision = 0; lastBlockId = 0; conflict = null; viewing = null
 		documentId = null; canDelete = false; documentTitle = songTitle; documentUpdatedAt = null; documentUpdatedBy = null
 		blocks = start.blocks; blockContent = start.contents; notationAssets = {}
 		selectedId = start.blocks[0]?.id ?? 1; selectedNoteIndex = null; transpose = 0
@@ -425,21 +465,33 @@ K:D
 		finally { loading = false }
 	}
 
+	async function fetchDocument(id: number): Promise<Sheet> {
+		const { document, originals } = await apiJson(await fetch(`/api/score-documents/${id}`))
+		return { ...document, originals }
+	}
+
+	/** Montre la feuille telle que le serveur la garde. */
+	function adopt(sheet: Sheet) {
+		documentId = sheet.id
+		documentRevision = sheet.revision
+		lastBlockId = sheet.last_block_id
+		documentTitle = sheet.title
+		documentUpdatedAt = sheet.updated_at
+		documentUpdatedBy = sheet.updated_by ?? null
+		canDelete = sheet.can_delete === true
+		blocks = sheet.manifest
+		blockContent = sheet.contents
+		notationAssets = Object.fromEntries(sheet.originals.map((original) => [original.block_id, original]))
+		selectedId = blocks[0]?.id ?? 0; selectedNoteIndex = null; transpose = 0
+		conflict = null; viewing = null
+		markSaved()
+	}
+
 	async function openDocument(id: number) {
 		if (dirty && !(await ask(discardRequest))) return
 		loading = true; saveError = null
 		try {
-			const { document, originals } = await apiJson(await fetch(`/api/score-documents/${id}`))
-			documentId = document.id
-			documentTitle = document.title
-			documentUpdatedAt = document.updated_at
-			documentUpdatedBy = document.updated_by ?? null
-			canDelete = document.can_delete === true
-			blocks = document.manifest
-			blockContent = document.contents
-			notationAssets = Object.fromEntries(originals.map((original: { block_id: number; file_name: string; format: 'musicxml' | 'mxl'; warning: string | null }) => [original.block_id, original]))
-			selectedId = blocks[0]?.id ?? 0; selectedNoteIndex = null; transpose = 0
-			markSaved()
+			adopt(await fetchDocument(id))
 			mode = 'read'
 		} catch (error) { saveError = error instanceof Error ? error.message : 'Ouverture impossible.' }
 		finally { loading = false }
@@ -457,36 +509,65 @@ K:D
 		selectedId = blocks.find((block) => block.id === selectedId)?.id ?? blocks[0]?.id ?? 1
 		selectedNoteIndex = null; transpose = 0; previewMode = 'rendered'
 		mode = 'edit'
+		void catchUp()
+	}
+
+	// La page a pu rester ouverte des heures : on part de la dernière version, pas de celle d'alors.
+	async function catchUp() {
+		const id = documentId
+		if (!id) return
+		try {
+			const latest = await fetchDocument(id)
+			if (mode !== 'edit' || documentId !== id || saving || latest.revision === documentRevision) return
+			if (dirty) conflict = latest
+			else adopt(latest)
+		} catch { /* Hors ligne : l'enregistrement le dira. */ }
 	}
 
 	// « Annuler » rend la feuille telle qu'enregistrée : rien n'est appliqué avant
 	// « Enregistrer », comme à l'édition d'une session.
 	async function cancelEditing() {
 		if (dirty && !(await ask(discardRequest))) return
-		if (documentId) {
-			const saved = JSON.parse(savedSnapshot) as { title: string; manifest: Block[]; contents: Record<number, string> }
-			documentTitle = saved.title; blocks = saved.manifest; blockContent = saved.contents
-			notationAssets = savedAssets
-			selectedId = blocks[0]?.id ?? 1; selectedNoteIndex = null; transpose = 0
-		} else {
-			resetToStart()
-		}
+		if (documentId) showSaved()
+		else resetToStart()
+		// Ce qu'un autre a enregistré entre-temps est désormais la feuille du groupe.
+		const latest = conflict
+		if (latest) void openDocument(latest.id)
 		saveError = null
 		mode = 'read'
 	}
 
-	async function saveDocument(): Promise<boolean> {
+	function showSaved() {
+		const saved = JSON.parse(savedSnapshot) as { title: string; manifest: Block[]; contents: Record<number, string> }
+		documentTitle = saved.title; blocks = saved.manifest; blockContent = saved.contents
+		notationAssets = savedAssets
+		selectedId = blocks[0]?.id ?? 1; selectedNoteIndex = null; transpose = 0
+	}
+
+	async function saveDocument(accept = false): Promise<boolean> {
 		if (saving) return false
 		saving = true; saveError = null
+		let loss: SheetLoss | null = null
 		try {
 			const payload = { title: documentTitle, song_id: songId, manifest: blocks, contents: blockContent }
 			const method = documentId ? 'PATCH' : 'POST'
-			const response = await apiJson(await fetch(documentId ? `/api/score-documents/${documentId}` : '/api/score-documents', {
-				method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-			}))
+			const answered = await fetch(documentId ? `/api/score-documents/${documentId}` : '/api/score-documents', {
+				method, headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(documentId ? { ...payload, expected_revision: documentRevision, accept } : payload)
+			})
+			if (answered.status === 409) {
+				const refused = await answered.json()
+				if (refused.reason === 'practice') loss = refused.loss
+				else if (refused.document) conflict = refused.document
+				else throw new Error(refused.error)
+				return false
+			}
+			const response = await apiJson(answered)
 			// Une feuille qu'on vient de créer est à soi.
 			if (method === 'POST') canDelete = true
 			documentId = response.document.id
+			documentRevision = response.document.revision
+			lastBlockId = response.document.last_block_id
 			documentUpdatedAt = response.document.updated_at
 			documentUpdatedBy = response.document.updated_by ?? null
 			for (const [key, asset] of Object.entries(notationAssets)) {
@@ -503,11 +584,88 @@ K:D
 		} catch (error) {
 			saveError = error instanceof Error ? error.message : 'Sauvegarde impossible.'
 			return false
-		} finally { saving = false }
+		} finally {
+			saving = false
+			lost = loss
+		}
+	}
+
+	/** Ce que le dernier enregistrement refusé ferait perdre à « Travailler ». */
+	let lost: SheetLoss | null = null
+
+	/** Enregistre ; si « Travailler » y perd, le demande d'abord. */
+	async function saveAsked(): Promise<boolean> {
+		if (await saveDocument()) return true
+		if (!lost) return false
+		const sure = await ask({
+			level: 'warning', title: 'Enregistrer quand même ?', message: `${lossMessage(lost)} La feuille actuelle restera dans les versions précédentes.`,
+			confirmLabel: 'Enregistrer quand même', cancelLabel: viewing ? 'Annuler' : 'Continuer à corriger'
+		})
+		return sure && saveDocument(true)
 	}
 
 	async function saveAndRead() {
-		if (await saveDocument()) mode = 'read'
+		if (await saveAsked()) mode = 'read'
+	}
+
+	// --- À deux sur la même feuille ---
+
+	const conflictGap = $derived(conflict ? sheetGap({ manifest: blocks, contents: blockContent }, conflict) : 0)
+
+	function keepMine() {
+		if (!conflict) return
+		// Sa version est à présent celle qu'on remplace : elle rejoint les précédentes.
+		documentId = conflict.id; documentRevision = conflict.revision; lastBlockId = Math.max(lastBlockId, conflict.last_block_id)
+		conflict = null
+		void saveAndRead()
+	}
+
+	async function takeTheirs() {
+		if (!conflict) return
+		const id = conflict.id
+		if (dirty && !(await ask({ ...discardRequest, title: 'Prendre sa version ?', message: 'Tes changements ne sont enregistrés nulle part : ils seront perdus.', confirmLabel: 'Prendre sa version' }))) return
+		try { adopt(await fetchDocument(id)); saveError = null; mode = 'read' }
+		catch (error) { saveError = error instanceof Error ? error.message : 'Ouverture impossible.' }
+	}
+
+	// --- Versions précédentes ---
+
+	const viewingGap = $derived.by(() => {
+		if (!viewing) return 0
+		const now = JSON.parse(savedSnapshot) as Pick<Sheet, 'manifest' | 'contents'>
+		return sheetGap(viewing, now)
+	})
+
+	async function readVersion(revision: number) {
+		versionsOpen = false; saveError = null
+		try {
+			const { version } = await apiJson(await fetch(`/api/score-documents/${documentId}/revisions/${revision}`)) as { version: Version }
+			viewing = version
+			documentTitle = version.title; blocks = version.manifest; blockContent = version.contents
+			selectedId = blocks[0]?.id ?? 1
+			window.scrollTo({ top: 0, behavior: scrollBehavior() })
+		} catch (error) { saveError = error instanceof Error ? error.message : 'Version illisible.' }
+	}
+
+	function closeVersion() {
+		viewing = null; saveError = null
+		showSaved()
+	}
+
+	/** La version relue redevient la feuille du groupe ; celle qu'elle remplace rejoint les précédentes. */
+	async function restoreVersion() {
+		if (!documentId) return
+		const sure = await ask({
+			level: 'info', title: 'Rétablir cette version ?', confirmLabel: 'Rétablir',
+			message: 'Elle redevient la feuille de tout le groupe. L’actuelle restera dans les versions précédentes.'
+		})
+		if (!sure) return
+		const done = await saveAsked()
+		if (!done && !conflict) return
+		// Les originaux des partitions, eux, se relisent. Refusée : quelqu'un vient d'enregistrer.
+		const refused = !!conflict
+		await openDocument(documentId)
+		if (refused) saveError = 'Quelqu’un vient de modifier la feuille : la voici. L’ancienne version n’a pas été rétablie.'
 	}
 
 	async function deleteDocument() {
@@ -515,7 +673,7 @@ K:D
 		const confirmed = await ask({
 			level: 'danger',
 			title: 'Supprimer cette feuille ?',
-			message: `« ${documentTitle} » sera supprimée avec tous ses blocs et les partitions importées${songId ? ', pour tout le groupe. Les paroles et accords de la fiche du morceau restent' : ''}. Cette action est irréversible.`,
+			message: `« ${documentTitle} » sera supprimée avec tous ses blocs, les partitions importées et ses versions précédentes${songId ? ', pour tout le groupe. Les paroles et accords de la fiche du morceau restent' : ''}. Cette action est irréversible.`,
 			confirmLabel: 'Supprimer la feuille'
 		})
 		if (!confirmed) return
@@ -534,7 +692,7 @@ K:D
 	// Reprendre la fiche dans une feuille déjà commencée : les deux ne se synchronisent
 	// pas, et la fiche a pu être complétée depuis.
 	function insertSongFields() {
-		const id = Math.max(0, ...blocks.map((block) => block.id)) + 1
+		const id = newBlockId()
 		const fromSong = songFieldBlocks(id)
 		if (!fromSong.blocks.length) return
 		const index = Math.max(0, blocks.findIndex((block) => block.id === selectedId) + 1)
@@ -543,13 +701,33 @@ K:D
 		selectedId = id; selectedNoteIndex = null; transpose = 0
 	}
 
+	// La grille du morceau, écrite en mesures : il ne reste que les paroles à poser. La référence du
+	// groupe d'abord, sinon ce que ses prises ont en commun.
+	let gridBusy = $state(false)
+	let gridError = $state<string | null>(null)
+	async function insertGrid() {
+		gridBusy = true; gridError = null
+		try {
+			const reference: SongReference | null = await apiJson(await fetch(`/api/songs/${songId}/grid`))
+			const grid = reference ? showSongGrid(reference.grid)
+				: ((await apiJson(await fetch(`/api/songs/${songId}/takes-grid`))) as SongTakesState).common?.grid
+			if (!grid) { gridError = 'Ce morceau n’a pas encore de grille. Son onglet « Grille » en tire une de ses prises.'; return }
+			const id = newBlockId()
+			const index = Math.max(0, blocks.findIndex((block) => block.id === selectedId) + 1)
+			blocks = [...blocks.slice(0, index), { id, type: 'chordpro', label: 'Feuille en mesures' }, ...blocks.slice(index)]
+			blockContent = { ...blockContent, [id]: gridToChordPro(grid) }
+			selectedId = id; selectedNoteIndex = null; transpose = 0
+		} catch (error) { gridError = error instanceof Error ? error.message : 'Grille illisible.' }
+		finally { gridBusy = false }
+	}
+
 	async function importChordPro(event: Event) {
 		const file = (event.currentTarget as HTMLInputElement).files?.[0]
 		if (chordFileInput) chordFileInput.value = ''
 		if (!file) return
 		if (file.size > 1024 * 1024) { importError = 'Le fichier ChordPro dépasse 1 Mo.'; return }
 		const source = (await file.text()).replace(/^\uFEFF/, '')
-		const id = Math.max(0, ...blocks.map((block) => block.id)) + 1
+		const id = newBlockId()
 		const index = Math.max(0, blocks.findIndex((block) => block.id === selectedId) + 1)
 		const label = chordProTitle(source) || file.name.replace(/\.(cho|chordpro|pro|txt)$/i, '') || 'Paroles et accords'
 		blocks = [...blocks.slice(0, index), { id, type: 'chordpro', label }, ...blocks.slice(index)]
@@ -604,7 +782,7 @@ K:D
 	}
 
 	function add(type: 'chordpro' | 'notation') {
-		const id = Math.max(0, ...blocks.map((block) => block.id)) + 1
+		const id = newBlockId()
 		const index = Math.max(0, blocks.findIndex((block) => block.id === selectedId) + 1)
 		const block: Block = type === 'chordpro'
 			? { id, type, label: 'Nouvelle section' }
@@ -954,7 +1132,7 @@ K:D
 
 	function applyTranspose() {
 		if (!selected || selected.type !== 'chordpro' || !transpose) return
-		updateSource(selectedSource.replace(/\[([^\]]+)\]/g, (_all, chord: string) => `[${chord.startsWith('*') ? chord : transposed(chord)}]`))
+		updateSource(selectedSource.replace(/\[([^\]]+)\]/g, (_all, chord: string) => `[${chord.startsWith('*') ? chord : transposed(measured?.shapes.names[chord] ?? chord)}]`))
 		transpose = 0
 	}
 
@@ -977,6 +1155,29 @@ K:D
 	function insertChord(chord: string) {
 		if (!editor) return
 		insertInEditor(`[${chord}]`, editor.selectionStart, editor.selectionEnd)
+	}
+
+	/** Corrige partout un accord de la feuille : son nom, sa position. */
+	function fixChord(symbol: string, fix: ChordFix) {
+		if (!measured) return
+		const written = blocks.filter((block) => block.type === 'chordpro')
+		const before = written.map((block) => blockContent[block.id] ?? '')
+		correctChord(before, measured, symbol, fix)?.forEach((after, i) => {
+			const { id } = written[i]
+			if (after === before[i]) return
+			if (id !== selectedId || !editor) { blockContent = { ...blockContent, [id]: after }; return }
+			// Par le champ, pour que Ctrl+Z le défasse, mais sans y emmener la page ni ouvrir le clavier. Il
+			// réécrit les fins de ligne : c'est dans son texte qu'on cherche ce qui change.
+			const [from, to] = [editor.value, after.replace(/\r\n?/g, '\n')]
+			let head = 0
+			while (head < from.length && from[head] === to[head]) head++
+			let tail = 0
+			while (tail < Math.min(from.length, to.length) - head && from.at(-1 - tail) === to.at(-1 - tail)) tail++
+			const { scrollY } = window
+			insertInEditor(to.slice(head, to.length - tail), head, from.length - tail)
+			editor.blur()
+			window.scrollTo({ top: scrollY, behavior: 'instant' })
+		})
 	}
 
 	// Les directives qui se tapent mal, au téléphone surtout, où accolades et crochets
@@ -1057,6 +1258,11 @@ K:D
 	{#each [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5] as step}<option value={step}>{step > 0 ? `+${step}` : step < 0 ? `−${-step}` : '0'}</option>{/each}
 {/snippet}
 
+<!-- Une ligne de mesures ; vide, la mesure garde l'accord d'avant. -->
+{#snippet barRow(bars: string[][], semitones: number)}
+	{#each bars as bar}<span class="bar-cell">{#each bar as chord}<span>{transposed(chord, semitones)}</span>{:else}<span class="held" aria-label="même accord">%</span>{/each}</span>{/each}
+{/snippet}
+
 <!-- Les blocs mis en forme, communs à la lecture et à l'aperçu d'édition. -->
 {#snippet renderedBlocks(reading: boolean)}
 	{@const view = reading ? effectiveView : 'all'}
@@ -1065,7 +1271,7 @@ K:D
 			{#if !contentRepeatsBlockLabel(block, blockContent[block.id] ?? '')}<div class="caption"><strong>{block.label || 'Sans titre'}</strong></div>{/if}
 			{#if block.type === 'chordpro' && view === 'lyrics'}
 				<div class="chart">
-					{#each chartSections(lyricLines(blockContent[block.id] ?? '')) as section}
+					{#each chartSections(lyricLines(chartSource(block.id))) as section}
 						<div class="chart-section">
 							{#if section.heading !== null}<h3>{section.heading}</h3>{/if}
 							{#each section.lines as line}
@@ -1077,24 +1283,29 @@ K:D
 				</div>
 			{:else if block.type === 'chordpro' && view === 'chords'}
 				<div class="chart">
-					{#each chartSections(chordRows(blockContent[block.id] ?? '')) as section}
+					{#each chartSections(chordRows(chartSource(block.id))) as section}
 						<div class="chart-section">
 							{#if section.heading !== null}<h3>{section.heading}</h3>{/if}
 							{#each section.lines as row}
-								{#if row.kind === 'chords'}<p class="chord-row">{#each row.chords as chord}<span class="chord-cell">{transposed(chord, readTranspose)}</span>{/each}{#if row.repeat > 1}<span class="chord-repeat" aria-label="{row.repeat} fois">×{row.repeat}</span>{/if}</p>
+								{#if row.kind === 'chords'}<p class="chord-row">{#if row.bars}{@render barRow(row.bars, readTranspose)}{:else}{#each row.chords as chord}<span class="chord-cell">{transposed(chord, readTranspose)}</span>{/each}{/if}{#if row.repeat > 1}<span class="chord-repeat" aria-label="{row.repeat} fois">×{row.repeat}</span>{/if}</p>
 								{:else}<div class="space"></div>{/if}
 							{/each}
 						</div>
 					{/each}
 				</div>
 			{:else if block.type === 'chordpro'}
-				<div class="chart">
-					{#each chartSections(parseChordPro(blockContent[block.id] ?? '')) as section}
+				{@const inBars = isMeasured(blockContent[block.id] ?? '')}
+				{@const chartLines = parseChordPro(chartSource(block.id))}
+				<div class="chart" class:in-bars={inBars}>
+					{#each chartSections(inBars ? collapseEmpty(chartLines) : chartLines) as section}
 						<div class="chart-section">
 							{#if section.heading !== null}<h3>{section.heading}</h3>{/if}
 							{#each section.lines as line}
-								{#if line.kind === 'line'}
-									{@const lineTokens = tokens(line.source)}
+								{#if line.kind === 'line' && inBars && line.source.includes('|') && !line.source.replace(/\[[^\]]*\]|[|\s]/g, '')}
+									<!-- Des mesures sans paroles : une rangée d'accords, barres comprises. -->
+									<p class="chord-row">{@render barRow(lineBars(line.source) ?? [], reading ? readTranspose : block.id === selectedId ? transpose : 0)}</p>
+								{:else if line.kind === 'line'}
+									{@const lineTokens = tokens(line.source).map((token) => (inBars ? { ...token, text: withoutBars(token.text) } : token)).filter((token, k) => k || token.chord || token.text.trim())}
 									<!-- Sur papier, une ligne sans accord ne garde pas sa rangée d'accords vide (@media print). -->
 									<p class="chart-line" class:unchorded={!lineTokens.some((token) => token.chord)}>{#each lineTokens as token}<span class="token"><span class="chord">{token.chord ? transposed(token.chord, reading ? readTranspose : block.id === selectedId ? transpose : 0) : ' '}</span><span class="lyric">{token.text || ' '}</span></span>{/each}</p>
 								{:else}<div class="space"></div>{/if}
@@ -1168,14 +1379,15 @@ K:D
 					kicker="Feuille de répétition"
 					title={documentTitle}
 					visualKey="song-{songId}"
-					meta={updatedLabel && documentId ? [`Modifiée ${updatedLabel}`] : []}
+					meta={updatedLabel && documentId ? [`${viewing ? 'Version enregistrée' : 'Modifiée'} ${updatedLabel}`] : []}
 					coverUrl={songCoverVersion ? `/api/songs/${songId}/cover?v=${songCoverVersion}` : null}
 				>
 					{#snippet actions()}
 						{#if documentId}
 							<button type="button" class="sleeve-btn" onclick={openStage}><Icon name="fullscreen" size="0.95rem" /> Pupitre</button>
+							{#if measured?.beats.length && !viewing}<a class="sleeve-btn" href="/songs/{songId}/travail" title="Paroles et accords suivent une prise du morceau"><Icon name="headphones" size="0.95rem" /> Travailler</a>{/if}
 							<button type="button" class="btn btn-ghost mh-secondary" onclick={printDocument} title="Imprimer / PDF"><Icon name="printer" /> <span class="mh-label">Imprimer / PDF</span></button>
-							<button type="button" class="btn btn-ghost mh-secondary" onclick={startEditing} title="Modifier"><Icon name="pencil" /> <span class="mh-label">Modifier</span></button>
+							{#if !viewing}<button type="button" class="btn btn-ghost mh-secondary" onclick={startEditing} title="Modifier"><Icon name="pencil" /> <span class="mh-label">Modifier</span></button>{/if}
 						{/if}
 					{/snippet}
 				</SongSleeve>
@@ -1188,13 +1400,14 @@ K:D
 							</label>
 						{/if}
 						{#if metronome}<MetronomeControl {metronome} />{/if}
+						{#if documentRevision > 1}<button type="button" class="btn-link btn-link-muted versions-link" onclick={() => (versionsOpen = true)}>Versions précédentes</button>{/if}
 					</div>
 				{/if}
 			</div>
 			<!-- Le papier n'a que faire du bandeau : un titre, sa date, ses réglages. -->
 			<header class="print-head">
 				<h1>{documentTitle}</h1>
-				{#if updatedLabel && documentUpdatedAt}<p class="sheet-updated">Modifiée {updatedLabel}</p>{/if}
+				{#if updatedLabel && documentUpdatedAt}<p class="sheet-updated">{viewing ? 'Version enregistrée' : 'Modifiée'} {updatedLabel}</p>{/if}
 				{#if printSettings}<p class="print-settings">{printSettings}</p>{/if}
 			</header>
 		{:else}
@@ -1215,7 +1428,8 @@ K:D
 					{/if}
 					{#if metronome}<MetronomeControl {metronome} />{/if}
 					<button class="btn btn-secondary" onclick={printDocument}><Icon name="printer" /> Imprimer / PDF</button>
-					<button class="btn btn-secondary" onclick={startEditing}><Icon name="pencil" /> Modifier</button>
+					{#if documentRevision > 1}<button class="btn-link btn-link-muted" onclick={() => (versionsOpen = true)}>Versions précédentes</button>{/if}
+					{#if !viewing}<button class="btn btn-secondary" onclick={startEditing}><Icon name="pencil" /> Modifier</button>{/if}
 					<button class="btn btn-primary" onclick={openStage}><Icon name="fullscreen" /> Pupitre</button>
 				{/if}
 				{#if !songId}<button class="btn btn-secondary" onclick={newDocument}><Icon name="plus" /> Nouvelle feuille</button>{/if}
@@ -1224,6 +1438,13 @@ K:D
 		{/if}
 		{#if !songId && documents.length > 1}
 			<div class="document-tools"><label>Document <select value={documentId ?? ''} onchange={(event) => { const id = Number(event.currentTarget.value); if (id) void openDocument(id) }}>{#each documents as document}<option value={document.id}>{document.title}</option>{/each}</select></label></div>
+		{/if}
+		{#if viewing}
+			<div class="message-info choice" role="status">
+				<p><strong>Tu relis une ancienne version</strong>, enregistrée {updatedLabel}. {viewingGap ? `${viewingGap} ligne${viewingGap > 1 ? 's' : ''} ${viewingGap > 1 ? 'diffèrent' : 'diffère'} de la feuille actuelle.` : 'Elle est identique à la feuille actuelle.'}</p>
+				{#if viewingGap}<button class="btn btn-primary btn-sm" onclick={restoreVersion} disabled={saving}>{saving ? 'Sauvegarde…' : 'Rétablir cette version'}</button>{/if}
+				<button class="btn btn-secondary btn-sm" onclick={closeVersion} disabled={saving}>Revenir à la feuille actuelle</button>
+			</div>
 		{/if}
 		{#if saveError}<p class="message-error" role="alert">{saveError}</p>{/if}
 		{#if notationLoadError}<p class="abc-error">{notationLoadError}</p>{/if}
@@ -1254,7 +1475,7 @@ K:D
 			<div class="page-actions">
 				{#if documentId && canDelete}<button class="btn btn-danger" onclick={deleteDocument} disabled={deleting || saving}>{deleting ? 'Suppression…' : 'Supprimer la feuille'}</button>{/if}
 				{#if songId || documentId}<button class="btn btn-secondary" onclick={cancelEditing} disabled={saving}>Annuler</button>{/if}
-				<button class="btn btn-primary" onclick={saveAndRead} disabled={saving || loading}>{saving ? 'Sauvegarde…' : 'Enregistrer'}</button>
+				<button class="btn btn-primary" onclick={saveAndRead} disabled={saving || loading || !!conflict}>{saving ? 'Sauvegarde…' : 'Enregistrer'}</button>
 			</div>
 		</header>
 
@@ -1263,6 +1484,13 @@ K:D
 			<label>Titre <input bind:value={documentTitle} maxlength="200" /></label>
 			{#if saveError}<p class="message-error" role="alert">{saveError}</p>{/if}
 		</div>
+		{#if conflict}
+			<div class="message-info choice" role="alert">
+				<p><strong>{conflict.updated_by ?? 'Quelqu’un'} a enregistré cette feuille entre-temps.</strong> {conflictGap ? `${conflictGap} ligne${conflictGap > 1 ? 's' : ''} ${conflictGap > 1 ? 'diffèrent' : 'diffère'} de la tienne.` : 'Le texte est le même que le tien.'} Si tu gardes la tienne, la sienne restera dans les versions précédentes.</p>
+				<button class="btn btn-secondary btn-sm" onclick={keepMine} disabled={saving}>Garder la mienne</button>
+				<button class="btn btn-secondary btn-sm" onclick={takeTheirs} disabled={saving}>Prendre la sienne</button>
+			</div>
+		{/if}
 		<div class="workspace">
 			<aside class="block-list" aria-label="Blocs de la feuille">
 				<div class="list-heading"><h2>Blocs</h2><span>{blocks.length}</span></div>
@@ -1273,12 +1501,14 @@ K:D
 					{#if songId && (songLyrics?.trim() || songMusicNotes?.trim())}
 						<button class="btn btn-secondary btn-sm import-button" onclick={insertSongFields} title="Ajoute les paroles et les accords de la fiche du morceau, tels qu’ils y sont aujourd’hui">Reprendre la fiche du morceau</button>
 					{/if}
+					{#if songId}<button class="btn btn-secondary btn-sm import-button" onclick={insertGrid} disabled={gridBusy} title="Ajoute un bloc avec les sections, les mesures et les accords de la grille du morceau">{gridBusy ? 'Lecture de la grille…' : 'Partir de la grille'}</button>{/if}
 					<button class="btn btn-secondary btn-sm import-button" onclick={() => chordFileInput?.click()}>Importer ChordPro</button>
 					<button class="btn btn-secondary btn-sm import-button" onclick={chooseScoreFile} disabled={importInProgress}>{importInProgress ? 'Conversion…' : 'Importer MusicXML / MXL'}</button>
 				</div>
 				<input bind:this={chordFileInput} class="file-input" type="file" accept=".cho,.chordpro,.pro,.txt,text/plain" onchange={importChordPro} />
 				<input bind:this={scoreFileInput} class="file-input" type="file" accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/xml" onchange={importScore} />
 				{#if importError}<p class="import-error">{importError}</p>{/if}
+				{#if gridError}<p class="import-error" role="alert">{gridError}</p>{/if}
 			</aside>
 
 			<section class="editor-panel">
@@ -1305,6 +1535,24 @@ K:D
 							<button type="button" class="syntax-chord" onmousedown={(event) => event.preventDefault()} onclick={insertChordBrackets} title="[…] — un accord à l’endroit du curseur, ou autour de la sélection">[Accord]</button>
 						</div>
 						<textarea bind:this={editor} value={selectedSource} oninput={(event) => updateSource(event.currentTarget.value)} spellcheck="false" aria-label="Source ChordPro" placeholder={'{comment: Couplet}\n[C]Les paroles, avec les [G]accords entre crochets'}></textarea>
+						{#if selectedMeasured}
+							<div class="measure-check" class:faulty={selectedMeasured.errors.length > 0} role="status">
+								{#if selectedMeasured.errors.length}
+									<p><strong>À corriger pour suivre une prise :</strong></p>
+									{#each selectedMeasured.errors.slice(0, 5) as fault}<p>{fault}</p>{/each}
+									{#if selectedMeasured.errors.length > 5}<p>et {selectedMeasured.errors.length - 5} autres.</p>{/if}
+								{:else}<p>{selectedMeasured.bars.length} mesures en {selectedMeasured.sections.length} section{selectedMeasured.sections.length > 1 ? 's' : ''} : cette feuille peut suivre une prise.</p>{/if}
+							</div>
+						{/if}
+						{#if songId && measured}<GuitarShapes sheet={measured} onFix={fixChord} />{/if}
+						{#if songId}
+							<details class="measure-help">
+								<summary>Écrire en mesures, pour suivre une prise</summary>
+								<p>Chaque <code>|</code> ouvre une mesure ; vide, elle garde l’accord d’avant. <code>|[Bm]Le matin se | |[D]lève |[G]</code></p>
+								<p>Sans place précise, les paroles vont sous leur ligne d’accords. <code>{'{chorus}'}</code> redit le refrain, <code>{'{time: 3/4}'}</code> change la mesure.</p>
+								<p>Les schémas de guitare s’écrivent en touchant un accord. À la main, de la corde grave à l’aiguë : <code>{'{define-guitar: Bm base-fret 2 frets x 1 3 3 2 1 fingers x 1 3 4 2 1}'}</code></p>
+							</details>
+						{/if}
 						<div class="chords">{#each chords as chord}<button onclick={() => insertChord(chord)}>{chord}</button>{/each}</div>
 					{:else}
 						<div class="notation-editor">
@@ -1336,12 +1584,15 @@ K:D
 	</main>
 {/if}
 
+{#if versionsOpen && documentId}<SheetVersions {documentId} onRead={readVersion} onClose={() => (versionsOpen = false)} />{/if}
+
 <ConfirmDialog
 	open={pendingConfirm !== null}
 	level={pendingConfirm?.level}
 	title={pendingConfirm?.title ?? ''}
 	message={pendingConfirm?.message ?? ''}
 	confirmLabel={pendingConfirm?.confirmLabel}
+	cancelLabel={pendingConfirm?.cancelLabel}
 	onConfirm={() => answer(true)}
 	onCancel={() => answer(false)}
 />
@@ -1351,6 +1602,9 @@ K:D
 	.eyebrow { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; } .intro { margin-top: .35rem; color: var(--color-text-secondary); max-width: 48rem; font-size: var(--text-sm); }
 	button:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
 	input, select { border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: .4rem .5rem; color: var(--color-text); background: var(--color-bg); font: inherit; text-transform: none; letter-spacing: normal; }
+
+	.choice { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; } .choice p { flex: 1 1 100%; }
+	.versions-link { margin-left: auto; font-size: var(--text-sm); }
 
 	/* Lecture : la feuille seule, dans une colonne de lecture. */
 	.sheet-band { margin-bottom: 1.25rem; }
@@ -1441,6 +1695,11 @@ K:D
 	/* Blocs mis en forme, en lecture comme dans l'aperçu. */
 	.rendered { padding: .8rem 1rem; border-bottom: 1px solid var(--color-border-light); } .caption { display: flex; gap: .45rem; align-items: baseline; margin-bottom: .55rem; } .caption strong { font-size: var(--text-sm); } .chart h3 { margin: .65rem 0 .3rem; color: var(--color-accent-dark); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: .06em; } .chart-section:first-child > h3:first-child { margin-top: 0; } .chart-line { min-height: 2.65rem; white-space: pre-wrap; line-height: 1.35; } .token { display: inline-flex; flex-direction: column; vertical-align: bottom; } .chord { min-height: 1.2rem; color: var(--color-accent-dark); font: 700 var(--text-xs)/1.15 ui-monospace, monospace; } .lyric { min-height: 1.35rem; white-space: pre-wrap; } .space { height: .55rem; } .chart-line.lyrics-line { min-height: 0; margin: .15rem 0; }
 	.chord-row { display: flex; flex-wrap: wrap; align-items: baseline; margin: .2rem 0; font-size: var(--text-base); } /* Largeur fixe : les accords s'alignent d'une rangée à l'autre, comme sur une grille. */
+	/* Sous une rangée de mesures, les paroles sans accord posé s'y rattachent. */
+	.in-bars .unchorded { min-height: 0; } .in-bars .unchorded .chord { display: none; }
+	.bar-cell { display: inline-flex; gap: 1ch; min-width: 6ch; padding: 0 1.5ch 0 .8ch; border-left: 1px solid var(--color-mid); color: var(--color-accent-dark); font: 700 1em/1.45 ui-monospace, monospace; } .bar-cell .held { color: var(--color-text-muted); font-weight: 400; }
+	.measure-check { margin: 0 1rem .6rem; padding: .5rem .7rem; border-radius: var(--radius-md); background: var(--color-green-light); color: var(--color-repertoire-text); font-size: var(--text-xs); } .measure-check.faulty { background: var(--color-warning-bg); color: var(--color-warning-text); }
+	.measure-help { margin: 0 1rem .7rem; color: var(--color-text-secondary); font-size: var(--text-xs); line-height: 1.5; } .measure-help summary { padding: .3rem 0; cursor: pointer; } .measure-help p { margin-top: .3rem; } .measure-help code { color: var(--color-text); overflow-wrap: anywhere; }
 	.chord-cell { min-width: 4ch; padding-right: 1.5ch; color: var(--color-accent-dark); font: 700 1em/1.45 ui-monospace, monospace; } .chord-repeat { color: var(--color-text-muted); font-size: .85em; font-weight: 600; }
 	 .score-scroll-hint { display: none; } .abc-output :global(.print-score-caption) { display: none; } .abc-output { overflow-x: auto; } .abc-output :global(svg) { max-width: 100%; height: auto; } .abc-error { margin-bottom: .5rem; color: var(--color-error); font-size: var(--text-sm); } .load-error { margin: .75rem 1rem 0; }
 	@media (max-width: 1050px) { .workspace { grid-template-columns: minmax(245px, 280px) 1fr; } .preview { grid-column: 1 / -1; border-top: 1px solid var(--color-border-light); } .preview .rendered { max-width: 760px; margin: auto; } } @media (max-width: 650px) { .score-scroll-hint { display: block; margin-bottom: .3rem; color: var(--color-text-muted); font-size: var(--text-xs); } .abc-output { overflow-x: auto; touch-action: pan-x; } .abc-output :global(> div) { min-width: 600px; overflow: visible !important; } .abc-output :global(svg) { max-width: none; min-width: 600px; } .workspace { grid-template-columns: 1fr; } .block-list, .editor-panel { border-right: 0; border-bottom: 1px solid var(--color-border-light); } .blocks, .add-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sheet-body .rendered { padding: .8rem; } }
@@ -1453,7 +1712,7 @@ K:D
 		:global(.app-top-bar), :global(.app-sidebar), :global(.breadcrumb), :global(.mini-player), :global(.group-switch-banner), :global(.no-group-banner) { display: none !important; }
 		:global(.app-body), :global(.app-content) { display: block !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
 		.composer, .sheet { box-sizing: border-box; max-width: none; margin: 0; padding: 12mm 14mm; color: #000; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-		.composer-header, .document-tools, .block-list, .editor-panel, .preview-tabs, .load-error, .score-scroll-hint, .sheet-header .page-actions, .sheet-header .eyebrow { display: none !important; }
+		.composer-header, .document-tools, .block-list, .editor-panel, .preview-tabs, .load-error, .score-scroll-hint, .sheet-header .page-actions, .sheet-header .eyebrow, .choice { display: none !important; }
 		.sheet-header, .print-head { margin-bottom: 0; padding: 0 0 5mm; border-bottom: 1px solid #222; } .sheet-header h1, .print-head h1 { font-size: 16pt; margin: 0; }
 		.sheet-band { display: none !important; } .print-head { display: block; }
 		.multi { column-width: auto; column-gap: 8mm; }
@@ -1468,7 +1727,7 @@ K:D
 		.caption { margin-bottom: 3mm; break-after: avoid; }
 		.chart-line, .chart h3, .abc-output :global(svg) { break-inside: avoid; page-break-inside: avoid; }
 		.chart h3 { color: #000; break-after: avoid; page-break-after: avoid; }
-		.chord, .chord-cell { color: #000; }
+		.chord, .chord-cell, .bar-cell, .bar-cell .held { color: #000; }
 		.print-settings { display: block; margin-top: 1mm; font-size: 9pt; font-weight: 700; }
 		.sheet-updated { font-size: 9pt; }
 		/* En points : un accord à 9 pt (le --text-xs de l'écran) se lit mal à bout de bras. */

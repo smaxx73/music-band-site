@@ -17,6 +17,25 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Appliquer `migrations/078_score_revisions.sql`, puis reconstruire l'image de l'application.
+
+- **Travailler chez soi sur une prise** — les paroles et les accords défilent avec l'enregistrement, au temps où le groupe les a
+  joués. Touchez une ligne pour y aller, ralentissez jusqu'à moitié, faites tourner une section, et affichez les schémas de guitare
+  ou de clavier, celui de l'accord en cours et les suivants. « Travailler » paraît sur le morceau et sur ses prises dès que sa
+  feuille de répétition est écrite en mesures.
+- **Feuille de répétition en mesures** — dans l'atelier, « Partir de la grille » pose les sections, les mesures et les accords du
+  morceau : il ne reste que les paroles à placer. Une même feuille suit toutes les prises, à leur tempo et dans leur ton.
+- **Schémas de guitare** — chaque accord a d'office sa position classique. Pour une autre, touchez l'accord dans l'atelier de la
+  feuille : choisissez un barré, ou dessinez votre position sur le manche, et écoutez-la avant de la garder.
+- **Corriger un accord sans quitter la prise** — dans « Travailler », « Corriger » puis touchez l'accord : réécoutez la prise à cet
+  endroit, changez son nom, ou dessinez-le note à note et BandStash vous dit quel accord c'est. Il en manque un ? Ajoutez-le sur son temps
+  et sur sa syllabe. Il tombe sur le mauvais mot ? Déplacez-le. Il y en a un de trop ? Retirez-le. Une correction vaut pour lui seul ou
+  pour tous les mêmes du morceau, à votre choix. Elle va dans la feuille du groupe, et « Défaire » la reprend.
+- **Une feuille de répétition ratée se rattrape** — chaque enregistrement garde la version d'avant : relisez-la et rétablissez-la
+  depuis « Versions précédentes ». Si quelqu'un a modifié la feuille en même temps que vous, vous choisissez laquelle garder. Et si
+  « Travailler » doit la suivre moins bien, une question le dit avant d'enregistrer.
+- Les accords « Fadd9 » et « Faug » sont maintenant reconnus dans une grille et dans une feuille.
+
 ## [4.2.0] — 2026-12-30
 
 Aucune migration. Reconstruire l'image de l'application.

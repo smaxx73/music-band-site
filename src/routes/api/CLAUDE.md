@@ -40,6 +40,8 @@ api/songs/[id]/attachments/[attachmentId]/+server.ts
 api/score-documents/+server.ts
 api/score-documents/[id]/+server.ts
 api/score-documents/[id]/originals/[blockId]/+server.ts
+api/score-documents/[id]/revisions/+server.ts
+api/score-documents/[id]/revisions/[revision]/+server.ts
 api/places/+server.ts
 api/places/addresses/+server.ts
 api/catalog/search/+server.ts
@@ -309,7 +311,10 @@ Une **feuille de répétition** (`api/score-documents/`) est celle d'un morceau 
 actif (`?song_id=`), lisible et modifiable par tout membre ; la supprimer suit
 `canDeleteScoreDocument` (auteur ou admin du groupe, `403` sinon). `POST` crée
 (`{ title, song_id, manifest, contents }`, `409` si le morceau en a déjà une), `PATCH`
-remplace le tout sans changer de morceau, et `originals/[blockId]` reçoit ou sert l'original
+remplace le tout sans changer de morceau. Il prend en plus `expected_revision`, la version ouverte (`400` sans), et répond `409` avec
+`reason: 'revision'` et `document` si quelqu'un a enregistré entre-temps (`POST` aussi, si la feuille vient d'être créée), ou
+`reason: 'practice'` et `loss` si « Travailler » la suivrait moins bien : renvoyer avec `accept: true` pour passer outre.
+`GET .../revisions` et `.../revisions/[revision]` relisent les versions remplacées ; en rétablir une est un `PATCH`. `originals/[blockId]` reçoit ou sert l'original
 MusicXML/MXL d'une mini-partition. Une feuille sans morceau reste à son auteur, admins
 seuls. La page `/songs/[id]/partition` charge la feuille elle-même, pour l'afficher en
 lecture dès le rendu. Passer par `src/lib/server/score-documents.ts`.

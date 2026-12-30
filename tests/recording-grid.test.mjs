@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
-	activeBar, approveChords, blankGrid, confirmParts, dropPart, movePart, partTitles, suggestParts, twins, gridDifference, gridFromProposal, gridToChordPro, mergeBar, meterFrom,
+	activeBar, approveChords, blankGrid, confirmParts, dropPart, movePart, partTitles, suggestParts, twins, gridDifference, gridFromProposal, mergeBar, meterFrom,
 	moveBarStart, parseChordSymbol, parseGrid, partSpans, removeBar, setBar, setPart, shiftDownbeat, showChord,
 	needsReview, setPulseChord, similarPassages, splitBar, translateGrid, trustDownbeat, usualMeter
 } from '../src/lib/recording-grid.ts'
@@ -70,7 +70,7 @@ test('ce qui n’est pas dans le contrat est écarté', () => {
 
 test('un accord se tape comme on l’écrit', () => {
 	for (const [typed, symbol] of [['f#m', 'F#m'], ['F♯m', 'F#m'], ['bb', 'Bb'], ['B', 'B'], ['am7', 'Am7'], ['Csus4', 'Csus4'], ['c/e', 'C/E'], ['Bbmaj7', 'Bbmaj7'], ['Fa#m', 'F#m'], ['Ré', 'D'], ['Mim', 'Em'], ['sib', 'Bb'], ['La/Do#', 'A/C#'], ['Sol7', 'G7'],
-		['n.c.', 'N'], ['', null], ['?', null], ['H', undefined], ['Refrain', undefined], ['A<b>', undefined], ['A' + '7'.repeat(20), undefined]])
+		['n.c.', 'N'], ['Fadd9', 'Fadd9'], ['Faug', 'Faug'], ['Fa7', 'F7'], ['', null], ['?', null], ['H', undefined], ['Refrain', undefined], ['A<b>', undefined], ['A' + '7'.repeat(20), undefined]])
 		assert.equal(parseChordSymbol(typed), symbol, typed)
 	assert.equal(showChord('F#m'), 'F♯m')
 	assert.equal(showChord('Bb/Eb'), 'B♭/E♭')
@@ -159,11 +159,6 @@ test('une grille vide au tempo donné, sans dérive ni débordement', () => {
 	// En 6/8, on bat deux temps.
 	assert.equal(blankGrid(60000, 0, 60, meterFrom('6/8')).bars[0].end_ms, 2000)
 	assert.equal(meterFrom('5/3'), null)
-})
-
-test('les accords d’une grille, prêts à coller dans une feuille', () => {
-	const grid = setPart(small(['Am', 'F', 'C', 'G', 'Am', 'N'].slice(0, 6)), 'b5', 'Refrain')
-	assert.equal(gridToChordPro(grid), '[Am] | [F] | [C] | [G]\n\n{comment: Refrain}\n[Am] | –')
 })
 
 test('un conflit dit ce qui diffère', () => {

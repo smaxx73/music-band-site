@@ -53,6 +53,8 @@
 		trim_start_s: number | null; trim_end_s: number | null; uploaded_by_user_id: number | null
 		youtube_video_id: string | null; youtube_title: string | null
 		song_title: string; song_composer: string | null; song_key: string | null
+		/** La feuille du morceau est en mesures : elle peut suivre cette prise. */
+		measured_sheet: boolean
 		song_lyrics: string | null; song_music_notes: string | null
 		session_date: string; session_location: string | null; song_cover_version: number | null
 	}
@@ -853,7 +855,7 @@
 
 		<!-- Ce qui touche au son de la prise, et de quoi jouer avec : dans la carte du
 		     lecteur, sur une ligne, plutôt qu'en lignes séparées entre lui et l'en-tête. -->
-		{#if showTrim || soundLine || hasLyrics || hasChords}
+		{#if showTrim || soundLine || hasLyrics || hasChords || recording.measured_sheet}
 			<div class="player-strip" class:suggest={soundLine === 'suggest'}>
 				{#if showTrim && recording.trim_start_s !== null && recording.trim_end_s !== null}
 					<div class="strip-trim">
@@ -882,8 +884,13 @@
 						{/if}
 					</p>
 				{/if}
-				{#if hasLyrics || hasChords}
+				{#if hasLyrics || hasChords || recording.measured_sheet}
 					<span class="strip-toggles">
+						{#if recording.measured_sheet && hasAudio}
+							<a class="strip-toggle" href="/songs/{recording.song_id}/travail?prise={recording.id}" title="La feuille de répétition suit la prise">
+								<Icon name="headphones" size="0.8rem" /> Travailler
+							</a>
+						{/if}
 						{#if hasLyrics}
 							<button class="strip-toggle" class:active={lyricsOpen} aria-expanded={lyricsOpen} aria-controls="song-lyrics" onclick={() => (lyricsOpen = !lyricsOpen)}>
 								<Icon name="list" size="0.8rem" /> Paroles
@@ -1437,6 +1444,7 @@
 
 	.strip-toggles { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; margin-left: auto; }
 
+	a.strip-toggle { text-decoration: none; }
 	.strip-toggle {
 		white-space: nowrap;
 		display: inline-flex;

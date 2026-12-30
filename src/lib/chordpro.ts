@@ -3,6 +3,9 @@ export type ChordProLine =
 	| { kind: 'line'; source: string }
 	| { kind: 'empty' }
 
+/** Une barre suivie d'un accord : cette feuille est écrite en mesures (measured-sheet.ts). */
+export const isMeasured = (source: string) => /\|[ \t]*\[[^\]\n]+\]/.test(source)
+
 const sections: Record<string, string> = {
 	start_of_chorus: 'Refrain', soc: 'Refrain',
 	start_of_verse: 'Couplet', sov: 'Couplet',
@@ -26,7 +29,8 @@ export function parseChordPro(source: string): ChordProLine[] {
 		if (name === 'comment' || name === 'c' || name === 'comment_italic' || name === 'ci' || name === 'comment_box' || name === 'cb' || name === 'highlight') {
 			return value ? { kind: 'section', label: value } : { kind: 'empty' }
 		}
-		if (metadata.has(name)) return { kind: 'empty' }
+		// `{define-guitar: …}` : un schéma d'accord, pour la page « Travailler ».
+		if (metadata.has(name) || name.startsWith('define_')) return { kind: 'empty' }
 		// Une directive inconnue reste visible : ne pas faire disparaître du contenu.
 		return { kind: 'line', source: raw }
 	})
@@ -41,9 +45,19 @@ export function chordProTitle(source: string): string | null {
 export type SheetView = 'all' | 'lyrics' | 'chords'
 
 export type LyricLine = { kind: 'section'; label: string } | { kind: 'lyrics'; text: string } | { kind: 'empty' }
-export type ChordRow = { kind: 'section'; label: string } | { kind: 'chords'; chords: string[]; repeat: number } | { kind: 'empty' }
+export type ChordRow = { kind: 'section'; label: string } | { kind: 'chords'; chords: string[]; repeat: number; bars?: string[][] } | { kind: 'empty' }
 
 const CHORD = /\[([^\]]+)\]/g
+
+/** Les paroles d'une ligne écrite en mesures, sans ses barres. */
+export const withoutBars = (source: string) => source.replace(/\s*\|[\s|]*/g, (bars) => (/\s/.test(bars) ? ' ' : ''))
+
+/** Les accords de chaque mesure d'une ligne ; une mesure vide garde celui d'avant. `null` : pas de barres. */
+export function lineBars(source: string): string[][] | null {
+	if (!source.includes('|')) return null
+	const [first, ...bars] = source.split('|')
+	return (lineChords(first).length ? [first, ...bars] : bars).map(lineChords)
+}
 
 /** Les accords d'une ligne, dans l'ordre où ils se jouent. */
 export function lineChords(source: string): string[] {
@@ -51,7 +65,7 @@ export function lineChords(source: string): string[] {
 }
 
 // Les blancs répétés de suite n'en font qu'un : retirer une ligne laisse sinon deux trous.
-function collapseEmpty<T extends { kind: string }>(lines: T[]): T[] {
+export function collapseEmpty<T extends { kind: string }>(lines: T[]): T[] {
 	return lines.filter((line, index) => line.kind !== 'empty' || (index > 0 && lines[index - 1].kind !== 'empty'))
 }
 
@@ -76,27 +90,30 @@ export function chartSections<T extends { kind: string; label?: string }>(lines:
  * écrits sans crochets (« Intro : D G A ») ne se distinguent pas du texte et restent.
  */
 export function lyricLines(source: string): LyricLine[] {
+	const measured = isMeasured(source)
 	return collapseEmpty(parseChordPro(source).flatMap((line): LyricLine[] => {
 		if (line.kind !== 'line') return [line]
-		const text = line.source.replace(CHORD, '').replace(/ {2,}/g, ' ').trimEnd()
+		const text = (measured ? withoutBars(line.source.replace(CHORD, '')).trimStart() : line.source.replace(CHORD, '')).replace(/ {2,}/g, ' ').trimEnd()
 		return text.trim() ? [{ kind: 'lyrics', text }] : []
 	}))
 }
 
 /**
- * Les accords seuls, une rangée par ligne de paroles. ChordPro ne dit pas où tombent les
- * mesures : on garde l'ordre des accords, pas leur place dans la phrase. Les rangées
+ * Les accords seuls, une rangée par ligne de paroles. Sans barres, ChordPro ne dit pas où tombent
+ * les mesures : on garde l'ordre des accords, pas leur place dans la phrase. Les rangées
  * identiques qui se suivent n'en font qu'une (« ×2 »), comme on le dirait au groupe.
  */
 export function chordRows(source: string): ChordRow[] {
 	const rows: ChordRow[] = []
+	const measured = isMeasured(source)
 	for (const line of parseChordPro(source)) {
 		if (line.kind !== 'line') { rows.push(line); continue }
 		const chords = lineChords(line.source)
 		if (!chords.length) continue
+		const bars = measured ? lineBars(line.source) : null
 		const previous = rows.at(-1)
-		if (previous?.kind === 'chords' && previous.chords.join(' ') === chords.join(' ')) previous.repeat++
-		else rows.push({ kind: 'chords', chords, repeat: 1 })
+		if (previous?.kind === 'chords' && previous.chords.join(' ') === chords.join(' ') && JSON.stringify(previous.bars) === JSON.stringify(bars ?? undefined)) previous.repeat++
+		else rows.push({ kind: 'chords', chords, repeat: 1, ...(bars ? { bars } : {}) })
 	}
 	return collapseEmpty(rows)
 }

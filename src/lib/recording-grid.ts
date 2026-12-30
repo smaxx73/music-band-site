@@ -91,7 +91,8 @@ export function parseChordSymbol(raw: string): string | null | undefined {
 	if (!text || text === '?') return null
 	if (/^(n|n\.?c\.?|–|-)$/i.test(text)) return 'N'
 	const symbol = text.normalize('NFC').split('/').map((side) => {
-		const letters = side.replace(/^(do|r[ée]|mi|fa|sol|la|si)/i, (name) => FRENCH[name.toLowerCase()])
+		// « Fadd9 » et « Faug » sont des accords de F, pas de « Fa ».
+		const letters = side.replace(/^(do|r[ée]|mi|fa(?!dd|ug)|sol|la|si)/i, (name) => FRENCH[name.toLowerCase()])
 		return letters.charAt(0).toUpperCase() + letters.slice(1)
 	}).join('/')
 	return CHORD_SYMBOL.test(symbol) ? symbol : undefined
@@ -574,23 +575,6 @@ export function similarPassages(grid: GridV1, first: number, last: number): Simi
 }
 
 // --- Sorties ---
-
-/** Les accords par section, quatre mesures par ligne, à coller dans une feuille de répétition. */
-export function gridToChordPro(grid: GridV1): string {
-	const titles = partTitles(grid)
-	const parts = partSpans(grid).map((part) => ({ ...part, label: titles.get(part.id)! }))
-	const spans = parts.length && parts[0].first > 0 ? [{ label: '', first: 0, last: parts[0].first - 1 }, ...parts]
-		: parts.length ? parts : [{ label: '', first: 0, last: grid.bars.length - 1 }]
-	return spans.map(({ label, first, last }) => {
-		const rows: string[] = label ? [`{comment: ${label.replace(/[{}]/g, '')}}`] : []
-		for (let i = first; i <= last; i += 4) {
-			rows.push(grid.bars.slice(i, Math.min(i + 4, last + 1))
-				.map((bar) => bar.chords.map((chord) => (!chord.symbol || chord.symbol === 'N' ? '–' : `[${chord.symbol}]`)).join(' ') || '–')
-				.join(' | '))
-		}
-		return rows.join('\n')
-	}).join('\n\n')
-}
 
 const barKey = (bar: Bar) => JSON.stringify([bar.start_ms, bar.end_ms, bar.meter, bar.chords.map((chord) => [chord.offset_ms, chord.symbol])])
 

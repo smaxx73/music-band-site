@@ -2,7 +2,7 @@ import type { RequestHandler } from './$types'
 import { json } from '@sveltejs/kit'
 import sql from '$lib/server/db'
 import { isAdmin } from '$lib/types'
-import { parseScorePayload } from '$lib/server/score-documents'
+import { parseScorePayload, sheetState } from '$lib/server/score-documents'
 
 export const GET: RequestHandler = async ({ locals, url }) => {
 	if (!locals.user) return json({ error: 'Non autorisé' }, { status: 401 })
@@ -34,8 +34,11 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 		INSERT INTO score_documents (user_id, updated_by_user_id, song_id, title, manifest, contents)
 		VALUES (${locals.user.id}, ${locals.user.id}, ${payload.song_id}, ${payload.title}, ${sql.json(payload.manifest)}, ${sql.json(payload.contents)})
 		ON CONFLICT (song_id) DO NOTHING
-		RETURNING id, title, updated_at
+		RETURNING id
 	`
-	if (!document) return json({ error: 'Ce morceau possède déjà une partition. Recharge la page.' }, { status: 409 })
-	return json({ document: { ...document, updated_by: locals.user.display_name } }, { status: 201 })
+	// Créée par un autre pendant qu'on écrivait la sienne : même choix que pour une version.
+	if (!document) return json({
+		error: 'Quelqu’un a créé la feuille de ce morceau entre-temps.', reason: 'revision', document: await sheetState({ song_id: payload.song_id! })
+	}, { status: 409 })
+	return json({ document: await sheetState({ id: document.id }) }, { status: 201 })
 }

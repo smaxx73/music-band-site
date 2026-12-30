@@ -29,6 +29,10 @@ src/
 │   │   │                  #   découpage et réglages : src/lib/stems.ts ; écoute : src/lib/stem-mixer.svelte.ts)
 │   │   ├── song-grids.ts  # grille de référence d'un morceau : validation, lecture, retrait (comparaison : src/lib/song-grid.ts)
 │   │   ├── song-takes.ts  # grille commune aux prises d'un morceau : analyses manquantes, état (calcul : src/lib/takes-grid.ts)
+│   │   ├── practice.ts    # « Travailler » : feuille en mesures d'un morceau, prises et temps de chacune (calcul :
+│   │   │                  #   src/lib/practice.ts ; format : src/lib/measured-sheet.ts, schémas : src/lib/chord-shapes.ts,
+│   │   │                  #   positions de guitare : src/lib/guitar-positions.ts,
+│   │   │                  #   leur son : src/lib/chord-sound.ts)
 │   │   ├── listens.ts     # écoutes d'une prise : enregistrement (lectures par membre et par jour),
 │   │   │                  #   nombre d'auditeurs, détail pour /group/listens (seuil : src/lib/listen-meter.ts)
 │   │   ├── upload-stream.ts # réception multipart d'un fichier audio (prise ou import)
@@ -59,7 +63,8 @@ src/
 │   │   │                  #   suppression d'un morceau (scopée au groupe, sans prise)
 │   │   ├── song-covers.ts # pochettes de morceau : dépôt (recadrage ffmpeg), lecture, retrait
 │   │   ├── song-attachments.ts # partitions PDF d'un morceau : dépôt (plusieurs à la fois), lecture, retrait
-│   │   ├── score-documents.ts # feuilles de répétition : validation, accès, droit de suppression
+│   │   ├── score-documents.ts # feuilles de répétition : validation, accès, droit de suppression, versions (écart et messages :
+│   │   │                  #   src/lib/sheet-versions.ts)
 │   │   ├── session-photos.ts # photo de bandeau d'une session : dépôt (recadrage ffmpeg), lecture, retrait
 │   │   ├── setlist-photos.ts # photo d'une setlist : bandeau et affiche, dépôt, lecture, retrait
 │   │   ├── members.ts     # page d'un membre : fiche dans le groupe actif, activité récente
@@ -207,6 +212,13 @@ src/
 │       ├── GridReference.svelte   # la grille d'une prise face à la référence du morceau : valider, comparer
 │       ├── SongReferenceGrid.svelte # onglet « Grille » d'un morceau : sa référence, en lecture
 │       ├── SongTakesGrid.svelte   # « Ce qu'on joue » : grille commune aux prises, endroits qui diffèrent, validation
+│       ├── SongPractice.svelte    # « Travailler » : la feuille suit une prise, en pleine fenêtre
+│       ├── ChordDiagram.svelte    # schéma d'un accord, guitare ou clavier
+│       ├── SheetVersions.svelte   # versions précédentes d'une feuille de répétition : liste, à relire
+│       ├── GuitarShapes.svelte    # atelier d'une feuille : ses accords et leur position à la guitare
+│       ├── ChordEditor.svelte     # corriger un accord d'une feuille : nom, position, pour lui seul ou pour tous
+│       │                          #   (« Travailler » et atelier ; réécriture : src/lib/chord-correction.ts)
+│       ├── GuitarNeck.svelte      # un manche à toucher, note à note (nom des notes : src/lib/chord-names.ts)
 │       ├── RecordingGrid.svelte   # la grille affichée : mesures par quatre, sections, mesure en cours
 │       ├── GridStructure.svelte   # frise du morceau, une bande par section, proposée ou validée
 │       ├── GridSections.svelte    # sections à valider : écouter, nommer, déplacer, confirmer avec les semblables
@@ -243,6 +255,7 @@ src/
 │   ├── sessions/[id]/+page.svelte
 │   ├── songs/+page.svelte         # liste + gestion référentiel (tout membre du groupe)
 │   ├── songs/[id]/+page.svelte
+│   ├── songs/[id]/travail/+page.svelte # travailler une prise, feuille à l'appui
 │   ├── songs/[id]/partition/+page.svelte # feuille de répétition du morceau
 │   ├── recording/[id]/+page.svelte
 │   ├── playlists/[id]/+page.svelte

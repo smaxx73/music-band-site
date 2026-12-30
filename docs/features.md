@@ -1435,6 +1435,8 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
   entre crochets dans le texte, sections par directives `{comment: …}`,
   `{start_of_chorus}`…), ou **mini-partition** en ABC — saisie note à note, source ABC,
   ou import MusicXML/MXL dont l'original est conservé (`score_originals`)
+- **Écrite en mesures**, elle peut suivre une prise : voir « Travailler une prise ». Ailleurs (lecture, pupitre, impression), une
+  ligne de paroles se montre sans ses barres, et une ligne d'accords seuls en rangée de mesures, `%` là où l'accord ne change pas
 - **Raccourcis de saisie ChordPro**, au-dessus de la source d'un bloc « Paroles et
   accords » : Couplet, Refrain, Pont (`{start_of_verse}` … `{end_of_verse}`, etc.), Rappel
   du refrain (`{chorus}`), Titre de section (`{comment: …}`, « Intro » sélectionné pour
@@ -1459,13 +1461,108 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
   faire tout retaper. Ensuite, les deux ne se synchronisent pas : « Reprendre la fiche du
   morceau », en édition, insère de nouveau ses deux champs tels qu'ils sont, pour une fiche
   complétée depuis. Le formulaire de `/songs` le rappelle sous ces deux champs
+- **Une édition ratée se rattrape** : tout membre modifie la feuille, et les autres travaillent dessus
+  - **Versions précédentes** (`score_document_revisions`, migration 078) : chaque enregistrement garde la feuille qu'il remplace, avec
+    son auteur et sa date, sans limite (les 50 dernières se listent). Le lien paraît sous le bandeau dès la première modification.
+    Tout membre en **relit** une à la place de la feuille, puis la **rétablit** : elle redevient celle du groupe, et celle qu'elle
+    remplace rejoint les précédentes. Un enregistrement sans changement n'en crée pas
+  - **À deux en même temps** : chacun enregistre par-dessus la version qu'il a ouverte (`revision`), sinon `409`. Le second voit qui a
+    enregistré, combien de lignes diffèrent, et garde la sienne ou prend l'autre. « Modifier » repart de la dernière version, même
+    sur une page ouverte depuis des heures
+  - **Contrôle avant d'enregistrer** (`practiceLoss`, `sheetLoss`) : une feuille que « Travailler » suivait ne l'est plus, a des fautes
+    de plus, ou raconte au moins 10 points de moins de la prise ouverte d'office. Une question le chiffre ; on peut passer outre. Un
+    accord corrigé ou des paroles posées ne demandent rien
+  - **Quitter l'atelier** avec des changements demande confirmation, lien et « précédent » compris
+  - Ni brouillon à publier, ni validation par un admin, ni notification : la feuille dit déjà qui l'a modifiée et quand
+  - L'original MusicXML d'une partition retirée est gardé, pour qu'une version rétablie le retrouve. Un numéro de bloc ne sert donc
+    qu'une fois (`last_block_id`)
 - **Suppression** réservée à son auteur et aux admins du groupe (`canDeleteScoreDocument`),
-  en édition, confirmation `danger`. Les paroles et accords de la fiche restent
+  en édition, confirmation `danger`. Les paroles et accords de la fiche restent,
+  les versions précédentes non
 - La feuille reste au groupe quand le compte de son auteur disparaît (migration 043) ; elle
   part avec le morceau. Elle compte parmi ce qu'on a mis dans un morceau « À nommer » :
   il n'est plus supprimé quand sa dernière prise le quitte
 - Un lien vers la feuille d'un autre de ses groupes bascule le groupe actif, comme toute
   page de contenu (voir « Partager un lien vers du contenu »)
+
+## Travailler une prise (`/songs/[id]/travail`)
+
+Chez soi, son instrument en main : les paroles et les accords défilent avec une prise, au temps où le groupe les a joués. Le
+pupitre, lui, reste pour jouer sans enregistrement.
+
+- **Un seul texte de référence, la feuille de répétition**, écrite en mesures. Rien d'autre en base : ni table, ni copie par prise.
+  Une feuille sans mesures reste valable, elle ne peut simplement pas suivre une prise
+
+### La feuille en mesures
+
+Du ChordPro, avec des barres (`readMeasuredSheet`, `src/lib/measured-sheet.ts`, testé) :
+
+| On écrit | Ce que ça dit |
+|---|---|
+| `\|[Bm]Le matin se \| \|[D]lève` | `\|` ouvre une mesure ; sans accord, elle garde celui d'avant |
+| `\|[D] [G]` | deux accords se partagent la mesure |
+| `\|[G][G][G][D]` | le même accord redit dure plus longtemps : trois temps, puis un |
+| une ligne d'accords, puis une ligne de texte | des paroles sans place précise, sous leurs mesures |
+| `{start_of_verse: Couplet 1}`, `{comment: Intro}` | une section |
+| `{chorus}` | redit le dernier refrain écrit |
+| `{time: 3/4}` | la mesure change à partir de là |
+| `{define-guitar: Bm base-fret 2 frets x 1 3 3 2 1 fingers x 1 3 4 2 1}` | schéma de guitare, de la corde grave à l'aiguë ; sans lui, la position classique. S'écrit en touchant un manche, voir ci-dessous |
+| `{define-keyboard: Bm keys 0 3 7}` | schéma de clavier, en demi-tons depuis la fondamentale ; les accords courants en ont un d'office (`src/lib/chord-shapes.ts`) |
+| `# …` | une remarque, qui ne s'affiche pas |
+
+- **Partir de la grille**, dans l'atelier : ajoute un bloc avec les sections, les mesures et les accords de la grille de référence du
+  morceau, à défaut de la grille commune à ses prises. **Les paroles se placent à la main** : aucune analyse ne les entend
+- L'atelier dit, sous la source, combien de mesures sont lues, ou la ligne à corriger. Une faute n'empêche pas d'enregistrer
+- « Copier pour la feuille de répétition » d'une grille donne le même format (`gridToChordPro`)
+- **Accords du morceau**, dans l'atelier d'une feuille en mesures : chacun avec sa position à la guitare, « classique » d'office ou
+  « choisi » dans la feuille. En toucher un ouvre la fenêtre de correction (`ChordEditor.svelte`), la même que sur « Travailler », pour
+  tous à la fois : autre nom, position classique, ou dessinée sur un manche (cases, cordes à vide ou non jouées, doigts, première case).
+  La ligne `{define-guitar: …}` s'écrit seule, à la place de la précédente ; reprendre la classique la retire. Rien n'est au groupe avant
+  « Enregistrer »
+  - **Positions classiques** (`classicShapes`, `src/lib/guitar-positions.ts`) : accords ouverts, puis barrés, pour les qualités
+    courantes et quelques basses (`D/F#`, `G/B`…). Un test en vérifie les notes. Un accord plus rare n'en a pas : on le dessine
+  - **Écouter** joue la position affichée, choisie ou en cours de dessin, avant de l'écrire : ses notes MIDI (`midiNotes`), grattées de la
+    grave à l'aiguë sur des cordes pincées calculées dans le navigateur (`src/lib/chord-sound.ts`). Ni fichier son, ni service tiers
+  - Pas d'éditeur pour le clavier : son schéma s'écrit à la main
+
+### Suivre la prise
+
+- **Le temps vient de la grille de la prise** (`followTake`, `src/lib/practice.ts`) : celle qu'un membre a gardée, sinon la dernière
+  analyse. La feuille y est recalée temps par temps, à chaque ouverture, en une trentaine de millisecondes. Une grille corrigée se
+  voit donc aussitôt ici
+- **Toute prise audio du morceau** se choisit en tête ; en changer garde l'endroit du morceau. D'office : celle demandée (`?prise=`),
+  sinon la prise de référence, sinon la plus récente dont la grille est connue
+- **Prise sans grille** : « Caler cette prise » lance son analyse. **Trop différente de la feuille** (sous 62 % de ressemblance) : l'écran
+  le dit et ne suit pas. **Jouée dans un autre ton** : les accords s'écrivent dans le sien. Une section qu'elle ne joue pas est grisée
+- **Toucher une ligne** la joue, avec sa levée ; toucher une section, dans la frise du bas, y va. **Section en boucle**, vitesse de 100 à
+  50 % (rendue à la normale en partant), Espace pour lire, ← → d'une ligne à l'autre. Faire défiler soi-même suspend le suivi,
+  « Revenir à la lecture » le reprend
+- **Afficher** tout, les paroles ou les accords ; six tailles de texte ; **schémas** de guitare ou de clavier, l'accord en cours et les
+  suivants. Un accord que la feuille ne dessine pas prend sa position classique. Gardé dans le navigateur, pour tous les morceaux
+- **Corriger un accord** : « Corriger » (au téléphone, derrière les réglages), puis toucher l'accord. La prise s'y fait entendre à cet
+  endroit seul. La correction va **dans la feuille**, donc pour tout le groupe et toutes les prises ; « Défaire » la reprend aussitôt, et
+  la feuille d'avant reste dans ses versions précédentes
+  - **Un autre nom**, tapé ou pris parmi les accords du morceau, **ou une autre position**, classique ou dessinée
+  - **Dessiné note à note, l'accord dit son nom** (`chordNames`, `src/lib/chord-names.ts`) : « Ces notes ne donnent pas Bm, mais : Bm7,
+    D/B ». Proposé, jamais changé d'office. Les mêmes notes ont plusieurs noms : la basse et l'accord le plus simple passent devant
+  - **Seulement celui-ci** (d'office) **ou tous les mêmes du morceau** (`correctChord`, `src/lib/chord-correction.ts`, testé). Un refrain
+    rappelé par `{chorus}` n'est écrit qu'une fois : ses passages changent ensemble, et la fenêtre le dit
+  - **Une autre position pour un seul accord** s'écrit en variante (`Bm(2) … display Bm`), que la lecture et l'impression montrent « Bm »
+  - **Ajouter un accord** (`Span`) : dans la même fenêtre, pendant l'accord touché, qui garde les autres temps. On choisit le temps où il
+    commence et sa durée, d'office jusqu'à la fin de la mesure. **La syllabe où il tombe** se touche
+    dans les paroles, même au milieu d'un mot (`main[D]tenant`) ; d'office, le mot le plus proche. Des paroles écrites sous une ligne
+    d'accords, sans place précise, ne se partagent pas
+  - **Déplacer un accord sur une autre syllabe** (`moveChord`) : entre les paroles de l'accord d'avant et la fin des siennes. Ses temps et
+    sa mesure ne changent pas : la barre qui le précède le suit. Rien à déplacer sans paroles sur sa ligne
+  - **Retirer un accord** (`removeChord`) : celui d'avant tient à sa place ; au début d'une partie, le suivant commence plus tôt. La
+    fenêtre dit lequel. Les paroles restent. Le seul accord d'une partie ne se retire pas
+  - Une feuille modifiée entre-temps par un autre membre n'est jamais écrasée : la page la recharge, et l'on recommence
+  - Prise jouée dans un autre ton : la fenêtre est dans le ton de la feuille, et le dit
+  - Ni les paroles, ni les mesures ne se changent là : c'est l'atelier
+- **On y arrive** par « Travailler » : page du morceau, onglet « Paroles », feuille, bandeau du lecteur d'une prise. Seulement si la
+  feuille est en mesures (`hasMeasuredSheet`, `src/lib/server/practice.ts`)
+- Le son passe par le lecteur partagé : une écoute y compte comme ailleurs. L'écran reste allumé pendant la lecture
+- **Limite** : la page vaut ce que vaut la grille de la prise. Un premier temps mal placé s'y entend tout de suite ; c'est là qu'il se corrige
 
 ## Lecteur audio (`/recording/[id]`)
 

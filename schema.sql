@@ -809,9 +809,23 @@ CREATE TABLE score_documents (
     contents JSONB NOT NULL DEFAULT '{}'::jsonb,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL
+    updated_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
                                              -- dernier à l'avoir enregistrée (migration 049) ;
                                              -- NULL pour une feuille antérieure, ou compte disparu
+    revision INTEGER NOT NULL DEFAULT 1      -- monte à chaque enregistrement (migration 078) : c'est
+                                             -- elle qui empêche deux membres de s'écraser
+);
+-- Les versions remplacées d'une feuille (migration 078), pour revenir en arrière. Voir
+-- src/lib/server/score-documents.ts.
+CREATE TABLE score_document_revisions (
+    document_id        INTEGER NOT NULL REFERENCES score_documents(id) ON DELETE CASCADE,
+    revision           INTEGER NOT NULL,
+    title              TEXT NOT NULL,
+    manifest           JSONB NOT NULL,
+    contents           JSONB NOT NULL,
+    updated_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    updated_at         TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (document_id, revision)
 );
 CREATE TABLE score_originals (
     document_id INTEGER NOT NULL REFERENCES score_documents(id) ON DELETE CASCADE,

@@ -3,7 +3,7 @@ import { error, redirect } from '@sveltejs/kit'
 import sql from '$lib/server/db'
 import { loginRedirect } from '$lib/redirect'
 import { retargetActiveGroup } from '$lib/server/group-scope'
-import { canDeleteScoreDocument, validId, type ScoreBlock } from '$lib/server/score-documents'
+import { canDeleteScoreDocument, sheetState, validId } from '$lib/server/score-documents'
 
 export const load: PageServerLoad = async ({ locals, params, url, cookies, isDataRequest }) => {
 	if (!locals.user) redirect(302, loginRedirect(url))
@@ -22,25 +22,17 @@ export const load: PageServerLoad = async ({ locals, params, url, cookies, isDat
 
 	// La feuille arrive avec la page : elle s'ouvre en lecture, sans attendre un second
 	// aller-retour pour afficher ce qu'on vient lire.
-	const [row] = await sql`
-		SELECT d.id, d.user_id, d.title, d.manifest, d.contents, d.updated_at, u.display_name AS updated_by
-		FROM score_documents d LEFT JOIN users u ON u.id = d.updated_by_user_id
-		WHERE d.song_id = ${id}
-	`
-	const originals = row
-		? await sql`SELECT block_id, file_name, format, warning FROM score_originals WHERE document_id = ${row.id}`
+	const document = await sheetState({ song_id: id })
+	const [row] = document ? await sql<{ user_id: number | null }[]>`SELECT user_id FROM score_documents WHERE id = ${document.id}` : []
+	const originals = document
+		? await sql`SELECT block_id, file_name, format, warning FROM score_originals WHERE document_id = ${document.id}`
 		: []
-	const sheet = row
+	const sheet = document && row
 		? {
-				id: row.id as number,
-				title: row.title as string,
-				manifest: row.manifest as ScoreBlock[],
-				contents: row.contents as Record<string, string>,
-				updated_at: row.updated_at as Date,
-				updated_by: row.updated_by as string | null,
+				...document,
 				can_delete: canDeleteScoreDocument(locals.user, {
 					song_id: id,
-					user_id: row.user_id as number | null,
+					user_id: row.user_id,
 					group_id: locals.user.current_group_id
 				}),
 				originals: originals as unknown as {

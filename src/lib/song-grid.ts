@@ -62,10 +62,12 @@ export function showSongGrid(song: SongGridV1): GridV1 {
 
 // --- Accords ---
 
-const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
-const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
+export const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+export const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
 const LETTERS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
 const pitch = (note: string) => (LETTERS[note[0]] + (note[1] === '#' ? 1 : note[1] === 'b' ? 11 : 0)) % 12
+/** La fondamentale d'un accord, de 0 (do) à 11 (si). */
+export const pitchOf = (symbol: string) => pitch(symbol.slice(0, 2))
 
 const REST = 12
 const UNKNOWN = 13

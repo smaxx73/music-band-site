@@ -218,9 +218,15 @@
 			{#if !editing}
 				<PlayAllButton full tracks={tracks} label="Écouter toutes les prises de {song.title} à la suite" />
 				<span class="sleeve-now">{nowPlaying ?? ''}</span>
-				<a class="btn btn-ghost mh-secondary" href="/songs/{song.id}/partition" title="Feuille de répétition">
+				<!-- Au téléphone, « Travailler » prend sa place : la feuille reste dans « Paroles ». -->
+				<a class="btn btn-ghost mh-secondary" class:roomy={data.sheet?.measured && audioTakes.length} href="/songs/{song.id}/partition" title="Feuille de répétition">
 					<Icon name="sheet" size="0.9rem" /> <span class="mh-label">Feuille de répétition</span>
 				</a>
+				{#if data.sheet?.measured && audioTakes.length}
+					<a class="btn btn-ghost mh-secondary" href="/songs/{song.id}/travail" title="Travailler sur une prise, paroles et accords qui défilent">
+						<Icon name="headphones" size="0.9rem" /> <span class="mh-label">Travailler</span>
+					</a>
+				{/if}
 				<!-- Une setlist programme des morceaux, pas des prises : l'action appartient à
 				     la page du morceau, pas aux lignes de prises qui portent celle des playlists. -->
 				<AddToSetlistButton songId={song.id} songStatus={song.status} buttonClass="btn btn-ghost mh-secondary" />
@@ -337,6 +343,16 @@
 		<PageTabs label="Rubriques du morceau" bind:value={tab} tabs={[{ name: 'Prises', count: allRecordings.length }, { name: 'Grille' }, { name: 'Paroles' }, { name: 'Partitions', count: data.attachments.length }, { name: 'Infos' }]} />
 
 		{#if tab === 'Paroles'}
+			{#if data.sheet?.measured && audioTakes.length}
+				<a class="sheet-link" href="/songs/{song.id}/travail">
+					<Icon name="headphones" size="1.4rem" />
+					<span class="sheet-text">
+						<span class="sheet-title">Travailler sur une prise</span>
+						<span class="sheet-state">Les paroles et les accords suivent l’enregistrement</span>
+					</span>
+					<Icon name="chevron-right" />
+				</a>
+			{/if}
 			<a class="sheet-link" href="/songs/{song.id}/partition">
 				<Icon name="sheet" size="1.4rem" />
 				<span class="sheet-text">
@@ -559,6 +575,7 @@
 		background: var(--color-bg); border: 1px solid var(--color-border-light); border-radius: var(--radius-card);
 		color: var(--color-text); text-decoration: none;
 	}
+	@media (max-width: 640px) { .roomy { display: none; } }
 	.sheet-link:hover { border-color: var(--color-accent); }
 	.sheet-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 	.sheet-title { font-weight: 600; }

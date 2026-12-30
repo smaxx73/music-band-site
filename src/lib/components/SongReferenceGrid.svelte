@@ -8,7 +8,8 @@
 	import RecordingGrid from '$lib/components/RecordingGrid.svelte'
 	import { formatDateOnly, formatModifiedAt } from '$lib/date'
 	import { recordingHref } from '$lib/recording-origin'
-	import { gridToChordPro, showChord } from '$lib/recording-grid'
+	import { gridToChordPro } from '$lib/measured-sheet'
+	import { showChord } from '$lib/recording-grid'
 	import type { SongReference } from '$lib/recording-grid-state'
 	import { showSongGrid } from '$lib/song-grid'
 

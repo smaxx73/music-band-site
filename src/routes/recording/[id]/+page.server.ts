@@ -3,6 +3,7 @@ import { error, redirect } from '@sveltejs/kit'
 import sql from '$lib/server/db'
 import { retargetActiveGroup } from '$lib/server/group-scope'
 import { loadPeaks } from '$lib/server/peaks'
+import { hasMeasuredSheet } from '$lib/server/practice'
 import { commentsWithReactions } from '$lib/server/comments'
 import { loginRedirect } from '$lib/redirect'
 import { activeShareCount } from '$lib/server/share-links'
@@ -33,7 +34,8 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			ses.location AS session_location,
 			ses.type     AS session_type,
 			ses.title    AS session_title,
-			floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS song_cover_version
+			floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS song_cover_version,
+			${hasMeasuredSheet(sql`r.song_id`)} AS measured_sheet
 		FROM recordings r
 		JOIN songs    s   ON s.id   = r.song_id
 		JOIN sessions ses ON ses.id = r.session_id

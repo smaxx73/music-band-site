@@ -15,8 +15,9 @@
 	import Modal from '$lib/components/Modal.svelte'
 	import RecordingGrid from '$lib/components/RecordingGrid.svelte'
 	import { formatModifiedAt } from '$lib/date'
+	import { gridToChordPro } from '$lib/measured-sheet'
 	import {
-		activeBar, blankGrid, gridDifference, gridToChordPro, METERS, meterFrom, needsReview, parseChordSymbol, partSpans, showChord, suggestParts,
+		activeBar, blankGrid, gridDifference, METERS, meterFrom, needsReview, parseChordSymbol, partSpans, showChord, suggestParts,
 		type GridV1
 	} from '$lib/recording-grid'
 	import type { GridRun, GridState } from '$lib/recording-grid-state'

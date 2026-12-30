@@ -4,6 +4,7 @@ import sql from '$lib/server/db'
 import { retargetActiveGroup } from '$lib/server/group-scope'
 import { loginRedirect } from '$lib/redirect'
 import { deleteSong, importCatalogCover, parseSongForm, updateSong } from '$lib/server/songs'
+import { hasMeasuredSheet } from '$lib/server/practice'
 import { songReference } from '$lib/server/song-grids'
 import { canDeleteGroupContent } from '$lib/types'
 import { listSongAttachments } from '$lib/server/song-attachments'
@@ -54,7 +55,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 	// Seulement de quoi annoncer la feuille sous l'en-tête (existence, dernière modification) :
 	// son contenu se charge sur sa propre page, pas ici.
 	const [sheet] = await sql`
-		SELECT d.updated_at, u.display_name AS updated_by
+		SELECT d.updated_at, u.display_name AS updated_by, ${hasMeasuredSheet(sql`${id}::int`)} AS measured
 		FROM score_documents d LEFT JOIN users u ON u.id = d.updated_by_user_id
 		WHERE d.song_id = ${id}
 	`
@@ -64,7 +65,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 	return {
 		song, recordings, attachments, reference,
 		can_remove_reference: !!reference && canDeleteGroupContent(locals.user, locals.user.current_group_id, reference.validated_by_user_id),
-		sheet: sheet ? { updated_at: sheet.updated_at as Date, updated_by: sheet.updated_by as string | null } : null
+		sheet: sheet ? { updated_at: sheet.updated_at as Date, updated_by: sheet.updated_by as string | null, measured: sheet.measured as boolean } : null
 	}
 }
 
