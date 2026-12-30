@@ -10,6 +10,7 @@
 	import SongCoverEditor from '$lib/components/SongCoverEditor.svelte'
 	import SongAttachments from '$lib/components/SongAttachments.svelte'
 	import SongReferenceGrid from '$lib/components/SongReferenceGrid.svelte'
+	import SongTakesGrid from '$lib/components/SongTakesGrid.svelte'
 	import SongSleeve from '$lib/components/SongSleeve.svelte'
 	import SessionCover from '$lib/components/SessionCover.svelte'
 	import SongWave from '$lib/components/SongWave.svelte'
@@ -159,6 +160,14 @@
 	// page les paroles et les accords, elle va avec eux.
 	const tabs = ['Prises', 'Grille', 'Paroles', 'Partitions', 'Infos'] as const
 	let tab = $state<(typeof tabs)[number]>('Prises')
+	// Onglet « Grille » : la référence du morceau, ou ce que les prises ont en commun, dont on la tire.
+	let gridView = $state<'reference' | 'takes'>('reference')
+	const audioTakes = $derived(allRecordings.filter((r) => r.file_path))
+	/** Une fois ouverte, la grille commune reste montée : des choix en cours survivent au changement d'onglet. */
+	let takesSeen = $state(false)
+	const showsTakes = $derived(tab === 'Grille' && (gridView === 'takes' || (!data.reference && audioTakes.length > 1)))
+	$effect(() => { if (showsTakes) takesSeen = true })
+
 	// Par session, repliées : on déplie celle dont on veut réentendre les prises.
 	let bySession = $state(true)
 	let opened = $state<number[]>([])
@@ -179,6 +188,8 @@
 			bySession = true
 			opened = []
 			editing = false
+			gridView = 'reference'
+			takesSeen = false
 		}
 		// Un onglet s'ouvre par son ancre : le programme d'une setlist vise les partitions.
 		tab = tabFromHash(tabs, to?.url.hash) ?? tab
@@ -346,7 +357,15 @@
 				<p class="muted">Ni paroles ni accords sur la fiche. « Modifier » les ajoute ; la feuille de répétition les reprend.</p>
 			{/if}
 		{:else if tab === 'Grille'}
-			<SongReferenceGrid songId={song.id} reference={data.reference} canRemove={data.can_remove_reference} take={representative(allRecordings)} />
+			{#if data.reference && audioTakes.length > 1}
+				<div class="grid-views" role="group" aria-label="Grille du morceau">
+					<button type="button" aria-pressed={gridView === 'reference'} onclick={() => (gridView = 'reference')}>Référence</button>
+					<button type="button" aria-pressed={gridView === 'takes'} onclick={() => (gridView = 'takes')}>Ce qu’on joue</button>
+				</div>
+			{/if}
+			{#if !showsTakes}
+				<SongReferenceGrid songId={song.id} reference={data.reference} canRemove={data.can_remove_reference} take={representative(allRecordings)} />
+			{/if}
 		{:else if tab === 'Partitions'}
 			<SongAttachments
 				songId={song.id}
@@ -468,6 +487,19 @@
 		{/if}
 	{/if}
 
+	<!-- Masquée et non démontée : des choix en cours survivent au changement d'onglet. -->
+	{#key song.id}
+		{#if takesSeen}
+			<div hidden={!showsTakes || editing}>
+				<SongTakesGrid
+					songId={song.id} reference={data.reference}
+					trackOf={(id) => { const r = allRecordings.find((r) => r.id === id); return r ? trackOf(r) : null }}
+					onvalidated={() => (gridView = 'reference')}
+				/>
+			</div>
+		{/if}
+	{/key}
+
 	<ConfirmDialog
 		open={ask.pending !== null}
 		level={ask.pending?.level}
@@ -494,6 +526,13 @@
 	.delete-song { margin-left: auto; }
 
 	.message-error { margin: 1rem 0; }
+
+	.grid-views { display: inline-flex; margin-bottom: var(--space-3); padding: 3px; border-radius: var(--radius-xl); background: var(--color-bg-muted); }
+	.grid-views button {
+		min-height: 36px; padding: 0 .9rem; border: 0; border-radius: var(--radius-lg); background: none;
+		color: var(--color-text-secondary); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer;
+	}
+	.grid-views button[aria-pressed=true] { background: var(--color-bg); color: var(--color-text); box-shadow: 0 1px 2px rgb(44 43 40 / .15); }
 
 	/* Même carte que celle des présents d'une session, sous le bandeau. */
 	.featured {

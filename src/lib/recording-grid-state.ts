@@ -1,5 +1,6 @@
 import type { GridV1 } from './recording-grid'
 import type { SongGridV1 } from './song-grid'
+import type { TakesGrid } from './takes-grid'
 
 /** Une analyse demandée pour une prise. */
 export type GridRun = {
@@ -42,4 +43,13 @@ export type GridState = {
 	stems_unused: boolean
 	/** Dernière proposition, si la grille enregistrée n'en vient pas déjà. */
 	proposal: GridV1 | null
+}
+
+/** Ce que rend `GET /api/songs/[id]/takes-grid` : les prises d'un morceau, et ce qu'elles ont en commun. */
+export type SongTakesState = {
+	takes: { id: number; take: number; session_date: string; state: 'ready' | 'missing' | 'failed' }[]
+	/** Analyse des prises en route. */
+	job: { done: number; total: number; stopping: boolean } | null
+	/** `null` : pas encore deux prises lues, ou une analyse est en route. */
+	common: TakesGrid | null
 }

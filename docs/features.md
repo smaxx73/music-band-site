@@ -1170,7 +1170,7 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
 - **La prise mise en avant**, en carte sous le bandeau : la prise de référence (★), sinon
   la dernière, avec sa session (type, date), sa forme d'onde, sa durée et son ▶. C'est
   celle qu'on réécoute d'abord ; son titre mène au lecteur complet
-- **Onglets** : Prises · n, Grille (voir « Grille de référence d'un morceau »), Paroles, Partitions · n, Infos. Les mots de l'appli : les
+- **Onglets** : Prises · n, Grille (voir « Grille de référence d'un morceau » et « Ce qu'on joue »), Paroles, Partitions · n, Infos. Les mots de l'appli : les
   « partitions » sont les PDF (`SongAttachments.svelte`) ; « Paroles » porte la feuille de
   répétition (carte, avec sa dernière modification) et les paroles et accords de la fiche,
   qu'elle met en page ; « Infos » relit la fiche (interprète, origine, statut, année,
@@ -3468,7 +3468,7 @@ première.
 - **Une copie, en mesures et en temps** (`song_grids`, migration 076), jamais en secondes : chaque prise a son tempo. Corriger
   la prise d'origine ne la change pas, « Mettre à jour la référence » le propose. Supprimer la prise ne l'emporte pas
 - **La lire** : onglet « Grille » du morceau (`/songs/[id]#grille`), avec la prise d'où elle vient, et de quoi la copier pour la
-  feuille de répétition. Elle ne s'y corrige pas. **Retirer** : qui l'a validée et les admins du groupe (`canDeleteGroupContent`)
+  feuille de répétition. Elle s'y établit aussi à partir de plusieurs prises, voir « Ce qu'on joue ». **Retirer** : qui l'a validée et les admins du groupe (`canDeleteGroupContent`)
 - **Comparer** : la page d'une prise dit la part de mesures semblables, que sa grille soit proposée, enregistrée ou en cours
   de correction. « Comparer » marque les mesures : **différente** (« réf. A B »), **en plus**, et à leur place celles qui
   **manquent**. « Écart suivant » y mène
@@ -3484,6 +3484,38 @@ première.
   ressemblent de 54 à 100 % selon les morceaux ; deux morceaux différents, autour de 35 %
 - Un morceau « À nommer » qui a une référence n'est plus supprimé quand sa dernière prise le quitte. Elle part avec le
   morceau, et entre dans l'archive JSON d'un groupe
+
+### Ce qu'on joue : la grille commune aux prises
+
+Une reprise a déjà sa grille. Une composition se cherche : il faut entendre ce qu'on joue, voir ce qui change d'une prise à
+l'autre, puis fixer une façon de jouer.
+
+- **Où** : onglet « Grille » du morceau (`SongTakesGrid.svelte`). Avec une référence, une bascule « Référence / Ce qu'on joue ».
+  « Analyser les prises » écoute celles qui n'ont pas de grille, une à la fois, 30 au plus, les plus récentes d'abord ; tout membre
+  la lance ou l'arrête, et on peut quitter la page. Il faut deux prises
+- **La grille commune** (`gatherTakes`, `src/lib/takes-grid.ts`) : les prises sont recalées sur l'une d'elles, dite « Structure de la
+  prise N », qui donne les mesures et les sections. À chaque mesure, la façon de jouer du plus grand nombre. Une prise partielle compte, une prise
+  jouée dans un autre ton ou comptée à moitié est ramenée aux autres. Celle qui ressemble trop peu est laissée de côté, et l'écran le dit
+- **Structure** : d'office la prise la plus proche des autres, de préférence une dont un membre a gardé la grille. Une grille corrigée
+  par un membre passe avant l'analyse de la même prise
+- **« 4 endroits où vous ne jouez pas toujours pareil »** : une autre façon de jouer ne se demande que si deux prises au moins l'ont, et
+  une sur cinq. En dessous, c'est le plus souvent une erreur de lecture. Un accord changé un temps plus tôt, une tierce qu'on n'entend pas ne se
+  demandent pas. Les passages semblables n'en font qu'un, tranché partout à la fois
+- **Pour chaque endroit** : les versions, les prises où on les entend et leurs dates — une façon de jouer abandonnée se voit là —,
+  chaque prise s'écoutant sur cet endroit seul, une mesure avant et une après. On garde, on choisit, ou l'on écrit autre chose
+  (« G7 », « G Gm »). Toute autre mesure s'ouvre de même au clic
+- **« Valider comme référence »**, une fois les sections validées : la grille devient celle du morceau, « d'après 18 prises ». Rien n'est
+  au groupe avant. Ce qui n'a pas été tranché garde la version la plus jouée, et la question le dit. Si quelqu'un a changé la
+  référence entre-temps : `409`
+- **Ce que le groupe a déjà tranché l'emporte sur le nombre** : avec une référence, ses accords et ses sections se reportent sur la
+  grille commune (`followReference`). Sections à revalider seulement si les mesures ne sont pas les mêmes
+- Les barres ne s'y corrigent pas : ouvrir la prise de structure, corriger sa grille, revenir
+- Pas de migration : `song_grids` porte la grille, sans prise d'origine, avec le nombre de prises. Les choix en cours ne se gardent pas, et
+  quitter la page le demande
+- **Ce que ça vaut**, sur deux morceaux dont la grille est écrite : « Shower of Seeds » (18 prises), accords justes 89 % en moyenne avant,
+  96 % après, dont un `Gm` lu une fois sur deux ; « Restart » (13 prises), 72 % du temps contre 81 %. Trois à cinq prises suffisent au premier, le second
+  gagne jusqu'au bout. Mais la grille commune n'annonce pas mieux une prise de plus que la plus centrale d'entre elles : son
+  intérêt est une base propre, et surtout les endroits qui divergent. Une erreur que toutes les prises partagent y reste
 
 ### Ce que ça vaut
 

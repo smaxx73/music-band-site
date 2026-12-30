@@ -18,10 +18,12 @@ export type SongGridV1 = {
 	key: string | null
 	bars: SongBar[]
 	parts: { first: number; label: string }[]
+	/** Tirée de plusieurs prises (takes-grid.ts) : combien. Absent : copie de la grille d'une seule. */
+	takes?: number
 }
 
 /** L'accord qui tient à chaque temps de la mesure. */
-function beatsOf(bar: Bar): (string | null)[] {
+export function beatsOf(bar: Bar): (string | null)[] {
 	const beats: (string | null)[] = Array.from({ length: barPulses(bar) }, () => null)
 	for (const chord of bar.chords) beats.fill(chord.symbol, pulseOf(bar, chord))
 	return beats
@@ -68,8 +70,8 @@ const pitch = (note: string) => (LETTERS[note[0]] + (note[1] === '#' ? 1 : note[
 const REST = 12
 const UNKNOWN = 13
 /** Ce que l'analyse sait entendre : une fondamentale, et une tierce ou son absence. */
-type Heard = { root: number; third: 'major' | 'minor' | null }
-function heard(symbol: string | null): Heard {
+export type Heard = { root: number; third: 'major' | 'minor' | null }
+export function heard(symbol: string | null): Heard {
 	if (symbol === null) return { root: UNKNOWN, third: null }
 	if (symbol === 'N') return { root: REST, third: null }
 	const [, note, rest] = symbol.match(/^([A-G][#b]?)(.*)$/)!
@@ -77,19 +79,19 @@ function heard(symbol: string | null): Heard {
 	return { root: pitch(note), third }
 }
 /** Une septième, une basse ou une tierce qu'on n'entend pas ne font pas un autre accord. */
-const agrees = (a: Heard, b: Heard) => a.root === UNKNOWN || b.root === UNKNOWN
+export const agrees = (a: Heard, b: Heard) => a.root === UNKNOWN || b.root === UNKNOWN
 	|| (a.root === b.root && (a.third === b.third || a.third === null || b.third === null))
 
-function transpose(symbol: string | null, by: number, flats: boolean): string | null {
+export function transpose(symbol: string | null, by: number, flats: boolean): string | null {
 	if (!by || symbol === null || symbol === 'N') return symbol
 	return symbol.replace(/(^|\/)([A-G][#b]?)/g, (_, slash: string, note: string) => slash + (flats ? FLATS : SHARPS)[(pitch(note) + by + 12) % 12])
 }
 
 // --- Recalage ---
 
-type Beat = Heard & { bar: number; pulse: number; symbol: string | null }
+export type Beat = Heard & { bar: number; pulse: number; symbol: string | null }
 /** Les temps battus : un passage libre n'a pas de mesures à comparer. */
-const beatsIn = (bars: { meter: Meter | null; beats: (string | null)[] }[]): Beat[] => bars.flatMap((bar, i) =>
+export const beatsIn = (bars: { meter: Meter | null; beats: (string | null)[] }[]): Beat[] => bars.flatMap((bar, i) =>
 	bar.meter ? bar.beats.map((symbol, pulse) => ({ ...heard(symbol), bar: i, pulse, symbol })) : [])
 
 const OPEN = 1.6
@@ -110,7 +112,7 @@ function likeness(a: Beat, b: Beat, shift: number): number {
  * Le meilleur alignement de deux suites, trous compris. Rend pour chaque temps de `a` son vis-à-vis
  * dans `b`, ou -1. Trois couches : vis-à-vis, trou dans `b`, trou dans `a` (Gotoh).
  */
-function align(a: Beat[], b: Beat[], shift: number, trace = true): { score: number; pairs: Int32Array } {
+export function align(a: Beat[], b: Beat[], shift: number, trace = true): { score: number; pairs: Int32Array } {
 	const [n, m] = [a.length, b.length]
 	const width = m + 1
 	const from = trace ? new Uint8Array((n + 1) * width) : null
@@ -169,7 +171,7 @@ function align(a: Beat[], b: Beat[], shift: number, trace = true): { score: numb
 const MAX_BEATS = 3000
 
 /** De combien de demi-tons la prise est au-dessus de la référence : la même grille, un capo plus haut. */
-function transposition(take: Beat[], song: Beat[]): number {
+export function transposition(take: Beat[], song: Beat[]): number {
 	const count = (beats: Beat[]) => {
 		const sum = new Array<number>(12).fill(0)
 		for (const { root } of beats) if (root < 12) sum[root]++
@@ -191,6 +193,8 @@ export type BarDiff = {
 	kind: 'same' | 'changed' | 'extra' | 'free'
 	/** Les accords de la référence à cet endroit, dans le ton de la prise. */
 	expected: (string | null)[]
+	/** Les mêmes, temps par temps, quand toute la mesure se retrouve. */
+	held?: (string | null)[]
 }
 export type Comparison = {
 	/** Demi-tons de la prise par rapport à la référence, de -5 à 6. */
@@ -233,7 +237,7 @@ export function compareGrids(grid: GridV1, song: SongGridV1): Comparison | null 
 		const met = beats.filter((t) => pairs[t] >= 0)
 		if (met.length * 2 < beats.length) return result.set(bar.id, { kind: 'extra', expected: [] })
 		const right = met.every((t) => near(take[t], asked, pairs[t]) && near(asked[pairs[t]], take, t))
-		result.set(bar.id, { kind: right ? 'same' : 'changed', expected: changes(met.map((t) => asked[pairs[t]].symbol)) })
+		result.set(bar.id, { kind: right ? 'same' : 'changed', expected: changes(met.map((t) => asked[pairs[t]].symbol)), ...(met.length === beats.length ? { held: beats.map((t) => asked[pairs[t]].symbol) } : {}) })
 		const head = asked[pairs[met[0]]]
 		const size = song.bars[head.bar].beats.length
 		offsets.push({ id: bar.id, beats: (((take[met[0]].pulse - head.pulse) % size) + size) % size })

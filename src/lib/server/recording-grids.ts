@@ -65,7 +65,7 @@ async function stemFiles(id: number, version: string): Promise<Record<string, st
 // --- Analyses ---
 
 /** Calculs en cours dans ce processus : ce qui est « en cours » en base sans être ici a été interrompu. */
-const running = new Map<number, AbortController>()
+const running = new Map<number, { control: AbortController; finished: Promise<void> }>()
 
 type RunRow = {
 	id: number
@@ -105,7 +105,7 @@ const publicRun = (row: RunRow): GridRun => ({
 	requested_by: row.requested_by, created_at: row.created_at
 })
 
-function proposalOf(row: RunRow): GridV1 | null {
+export function proposalOf(row: Pick<RunRow, 'params' | 'proposal'>): GridV1 | null {
 	const meter = meterFrom(row.params.meter)
 	return row.proposal && meter ? gridFromProposal(row.proposal, meter) : null
 }
@@ -174,8 +174,9 @@ export async function requestGridRun(
 	`
 	if (created) {
 		const control = new AbortController()
-		running.set(created.id, control)
-		void compute(created.id, take, pulsesOf(meter), bpm, version, params.stems, control)
+		// `compute` ne rend la main qu'à sa première attente : l'entrée est posée avant qu'il ne la retire.
+		const finished = compute(created.id, take, pulsesOf(meter), bpm, version, params.stems, control)
+		running.set(created.id, { control, finished })
 	}
 	const run = await lastRun(take.id)
 	return run ? { ok: true, value: { run: publicRun(run), created: !!created } } : fail(500, 'Analyse introuvable.')
@@ -219,13 +220,16 @@ async function compute(runId: number, take: AudioTake, count: number, bpm: numbe
 	}
 }
 
+/** Attend qu'une analyse en route se termine, d'une façon ou d'une autre. */
+export const gridRunFinished = (runId: number): Promise<void> => running.get(runId)?.finished ?? Promise.resolve()
+
 /** Arrête un calcul, en file comme en cours. Tout membre : la file est commune. */
 export async function cancelGridRun(recordingId: number, runId: number): Promise<boolean> {
 	const [row] = await sql`
 		UPDATE recording_grid_runs SET state = 'cancelled', finished_at = now()
 		WHERE id = ${runId} AND recording_id = ${recordingId} AND state IN ('queued', 'running') RETURNING id
 	`
-	running.get(runId)?.abort()
+	running.get(runId)?.control.abort()
 	return !!row
 }
 

@@ -10,12 +10,14 @@
 	import type { BarDiff, Comparison } from '$lib/song-grid'
 	import { formatTimecode } from '$lib/youtube'
 
-	let { grid, time = -1, comparison = null, selected = null, short = false, loopId = null, onpick, onloop }: {
+	let { grid, time = -1, comparison = null, notes = null, selected = null, short = false, loopId = null, onpick, onloop }: {
 		grid: GridV1
 		/** Position de lecture, en secondes. */
 		time?: number
 		/** Écarts avec la référence du morceau, à marquer sur les mesures. */
 		comparison?: Comparison | null
+		/** Un mot sous les accords d'une mesure, qui la signale : ce que d'autres prises y jouent. */
+		notes?: ReadonlyMap<string, string> | null
 		/** Mesure ouverte dans l'éditeur. */
 		selected?: string | null
 		/** Moins haute : un panneau de retouche tient dessous. */
@@ -87,6 +89,7 @@
 				{@const i = first + k}
 				{@const diff = comparison?.bars.get(bar.id)}
 				{@const hole = holes.get(bar.id)}
+				{@const note = notes?.get(bar.id)}
 				{#if hole}
 					<p class="hole">{hole.length > 1 ? `${hole.length} mesures de la référence absentes` : 'Une mesure de la référence absente'} :
 						<span>{hole.slice(0, LISTED).map((chords) => chords.map(showChord).join(' ')).join(' | ')}{hole.length > LISTED ? ' …' : ''}</span></p>
@@ -97,13 +100,13 @@
 					role={onpick ? undefined : 'img'}
 					class="bar"
 					class:free={!bar.meter}
-					class:differs={diff?.kind === 'changed' || diff?.kind === 'extra'}
+					class:differs={diff?.kind === 'changed' || diff?.kind === 'extra' || !!note}
 					class:opens={bar.meter && i > first && !grid.bars[i - 1].meter}
 					class:uncertain={bar.timing === 'uncertain'}
 					class:selected={selected === bar.id}
 					data-rank={i}
 					aria-current={i === current ? 'true' : undefined}
-					aria-label={`${numbers[i] ? `Mesure ${numbers[i]}${oddMeter(bar) ? `, à ${oddMeter(bar)}` : ''}` : 'Passage libre'} : ${spoken(bar)}${onpick ? `, à ${formatTimecode(bar.start_ms / 1000)}` : ''}${needsReview(bar) ? ', à vérifier' : ''}${spokenDiff(diff)}`}
+					aria-label={`${numbers[i] ? `Mesure ${numbers[i]}${oddMeter(bar) ? `, à ${oddMeter(bar)}` : ''}` : 'Passage libre'} : ${spoken(bar)}${onpick ? `, à ${formatTimecode(bar.start_ms / 1000)}` : ''}${needsReview(bar) ? ', à vérifier' : ''}${spokenDiff(diff)}${note ? `, ${note}` : ''}`}
 					title={onpick ? formatTimecode(bar.start_ms / 1000) : undefined}
 					onclick={onpick && (() => onpick(bar))}
 				>
@@ -114,6 +117,7 @@
 						{/each}
 						{#if diff?.kind === 'changed'}<span class="expected">réf. {diff.expected.map(showChord).join(' ')}</span>
 						{:else if diff?.kind === 'extra'}<span class="expected">en plus</span>{/if}
+						{#if note}<span class="expected">{note}</span>{/if}
 					</span>
 				</svelte:element>
 			{/each}

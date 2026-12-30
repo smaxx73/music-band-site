@@ -17,6 +17,12 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Aucune migration. Reconstruire l'image de l'application.
+
+- **Ce qu'on joue, d'une prise à l'autre** — dans l'onglet « Grille » d'un morceau, BandStash écoute toutes ses prises, en tire la
+  grille qu'elles ont en commun, et montre les endroits où vous ne jouez pas toujours pareil. Écoutez chaque version d'un clic,
+  choisissez, et validez le résultat comme grille de référence.
+
 ## [4.1.0] — 2026-12-29
 
 Appliquer `migrations/077_recording_stems.sql`, puis reconstruire l'image de l'application. Prévoir 2,8 Go de mémoire libre sur le

@@ -6,9 +6,11 @@
 	} from '$lib/recording-grid'
 	import { formatTimecode } from '$lib/youtube'
 
-	let { grid, time, onchange, onlisten }: {
+	let { grid, time, addable = true, onchange, onlisten }: {
 		grid: GridV1
 		time: number
+		/** Là où la grille se corrige aussi mesure par mesure. */
+		addable?: boolean
 		onchange: (next: GridV1) => void
 		onlisten: (seconds: number) => void
 	} = $props()
@@ -40,7 +42,7 @@
 		{:else}
 			<strong>{spans.length ? 'Toutes les sections sont validées' : 'Aucune section'}</strong>
 		{/if}
-		<p>Écoute le début de chacune, corrige son nom ou sa place, puis valide. Pour en ajouter une, passe par « Mesures ».</p>
+		<p>Écoute le début de chacune, corrige son nom ou sa place, puis valide.{addable ? ' Pour en ajouter une, passe par « Mesures ».' : ''}</p>
 	</div>
 	<ul>
 		{#each spans as part (part.id)}

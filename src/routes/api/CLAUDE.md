@@ -34,6 +34,7 @@ api/songs/+server.ts
 api/songs/[id]/+server.ts
 api/songs/[id]/cover/+server.ts
 api/songs/[id]/grid/+server.ts
+api/songs/[id]/takes-grid/+server.ts
 api/songs/[id]/attachments/+server.ts
 api/songs/[id]/attachments/[attachmentId]/+server.ts
 api/score-documents/+server.ts
@@ -223,9 +224,15 @@ tant qu'elle n'existe pas. Passer par `src/lib/server/recording-stems.ts`.
 
 La **grille de référence** d'un morceau (`api/songs/[id]/grid`) est groupe-scopée. `GET` la rend (`SongReference`, `null` sans).
 `POST` (`{ recording_id, revision }`) y copie la grille enregistrée de cette prise, tout membre : `404` si elle n'en a pas ou est
-d'un autre morceau, `409` si sa révision a changé, `400` s'il reste des sections à valider. `DELETE` la retire
+d'un autre morceau, `409` si sa révision a changé, `400` s'il reste des sections à valider. Ou, tirée
+de plusieurs prises, `{ document, takes, replaces }` : la grille, le nombre de prises, et le `validated_at` de la référence qu'on voyait
+(`null` sans), `409` si elle a changé. `DELETE` la retire
 (`canDeleteGroupContent` sur qui l'a validée, `403` sinon). `GET /api/recordings/[id]/grid` la rend aussi (`reference`). Passer
 par `src/lib/server/song-grids.ts`.
+
+La **grille commune aux prises** d'un morceau (`api/songs/[id]/takes-grid`), tout membre. `GET` rend un `SongTakesState`
+(`src/lib/recording-grid-state.ts`) et ne lance rien ; `?base=` choisit la prise qui donne la structure. `POST` analyse les prises qui
+n'ont pas de grille (`202`, `200` si rien ne manque), `DELETE` l'arrête. Passer par `src/lib/server/song-takes.ts`.
 
 Une **écoute** (`POST /api/recordings/[id]/listens`, sans corps) est envoyée par le lecteur
 partagé quand 30 s d'une prise ont été lues (`src/lib/listen-meter.ts`). Tout membre, pour une

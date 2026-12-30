@@ -28,6 +28,7 @@ src/
 │   │   ├── recording-stems.ts # pistes séparées d'une prise : demande, état, retrait (calcul : scripts/music/separate.py ;
 │   │   │                  #   découpage et réglages : src/lib/stems.ts ; écoute : src/lib/stem-mixer.svelte.ts)
 │   │   ├── song-grids.ts  # grille de référence d'un morceau : validation, lecture, retrait (comparaison : src/lib/song-grid.ts)
+│   │   ├── song-takes.ts  # grille commune aux prises d'un morceau : analyses manquantes, état (calcul : src/lib/takes-grid.ts)
 │   │   ├── listens.ts     # écoutes d'une prise : enregistrement (lectures par membre et par jour),
 │   │   │                  #   nombre d'auditeurs, détail pour /group/listens (seuil : src/lib/listen-meter.ts)
 │   │   ├── upload-stream.ts # réception multipart d'un fichier audio (prise ou import)
@@ -205,6 +206,7 @@ src/
 │       ├── TakeGrid.svelte        # grille d'une prise : demander l'analyse, lire, corriger, enregistrer
 │       ├── GridReference.svelte   # la grille d'une prise face à la référence du morceau : valider, comparer
 │       ├── SongReferenceGrid.svelte # onglet « Grille » d'un morceau : sa référence, en lecture
+│       ├── SongTakesGrid.svelte   # « Ce qu'on joue » : grille commune aux prises, endroits qui diffèrent, validation
 │       ├── RecordingGrid.svelte   # la grille affichée : mesures par quatre, sections, mesure en cours
 │       ├── GridStructure.svelte   # frise du morceau, une bande par section, proposée ou validée
 │       ├── GridSections.svelte    # sections à valider : écouter, nommer, déplacer, confirmer avec les semblables
