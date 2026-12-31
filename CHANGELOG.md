@@ -17,6 +17,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [4.4.0] — 2026-12-31
+
 Appliquer `migrations/080_analysis_sweeps.sql`, puis reconstruire l'image de l'application.
 
 - **Relire toutes les prises depuis l'administration** — « Analyses des prises » permet aux administrateurs de BandStash de refaire les accords, le tempo
