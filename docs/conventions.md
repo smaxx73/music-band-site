@@ -223,7 +223,8 @@ src/
 │       ├── SheetVersions.svelte   # versions précédentes d'une feuille de répétition : liste, à relire
 │       ├── GuitarShapes.svelte    # atelier d'une feuille : ses accords et leur position à la guitare
 │       ├── ChordEditor.svelte     # corriger un accord d'une feuille : nom, position, pour lui seul ou pour tous
-│       │                          #   (« Jouer » et atelier ; réécriture : src/lib/chord-correction.ts)
+│       │                          #   (« Jouer » et atelier ; réécriture : src/lib/chord-correction.ts, décalage des
+│       │                          #   paroles : src/lib/line-shift.ts)
 │       ├── GuitarNeck.svelte      # un manche à toucher, note à note (nom des notes : src/lib/chord-names.ts)
 │       ├── RecordingGrid.svelte   # la grille affichée : mesures par quatre, sections, mesure en cours (prise, référence, feuille)
 │       ├── GridStructure.svelte   # frise du morceau, une bande par section, proposée ou validée

@@ -48,7 +48,7 @@ const SHARE = .2
 /** Une prise, temps par temps. `at` : l'instant de chacun ; `pace` : la durée habituelle d'un temps. */
 export type Take = { id: number; saved: boolean; grid: GridV1; beats: Beat[]; at: number[]; pace: number }
 
-const median = (values: number[]) => [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0
+export const median = (values: number[]) => [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0
 
 export function readTake({ id, grid, saved }: TakeGridInput): Take {
 	const beats = beatsIn(grid.bars.map((bar) => ({ meter: bar.meter, beats: beatsOf(bar) })))

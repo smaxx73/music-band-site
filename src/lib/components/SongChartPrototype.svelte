@@ -548,6 +548,13 @@ K:D
 		if (await saveAsked()) toReading()
 	}
 
+	/** Les paroles viennent d'être posées à l'estime : c'est en écoutant qu'on voit si elles tombent juste. */
+	async function saveAndListen() {
+		if (!(await saveAsked())) return
+		leaving = true
+		void goto(`/songs/${songId}/jouer?corriger`, { replaceState: true })
+	}
+
 	// --- À deux sur la même feuille ---
 
 	const conflictGap = $derived(conflict ? sheetGap({ manifest: blocks, contents: blockContent }, conflict) : 0)
@@ -1194,7 +1201,12 @@ K:D
 				<SheetStart {songId} initialLyrics={currentLyrics} fresh={!documentId} bind:touched={startTouched} onwrite={writeStart} onskip={skipStart} />
 			{/key}
 		{:else}
-		{#if startMessage}<p class="message-info start-message" role="status">{startMessage}</p>{/if}
+		{#if startMessage}
+			<div class="message-info choice" role="status">
+				<p>{startMessage}</p>
+				{#if measured?.beats.length}<button class="btn btn-secondary btn-sm" onclick={saveAndListen} disabled={saving || !!conflict}><Icon name="headphones" /> Enregistrer et relire en écoutant</button>{/if}
+			</div>
+		{/if}
 		<div class="workspace">
 			<aside class="block-list" aria-label="Blocs de la feuille">
 				<div class="list-heading"><h2>Blocs</h2><span>{blocks.length}</span></div>
@@ -1304,7 +1316,6 @@ K:D
 	button:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
 	input, select { border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: .4rem .5rem; color: var(--color-text); background: var(--color-bg); font: inherit; text-transform: none; letter-spacing: normal; }
 
-	.start-message { margin-bottom: 1rem; }
 	.choice { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; } .choice p { flex: 1 1 100%; }
 	.versions-link { margin-left: auto; font-size: var(--text-sm); }
 

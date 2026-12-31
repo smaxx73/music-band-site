@@ -50,7 +50,19 @@ export async function practiceLoss(songId: number, before: SheetContent, after: 
 	return sheetLoss(was, now, current && { take: current.take, before: timing, after: next })
 }
 
-export async function practiceTake(songId: number, sheet: MeasuredSheet, wanted: number | 'none' | null): Promise<{
+/** Pour relire une feuille à l'oreille : la prise qu'elle suit le mieux, et non la dernière. */
+async function closestTake(sheet: MeasuredSheet, rows: Awaited<ReturnType<typeof takesOf>>): Promise<number | null> {
+	let best: { id: number; match: number } | null = null
+	for (const { id, grid } of await gridsOf(rows)) {
+		const match = followTake(sheet, grid)?.match ?? 0
+		if (match > (best?.match ?? 0)) best = { id, match }
+		// Une vingtaine de millisecondes par prise : laisser passer les autres requêtes.
+		await new Promise((done) => setImmediate(done))
+	}
+	return best?.id ?? null
+}
+
+export async function practiceTake(songId: number, sheet: MeasuredSheet, wanted: number | 'none' | 'closest' | null): Promise<{
 	takes: PracticeTake[]
 	current: PracticeTake | null
 	timing: TakeTiming | null
@@ -60,7 +72,8 @@ export async function practiceTake(songId: number, sheet: MeasuredSheet, wanted:
 		SELECT id FROM recordings WHERE song_id = ${songId} AND status = 'Référence' AND file_path IS NOT NULL ORDER BY id DESC LIMIT 1
 	`
 	// La prise demandée, sinon celle de référence, sinon la plus récente qu'on sache suivre, sinon aucune.
-	const row = wanted === 'none' ? null : rows.find((take) => take.id === wanted)
+	const closest = wanted === 'closest' ? await closestTake(sheet, rows.filter(ready)) : null
+	const row = wanted === 'none' ? null : rows.find((take) => take.id === (closest ?? wanted))
 		?? rows.find((take) => take.id === reference?.id && ready(take))
 		?? rows.find(ready) ?? null
 	const [read] = row && ready(row) ? await gridsOf([row]) : []

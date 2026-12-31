@@ -123,6 +123,12 @@ test('un pont sauté, un autre ton, un tempo compté à moitié', () => {
 	const sheet = read(SONG)
 	const cut = followTake(sheet, take([...PLAYED.slice(0, 13), ...PLAYED.slice(17)]))
 	assert.deepEqual(cut.played, [true, true, true, false, true])
+	assert.deepEqual(cut.loose, [false, false, false, false, false])
+	// Joué, mais sans pulsation nette : la prise lui laisse son temps, elle ne l'a pas sauté.
+	const whole = take(PLAYED)
+	const free = followTake(sheet, { ...whole, bars: whole.bars.map((bar, i) => (i >= 13 && i < 17 ? { ...bar, meter: null } : bar)) })
+	assert.deepEqual(free.played, [true, true, true, false, true])
+	assert.deepEqual(free.loose, [false, false, false, true, false])
 	const up = { Bm: 'C#m', D: 'E', G: 'A', Em: 'F#m', C: 'D' }
 	const high = followTake(sheet, take(PLAYED.map((bar) => Array.isArray(bar) ? bar.map((c) => up[c]) : up[bar])))
 	assert.equal(high.shift, 2)

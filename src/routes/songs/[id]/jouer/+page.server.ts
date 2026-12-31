@@ -23,6 +23,8 @@ export const load: PageServerLoad = async ({ locals, params, url, cookies, isDat
 	}
 	const wanted = url.searchParams.get('prise') ?? ''
 	const { saved, sheet } = await practiceSheet(id)
-	const practice = sheet?.beats.length ? await practiceTake(id, sheet, wanted === 'aucune' ? 'none' : validId(wanted)) : null
+	const practice = sheet?.beats.length ? await practiceTake(id, sheet, wanted === 'aucune' ? 'none' : validId(wanted) ?? (url.searchParams.has('corriger') ? 'closest' : null)) : null
+	// La prise choisie reste la même d'une correction à l'autre : elle passe dans l'adresse.
+	if (!wanted && practice?.current && url.searchParams.has('corriger')) redirect(302, `/songs/${id}/jouer?prise=${practice.current.id}&corriger`)
 	return { song: { ...song }, saved, sheet, practice }
 }

@@ -1503,6 +1503,8 @@ une feuille qui ne l'est pas (`/songs/[id]/partition?modifier&grille`) : des par
   - Accords du texte retrouvés dans les mesures : ils restent sur leur syllabe. Sinon la ligne est écrite sous ses mesures
   - Les accords sont toujours ceux de la grille, et les titres ceux du texte
   - Trop de lignes pour les mesures : les paroles restent dans leur propre bloc
+- **Relire à l'oreille** : « Enregistrer et relire en écoutant » ouvre « Jouer » en correction (`?corriger`), sur la prise que la feuille suit
+  le mieux, et non la dernière. C'est là que les paroles se décalent, voir « Corriger »
 - **Rien n'est enregistré** avant « Enregistrer ». Les mini-partitions restent, à la suite ; l'ancienne feuille rejoint les versions précédentes
 - **Ce que ça vaut**, sur deux morceaux : « Shower of Seeds », dont la feuille est écrite, 24 lignes sur 35 à la bonne mesure et 33 à
   une près avec les titres, 18 et 26 sans eux ; sur « Restart », les couplets qui portent leurs accords tombent juste, le pont et le
@@ -1516,7 +1518,9 @@ une feuille qui ne l'est pas (`/songs/[id]/partition?modifier&grille`) : des par
 - **Toute prise audio du morceau** se choisit en tête ; en changer garde l'endroit du morceau. D'office : celle demandée (`?prise=`),
   sinon la prise de référence, sinon la plus récente dont la grille est connue, sinon aucune
 - **Prise sans grille** : « Caler cette prise » lance son analyse. **Trop différente de la feuille** (sous 62 % de ressemblance) : l'écran
-  le dit et ne suit pas. **Jouée dans un autre ton** : les accords s'écrivent dans le sien. Une section qu'elle ne joue pas est grisée
+  le dit et ne suit pas. **Jouée dans un autre ton** : les accords s'écrivent dans le sien. Une section qu'elle ne joue pas est grisée, comme un passage
+  où rien ne bat assez nettement pour la suivre (`loose`) : l'écran dit lequel des deux. Ces temps-là ne s'estiment pas, l'essai donnait souvent deux
+  mesures d'erreur
 - **Toucher une ligne** la joue, avec sa levée ; toucher une section, dans la frise du bas, y va. **Section en boucle**, vitesse de 100 à
   50 % (rendue à la normale en partant), ← → d'une ligne à l'autre. Faire défiler soi-même suspend le suivi,
   « Revenir à la lecture » le reprend
@@ -1567,7 +1571,16 @@ une feuille qui ne l'est pas (`/songs/[id]/partition?modifier&grille`) : des par
     fenêtre dit lequel. Les paroles restent. Le seul accord d'une partie ne se retire pas
   - Une feuille modifiée entre-temps par un autre membre n'est jamais écrasée : la page la recharge, et l'on recommence
   - Prise jouée dans un autre ton : la fenêtre est dans le ton de la feuille, et le dit
-  - Ni les paroles, ni les mesures ne se changent là : c'est l'atelier
+- **Décaler des paroles** (`shiftLine`, `src/lib/line-shift.ts`, testé) : la double flèche d'une ligne, puis « Plus tôt » / « Plus tard » (← →),
+  une mesure à la fois, « Avec la suite de cette partie » d'office
+  - **La musique ne bouge pas** : mêmes mesures, mêmes accords, aux mêmes temps. Les mots changent de mesure, et ceux posés sur une
+    syllabe gardent leur découpe
+  - **On écoute avant de valider** : la feuille affichée suit chaque appui, même pendant la lecture. Rien n'est au groupe avant « Valider
+    pour le groupe » ; « Défaire » ensuite, comme pour un accord
+  - Le titre d'une partie suit sa première ligne. Une ligne garde au moins une mesure ; un refrain rappelé par `{chorus}` se décale à
+    tous ses passages, sans déborder sur la partie d'avant
+  - Pas en affichage « Grille », qui ne montre pas les paroles
+- Ni les mots, ni les mesures ne se changent là : c'est l'atelier
 - **On y arrive** par « Jouer », dans l'onglet « Feuille » du morceau, et par « Jouer avec » dans le bandeau du
   lecteur d'une prise, si la feuille est en mesures (`hasMeasuredSheet`, `src/lib/server/practice.ts`). Sinon, l'écran mène à la
   grille des prises, d'où l'écrire

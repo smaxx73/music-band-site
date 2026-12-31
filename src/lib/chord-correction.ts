@@ -25,7 +25,7 @@ export type Span = {
 	cut?: number
 }
 
-const bracket = (symbol: string) => `[${symbol === 'N' ? 'N.C.' : symbol}]`
+export const bracket = (symbol: string) => `[${symbol === 'N' ? 'N.C.' : symbol}]`
 const place = ({ block, from }: ChordMark) => `${block}:${from}`
 const chordsOf = (sheet: MeasuredSheet): SheetChord[] => sheet.sections.flatMap((section) => section.lines.flatMap((line) => line.chords))
 const isWritten = (mark: ChordMark) => mark.from < mark.to
@@ -56,10 +56,10 @@ export function nearestWord(text: string, part: number): number {
 }
 
 /** Un accord dans une mesure : ses temps, son crochet et ses paroles. */
-type Part = { start: number; end: number; name: string; text: string }
+export type Part = { start: number; end: number; name: string; text: string }
 
 /** `held` tenait depuis avant. `null` : la mesure porte plus d'accords que de temps. */
-function readCell(cell: string, pulses: number, held: string): { lead: string; parts: Part[] } | null {
+export function readCell(cell: string, pulses: number, held: string): { lead: string; parts: Part[] } | null {
 	const [lead, ...bits] = cell.split(/\[([^\]]*)\]/)
 	const count = bits.length / 2
 	if (count > pulses) return null
@@ -75,7 +75,7 @@ function readCell(cell: string, pulses: number, held: string): { lead: string; p
 	}
 	return { lead, parts }
 }
-function writeCell(lead: string, parts: Part[], pulses: number): string {
+export function writeCell(lead: string, parts: Part[], pulses: number): string {
 	const even = spread(parts.map((_, k) => String(k)), pulses).every((k, at) => at >= parts[Number(k)].start && at < parts[Number(k)].end)
 	// À parts inégales, un crochet par temps ; les paroles vont au premier.
 	return lead + parts.map(({ start, end, name, text }) => name + text + (even ? '' : name.repeat(end - start - 1))).join('')

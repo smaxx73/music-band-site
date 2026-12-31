@@ -2,7 +2,7 @@
 	« Jouer » : la feuille de répétition en pleine fenêtre, instrument en main. Le même écran avec une prise ou sans.
 	- Avec une prise, paroles et accords s'allument au temps où le groupe les a joués.
 	- Sans prise, une feuille en mesures avance au tempo du morceau ; une autre défile sur sa durée.
-	« Corriger » change un accord dans la feuille elle-même, pour tout le groupe.
+	« Corriger » change un accord, ou décale des paroles, dans la feuille elle-même, pour tout le groupe.
 -->
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte'
@@ -21,7 +21,8 @@
 	import RecordingGrid from '$lib/components/RecordingGrid.svelte'
 	import SheetText from '$lib/components/SheetText.svelte'
 	import { formatDateOnly } from '$lib/date'
-	import { lineText, sheetGrid, type MeasuredSheet, type SheetChord, type SheetLine } from '$lib/measured-sheet'
+	import { shiftLine } from '$lib/line-shift'
+	import { lineText, readMeasuredSheet, sheetGrid, type MeasuredSheet, type SheetChord, type SheetLine } from '$lib/measured-sheet'
 	import { Metronome, type Pulse } from '$lib/metronome.svelte'
 	import { player } from '$lib/player.svelte'
 	import { FOLLOWS, type SheetLoss, type TakeTiming } from '$lib/practice'
@@ -37,7 +38,7 @@
 
 	type Take = { id: number; take: number; session_date: string; duration_s: number | null; ready: boolean }
 
-	let { song, saved, sheet, practice }: {
+	let { song, saved, sheet: read, practice }: {
 		song: { id: number; title: string; cover_version: number | null; tempo_bpm: number | null; reference_duration_s: number | null; has_takes: boolean }
 		/** La version de la feuille qu'on lit ; `null` : pas de feuille. */
 		saved: (SheetContent & { id: number; revision: number }) | null
@@ -47,6 +48,10 @@
 
 	// --- La feuille ---
 
+	/** Des paroles qu'on décale, à l'essai : la ligne, dans la feuille enregistrée, et de combien de mesures. */
+	let shifting = $state.raw<{ section: number; rank: number; bar: number; text: string; last: boolean; by: number; rest: boolean; sheet: MeasuredSheet } | null>(null)
+	/** La feuille lue : celle du groupe, ou l'essai en cours. La musique est la même, le suivi de la prise aussi. */
+	const sheet = $derived(shifting?.sheet ?? read)
 	/** Écrite en mesures ou non : la page recrée l'écran si cela change. */
 	const measured = untrack(() => !!sheet?.beats.length)
 	const sources = $derived(saved?.manifest.filter((block) => block.type === 'chordpro').map((block) => saved!.contents[block.id] ?? ''))
@@ -290,7 +295,7 @@
 
 	let back = $state<BackLink>({ href: '', label: 'Morceau', fromHistory: false })
 	afterNavigate(({ from }) => {
-		if (from?.url.pathname !== page.url.pathname) back = backLinkFrom(from?.url, { href: `/songs/${song.id}`, label: 'Morceau' })
+		if (from?.url.pathname !== page.url.pathname) back = backLinkFrom(from?.url.pathname.endsWith('/partition') ? null : from?.url, { href: `/songs/${song.id}#feuille`, label: 'Morceau' })
 	})
 	function leave(event: MouseEvent) {
 		if (!back.fromHistory || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -303,9 +308,9 @@
 	}
 	const home = $derived(back.href || `/songs/${song.id}#feuille`)
 
-	// --- Corriger un accord ---
+	// --- Corriger un accord, décaler des paroles ---
 
-	let fixing = $state(false)
+	let fixing = $state(untrack(() => measured && page.url.searchParams.has('corriger')))
 	let editing = $state<{ chord: SheetChord; section: number } | null>(null)
 	/** On fait entendre un accord dans la prise : s'arrêter là. */
 	let until = $state<number | null>(null)
@@ -314,7 +319,7 @@
 	let question = $state<{ message: string; answer: (sure: boolean) => void } | null>(null)
 	/** La dernière correction, et la feuille d'avant. */
 	let done = $state<{ said: string; before: SheetSource; revision: number } | null>(null)
-	const STALE = 'Quelqu’un vient de modifier la feuille : la voici à jour. Vérifie l’accord, puis recommence.'
+	const STALE = 'Quelqu’un vient de modifier la feuille : la voici à jour. Vérifie l’endroit, puis recommence.'
 
 	function open(chord: SheetChord, section: number) {
 		if (playing) pause()
@@ -369,18 +374,54 @@
 
 	/** Récrit la feuille du groupe, à partir de la version qu'on a sous les yeux. */
 	async function change(edit: (sources: string[]) => string[] | null, said: string) {
-		if (!editing || !sheet || busy) return
+		if (!(editing || shifting) || !sheet || busy) return
 		busy = true
 		trouble = null
 		try {
 			const written = await rewriteSheet(saved!, song.id, edit, sure)
 			if (written === 'stale') trouble = STALE
 			else if (written !== 'given-up') done = { said, ...written }
-			if (trouble || done) { close(); await invalidateAll() }
+			if (trouble || done) { close(); await invalidateAll(); shifting = null }
 		} catch (error) {
 			trouble = error instanceof Error ? error.message : 'Le serveur ne répond pas.'
 		} finally { busy = false }
 	}
+	// Décaler s'essaie avant de s'enregistrer : la feuille bouge aussitôt, la prise continue, on écoute si ça tombe juste.
+	function startShift(index: number) {
+		const { line, section } = lines[index]
+		trouble = done = null
+		const rank = sheet!.sections[section].lines.indexOf(line)
+		const last = !sheet!.sections[section].lines.slice(rank + 1).some(lineText)
+		shifting = { section, rank, last, bar: sheet!.bars.indexOf(line.from), text: lineText(line), by: 0, rest: !last, sheet: read! }
+	}
+	function tryShift(by: number, rest: boolean): MeasuredSheet | null {
+		const moved = sources && shifting && shiftLine(sources, read!, shifting, { by, rest })
+		if (!moved) return null
+		return readMeasuredSheet(saved!.manifest.filter((block) => block.type === 'chordpro').map(({ label }, i) => ({ label, source: moved[i] })))
+	}
+	function setShift(by: number, rest = shifting!.rest) {
+		const next = tryShift(by, rest)
+		if (next) shifting = { ...shifting!, by, rest, sheet: next }
+	}
+	const canShift = $derived({
+		earlier: !!shifting && !!tryShift(shifting.by - 1, shifting.rest), later: !!shifting && !!tryShift(shifting.by + 1, shifting.rest),
+		other: !!shifting && !!tryShift(shifting.by, !shifting.rest)
+	})
+	/** La ligne décalée, à sa place du moment. */
+	const shifted = $derived(shifting ? lines.findIndex(({ line }) => line.from === sheet!.bars[shifting!.bar + shifting!.by] && !!lineText(line)) : -1)
+	/** La prise dit quand elle commence. Sinon l'écoute partirait d'ailleurs, et tromperait. */
+	const shiftHeard = $derived.by(() => {
+		const from = lines[shifted]?.line.from
+		return from !== undefined && times.some(({ beat }) => beat >= from && beat < from + 2)
+	})
+	const bars = (n: number) => `${n} mesure${n > 1 ? 's' : ''}`
+	const shiftLabel = $derived(!shifting?.by ? 'À sa place d’origine' : `${bars(Math.abs(shifting.by))} plus ${shifting.by > 0 ? 'tard' : 'tôt'}`)
+	function keepShift() {
+		const { section, rank, text, by, rest } = shifting!
+		if (playing) pause()
+		void change((sources) => shiftLine(sources, read!, { section, rank }, { by, rest }), `« ${text} »${rest ? ' et la suite' : ''} : ${bars(Math.abs(by))} plus ${by > 0 ? 'tard' : 'tôt'}`)
+	}
+
 	async function undo() {
 		if (!done || busy) return
 		busy = true
@@ -512,7 +553,7 @@
 
 	function onkeydown(event: KeyboardEvent) {
 		const target = event.target as HTMLElement
-		if (editing || question || event.ctrlKey || event.metaKey || event.altKey || target.closest('select, input, textarea')) return
+		if (editing || question || busy || event.ctrlKey || event.metaKey || event.altKey || target.closest('select, input, textarea')) return
 		const forward = event.key === 'ArrowRight' || event.key === 'PageDown'
 		if (event.key === ' ') {
 			if (target.closest('button, a, summary')) return
@@ -520,11 +561,15 @@
 			if (!event.repeat && saved) toggle()
 		} else if (event.key === 'Escape') {
 			if (settings) settings = false
+			else if (shifting) shifting = null
 			else if (fixing) stopFixing()
 			else quit()
 		} else if (event.key === '+' || event.key === '=') zoom(1)
 		else if (event.key === '-') zoom(-1)
-		else if (timing && event.key.startsWith('Arrow') && (forward || event.key === 'ArrowLeft')) {
+		else if (shifting && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+			event.preventDefault()
+			setShift(shifting.by + (forward ? 1 : -1))
+		} else if (timing && event.key.startsWith('Arrow') && (forward || event.key === 'ArrowLeft')) {
 			event.preventDefault()
 			toLine(Math.max(0, Math.min(lines.length - 1, current + (forward ? 1 : -1))))
 		} else if (forward || event.key === 'ArrowLeft' || event.key === 'PageUp') {
@@ -535,7 +580,7 @@
 	}
 	function stopFixing() {
 		fixing = false
-		done = trouble = null
+		done = trouble = shifting = null
 	}
 	// Touché à la souris ou au doigt, un bouton rend la barre d'espace à la lecture ; atteint au clavier, il la garde.
 	function onclick(event: MouseEvent) {
@@ -574,7 +619,7 @@
 		{#if line.pickup.trim()}<span class="chord pickup"><span class="name">&nbsp;</span><span class="ticks"></span><span class="sung">{line.pickup}</span></span>{/if}
 		{#each line.chords as chord, k}
 			{@const now = here && beat >= chord.at && beat < chord.at + chord.beats}
-			{#if fixing}<button type="button" class="chord" class:now style:--n={chord.beats} onclick={() => open(chord, lines[index].section)}>{@render chordCell(line, k, here)}</button>
+			{#if fixing}<button type="button" class="chord" class:now style:--n={chord.beats} disabled={!!shifting} onclick={() => open(chord, lines[index].section)}>{@render chordCell(line, k, here)}</button>
 			{:else}<span class="chord" class:now style:--n={chord.beats}>{@render chordCell(line, k, here)}</span>{/if}
 		{/each}
 	</span>
@@ -583,9 +628,12 @@
 
 {#snippet sheetLine(line: SheetLine, index: number)}
 	{@const here = index === current}
-	{@const looks = ['line', { here, past: index < current, bare: !lineText(line) }]}
+	{@const looks = ['line', { here, past: index < current, bare: !lineText(line), shifted: index === shifted }]}
 	<!-- En correction, ce sont les accords qui se touchent, plus la ligne. -->
-	{#if fixing}<div class={looks} aria-current={here ? 'true' : undefined} {@attach (node) => { rows[index] = node }}>{@render lineCells(line, index, here)}</div>
+	{#if fixing}<div class={looks} aria-current={here ? 'true' : undefined} {@attach (node) => { rows[index] = node }}>
+			<div class="cells">{@render lineCells(line, index, here)}</div>
+			{#if lineText(line) && !shifting}<button type="button" class="btn btn-secondary btn-sm mover" onclick={() => startShift(index)} title="Faire commencer ces paroles plus tôt ou plus tard" aria-label="Décaler « {lineText(line)} »"><Icon name="arrows-horizontal" /></button>{/if}
+		</div>
 	{:else}<button type="button" class={looks} aria-current={here ? 'true' : undefined} disabled={!led} onclick={() => toLine(index, true)} {@attach (node) => { rows[index] = node }}>{@render lineCells(line, index, here)}</button>{/if}
 {/snippet}
 
@@ -655,7 +703,7 @@
 				{@const first = lines.findIndex((item) => item.section === s)}
 				{@const count = barsIn(part.from, part.to)}
 				<section class={[partTint(part.name), { skipped: !isPlayed(s) }]}>
-					<h2><b>{part.name}</b> {count} mesure{count > 1 ? 's' : ''}{isPlayed(s) ? '' : ' · pas jouée dans cette prise'}</h2>
+					<h2><b>{part.name}</b> {count} mesure{count > 1 ? 's' : ''}{isPlayed(s) ? '' : timing?.loose[s] ? ' · pulsation trop libre dans cette prise pour la suivre ici' : ' · pas jouée dans cette prise'}</h2>
 					{#if !part.lines.some(lineText)}<p class="instrumental">Instrumental</p>{/if}
 					{#each part.lines as line, k}{@render sheetLine(line, first + k)}{/each}
 				</section>
@@ -664,10 +712,27 @@
 		</div>
 	</div>
 
-	{#if fixing || done || trouble}
+	{#if shifting}
+		<div class="fix" role="group" aria-label="Décaler les paroles">
+			<div class="inner shift">
+				<p class="what"><strong>« {shifting.text} »</strong> <span aria-live="polite">{shiftLabel}</span></p>
+				<div class="moves">
+					<button class="btn btn-secondary" onclick={() => setShift(shifting!.by - 1)} disabled={!canShift.earlier || busy}><Icon name="chevron-left" /> Plus tôt</button>
+					<button class="btn btn-secondary" onclick={() => setShift(shifting!.by + 1)} disabled={!canShift.later || busy}>Plus tard <Icon name="chevron-right" /></button>
+					{#if led}<button class="btn btn-secondary" disabled={!playing && !shiftHeard} title={!shiftHeard ? 'Cette prise ne permet pas de suivre ce passage : choisis-en une autre' : undefined} onclick={() => (playing ? pause() : toLine(shifted, true))}><Icon name={playing ? 'pause' : 'play'} /> {playing ? 'Pause' : 'Écouter'}</button>{/if}
+				</div>
+				{#if !shifting.last}<label class="rest"><input type="checkbox" checked={shifting.rest} disabled={!canShift.other || busy} onchange={(event) => setShift(shifting!.by, event.currentTarget.checked)} /> Avec la suite de cette partie</label>{/if}
+				{#if trouble}<p class="trouble" role="alert">{trouble}</p>{/if}
+				<div class="ends">
+					<button class="btn btn-secondary" onclick={() => { shifting = null }} disabled={busy}>Annuler</button>
+					<button class="btn btn-primary" onclick={keepShift} disabled={!shifting.by || busy}>{busy ? 'Sauvegarde…' : 'Valider pour le groupe'}</button>
+				</div>
+			</div>
+		</div>
+	{:else if fixing || done || trouble}
 		<div class="fix" role="status">
 			<div class="inner">
-				<p>{trouble ?? (done ? `${done.said}, pour tout le groupe.` : 'Touche un accord pour le remplacer, le déplacer, le retirer ou en ajouter un.')}</p>
+				<p>{trouble ?? (done ? `${done.said}, pour tout le groupe.` : view === 'grid' ? 'Touche un accord pour le corriger. Les paroles se décalent en affichage « Tout ».' : 'Touche un accord pour le corriger, ou la double flèche d’une ligne pour décaler ses paroles.')}</p>
 				{#if done && !trouble}<button class="btn btn-secondary btn-sm" onclick={undo} disabled={busy}>Défaire</button>{/if}
 				<button class="btn btn-primary btn-sm" onclick={stopFixing}>Terminé</button>
 			</div>
@@ -855,7 +920,17 @@
 
 	/* Les fenêtres s'ouvrent par-dessus la page, qui couvre déjà toute l'application. */
 	:global(html:has(.play-screen) .modal-backdrop) { z-index: 210; }
-	.fixing .line { cursor: default; }
+	.fixing .line { display: flex; align-items: center; gap: .5rem; cursor: default; }
+	.cells { flex: 1; min-width: 0; }
+	.mover { flex: none; min-width: 38px; min-height: 38px; padding: 0; justify-content: center; }
+	.line.shifted { box-shadow: inset 0 0 0 2px var(--color-accent-dark); }
+	button.chord:disabled { cursor: default; }
+	.fix .shift { flex-wrap: wrap; gap: .5rem .75rem; }
+	.fix .what { flex: 1 1 100%; }
+	.fix .trouble { flex: 1 1 100%; color: var(--color-error); }
+	.moves, .ends { display: flex; flex-wrap: wrap; gap: .5rem; }
+	.ends { margin-left: auto; }
+	.rest { display: inline-flex; align-items: center; gap: .4rem; min-height: 34px; font-size: var(--text-sm); }
 	@media (hover: hover) { .fixing .line:hover:not(.here) { background: none; } }
 	/* Un bouton centre ce qu'il contient : sans paroles dessous, son accord descendrait. */
 	.fixing .chord { display: flex; flex-direction: column; }

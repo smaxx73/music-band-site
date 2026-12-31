@@ -5,13 +5,15 @@
 import type { MeasuredSheet } from './measured-sheet.ts'
 import type { GridV1 } from './recording-grid.ts'
 import { agrees, align, heard, transpose, transposition, type Beat } from './song-grid.ts'
-import { ALIKE, readTake, recount, type Take } from './takes-grid.ts'
+import { ALIKE, median, readTake, recount, type Take } from './takes-grid.ts'
 
 export type TakeTiming = {
 	/** L'instant de chaque temps de la feuille, en ms ; `null` : la prise ne le joue pas. */
 	at: (number | null)[]
 	/** Les sections jouées, au moins pour moitié. */
 	played: boolean[]
+	/** Les sections qu'elle joue sans doute, d'après le temps qu'elle leur laisse, mais où rien ne bat assez nettement. */
+	loose: boolean[]
 	/** Demi-tons de la prise par rapport à la feuille, de -5 à 6. */
 	shift: number
 	/** Part des temps qui se retrouvent, de 0 à 1. */
@@ -71,9 +73,16 @@ export function followTake(sheet: MeasuredSheet, grid: GridV1): TakeTiming | nul
 		}
 		i = j
 	}
+	const played = sheet.sections.map(({ from, to }) => at.slice(from, to).filter((t) => t !== null).length * 2 >= to - from)
+	const usual = median(at.flatMap((t, i) => (i && t !== null && at[i - 1] !== null ? [t - at[i - 1]!] : [])))
 	return {
-		at,
-		played: sheet.sections.map(({ from, to }) => at.slice(from, to).filter((t) => t !== null).length * 2 >= to - from),
+		at, played,
+		loose: sheet.sections.map(({ from, to }, s) => {
+			if (played[s]) return false
+			const before = at.slice(0, from).findLast((t) => t !== null) ?? 0
+			const after = at.slice(to).find((t) => t != null) ?? grid.bars.at(-1)!.end_ms
+			return after - before > ((to - from) * usual) / 2
+		}),
 		shift: best.by > 6 ? best.by - 12 : best.by,
 		match: best.match,
 		covered: best.covered
