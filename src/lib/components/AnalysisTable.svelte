@@ -88,10 +88,10 @@
 							{/if}
 						</td>
 						{#each kinds as kind (kind)}
-							{@const { done, missing } = row.tallies[kind]}
+							{@const { done, missing, old } = row.tallies[kind]}
 							<td data-label={ANALYSIS_LABELS[kind]} class="cell" class:complete={done > 0 && !missing} class:lacking={missing > 0}>
 								{#if row.statuses}{STATUS[row.statuses[kind]]}
-								{:else if missing}{done} sur {done + missing}
+								{:else if missing}{done} sur {done + missing}{#if old}{' '}<small title="Déjà analysées, par un calcul amélioré depuis">· {old} à refaire</small>{/if}
 								{:else if done}<Icon name="check" size="0.85rem" /> {done}
 								{:else}–{/if}
 							</td>
@@ -124,6 +124,7 @@
 	.cell { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-text-muted); }
 	.cell.complete { color: var(--color-success-text); }
 	.cell.lacking { color: var(--color-text); font-weight: 600; }
+	.cell small { font-size: var(--text-xs); font-weight: 400; color: var(--color-text-muted); }
 
 	.bar {
 		position: sticky;

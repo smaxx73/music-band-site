@@ -20,17 +20,20 @@ export type AnalysisStatus = 'done' | 'old' | 'todo' | 'failed' | 'busy' | 'none
 export type Statuses = Record<AnalysisKind, AnalysisStatus>
 export const isMissing = (status: AnalysisStatus) => status !== 'done' && status !== 'none'
 
-export type Tally = { done: number; missing: number }
+/** `old`, parmi `missing` : une analyse existe, d'un calcul remplacé depuis. */
+export type Tally = { done: number; missing: number; old: number }
 export type Tallies = Record<AnalysisKind, Tally>
 export function tally(takes: Statuses[]): Tallies {
 	const count = (kind: AnalysisKind): Tally => ({
 		done: takes.filter((take) => take[kind] === 'done').length,
-		missing: takes.filter((take) => isMissing(take[kind])).length
+		missing: takes.filter((take) => isMissing(take[kind])).length,
+		old: takes.filter((take) => take[kind] === 'old').length
 	})
 	return Object.fromEntries(ANALYSIS_KINDS.map((kind) => [kind, count(kind)])) as Tallies
 }
 export function addTallies(rows: Tallies[], kind: AnalysisKind): Tally {
-	return rows.reduce((sum, row) => ({ done: sum.done + row[kind].done, missing: sum.missing + row[kind].missing }), { done: 0, missing: 0 })
+	return rows.reduce((sum, { [kind]: { done, missing, old } }) => ({ done: sum.done + done, missing: sum.missing + missing, old: sum.old + old }),
+		{ done: 0, missing: 0, old: 0 })
 }
 
 export type Level = 'groups' | 'songs' | 'takes'

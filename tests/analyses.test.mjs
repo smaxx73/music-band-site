@@ -12,9 +12,9 @@ const form = (over = {}) => {
 
 test('ce qui manque : pas fait, d’un ancien calcul, en échec ou en route', () => {
 	const rows = tally(['done', 'old', 'todo', 'failed', 'busy', 'none'].map((grid) => statuses(grid)))
-	assert.deepEqual(rows.grid, { done: 1, missing: 4 })
-	assert.deepEqual(rows.chords, { done: 6, missing: 0 })
-	assert.deepEqual(addTallies([rows, rows], 'grid'), { done: 2, missing: 8 })
+	assert.deepEqual(rows.grid, { done: 1, missing: 4, old: 1 })
+	assert.deepEqual(rows.chords, { done: 6, missing: 0, old: 0 })
+	assert.deepEqual(addTallies([rows, rows], 'grid'), { done: 2, missing: 8, old: 2 })
 })
 
 test('un lancement se lit, sans doublon', () => {
