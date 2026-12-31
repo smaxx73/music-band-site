@@ -610,7 +610,7 @@
 					<p><strong>À corriger dans la feuille :</strong></p>
 					{#each sheet.errors.slice(0, 8) as fault}<p>{fault}</p>{/each}
 					{#if sheet.errors.length > 8}<p>et {sheet.errors.length - 8} autres.</p>{/if}
-					<p><a href="/songs/{song.id}/partition?modifier">Modifier la feuille</a></p>
+					<p><a href="/songs/{song.id}/partition?modifier">Modifier le texte</a></p>
 				</div>
 			{/if}
 			{#if !saved}

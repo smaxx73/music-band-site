@@ -1092,7 +1092,9 @@ K:D
 					<div class="sheet-head">
 						<p class="sheet-updated" title={documentUpdatedAt ? formatDateTimeFull(viewing?.updated_at ?? documentUpdatedAt) : undefined}>{#if updatedLabel}{viewing ? 'Version enregistrée' : 'Modifiée'} {updatedLabel}{/if}</p>
 						<div class="sheet-actions">
-							{#if !viewing}<a class="btn btn-secondary edit-sheet" href="/songs/{songId}/partition?modifier"><Icon name="pencil" /> Modifier la feuille</a>{/if}
+							<!-- Un accord ou une ligne se corrige à l'oreille ; le texte, dans l'atelier. -->
+							{#if !viewing && measured?.beats.length}<a class="btn btn-secondary edit-sheet" href="/songs/{songId}/jouer?corriger" title="Toucher un accord ou décaler des paroles, en écoutant une prise"><Icon name="pencil" /> Corriger</a>{/if}
+							{#if !viewing}<a class="btn btn-secondary" href="/songs/{songId}/partition?modifier" title="Paroles, sections, mini-partitions, dans l’atelier">Modifier le texte</a>{/if}
 							{#if !viewing && ondecide}<button type="button" class="btn btn-secondary" onclick={ondecide}>Décider d’après les prises</button>{/if}
 							<button type="button" class="btn btn-ghost btn-icon" onclick={printDocument} title="Imprimer / PDF" aria-label="Imprimer / PDF"><Icon name="printer" /></button>
 						</div>
@@ -1178,7 +1180,7 @@ K:D
 		<header class="page-header composer-header">
 			<div>
 				<p class="eyebrow">Feuille de répétition</p>
-				<h1 id="composer-title">{!documentId ? 'Créer la feuille' : starting ? 'Mettre la feuille en mesures' : 'Modifier la feuille'}</h1>
+				<h1 id="composer-title">{!documentId ? 'Créer la feuille' : starting ? 'Mettre la feuille en mesures' : 'Modifier le texte de la feuille'}</h1>
 				<p class="intro">{#if starting}Les paroles d’un côté, les mesures et les accords de vos prises de l’autre : BandStash en fait une feuille, que tu relis. Rien n’est enregistré d’ici là.{:else}Assemble des sections de paroles et accords (ChordPro) et des mini-partitions dans l’ordre du morceau. Rien n’est appliqué avant « Enregistrer ».{/if}</p>
 			</div>
 			<div class="page-actions">

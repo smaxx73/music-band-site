@@ -1181,7 +1181,7 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
   revienne d'une page ouverte depuis lui. Avant, Grille, Paroles et Partitions en faisaient trois de plus, qui disaient souvent
   la même chose ; leurs ancres (`#grille`, `#paroles`, `#partitions`) mènent à « Feuille »
 - **« Feuille » rassemble ce qui s'écrit du morceau**, dans cet ordre :
-  - la **feuille de répétition**, à lire (voir « Feuille de répétition »), avec « Modifier la feuille » et « Décider d'après les prises », qui
+  - la **feuille de répétition**, à lire (voir « Feuille de répétition »), avec « Corriger », « Modifier le texte » et « Décider d'après les prises », qui
     mène au bloc du même nom. **Le bandeau sert à jouer, l'onglet à lire et à corriger**
   - les **notes de jeu** de la fiche, s'il y en a
   - **« Décider d'après les prises »**, repliée : les accords décidés (la grille de référence) et « Ce qu'on joue ». On y décide
@@ -1327,7 +1327,8 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
   à l'onglet ; rien n'est appliqué avant, et « Annuler » le demande (`warning`) s'il y a des changements. Sans `?modifier`,
   l'ancienne adresse de la feuille mène à l'onglet
 - **« Jouer la feuille »**, dans le bandeau du morceau, l'ouvre en pleine fenêtre, avec une prise ou sans (voir « Jouer un morceau »),
-  dans le ton choisi ici. En tête de l'onglet, « Modifier la feuille », « Décider d'après les prises » et l'impression ; dessous, les réglages de lecture (Afficher, Colonnes, Transposer, clic) et « Versions précédentes »
+  dans le ton choisi ici. En tête de l'onglet, « Corriger », qui ouvre « Jouer » en correction si la feuille est en mesures, « Modifier le texte », qui mène à l'atelier,
+  « Décider d'après les prises » et l'impression ; dessous, les réglages de lecture (Afficher, Colonnes, Transposer, clic) et « Versions précédentes »
 - **À l'impression, la feuille seule** : ni bandeau, ni onglets, ni ce qui la suit
 - **Transposer** en lecture décale les accords **et** les mini-partitions (`visualTranspose`
   d'abcjs), pour l'écran comme pour l'impression, sans toucher la feuille enregistrée. Pour
@@ -1588,7 +1589,7 @@ une feuille qui ne l'est pas (`/songs/[id]/partition?modifier&grille`) : des par
   - Pas en affichage « Grille », qui ne montre pas les paroles
 - Ni les mots, ni les mesures ne se changent là : c'est l'atelier
 - **On y arrive** par « Jouer la feuille », dans le bandeau du morceau ; la prise se choisit à côté du titre. La page d'une prise n'a pas ce
-  bouton : sa feuille y suit déjà la lecture. « Corriger » y ouvre cet écran sur la même prise, au même endroit et sans couper la
+  bouton : sa feuille y suit déjà la lecture. « Corriger », là comme dans l'onglet « Feuille », ouvre cet écran en correction ; depuis une prise, sur la même, au même endroit et sans couper la
   lecture (`?t=` si le lecteur partagé porte autre chose). Une feuille sans mesures défile sans prise, et l'écran propose « La mettre en mesures »
 - Le son passe par le lecteur partagé : une écoute y compte comme ailleurs. Ouvert sans prise, l'écran met la lecture en cours en pause
 - **Limite** : avec une prise, l'écran vaut ce que vaut la grille de la prise. Un premier temps mal placé s'y entend tout de suite ; c'est là qu'il se corrige
@@ -1662,7 +1663,7 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
   c'est le geste attendu
 - **Bandeau du lecteur**, en bas de sa carte : à gauche ce qui touche au son (« Son
   amélioré · Comparer », proposition d'amélioration, recadrage à rétablir), à droite
-  **Feuille**, **Pistes** et **Analyse de la prise**, qui se déplient sous la carte — hors de la partie
+  **Feuille**, **Pistes** et **Analyse de la prise**, qui se déplient sous la carte, dans cet ordre — hors de la partie
   collée, qui ne doit pas grandir en défilant. Repliés par défaut. « Analyse de la prise » montre la
   grille de la prise, à défaut les accords entendus — voir « Accords d'une prise » et « Grille d'une prise ». « Pistes » sépare les instruments — voir « Pistes séparées
   d'une prise ». « Feuille » donne à lire la feuille de répétition, accords au-dessus des paroles, et les notes de jeu dessous ;
@@ -3584,7 +3585,7 @@ prise** : c'est son temps à elle, et deux prises du même morceau ne tombent ja
 
 ### Le groupe corrige
 
-- **Rien n'est au groupe avant « Garder pour le groupe »**, et une nouvelle analyse ne touche jamais à
+- **Rien n'est au groupe avant « Garder cette analyse »** (elle ne touche pas à la feuille, d'où son nom), et une nouvelle analyse ne touche jamais à
   la grille enregistrée : elle se propose à côté
 - **Lire** : quatre mesures par ligne, celle en cours allumée, toucher une mesure y va. Une section se met **en boucle**,
   et la lecture se lance si la prise est en pause ; chercher ailleurs l'arrête

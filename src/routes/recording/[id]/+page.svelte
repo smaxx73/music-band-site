@@ -1012,6 +1012,31 @@
 		{/if}
 	</div>
 
+	<!-- Dans l'ordre de leurs boutons : la feuille, les pistes, l'analyse. -->
+	{#if sheetOpen && hasSheet}
+		<div class="song-texts">
+			<section class="song-text wide reveal" id="song-sheet" aria-label="Feuille de répétition du morceau">
+				<div class="song-text-head">
+					<h2>{recording.song_sheet ? 'Feuille de répétition' : 'Notes de jeu'} · <a href="/songs/{recording.song_id}#feuille">{recording.song_title}</a></h2>
+					{#if sheetFollows}<a class="strip-toggle" href="{playHref}&corriger" title="Corriger un accord ou décaler des paroles, dans « Jouer », au même endroit"><Icon name="pencil" size="0.8rem" /> Corriger</a>{/if}
+				</div>
+				{#if sheetFollows && recording.song_sheet}
+					{#key `${recording.id}-${recording.trim_start_s}`}
+						<TakeSheet recordingId={recording.id} songId={recording.song_id} sheet={recording.song_sheet} notes={recording.song_music_notes}
+							time={playerState.currentTime} {gridAt} onseek={seekTo} onanalysed={() => { gridAt += 1; gridStale += 1 }} />
+					{/key}
+				{:else}
+					<div class="song-text-body">
+						{#if canGrid && recording.song_sheet}
+							<p class="sheet-hint">Cette feuille n’est pas écrite en mesures : elle ne suit pas la lecture.{#if recording.can_measure}{' '}<a href="/songs/{recording.song_id}/partition?modifier&grille">La mettre en mesures</a>{/if}</p>
+						{/if}
+						<SheetText songId={recording.song_id} sheet={recording.song_sheet} notes={recording.song_music_notes} />
+					</div>
+				{/if}
+			</section>
+		</div>
+	{/if}
+
 	<!-- Replié, le panneau garde ses réglages ; sur la vidéo, il n'a plus rien à jouer. -->
 	{#if hasAudio && stemsOpened && !showVideo}
 		<div class="song-grid" id="take-stems" hidden={!stemsOpen}>
@@ -1036,38 +1061,15 @@
 		</div>
 	{/if}
 
-	{#if (sheetOpen && hasSheet) || (chordsOpen && showStrip)}
+	{#if chordsOpen && showStrip && heardChords}
 		<div class="song-texts">
-			{#if chordsOpen && showStrip && heardChords}
-				<section class="song-text wide reveal" id="song-chords" aria-label="Accords entendus dans cette prise">
-					<h2>Accords entendus dans cette prise <span class="text-hint">· repérés automatiquement, à vérifier à l'oreille</span></h2>
-					{#key recording.id}
-						<TakeChords chords={heardChords} time={playerState.currentTime}
-							duration={playerState.duration || (recording.duration_s ?? 0)} onseek={seekTo} />
-					{/key}
-				</section>
-			{/if}
-			{#if sheetOpen && hasSheet}
-				<section class="song-text wide reveal" id="song-sheet" aria-label="Feuille de répétition du morceau">
-					<div class="song-text-head">
-						<h2>{recording.song_sheet ? 'Feuille de répétition' : 'Notes de jeu'} · <a href="/songs/{recording.song_id}#feuille">{recording.song_title}</a></h2>
-						{#if sheetFollows}<a class="strip-toggle" href="{playHref}&corriger" title="Corriger un accord ou décaler des paroles, dans « Jouer », au même endroit"><Icon name="pencil" size="0.8rem" /> Corriger</a>{/if}
-					</div>
-					{#if sheetFollows && recording.song_sheet}
-						{#key `${recording.id}-${recording.trim_start_s}`}
-							<TakeSheet recordingId={recording.id} songId={recording.song_id} sheet={recording.song_sheet} notes={recording.song_music_notes}
-								time={playerState.currentTime} {gridAt} onseek={seekTo} onanalysed={() => { gridAt += 1; gridStale += 1 }} />
-						{/key}
-					{:else}
-						<div class="song-text-body">
-							{#if canGrid && recording.song_sheet}
-								<p class="sheet-hint">Cette feuille n’est pas écrite en mesures : elle ne suit pas la lecture.{#if recording.can_measure}{' '}<a href="/songs/{recording.song_id}/partition?modifier&grille">La mettre en mesures</a>{/if}</p>
-							{/if}
-							<SheetText songId={recording.song_id} sheet={recording.song_sheet} notes={recording.song_music_notes} />
-						</div>
-					{/if}
-				</section>
-			{/if}
+			<section class="song-text wide reveal" id="song-chords" aria-label="Accords entendus dans cette prise">
+				<h2>Accords entendus dans cette prise <span class="text-hint">· repérés automatiquement, à vérifier à l'oreille</span></h2>
+				{#key recording.id}
+					<TakeChords chords={heardChords} time={playerState.currentTime}
+						duration={playerState.duration || (recording.duration_s ?? 0)} onseek={seekTo} />
+				{/key}
+			</section>
 		</div>
 	{/if}
 

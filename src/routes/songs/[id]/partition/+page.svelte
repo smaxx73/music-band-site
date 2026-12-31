@@ -5,7 +5,7 @@
 </script>
 
 <!-- L'atelier : la feuille se lit dans l'onglet « Feuille » du morceau. -->
-<svelte:head><title>{data.sheet ? 'Modifier' : 'Créer'} la feuille — {data.song.title}</title></svelte:head>
+<svelte:head><title>{data.sheet ? 'Modifier le texte de' : 'Créer'} la feuille — {data.song.title}</title></svelte:head>
 {#key data.song.id}
 	<SongChartPrototype
 		songId={data.song.id}
@@ -14,7 +14,7 @@
 		withGrid={data.with_grid}
 	>
 		{#snippet breadcrumb()}
-			<nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="/songs">Morceaux</a> / <a href="/songs/{data.song.id}#feuille">{data.song.title}</a> / <span>{data.sheet ? 'Modifier' : 'Créer'} la feuille</span></nav>
+			<nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="/songs">Morceaux</a> / <a href="/songs/{data.song.id}#feuille">{data.song.title}</a> / <span>{data.sheet ? 'Modifier le texte de' : 'Créer'} la feuille</span></nav>
 		{/snippet}
 	</SongChartPrototype>
 {/key}

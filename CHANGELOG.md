@@ -36,9 +36,10 @@ Pour relire les accords des prises déjà analysées : `docker compose exec -T a
   analysée, « Caler cette prise » s'en charge. Et si la feuille n'est pas écrite en mesures, un lien permet de l'y mettre.
 - **Des noms plus clairs** — la feuille, c'est ce que vous jouez ; « Grille » n'est plus qu'une façon de la lire, sans les paroles. Sur une prise,
   « Grille et accords » devient « Analyse de la prise » : ce que BandStash y a entendu. Sur un morceau, la « grille de référence » devient les
-  « Accords décidés », que l'on choisit ensemble dans « Décider d'après les prises ». Rien n'a disparu.
+  « Accords décidés », que l'on choisit ensemble dans « Décider d'après les prises ». « Garder cette analyse » remplace « Garder pour le groupe » :
+  l'analyse d'une prise ne change pas la feuille. Rien n'a disparu.
 - **Page d'un morceau plus simple** — trois onglets au lieu de cinq : Prises, Feuille, Infos. « Feuille » montre directement la feuille
-  de répétition, à lire et à modifier. « Décider d'après les prises » et les partitions PDF sont juste dessous. Pour jouer, tout est dans le bandeau.
+  de répétition. « Corriger » y change un accord ou décale des paroles en écoutant une prise, « Modifier le texte » ouvre l'atelier. « Décider d'après les prises » et les partitions PDF sont juste dessous. Pour jouer, tout est dans le bandeau.
 - **Paroles et accords à un seul endroit** — ils s'écrivent dans la feuille de répétition, que vous retrouvez aussi sur la page d'une
   prise et dans une playlist. Les paroles saisies dans la fiche d'un morceau sont devenues sa feuille. S'il en avait déjà une, elle n'a pas
   changé, et l'ancien texte se relit dans « Versions précédentes ». La fiche garde des notes de jeu : son du clavier, qui joue quoi.

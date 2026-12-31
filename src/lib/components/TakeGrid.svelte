@@ -1,6 +1,6 @@
 <!--
 	Grille d'une prise : demander l'analyse, lire en suivant la musique, corriger, enregistrer.
-	L'analyse propose ; rien n'est au groupe avant « Garder pour le groupe ».
+	L'analyse propose ; rien n'est au groupe avant « Garder cette analyse ».
 -->
 <script lang="ts">
 	import { onMount, untrack } from 'svelte'
@@ -359,7 +359,7 @@
 		{#if shown && !draft}
 			<div class="actions">
 				{#if isProposal}
-					<button class="btn btn-primary btn-sm" disabled={busy} onclick={() => save(server?.revision ?? 0, server?.proposal ?? null, server?.run?.id ?? null)}>Garder pour le groupe</button>
+					<button class="btn btn-primary btn-sm" disabled={busy} onclick={() => save(server?.revision ?? 0, server?.proposal ?? null, server?.run?.id ?? null)}>Garder cette analyse</button>
 					<button class="btn btn-secondary btn-sm" onclick={() => server?.proposal && edit(server.proposal, server.run?.id ?? null, unnamed ? 'sections' : 'bars')}>
 						{#if !unnamed}<Icon name="pencil" size="0.8rem" />{/if} {unnamed ? `Vérifier ${unnamed > 1 ? `les ${unnamed} sections` : 'la section'}` : 'Corriger'}</button>
 				{:else}
@@ -456,7 +456,7 @@
 			<div class="save">
 				<button class="btn btn-ghost" disabled={!history.length} onclick={undo}>Défaire</button>
 				<button class="btn btn-secondary" onclick={cancelEdit}>Annuler</button>
-				<button class="btn btn-primary" disabled={busy || !dirty || !!conflict} onclick={() => save()}>{busy ? 'Sauvegarde…' : 'Garder pour le groupe'}</button>
+				<button class="btn btn-primary" disabled={busy || !dirty || !!conflict} onclick={() => save()}>{busy ? 'Sauvegarde…' : 'Garder cette analyse'}</button>
 			</div>
 		{/if}
 	{/if}
