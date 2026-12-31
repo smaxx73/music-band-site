@@ -17,6 +17,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [4.3.0] — 2026-12-31
+
 Appliquer `migrations/078_score_revisions.sql` et `migrations/079_song_text.sql`, dans cet ordre, puis reconstruire l'image de l'application.
 Pour relire les accords des prises déjà analysées : `docker compose exec -T app node scripts/music/chords.mjs --all`.
 
