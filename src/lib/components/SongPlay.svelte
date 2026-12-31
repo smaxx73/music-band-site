@@ -9,7 +9,7 @@
 	import { afterNavigate, goto, invalidateAll } from '$app/navigation'
 	import { page } from '$app/state'
 	import { backLinkFrom, type BackLink } from '$lib/back-link'
-	import { correctChord, moveChord, removeChord, type ChordFix, type Span } from '$lib/chord-correction'
+	import { correctChord, moveChord, removeChord, setBars, type ChordFix, type Span } from '$lib/chord-correction'
 	import { guitarShape, keyboardShape } from '$lib/chord-shapes'
 	import { isMeasured, type SheetView } from '$lib/chordpro'
 	import ChordDiagram from '$lib/components/ChordDiagram.svelte'
@@ -20,6 +20,7 @@
 	import MetronomeControl from '$lib/components/Metronome.svelte'
 	import PlayedSheet from '$lib/components/PlayedSheet.svelte'
 	import RecordingGrid from '$lib/components/RecordingGrid.svelte'
+	import SheetChoicePanel from '$lib/components/SheetChoicePanel.svelte'
 	import SheetText from '$lib/components/SheetText.svelte'
 	import { formatDateOnly } from '$lib/date'
 	import { analyseTake } from '$lib/grid-run'
@@ -31,6 +32,7 @@
 		barsBetween, beatAt, beatTimes, chordNamer, FOLLOWS, lineAt, NUDGE, placedLines, timeOfBeat, type SheetLoss, type TakeTiming
 	} from '$lib/practice'
 	import { partTint, showChord, type Bar, type GridChord } from '$lib/recording-grid'
+	import type { SheetChoicesState } from '$lib/server/sheet-choices'
 	import { MAX_COLUMNS, readSheetPrefs, saveSheetPrefs, SHEET_SCALES, type SheetPrefs } from '$lib/sheet-prefs'
 	import { SCROLL_SPEEDS, SheetScroll } from '$lib/sheet-scroll.svelte'
 	import { rewriteSheet, saveSheet, type SheetText as SheetSource } from '$lib/sheet-edit'
@@ -188,6 +190,10 @@
 			second = Math.floor((Math.max(0, beat) * 60) / clock!.bpm)
 			return
 		}
+		if (clip && player.isRecording(clip.id)) {
+			const now = player.media?.currentTime ?? 0
+			if (now >= clip.to && now < clip.to + 2) stopClip()
+		}
 		const at = mine ? player.media?.currentTime ?? 0 : cue
 		if (until !== null && at >= until) { until = null; player.pause() }
 		if (loop !== null && playing && sheet) {
@@ -271,7 +277,8 @@
 
 	/** 0 : sans prise. */
 	async function pick(id: number) {
-		const [was, on] = [beat, playing]
+		const [was, on] = [beat, playing && !clip]
+		stopClip()
 		if (on) pause()
 		await goto(`?prise=${id || 'aucune'}`, { replaceState: true, keepFocus: true, noScroll: true })
 		cue = 0
@@ -309,8 +316,15 @@
 	let done = $state<{ said: string; before: SheetSource; revision: number } | null>(null)
 	const STALE = 'Quelqu’un vient de modifier la feuille : la voici à jour. Vérifie l’endroit, puis recommence.'
 
+	/** Un accord touché : s'il y a à choisir, ce que jouent les prises ; sinon, sa correction. */
+	function touch(chord: SheetChord, section: number) {
+		const under = sheet!.bars.findIndex((from, i) => from < chord.at + chord.beats && (sheet!.bars[i + 1] ?? sheet!.beats.length) > chord.at && marked.has(i))
+		if (under >= 0) openChoice(under)
+		else open(chord, section)
+	}
 	function open(chord: SheetChord, section: number) {
 		if (playing) pause()
+		closeChoice()
 		trouble = done = null
 		editing = { chord, section }
 	}
@@ -319,7 +333,7 @@
 		const at = sheet!.bars[grid!.bars.indexOf(bar)] + chord.offset_ms / BEAT_MS
 		for (const { line, section } of lines) {
 			const found = line.chords.find((held) => at >= held.at && at < held.at + held.beats)
-			if (found) return open(found, section)
+			if (found) return touch(found, section)
 		}
 	}
 	function close() {
@@ -410,6 +424,128 @@
 		void change((sources) => shiftLine(sources, read!, { section, rank }, { by, rest }), `« ${text} »${rest ? ' et la suite' : ''} : ${bars(Math.abs(by))} plus ${by > 0 ? 'tard' : 'tôt'}`)
 	}
 
+	// --- Choisir, d'après les prises ---
+
+	let found = $state.raw<SheetChoicesState | null>(null)
+	/** La mesure dont on choisit l'accord. */
+	let asked = $state<number | null>(null)
+	const choices = $derived(found?.choices ?? [])
+	const rank = $derived(asked === null ? -1 : choices.findIndex((item) => item.bars.includes(asked!)))
+	const choice = $derived(rank < 0 ? null : choices[rank])
+	const left = $derived(choices.filter((item) => !item.settled).length)
+	const marked = $derived(new Map(choices.flatMap((item) => item.bars.map((bar) => [bar, item.settled] as const))))
+	const barText = (beats: (string | null)[]) => beats.filter((symbol, i) => !i || symbol !== beats[i - 1]).map((symbol) => showChord(named(symbol))).join(' ')
+	const barBeats = (bar: number) => sheet!.beats.slice(sheet!.bars[bar], sheet!.bars[bar + 1]).map((symbol) => (symbol === null ? null : sheet!.shapes.names[symbol] ?? symbol))
+	const choicePlace = $derived.by(() => {
+		if (asked === null || !sheet) return ''
+		const part = sheet.sections.find(({ from, to }) => sheet.bars[asked!] >= from && sheet.bars[asked!] < to)!
+		return `${part.name}, mesure ${barsIn(part.from, sheet.bars[asked] + 1)}`
+	})
+
+	/** Se calcule à part : la page n'attend pas. La feuille a pu changer entre-temps, ses mesures aussi. */
+	async function loadChoices() {
+		const response = await fetch(`/api/songs/${song.id}/sheet-choices`).catch(() => null)
+		const next: SheetChoicesState | null = response?.ok ? await response.json().catch(() => null) : null
+		if (next?.revision === saved?.revision) found = next
+	}
+	$effect(() => {
+		if (!saved || !measured || !song.has_takes || untrack(() => found?.revision) === saved.revision) return
+		untrack(() => { found = null; closeChoice(); void loadChoices() })
+	})
+
+	function openChoice(bar: number) {
+		if (playing) pause()
+		stopClip()
+		trouble = done = null
+		asked = bar
+		settings = false
+		// La lecture repartira de là.
+		const at = timeOf(sheet!.bars[bar])
+		if (free) go(sheet!.bars[bar], false)
+		else if (at !== null) seek(at)
+		// Une prise peut sauter ce passage : on montre l'accord, pas l'endroit où elle reprend.
+		following = times.some(({ beat }) => beat >= sheet!.bars[bar] && beat < (sheet!.bars[bar + 1] ?? sheet!.beats.length))
+		void tick().then(() => {
+			const spot = scroll.node?.querySelector<HTMLElement>(grid ? `[data-rank="${bar}"]` : '.choice.opened')
+			if (spot) scroll.show(spot.closest<HTMLElement>('.line') ?? spot)
+		})
+	}
+	function closeChoice() {
+		stopClip()
+		asked = null
+	}
+	const stepChoice = (by: -1 | 1) => openChoice(choices[(rank + by + choices.length) % choices.length].bars[0])
+	/** Le prochain endroit à choisir, en repartant du début s'il le faut. */
+	const nextChoice = (from = -1) => choices.find((item, i) => i > from && !item.settled) ?? choices.find((item) => !item.settled)
+
+	/** Un extrait d'une prise : il s'arrête de lui-même. */
+	let clip = $state.raw<{ id: number; to: number } | null>(null)
+	const heardTake = $derived(clip && player.isRecording(clip.id) && player.isPlaying ? clip.id : null)
+	function stopClip() {
+		if (clip && player.isRecording(clip.id)) player.pause()
+		clip = null
+	}
+	/**
+	 * Une mesure avant, une après : un accord s'entend dans son enchaînement. La prise écoutée devient celle de l'écran :
+	 * il n'y en a jamais deux à la fois.
+	 */
+	function hearTake(from: { id: number; at_ms: number } | null) {
+		const other = from && practice?.takes.find(({ id }) => id === from.id)
+		if (!from || !other) return stopClip()
+		const size = (barBeats(asked!).length * 60) / (tempo ?? 100)
+		if (free) pause()
+		loop = until = null
+		// Le son part du toucher : un téléphone le refuserait après l'attente de la page.
+		player.load({ recordingId: other.id, songId: song.id, songTitle: song.title, take: other.take, sessionDate: other.session_date, durationS: other.duration_s, coverVersion: song.cover_version }, true)
+		cue = Math.max(0, from.at_ms / 1000 - size)
+		player.seek(cue)
+		clip = { id: from.id, to: from.at_ms / 1000 + 2 * size }
+		following = true
+		if (other.id !== take?.id) void goto(`?prise=${other.id}`, { replaceState: true, keepFocus: true, noScroll: true })
+	}
+
+	/** La feuille le dit, et c'est décidé : un seul geste. */
+	async function choose(beats: (string | null)[]) {
+		if (!choice || !sheet || busy) return
+		busy = true
+		trouble = null
+		stopClip()
+		const [at, { bars }] = [rank, choice]
+		const wanted = new Map(bars.filter((bar) => barBeats(bar).length === beats.length && barBeats(bar).join() !== beats.join()).map((bar) => [bar, beats]))
+		try {
+			let revision = saved!.revision
+			if (wanted.size) {
+				const written = await rewriteSheet(saved!, song.id, (sources) => setBars(sources, sheet!, wanted), sure)
+				if (written === 'given-up') return
+				if (written === 'stale') { trouble = STALE; closeChoice(); return await invalidateAll() }
+				revision = written.revision
+			}
+			const response = await fetch(`/api/songs/${song.id}/sheet-choices`, {
+				method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision, bars })
+			}).catch(() => null)
+			if (!response?.ok) trouble = (await response?.json().catch(() => null))?.error ?? 'Le serveur ne répond pas.'
+			else {
+				// Les autres endroits n'ont pas bougé : inutile de tout recalculer.
+				found = { ...found!, revision, choices: choices.map((item, i) => (i === at ? { ...item, decided: beats, settled: true } : item)) }
+			}
+			if (wanted.size) await invalidateAll()
+			if (trouble) return
+			const next = nextChoice(at)
+			if (next) openChoice(next.bars[0])
+			else closeChoice()
+		} catch (error) {
+			trouble = error instanceof Error ? error.message : 'Le serveur ne répond pas.'
+		} finally { busy = false }
+	}
+	/** Sa position, sa syllabe : la correction ordinaire de cet accord. */
+	function openAsked() {
+		const start = sheet!.bars[asked!]
+		for (const { line, section } of lines) {
+			const chord = line.chords.find((held) => start >= held.at && start < held.at + held.beats)
+			if (chord) return open(chord, section)
+		}
+	}
+
 	async function undo() {
 		if (!done || busy) return
 		busy = true
@@ -448,6 +584,11 @@
 	const views: [SheetView, string][] = [['all', 'Tout'], ['lyrics', 'Paroles'], ['chords', 'Accords'], ...(measured ? [['grid', 'Grille'] as [SheetView, string]] : [])]
 	const view = $derived<SheetView>(prefs.view === 'grid' && !measured ? 'all' : prefs.view)
 	const grid = $derived(view === 'grid' && sheet ? sheetGrid(sheet, named) : null)
+	/** En affichage « Grille », sous la mesure. */
+	const notes = $derived(new Map(fixing && grid ? choices.filter((item) => !item.settled).flatMap((item) => item.bars.map((bar) => {
+		const shown = barText(barBeats(bar))
+		return [grid!.bars[bar]?.id, `ou ${item.versions.map(({ beats }) => barText(beats)).filter((text) => text !== shown).join(', ')}`] as const
+	})) : []))
 	const skipped = $derived(new Set(grid?.parts.filter((_, i) => !isPlayed(i)).map((part) => part.id)))
 	onMount(() => {
 		const { speed, ...saved } = readSheetPrefs()
@@ -534,6 +675,7 @@
 		} else if (event.key === 'Escape') {
 			if (settings) settings = false
 			else if (shifting) shifting = null
+			else if (choice) closeChoice()
 			else if (fixing) stopFixing()
 			else quit()
 		} else if (event.key === '+' || event.key === '=') zoom(1)
@@ -552,6 +694,7 @@
 	}
 	function stopFixing() {
 		fixing = false
+		closeChoice()
 		done = trouble = shifting = null
 	}
 	// Touché à la souris ou au doigt, un bouton rend la barre d'espace à la lecture ; atteint au clavier, il la garde.
@@ -590,7 +733,7 @@
 					</select>
 				{/if}
 			</div>
-			{#if measured}<button class="control fixer" aria-pressed={fixing} onclick={() => { if (fixing) stopFixing(); else { fixing = true; done = trouble = null } }}><Icon name="pencil" /> Corriger</button>{/if}
+			{#if measured}<button class="control fixer" aria-pressed={fixing} aria-label={left ? `Corriger, ${left} accord${left > 1 ? 's' : ''} à choisir` : undefined} onclick={() => { if (fixing) stopFixing(); else { fixing = true; done = trouble = null } }}><Icon name="pencil" /> Corriger{#if left}<span class="left">{left}</span>{/if}</button>{/if}
 		</div>
 	</header>
 
@@ -638,9 +781,10 @@
 				</details>
 			{/if}
 			{#if grid}
-				<div class="whole-grid"><RecordingGrid {grid} whole time={beat < 0 ? -1 : (beat * BEAT_MS) / 1000} {skipped} onpick={led ? toBar : undefined} onchord={fixing ? openInGrid : undefined} /></div>
+				<div class="whole-grid"><RecordingGrid {grid} whole time={beat < 0 ? -1 : (beat * BEAT_MS) / 1000} {skipped} notes={fixing ? notes : null} selected={asked === null ? null : grid.bars[asked]?.id} onpick={led ? toBar : undefined} onchord={fixing ? openInGrid : undefined} /></div>
 			{:else if sheet}<PlayedSheet {sheet} {beat} {timing} {named} {view} onpick={led ? (index) => toLine(index, true) : undefined}
-				fix={fixing ? { busy: !!shifting, shifted, onchord: open, onshift: startShift } : null} />{/if}
+				fix={fixing ? { busy: !!shifting, shifted, onchord: touch, onshift: startShift } : null}
+				choices={fixing && !shifting ? { bars: marked, open: new Set(choice?.bars) } : null} />{/if}
 			{#if others?.manifest.length}<div class="text"><SheetText songId={song.id} sheet={others} view={view === 'grid' ? 'chords' : view} semitones={shift} scores /></div>{/if}
 		</div>
 	</div>
@@ -662,10 +806,20 @@
 				</div>
 			</div>
 		</div>
+	{:else if choice && sheet && asked !== null}
+		<div class="fix">
+			<div class="inner choosing">
+				{#key asked}<SheetChoicePanel {choice} where={choicePlace} rank={rank + 1} total={choices.length} written={barBeats(asked)} {named}
+					takes={new Map(practice?.takes.map((item) => [item.id, item]))} current={take} listening={heardTake} {busy} problem={trouble}
+					onlisten={hearTake} onchoose={choose} ongo={stepChoice} oncorrect={openAsked} onclose={closeChoice} />{/key}
+			</div>
+		</div>
 	{:else if fixing || done || trouble}
 		<div class="fix" role="status">
 			<div class="inner">
-				<p>{trouble ?? (done ? `${done.said}, pour tout le groupe.` : view === 'grid' ? 'Touche un accord pour le corriger. Les paroles se décalent en affichage « Tout ».' : 'Touche un accord pour le corriger, ou la double flèche d’une ligne pour décaler ses paroles.')}</p>
+				<p>{trouble ?? (done ? `${done.said}, pour tout le groupe.` : view === 'grid' ? 'Touche un accord pour le corriger. Les paroles se décalent en affichage « Tout ».' : 'Touche un accord pour le corriger, ou la double flèche d’une ligne pour décaler ses paroles.')}
+					{#if left && fixing && !trouble && !done}<strong>{left} endroit{left > 1 ? 's' : ''} où vous ne jouez pas toujours pareil, marqué{left > 1 ? 's' : ''} « ? ».</strong>{/if}</p>
+				{#if left && fixing && !trouble && !done}<button class="btn btn-secondary btn-sm" onclick={() => openChoice(nextChoice()!.bars[0])}>Choisir</button>{/if}
 				{#if done && !trouble}<button class="btn btn-secondary btn-sm" onclick={undo} disabled={busy}>Défaire</button>{/if}
 				<button class="btn btn-primary btn-sm" onclick={stopFixing}>Terminé</button>
 			</div>
@@ -673,7 +827,7 @@
 	{/if}
 	{#if saved}
 		<footer>
-			{#if !following && led && current >= 0}<button class="rejoin" onclick={() => { following = true }}>Revenir à la lecture</button>{/if}
+			{#if !following && led && current >= 0 && !choice}<button class="rejoin" onclick={() => { following = true }}>Revenir à la lecture</button>{/if}
 			<div class="inner">
 				{#if sheet && measured}
 					<div class="strip" role="group" aria-label="Structure du morceau">
@@ -817,6 +971,8 @@
 	.whole-grid { margin-top: .75rem; --grid-text: min(calc(var(--text-lg) * var(--scale)), calc((100vw - 3rem) / var(--cols) / 15)); --grid-now: var(--color-accent-strong); --grid-now-soft: #fff; }
 	/* Les fenêtres s'ouvrent par-dessus la page, qui couvre déjà toute l'application. */
 	:global(html:has(.play-screen) .modal-backdrop) { z-index: 210; }
+	.left { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .3rem; border-radius: var(--radius-pill); background: var(--color-warning-bg); color: var(--color-warning-text); font-size: var(--text-xs); font-weight: 700; }
+	.fix .choosing { display: block; max-height: 55vh; overflow-y: auto; }
 	.fix .shift { flex-wrap: wrap; gap: .5rem .75rem; }
 	.fix .what { flex: 1 1 100%; }
 	.fix .trouble { flex: 1 1 100%; color: var(--color-error); }

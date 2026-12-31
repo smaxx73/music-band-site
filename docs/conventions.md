@@ -29,6 +29,7 @@ src/
 │   │   │                  #   découpage et réglages : src/lib/stems.ts ; écoute : src/lib/stem-mixer.svelte.ts)
 │   │   ├── song-grids.ts  # grille de référence d'un morceau : validation, lecture, retrait (comparaison : src/lib/song-grid.ts)
 │   │   ├── song-takes.ts  # grille commune aux prises d'un morceau : analyses manquantes, état (calcul : src/lib/takes-grid.ts)
+│   │   ├── sheet-choices.ts # accords à choisir dans la feuille, d'après les prises, et ce que le groupe décide (calcul : src/lib/sheet-choices.ts)
 │   │   ├── practice.ts    # « Jouer » : feuille en mesures d'un morceau, prises et temps de chacune (calcul :
 │   │   │                  #   src/lib/practice.ts ; format : src/lib/measured-sheet.ts, schémas : src/lib/chord-shapes.ts,
 │   │   │                  #   positions de guitare : src/lib/guitar-positions.ts,
@@ -221,6 +222,7 @@ src/
 │       ├── SongPlay.svelte        # écran « Jouer » : la feuille en pleine fenêtre, avec une prise ou au tempo
 │       │                          #   (réglages de lecture : src/lib/sheet-prefs.ts ; défilement : src/lib/sheet-scroll.svelte.ts)
 │       ├── AbcScore.svelte        # une mini-partition gravée, en lecture (moteur chargé à la demande)
+│       ├── SheetChoicePanel.svelte # « Jouer », en correction : les versions d'un endroit, à écouter et à choisir
 │       ├── ChordDiagram.svelte    # schéma d'un accord, guitare ou clavier
 │       ├── SheetVersions.svelte   # versions précédentes d'une feuille de répétition : liste, à relire
 │       ├── GuitarShapes.svelte    # atelier d'une feuille : ses accords et leur position à la guitare

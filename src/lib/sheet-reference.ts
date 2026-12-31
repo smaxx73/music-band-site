@@ -5,7 +5,7 @@
  */
 import { sheetGrid, type MeasuredSheet } from './measured-sheet.ts'
 import { partSpans, partTitles } from './recording-grid.ts'
-import { agrees, beatsIn, heard, transpose, transposition, type SongGridV1 } from './song-grid.ts'
+import { agrees, beatsIn, heard, songGridFrom, transpose, transposition, type SongBar, type SongGridV1 } from './song-grid.ts'
 
 export type SheetGapPlace = {
 	/** `chords` : d'autres accords. `extra` : mesures absentes de la référence. `missing` : mesures absentes de la feuille. */
@@ -84,20 +84,37 @@ function pairBars(a: Row[], b: Row[], alike: (i: number, j: number) => number): 
 	return pairs
 }
 
+/** La feuille en grille, avec le nom de ses accords et non celui de ses positions. */
+const nameIn = (sheet: MeasuredSheet) => (symbol: string | null) => (symbol === null ? null : sheet.shapes.names[symbol] ?? symbol)
+export const sheetSong = (sheet: MeasuredSheet): SongGridV1 => songGridFrom(sheetGrid(sheet, nameIn(sheet)))
+
+/** La feuille et la référence, mesure contre mesure. */
+type Facing = {
+	mine: Row[]
+	/** Les mesures battues de la référence, au ton de la feuille ; `at` : leur rang dans la référence. */
+	theirs: (Row & { at: number; open: boolean })[]
+	/** Le vis-à-vis de chaque mesure de la feuille dans `theirs`, ou -1. */
+	pairs: Int32Array
+	/** Les mesures de la feuille qui jouent la même chose que leur vis-à-vis. */
+	same: boolean[]
+	/** Demi-tons de la référence à la feuille, de 0 à 11. */
+	up: number
+	flats: boolean
+	unlike: boolean
+}
 /** `null` : rien à comparer. */
-export function sheetGaps(sheet: MeasuredSheet, song: SongGridV1): SheetGaps | null {
-	const nameOf = (symbol: string | null) => (symbol === null ? null : sheet.shapes.names[symbol] ?? symbol)
+function faceReference(sheet: MeasuredSheet, song: SongGridV1): Facing | null {
+	const nameOf = nameIn(sheet)
 	const grid = sheetGrid(sheet, nameOf)
 	const mine: Row[] = sheet.bars.map((from, i) => ({ beats: sheet.beats.slice(from, sheet.bars[i + 1]).map(nameOf), opens: grid.parts.some((part) => part.first_bar_id === grid.bars[i].id) }))
 	// Un passage libre n'a pas de mesures : la feuille ne l'écrit pas non plus.
-	const theirs = song.bars.flatMap((bar, i) => (bar.meter ? [{ beats: bar.beats, opens: song.parts.some((part) => part.first === i) }] : []))
+	const theirs = song.bars.flatMap((bar, i) => (bar.meter ? [{ beats: bar.beats, opens: song.parts.some((part) => part.first === i), at: i, open: !!bar.open }] : []))
 	if (!mine.length || !theirs.length || mine.length * theirs.length > MAX_CELLS) return null
 
 	// Transposée, la référence s'écrit avec les dièses ou les bémols de la feuille.
 	const up = transposition(beatsIn(grid.bars.map((bar, i) => ({ meter: bar.meter, beats: mine[i].beats }))), beatsIn(song.bars))
 	const flats = mine.some((bar) => bar.beats.some((symbol) => symbol?.[1] === 'b'))
 	for (const bar of theirs) bar.beats = bar.beats.map((symbol) => transpose(symbol, up, flats))
-	const shift = up > 6 ? up - 12 : up
 
 	const line = (rows: Row[]) => {
 		let at = 0
@@ -119,13 +136,72 @@ export function sheetGaps(sheet: MeasuredSheet, song: SongGridV1): SheetGaps | n
 	const pairs = pairBars(mine, theirs, alike)
 	const same = [...pairs].map((j, i) => j >= 0 && alike(i, j) === 1)
 	const facing = [...pairs].filter((j) => j >= 0).length
-	if (same.filter(Boolean).length < .5 * (mine.length + theirs.length - facing)) return { shift, unlike: true, places: [] }
+	return { mine, theirs, pairs, same, up, flats, unlike: same.filter(Boolean).length < .5 * (mine.length + theirs.length - facing) }
+}
+
+/**
+ * Ce que le groupe a décidé pour chaque mesure de la feuille, au ton de la feuille ; `agreed` : la feuille le dit déjà.
+ * `null` : rien n'y est décidé.
+ */
+export function decidedBars(sheet: MeasuredSheet, song: SongGridV1 | null): ({ beats: (string | null)[]; agreed: boolean } | null)[] {
+	const faced = song && faceReference(sheet, song)
+	if (!faced || faced.unlike) return sheet.bars.map(() => null)
+	return [...faced.pairs].map((j, i) => {
+		const bar = faced.theirs[j]
+		return bar && !bar.open && !bar.beats.includes(null) ? { beats: bar.beats, agreed: faced.same[i] } : null
+	})
+}
+
+/**
+ * La référence, une fois décidé ce que la feuille dit dans ces mesures. Sans référence, elle naît de la feuille : ses
+ * autres mesures restent ouvertes. `null` : référence et feuille se ressemblent trop peu pour savoir où l'écrire.
+ */
+export function decideBars(sheet: MeasuredSheet, song: SongGridV1 | null, chosen: ReadonlySet<number>): SongGridV1 | null {
+	const own = sheetSong(sheet)
+	const faced = song && faceReference(sheet, song)
+	if (song && (!faced || faced.unlike)) return null
+	if (!song || !faced || song.bars.some((bar) => bar.open)) {
+		// Née de la feuille, elle en garde les mesures ; ce qui était décidé le reste.
+		return { ...own, bars: own.bars.map((bar, i) => {
+			if (chosen.has(i)) return bar
+			const before = faced?.theirs[faced.pairs[i]]
+			return before && !before.open ? { ...bar, beats: before.beats.length === bar.beats.length ? before.beats : bar.beats } : { ...bar, open: true as const }
+		}) }
+	}
+	// Une grille décidée en entier garde la sienne : seules ces mesures changent, ou s'y ajoutent.
+	const bars = song.bars.map((bar) => [bar])
+	const lead: SongBar[] = []
+	let last = -1
+	faced.pairs.forEach((j, i) => {
+		if (j >= 0) last = faced.theirs[j].at
+		if (!chosen.has(i)) return
+		const bar: SongBar = { meter: own.bars[i].meter, beats: own.bars[i].beats.map((symbol) => transpose(symbol, (12 - faced.up) % 12, faced.flats)) }
+		if (j >= 0) bars[last][0] = bar
+		else (last < 0 ? lead : bars[last]).push(bar)
+	})
+	const starts: number[] = []
+	const next = [...lead, ...bars.flatMap((group, i) => { starts.push(i ? starts[i - 1] + bars[i - 1].length : lead.length); return group })]
+	return { ...song, bars: next, parts: song.parts.map((part, k) => ({ ...part, first: k || part.first ? starts[part.first] : 0 })) }
+}
+
+/** `null` : rien à comparer. */
+export function sheetGaps(sheet: MeasuredSheet, song: SongGridV1): SheetGaps | null {
+	const nameOf = nameIn(sheet)
+	const grid = sheetGrid(sheet, nameOf)
+	const faced = faceReference(sheet, song)
+	if (!faced) return null
+	const { mine, theirs, pairs, up } = faced
+	const shift = up > 6 ? up - 12 : up
+	if (faced.unlike) return { shift, unlike: true, places: [] }
+	// Où rien n'est décidé, rien ne diffère. Et une référence née de la feuille ne lui reproche pas ses mesures ajoutées.
+	const partial = theirs.some((bar) => bar.open)
+	const same = faced.same.map((alike, i) => alike || (pairs[i] < 0 ? partial : theirs[pairs[i]].open))
 
 	const spans = partSpans(grid)
 	const titles = partTitles(grid)
 	const partOf = (i: number) => spans.findIndex((span) => i >= span.first && i <= span.last)
 	const sectionOf = (i: number) => titles.get(spans[partOf(i)]?.id) ?? ''
-	const kindOf = (i: number) => (pairs[i] < 0 ? 'extra' : same[i] ? 'same' : 'chords')
+	const kindOf = (i: number) => (same[i] ? 'same' : pairs[i] < 0 ? 'extra' : 'chords')
 	/** Où la feuille dit déjà la même chose, avec une septième ou une position à elle, elle garde la sienne. */
 	const wantedAt = (i: number) => {
 		if (kindOf(i) !== 'chords') return null
@@ -139,7 +215,7 @@ export function sheetGaps(sheet: MeasuredSheet, song: SongGridV1): SheetGaps | n
 	mine.forEach((_, i) => written.set(cellOf(i), [...(written.get(cellOf(i)) ?? []), i]))
 	const places: SheetGapPlace[] = []
 	const missing = (from: number, to: number, i: number) => {
-		if (from >= to) return false
+		if (from >= to || theirs.slice(from, to).every((bar) => bar.open)) return false
 		// Aux deux bouts, la section d'à côté n'y est pour rien.
 		const end = i >= mine.length
 		places.push({
@@ -153,7 +229,7 @@ export function sheetGaps(sheet: MeasuredSheet, song: SongGridV1): SheetGaps | n
 	let reached = 0
 	mine.forEach((bar, i) => {
 		const kind = kindOf(i)
-		if (kind !== 'extra') {
+		if (pairs[i] >= 0) {
 			if (missing(reached, pairs[i], i)) open = null
 			reached = pairs[i] + 1
 		}

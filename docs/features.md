@@ -1559,6 +1559,21 @@ une feuille qui ne l'est pas (`/songs/[id]/partition?modifier&grille`) : des par
 
 ### Corriger
 
+- **Choisir, là où vous ne jouez pas toujours pareil** (`sheetChoices`, `src/lib/sheet-choices.ts`, testé ; `SheetChoicePanel.svelte`) : c'est ici
+  que le groupe décide de ses accords, dans la feuille, prises à l'appui. Le bouton « Corriger » porte le nombre d'endroits à choisir ; en
+  correction, leurs accords portent un « ? », puis un « ✓ »
+  - **Un endroit se demande** quand deux prises au moins, et une sur cinq, y jouent autre chose ; quand les prises s'accordent entre
+    elles mais pas avec la feuille ; quand la feuille ne dit pas ce qui a été décidé. Seules comptent les prises déjà analysées et assez
+    proches de la feuille : ouvrir l'écran n'en analyse aucune
+  - **Toucher l'accord** ouvre les versions : combien de prises, à quelles dates, et leurs numéros, les plus récentes
+    d'abord. Toucher un numéro joue cette prise à cet endroit, une mesure avant et une après. « Garder », « Choisir », ou « Un autre accord ». « Sa position, sa syllabe » mène à la correction ordinaire
+  - **Une seule prise à l'écran** : celle qu'on écoute devient celle choisie en haut, que suivent la feuille et la barre de lecture. Son numéro
+    est entouré dans la version qu'elle joue ; si elle saute le passage ou y joue autre chose, une ligne le dit
+  - **Un seul geste** : le choix écrit la feuille et devient un accord décidé, à tous les passages semblables. Puis l'endroit suivant s'ouvre.
+    La feuille d'avant reste dans ses versions précédentes. Rien à défaire à part : on choisit autrement
+  - **Sans accords décidés**, le premier choix les crée à partir de la feuille. Ses autres mesures y sont marquées `open` : recopiées, pas
+    décidées. Elles ne comptent ni comme un écart avec la feuille, ni comme un choix du groupe dans « Ce qu'on joue »
+  - En affichage « Grille », la mesure dit l'autre version (« ou Gm »)
 - **Corriger un accord** : « Corriger », en haut de l'écran, puis toucher l'accord, avec une prise ou sans. La prise s'y fait entendre à cet
   endroit seul. La correction va **dans la feuille**, donc pour tout le groupe et toutes les prises ; « Défaire » la reprend aussitôt, et
   la feuille d'avant reste dans ses versions précédentes
@@ -3631,6 +3646,9 @@ première.
 - Un morceau « À nommer » qui a une référence n'est plus supprimé quand sa dernière prise le quitte. Elle part avec le
   morceau, et entre dans l'archive JSON d'un groupe
 
+- **Ou un endroit à la fois**, dans la feuille : « Corriger » de l'écran « Jouer » (voir « Corriger »). Une référence née ainsi dit combien de mesures
+  y ont été choisies ; retouchée ainsi, elle n'est plus la copie d'une prise
+
 ### La référence et la feuille de répétition
 
 La référence est ce que le groupe a **décidé**, prises à l'appui ; la feuille est ce qu'on **lit** pour jouer. L'une ne remplace pas
@@ -3650,6 +3668,9 @@ l'autre, et rien ne les accorde d'office : l'écran dit où elles diffèrent.
 - Pas de notification, pas de migration
 
 ### Ce qu'on joue : la grille commune aux prises
+
+Quand la feuille est en mesures, le plus simple est de choisir **dans la feuille** (voir « Corriger »). Cette vue-ci sert à partir de zéro, et à voir d'un
+coup toute la structure.
 
 Une reprise a déjà sa grille. Une composition se cherche : il faut entendre ce qu'on joue, voir ce qui change d'une prise à
 l'autre, puis fixer une façon de jouer.

@@ -23,6 +23,8 @@
 
 	const grid = $derived(reference ? showSongGrid(reference.grid) : null)
 	const measures = $derived(grid?.bars.filter((bar) => bar.meter).length ?? 0)
+	/** Choisis dans la feuille, un endroit à la fois : le reste n'est que recopié d'elle. */
+	const open = $derived(reference?.grid.bars.filter((bar) => bar.open).length ?? 0)
 
 	let copied = $state<'done' | 'manual' | null>(null)
 	const chordPro = $derived(copied === 'manual' && grid ? gridToChordPro(grid) : '')
@@ -53,8 +55,12 @@
 {#if reference && grid}
 	<div class="head">
 		<p>
-			Validés {formatModifiedAt(reference.validated_at).toLowerCase()}{reference.validated_by ? ` par ${reference.validated_by}` : ''}{#if reference.recording}, d’après la
-				<a href={recordingHref(reference.recording.id, 'song')}>prise {reference.recording.take} du {formatDateOnly(reference.recording.session_date, { day: 'numeric', month: 'long', year: 'numeric' })}</a>{:else if reference.grid.takes}, d’après {reference.grid.takes} prises{/if}.
+			{#if open}
+				Choisis dans la feuille pour {measures - open} mesure{measures - open > 1 ? 's' : ''}, le dernier {formatModifiedAt(reference.validated_at).toLowerCase()}{reference.validated_by ? ` par ${reference.validated_by}` : ''}. Le reste est recopié de la feuille.
+			{:else}
+				Validés {formatModifiedAt(reference.validated_at).toLowerCase()}{reference.validated_by ? ` par ${reference.validated_by}` : ''}{#if reference.recording}, d’après la
+					<a href={recordingHref(reference.recording.id, 'song')}>prise {reference.recording.take} du {formatDateOnly(reference.recording.session_date, { day: 'numeric', month: 'long', year: 'numeric' })}</a>{:else if reference.grid.takes}, d’après {reference.grid.takes} prises{/if}.
+			{/if}
 			{measures} mesures{grid.key.symbol ? `, tonalité ${showChord(grid.key.symbol)}` : ''}.
 		</p>
 		<div class="actions">

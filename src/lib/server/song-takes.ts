@@ -107,21 +107,26 @@ export async function stopTakes(songId: number): Promise<void> {
 
 // --- Les mettre ensemble ---
 
-/** Une demi-seconde de calcul : gardé tant que les prises sont les mêmes, pour les derniers morceaux ouverts. */
-const kept = new Map<number, { key: string; common: Promise<TakesGrid | null> }>()
 const KEPT_SONGS = 20
+/** Un calcul un peu long par morceau : gardé tant que `key` ne change pas, pour les derniers morceaux ouverts. */
+export function keepLatest<T>() {
+	const kept = new Map<number, { key: string; value: Promise<T> }>()
+	return (songId: number, key: string, compute: () => Promise<T>): Promise<T> => {
+		const last = kept.get(songId)
+		if (last?.key === key) return last.value
+		const value = compute()
+		kept.delete(songId)
+		kept.set(songId, { key, value })
+		if (kept.size > KEPT_SONGS) kept.delete(kept.keys().next().value!)
+		value.catch(() => { if (kept.get(songId)?.value === value) kept.delete(songId) })
+		return value
+	}
+}
+const remember = keepLatest<TakesGrid | null>()
 
-async function commonOf(songId: number, takes: TakeRow[], base: number | null): Promise<TakesGrid | null> {
+function commonOf(songId: number, takes: TakeRow[], base: number | null): Promise<TakesGrid | null> {
 	const used = takes.filter(ready)
-	const key = JSON.stringify([base, used.map((take) => [take.id, take.saved_revision, take.run_id])])
-	const last = kept.get(songId)
-	if (last?.key === key) return last.common
-	const common = gather(used, base)
-	kept.delete(songId)
-	kept.set(songId, { key, common })
-	if (kept.size > KEPT_SONGS) kept.delete(kept.keys().next().value!)
-	common.catch(() => { if (kept.get(songId)?.common === common) kept.delete(songId) })
-	return common
+	return remember(songId, JSON.stringify([base, used.map((take) => [take.id, take.saved_revision, take.run_id])]), () => gather(used, base))
 }
 
 /** La grille de chaque prise lue : celle qu'un membre a gardée, sinon la dernière proposée. */

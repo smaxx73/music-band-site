@@ -203,6 +203,9 @@ NODE_ENV=production
 - IMPORTANT : une feuille de répétition s'enregistre par `saveScoreDocument` (`src/lib/server/score-documents.ts`), jamais par un `UPDATE` :
   c'est lui qui garde la version remplacée et refuse d'écraser celle d'un autre. Les paroles et les accords d'un morceau n'existent que là ; hors de sa
   page, ils se lisent par `SheetText.svelte`. `songs.lyrics` ne se lit ni ne s'écrit plus. Voir « Feuille de répétition » dans docs/features.md
+- Choisir un accord dans la feuille (« Corriger » de l'écran « Jouer ») écrit la feuille par `rewriteSheet`, puis le décide par `decideInSheet`
+  (`src/lib/server/sheet-choices.ts`). Une mesure `open` de `song_grids` est recopiée de la feuille, jamais décidée : tout code qui lit la
+  référence comme un choix du groupe l'écarte. Voir « Corriger » dans docs/features.md
 - L'écran « Jouer » (`/songs/[id]/jouer`), avec une prise ou sans, n'a rien en base : le texte est la feuille de répétition écrite en mesures, lue par
   `readMeasuredSheet` (`src/lib/measured-sheet.ts`), le temps vient de la grille de la prise, par `followTake` (`src/lib/practice.ts`). La page d'une prise la suit de même (`TakeSheet.svelte`) ; les deux la dessinent par `PlayedSheet.svelte`.
   Jamais de temps de paroles enregistré à part. Un accord d'une feuille se corrige par `correctChord`
@@ -329,7 +332,7 @@ dans docs/features.md.
 - Tests automatisés couvrant l'application : seuls quelques modules purs sont testés
   (`tests/` : éditeur ABC, ChordPro, chaîne d'amélioration du son, courbes et profil de son
   mode expert, reconnexion audio, coupe
-  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, accords d'une prise, pistes séparées, grille d'une prise, comparaison avec la grille de référence, grille commune aux prises, feuille en mesures, paroles posées sur une grille, paroles décalées, écarts entre feuille et référence, versions d'une feuille, positions de guitare, texte ajusté à un cadre),
+  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, accords d'une prise, pistes séparées, grille d'une prise, comparaison avec la grille de référence, grille commune aux prises, feuille en mesures, paroles posées sur une grille, paroles décalées, écarts entre feuille et référence, choix dans la feuille, versions d'une feuille, positions de guitare, texte ajusté à un cadre),
   lancés par `pnpm test`. Ni routes, ni composants, ni SQL
 - Accords au-delà du majeur, du mineur, du diminué et de la quinte (septièmes, sus, renversements), correction à la main des accords entendus,
   feuille de répétition remplie d'office : non. La correction se fait dans la grille. Voir « Accords d'une prise » dans docs/features.md

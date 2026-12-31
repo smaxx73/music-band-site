@@ -10,7 +10,7 @@
 	import { barsBetween, lineAt, placedLines, type TakeTiming } from '$lib/practice'
 	import { partTint, showChord } from '$lib/recording-grid'
 
-	let { sheet, beat, timing = null, named, view = 'all', onpick, fix = null }: {
+	let { sheet, beat, timing = null, named, view = 'all', onpick, fix = null, choices = null }: {
 		sheet: MeasuredSheet
 		/** Le temps en cours ; -1 avant le premier. */
 		beat: number
@@ -23,7 +23,15 @@
 		onpick?: (line: number) => void
 		/** En correction, ce sont les accords qui se touchent, plus la ligne. `shifted` : la ligne qu'on décale. */
 		fix?: { busy: boolean; shifted: number; onchord: (chord: SheetChord, section: number) => void; onshift: (line: number) => void } | null
+		/** En correction, les mesures où le groupe a un accord à choisir ; `true` : c'est fait. `open` : celles qu'on regarde. */
+		choices?: { bars: ReadonlyMap<number, boolean>; open: ReadonlySet<number> } | null
 	} = $props()
+	const bars = $derived(sheet.bars.map((from, i) => ({ from, to: sheet.bars[i + 1] ?? sheet.beats.length, i })))
+	/** « ? » à choisir, « ✓ » choisi, sous cet accord. */
+	const markOf = (chord: SheetChord) => {
+		const under = choices ? bars.filter(({ from, to, i }) => from < chord.at + chord.beats && to > chord.at && choices.bars.has(i)) : []
+		return under.length ? { settled: under.every(({ i }) => choices!.bars.get(i)), opened: under.some(({ i }) => choices!.open.has(i)) } : null
+	}
 
 	const starts = $derived(new Set(sheet.bars))
 	const lines = $derived(placedLines(sheet))
@@ -43,7 +51,8 @@
 	<span class="bars" style:--w="{Math.min(100, barsBetween(sheet, line.from, line.to) * 25)}%">
 		{#if line.pickup.trim()}<span class="chord pickup"><span class="name">&nbsp;</span><span class="ticks"></span><span class="sung">{line.pickup}</span></span>{/if}{#each line.chords as chord, k}
 			{@const now = here && beat >= chord.at && beat < chord.at + chord.beats}
-			{#if fix}<button type="button" class="chord" class:now style:--n={chord.beats} disabled={fix.busy} onclick={() => fix.onchord(chord, lines[index].section)}>{@render chordCell(line, k, here)}</button>
+			{@const mark = fix && markOf(chord)}
+			{#if fix}<button type="button" class={['chord', mark && ['choice', mark]]} class:now style:--n={chord.beats} disabled={fix.busy} title={mark ? (mark.settled ? 'Choisi par le groupe' : 'Vous ne jouez pas toujours pareil ici') : undefined} onclick={() => fix.onchord(chord, lines[index].section)}>{@render chordCell(line, k, here)}</button>
 			{:else}<span class="chord" class:now style:--n={chord.beats}>{@render chordCell(line, k, here)}</span>{/if}
 		{/each}
 	</span>
@@ -120,6 +129,11 @@
 	button.chord { min-height: 2.125rem; margin: 0; padding: 0 6px 0 0; border: 0; border-radius: var(--radius-md); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 	button.chord .name { align-self: flex-start; box-sizing: border-box; min-width: 30px; text-align: center; box-shadow: inset 0 0 0 1px var(--color-accent-dark); }
 	button.chord.now .name { box-shadow: none; }
+	button.choice .name::after { content: ' ?'; font-weight: 800; }
+	button.choice:not(.now) .name { background: var(--color-warning-bg); }
+	button.choice.settled .name::after { content: ' ✓'; }
+	button.choice.settled:not(.now) .name { background: none; }
+	button.choice.opened .name { outline: 3px solid var(--color-accent); outline-offset: 1px; }
 	@media (hover: hover) { button.chord:hover { background: var(--color-bg-muted); } .here button.chord:hover { background: var(--color-bg); } }
 
 	@media (max-width: 640px) {

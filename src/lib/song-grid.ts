@@ -12,6 +12,8 @@ export type SongBar = {
 	meter: Meter | null
 	/** L'accord de chaque temps. `null` = on ne sait pas, `N` = rien ne joue. */
 	beats: (string | null)[]
+	/** Recopiée de la feuille quand le groupe a choisi un accord ailleurs (sheet-choices.ts) : ici, il n'a encore rien décidé. */
+	open?: true
 }
 export type SongGridV1 = {
 	schema_version: 1
@@ -200,6 +202,8 @@ export type BarDiff = {
 	expected: (string | null)[]
 	/** Les mêmes, temps par temps, quand toute la mesure se retrouve. */
 	held?: (string | null)[]
+	/** Rien n'est décidé là (`SongBar.open`). */
+	open?: true
 }
 export type Comparison = {
 	/** Demi-tons de la prise par rapport à la référence, de -5 à 6. */
@@ -244,6 +248,7 @@ export function compareGrids(grid: GridV1, song: SongGridV1): Comparison | null 
 		const right = met.every((t) => near(take[t], asked, pairs[t]) && near(asked[pairs[t]], take, t))
 		result.set(bar.id, { kind: right ? 'same' : 'changed', expected: changes(met.map((t) => asked[pairs[t]].symbol)), ...(met.length === beats.length ? { held: beats.map((t) => asked[pairs[t]].symbol) } : {}) })
 		const head = asked[pairs[met[0]]]
+		if (song.bars[head.bar].open) result.get(bar.id)!.open = true
 		const size = song.bars[head.bar].beats.length
 		offsets.push({ id: bar.id, beats: (((take[met[0]].pulse - head.pulse) % size) + size) % size })
 	})

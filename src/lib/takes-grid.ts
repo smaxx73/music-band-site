@@ -98,7 +98,7 @@ function most<T>(values: T[]): T | undefined {
 }
 
 /** Un accord posé un temps trop tôt ou trop tard n'en fait pas un de plus dans la mesure. */
-function settle(beats: (string | null)[], before: string | null | undefined, after: string | null | undefined): (string | null)[] {
+export function settle(beats: (string | null)[], before: string | null | undefined, after: string | null | undefined): (string | null)[] {
 	if (beats.length < 3) return beats
 	const result = [...beats], end = beats.length - 1
 	const is = (a: string | null, b: string | null | undefined) => b !== undefined && agrees(heard(a), heard(b))
@@ -108,14 +108,14 @@ function settle(beats: (string | null)[], before: string | null | undefined, aft
 }
 
 /** Deux façons de jouer la mesure n'en font qu'une, à un temps près. */
-function alike(a: (string | null)[], b: (string | null)[]): boolean {
+export function alike(a: (string | null)[], b: (string | null)[]): boolean {
 	const [mine, theirs] = [a.map(heard), b.map(heard)]
 	const near = (x: Heard[], y: Heard[]) => x.every((beat, i) => [i, i - 1, i + 1].some((k) => y[k] && agrees(beat, y[k])))
 	return near(mine, theirs) && near(theirs, mine)
 }
 
 /** L'accord que la plupart jouent à chaque temps ; `bars` : la mesure de chaque temps. */
-function vote(said: (Heard & { symbol: string | null })[][], bars: number[]): (string | null)[] {
+export function vote(said: (Heard & { symbol: string | null })[][], bars: number[]): (string | null)[] {
 	const roots = said.map((beats) => most(beats.map((beat) => beat.root)))
 	const result: (string | null)[] = []
 	for (let i = 0; i < roots.length;) {
@@ -272,7 +272,7 @@ export function followReference(grid: GridV1, reference: SongGridV1): { grid: Gr
 	const settled: string[] = []
 	for (const bar of grid.bars) {
 		const diff = comparison.bars.get(bar.id)
-		if (!diff?.expected.length || (diff.kind !== 'same' && diff.kind !== 'changed') || diff.expected.includes(null)) continue
+		if (!diff?.expected.length || diff.open || (diff.kind !== 'same' && diff.kind !== 'changed') || diff.expected.includes(null)) continue
 		next = playBar(next, bar.id, diff.held ?? spread(diff.expected, beatsOf(bar).length))
 		settled.push(bar.id)
 	}

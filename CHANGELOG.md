@@ -20,6 +20,9 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 Appliquer `migrations/078_score_revisions.sql` et `migrations/079_song_text.sql`, dans cet ordre, puis reconstruire l'image de l'application.
 Pour relire les accords des prises déjà analysées : `docker compose exec -T app node scripts/music/chords.mjs --all`.
 
+- **Choisissez vos accords dans la feuille** — quand vous ne jouez pas toujours pareil, « Corriger » vous dit à combien d'endroits. Touchez un accord
+  marqué « ? » : vous voyez quelles prises jouent chaque version, vous touchez leur numéro pour les écouter, et vous choisissez. La feuille change pour tout le groupe, et
+  l'accord est décidé. Il n'y a plus à passer par l'analyse de chaque prise.
 - **Un seul écran pour jouer** — « Jouer la feuille », dans le bandeau du morceau, remplace le pupitre. Choisissez à côté du titre : avec une prise,
   ou sans. Sans prise, une feuille écrite en mesures avance au tempo du morceau, avec un clic qui peut compter une mesure avant de
   partir, et chaque section peut tourner en boucle. Les autres défilent comme avant. Colonnes, grand texte, thème sombre, plein écran et pédales sont toujours là, sous « Affichage ».

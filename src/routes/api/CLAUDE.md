@@ -35,6 +35,7 @@ api/songs/[id]/+server.ts
 api/songs/[id]/cover/+server.ts
 api/songs/[id]/grid/+server.ts
 api/songs/[id]/takes-grid/+server.ts
+api/songs/[id]/sheet-choices/+server.ts
 api/songs/[id]/attachments/+server.ts
 api/songs/[id]/attachments/[attachmentId]/+server.ts
 api/score-documents/+server.ts
@@ -235,6 +236,11 @@ de plusieurs prises, `{ document, takes, replaces }` : la grille, le nombre de p
 (`null` sans), `409` si elle a changé. `DELETE` la retire
 (`canDeleteGroupContent` sur qui l'a validée, `403` sinon). `GET /api/recordings/[id]/grid` la rend aussi (`reference`). Passer
 par `src/lib/server/song-grids.ts`.
+
+Les **choix dans la feuille** (`api/songs/[id]/sheet-choices`), tout membre. `GET` rend `{ revision, counted, choices }`, `null` sans feuille en
+mesures, et ne lance aucune analyse. `POST` (`{ revision, bars }`) décide ce que la feuille dit dans ces mesures ; la feuille s'écrit avant, par
+`PATCH /api/score-documents/[id]`. `409` si elle a changé, ou si les accords décidés lui ressemblent trop peu. Passer par
+`src/lib/server/sheet-choices.ts`.
 
 La **grille commune aux prises** d'un morceau (`api/songs/[id]/takes-grid`), tout membre. `GET` rend un `SongTakesState`
 (`src/lib/recording-grid-state.ts`) et ne lance rien ; `?base=` choisit la prise qui donne la structure. `POST` analyse les prises qui
