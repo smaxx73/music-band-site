@@ -5,7 +5,6 @@ la part faite, une ligne par bloc. Le modèle est HTDemucs (Meta), exporté sans
 Fourier, faites ici. Tout passe au fil de l'eau : la mémoire ne dépend pas de la durée.
 """
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -141,6 +140,5 @@ def separate(job, run, report=lambda part: None):
 
 
 if __name__ == '__main__':
-    os.nice(10)  # le site passe avant
     request = json.load(sys.stdin)
     separate(request, network(request.get('threads') or 4), lambda part: print(f'{part:.3f}', flush=True))

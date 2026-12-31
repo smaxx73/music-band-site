@@ -12,14 +12,16 @@ import { FRAME_BYTES, STEMS, type Stem, type StemsState } from '$lib/stems'
 // une fois pour tout le groupe. Elles se recalculent : ni archive, ni sauvegarde n'en ont besoin.
 
 /** Comme la grille : une prise est un morceau, pas une répétition entière. */
-const MAX_S = 20 * 60
+export const MAX_S = 20 * 60
 
-type Job = { control: AbortController; progress: number }
+type Job = { control: AbortController; progress: number; finished?: Promise<void> }
 /** Calculs de ce processus. Une ligne « en cours » en base sans être ici a été interrompue. */
 const jobs = new Map<number, Job>()
 
-/** Séparations en attente ou en cours, tous groupes confondus. */
-export const pendingStems = () => jobs.size
+/** Prises en attente de séparation, ou en cours, dans ce processus, tous groupes confondus. */
+export const activeStems = () => [...jobs.keys()]
+/** Attend qu'une séparation en route se termine, d'une façon ou d'une autre. */
+export const stemsFinished = (id: number): Promise<void> => jobs.get(id)?.finished ?? Promise.resolve()
 
 type Row = {
 	source_version: string
@@ -54,7 +56,7 @@ export async function stemsState(take: AudioTake): Promise<StemsState> {
 }
 
 /** Demande la séparation. En route ou déjà faite, elle n'est pas recalculée. */
-export async function requestStems(take: AudioTake, userId: number): Promise<{ state: StemsState; created: boolean }> {
+export async function requestStems(take: AudioTake, userId: number | null, nice?: number): Promise<{ state: StemsState; created: boolean }> {
 	const current = await stemsState(take)
 	if (jobs.has(take.id) || current.state === 'done') return { state: current, created: false }
 	if ((take.duration_s ?? 0) > MAX_S) {
@@ -75,11 +77,11 @@ export async function requestStems(take: AudioTake, userId: number): Promise<{ s
 		jobs.delete(take.id)
 		throw error
 	}
-	void compute(take.id, version, job)
+	job.finished = compute(take.id, version, job, nice)
 	return { state: await stemsState(take), created: true }
 }
 
-async function compute(id: number, version: string, job: Job) {
+async function compute(id: number, version: string, job: Job, nice?: number) {
 	const { signal } = job.control
 	// Propres à ce calcul : arrêté puis redemandé, l'ancien n'efface pas ce que le nouveau écrit.
 	const attempt = randomUUID()
@@ -99,7 +101,7 @@ async function compute(id: number, version: string, job: Job) {
 		}, (part) => {
 			job.progress = part
 			sql`SELECT 1 FROM recording_stems WHERE recording_id = ${id}`.then(([row]) => stopIfGone(row), () => {})
-		})
+		}, nice)
 
 		const sizes = await Promise.all(STEMS.map(async (stem) => (await stat(partPath(stem))).size))
 		if (sizes.some((size) => !size || size % FRAME_BYTES || size !== sizes[0])) throw new Error(`pistes inégales : ${sizes}`)

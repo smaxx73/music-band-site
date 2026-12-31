@@ -34,7 +34,8 @@ src/
 │   │   │                  #   src/lib/practice.ts ; format : src/lib/measured-sheet.ts, schémas : src/lib/chord-shapes.ts,
 │   │   │                  #   positions de guitare : src/lib/guitar-positions.ts,
 │   │   │                  #   leur son : src/lib/chord-sound.ts)
-│   │   ├── analysis-sweeps.ts # relecture de toutes les prises, lancée par un admin : file, pause, reprise après redémarrage
+│   │   ├── analyses.ts    # analyses des prises pour l'admin : état par groupe, morceau et prise, lancements (moment, priorité,
+│   │   │                  #   pause, reprise après redémarrage) ; types et formulaire : src/lib/analyses.ts
 │   │   ├── listens.ts     # écoutes d'une prise : enregistrement (lectures par membre et par jour),
 │   │   │                  #   nombre d'auditeurs, détail pour /group/listens (seuil : src/lib/listen-meter.ts)
 │   │   ├── upload-stream.ts # réception multipart d'un fichier audio (prise ou import)
@@ -209,6 +210,9 @@ src/
 │       │                          #   (règles et libellés : src/lib/tempo.ts ; mesure : scripts/music/tempo.py)
 │       ├── TakeChords.svelte      # accords entendus dans une prise : bande qui suit la lecture
 │       │                          #   (src/lib/chords.ts ; analyse : scripts/music/chords.py)
+│       ├── AnalysisTable.svelte   # où en sont les prises, à cocher pour lancer ce qui manque (/admin/analyses, /group/analyses)
+│       ├── AnalysisQueue.svelte   # lancements en cours, prévus et finis (les deux mêmes pages)
+│       ├── AnalysisLaunch.svelte  # leur fenêtre « Analyser » : quoi, quelles prises, quand, priorité
 │       ├── TakeStems.svelte       # pistes séparées d'une prise : demander, régler, couper, télécharger
 │       ├── TakeGrid.svelte        # grille d'une prise : demander l'analyse, lire, corriger, enregistrer
 │       ├── GridReference.svelte   # la grille d'une prise face à la référence du morceau : valider, comparer

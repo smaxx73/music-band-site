@@ -51,6 +51,16 @@ export const ready = (take: TakeRow) => take.saved_revision !== null || take.run
 
 // --- Analyser ce qui manque ---
 
+/** Le tempo du morceau, pour une prise où rien n'a été mesuré : celui de la fiche, sinon le plus courant de ses prises. */
+export async function usualTempo(songId: number): Promise<number | null> {
+	const [row] = await sql<{ bpm: number | null }[]>`
+		SELECT coalesce(s.tempo_bpm, (SELECT percentile_disc(0.5) WITHIN GROUP (ORDER BY (r.tempo_analysis->>'bpm')::float)
+			FROM recordings r WHERE r.song_id = s.id AND r.tempo_analysis->>'kind' != 'unknown')) AS bpm
+		FROM songs s WHERE s.id = ${songId}
+	`
+	return row?.bpm ?? null
+}
+
 type Job = { total: number; done: number; stopped: boolean; current: { take: number; run: number } | null }
 const jobs = new Map<number, Job>()
 
@@ -64,9 +74,7 @@ export async function analyseTakes(songId: number, userId: number): Promise<bool
 	try {
 		const takes = await takesOf(songId)
 		missing = takes.filter((take) => !ready(take))
-		const [song] = await sql<{ tempo_bpm: number | null }[]>`SELECT tempo_bpm FROM songs WHERE id = ${songId}`
-		const measured = takes.flatMap(({ tempo_analysis: tempo }) => (tempo && tempo.kind !== 'unknown' ? [tempo.bpm] : [])).sort((a, b) => a - b)
-		usual = song?.tempo_bpm ?? measured[measured.length >> 1] ?? null
+		usual = await usualTempo(songId)
 	} finally {
 		if (!missing.length) jobs.delete(songId)
 	}

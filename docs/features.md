@@ -2898,7 +2898,7 @@ Savoir avant la répétition qui sera là, sans un fil de messages à côté.
   - **Membres** : une galerie — portrait, instruments, « Admin » —, chacun menant à sa fiche
   - **Lieux** : voir « Lieux et adresses »
   - **Gestion**, pour l'admin du groupe seulement, du plus courant au plus rare : une carte vers les
-    **écoutes des prises**, qui dit combien n'ont jamais été écoutées (`groupListensSummary`), membres,
+    **écoutes des prises**, qui dit combien n'ont jamais été écoutées (`groupListensSummary`), une vers les **analyses des prises**, membres,
     invitations en attente, « Inviter un membre », puis « Identité », et le lien vers les lieux
 - **Membres**, dans « Gestion » : une ligne chacun, rôle et compte « Inactif » compris. « Retirer du
   groupe » est dans son menu ⋮, absent sur une ligne qu'on ne peut pas retirer. « Inviter un membre », dans
@@ -3560,19 +3560,36 @@ La feuille dit la grille **écrite**, la prise montre les accords **joués**. Ri
 
 ## Analyses des prises (`/admin/analyses`)
 
-Complétude, tempo et accords se calculent d'eux-mêmes pour chaque nouvelle prise. Quand le calcul change, les anciennes prises gardent
-leur ancienne lecture : cette page les fait relire, sans passer par une ligne de commande sur le serveur.
+Ce que BandStash a calculé, ce qui manque, ce qui tourne, et de quoi lancer le reste. **Admin global**, en mode admin, tous groupes confondus.
+L'accueil de `/admin` en donne le résumé.
 
-- **Admin global**, en mode admin. Tous les groupes à la fois. Une ligne par traitement : prises analysées, dernière relecture
-- **« Tout relire »**, après confirmation ; puis l'avancement, le temps restant d'après le rythme tenu, « Pause », « Reprendre », « Abandonner ».
-  La prise (accords) ou le morceau (tempo, complétude) en cours se termine avant la pause. Abandonnée, ce qui est relu le reste
-- **En priorité basse, une à la fois**, au bout de la file commune après chaque passage : ce que demande un membre passe entre deux. La page dit
-  combien de demandes sont en cours, jamais lesquelles : un import ne regarde que son déposant
-- **Reprise après un redémarrage** : l'avancement est en base (`analysis_sweeps`, migration 080), et un déploiement n'arrête plus une relecture
-- **Rien de ce que les groupes ont décidé ne change** : feuilles, accords décidés, analyses gardées, fiches, étiquettes choisies à la main.
-  Une prise illisible garde son résultat d'avant et se compte à part ; trois échecs de suite mettent la relecture en pause
-- Pas de grille ni de pistes séparées : elles se demandent prise par prise, par les membres
-- Passer par `src/lib/server/analysis-sweeps.ts`. Un script lancé à la main en même temps ne gêne pas : le second attend
+- **Cinq analyses** : accords entendus, tempo et complétude, faits d'office sur chaque nouvelle prise ; analyse de la prise et pistes séparées,
+  que les membres demandent une à une et qu'un admin peut lancer en nombre
+- **« Où en sont les prises »** : un tableau par groupe, puis par morceau (`?groupe=`), puis par prise (`&morceau=`). « 10 sur 161 » : ce qui
+  manque est en gras. Une analyse corrigée par un membre est faite ; une proposition d'un calcul remplacé depuis se lit « Ancien calcul » et
+  compte parmi ce qui manque ; une prise de plus de 20 min ou sans piste audio ne se compte pas
+- **« Analyser »** la sélection — une prise, plusieurs, des morceaux, des groupes (`AnalysisLaunch.svelte`) :
+  - **Quoi** : une ou plusieurs analyses, un lancement chacune. Ce qui manque est coché, jamais les pistes
+  - **Quelles prises** : ce qui manque, ou tout refaire
+  - **Quand** : maintenant, cette nuit à 2 h, ou à une date, à l'heure de l'appareil. À l'heure dite, la sélection se relit : une prise arrivée
+    entre-temps en est. Serveur éteint à cette heure-là, le lancement part à son retour. Pas de répétition
+  - **Priorité** : basse (d'office), normale, haute. Un lancement plus prioritaire passe dès la prise suivante, et reçoit plus de processeur. Elle se
+    change en route
+- **« En cours et à venir »** : avancement, prise calculée, temps restant, « Pause », « Reprendre », « Arrêter », « Lancer maintenant ». Pause et arrêt
+  lâchent le calcul en cours ; ce qui est fait reste. Les cinq derniers finis se relisent, les autres s'effacent après 30 jours
+- **Les membres passent avant**, quelle que soit la priorité : une prise à la fois dans la file commune, et leurs demandes entre deux. Les pistes
+  ont leur propre file, comme quand un membre les demande. La page montre leurs demandes ; les découpes, en nombre seulement
+- **Reprise après un redémarrage** : tout est en base (`analysis_batches`, migration 081)
+- **Rien de ce que les groupes ont décidé ne change** : feuilles, accords décidés, analyses corrigées, fiches, étiquettes choisies à la main. Une prise
+  illisible garde son résultat d'avant et se compte « sans résultat » ; trois échecs de suite mettent le lancement en pause
+- **L'admin d'un groupe a la sienne** (`/group/analyses`, par une carte de « Gestion » ; `canManageGroup`), sur les prises de son groupe seulement :
+  - Deux analyses, celles qui ne se font pas d'office : analyse de la prise et pistes séparées. Ses morceaux, puis leurs prises
+  - Il lance **ce qui manque**, maintenant ou cette nuit, toujours en priorité basse : le serveur est commun. Les pistes, **20 prises à la fois**
+    (`GROUP_STEMS_LIMIT`), un lancement de pistes à la fois par groupe
+  - Il voit les lancements qui ne touchent que son groupe, et ce que ses membres demandent ; il n'arrête que les siens. D'un autre groupe, rien :
+    un calcul qui attend est « En attente », sans dire derrière qui
+  - Règles vérifiées par le serveur : `parseGroupLaunch` (`src/lib/analyses.ts`), `launchForGroup` et `dropGroupBatch`
+- Passer par `src/lib/server/analyses.ts`. Un script lancé à la main en même temps ne gêne pas : le second attend
 
 ## Grille d'une prise
 

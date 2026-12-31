@@ -249,6 +249,14 @@
 				</span>
 				<Icon name="chevron-right" />
 			</a>
+			<a class="listens" href="/group/analyses">
+				<span class="listens-icon"><Icon name="waveform" size="1.35rem" /></span>
+				<span class="listens-text">
+					<strong>Analyses des prises</strong>
+					<span>{data.analyses ? `${data.analyses.done} sur ${data.analyses.done + data.analyses.missing} analysées` : ''}</span>
+				</span>
+				<Icon name="chevron-right" />
+			</a>
 
 			<section class="section">
 				<h2 class="section-title">Membres ({data.members.length})</h2>
@@ -424,6 +432,7 @@
 		display: flex; align-items: center; gap: .85rem; margin-bottom: 1.75rem; padding: .85rem 1rem;
 		border: 1px solid var(--color-border-light); border-radius: var(--radius-card); color: var(--color-text); text-decoration: none;
 	}
+	.listens:has(+ .listens) { margin-bottom: var(--space-3); }
 	.listens:hover { border-color: var(--color-accent); }
 	.listens-icon { flex: none; display: grid; color: var(--color-accent-dark); }
 	.listens-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }

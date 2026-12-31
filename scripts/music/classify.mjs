@@ -1,6 +1,6 @@
 // Exécuté par le serveur ou à la demande. Jamais de modification des fichiers audio.
 //   --all        refaire toutes les prises
-//   --song <id>  refaire toutes les prises de ce morceau
+//   <id>…        refaire seulement ces prises, comparées aux autres du morceau
 //   --dry-run    compter sans enregistrer
 import postgres from 'postgres'
 import { execFile } from 'node:child_process'
@@ -8,8 +8,8 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 const sql = postgres(process.env.DATABASE_URL, { max: 1 })
-const only = process.argv.includes('--song') ? Number(process.argv[process.argv.indexOf('--song') + 1]) : null
-const all = only !== null || process.argv.includes('--all')
+const ids = process.argv.slice(2).filter((arg) => /^\d+$/.test(arg)).map(Number)
+const all = process.argv.includes('--all')
 const dry = process.argv.includes('--dry-run')
 const counts = {}
 let unread = 0
@@ -37,9 +37,9 @@ try {
 				r.duration_s, r.status AS quality, r.file_hash AS hash, r.file_path,
 				r.completeness_manual AS manual, r.completeness_auto AS auto
 			FROM recordings r JOIN songs s ON s.id=r.song_id
-			WHERE r.file_path IS DISTINCT FROM 'pending' ${only === null ? sql`` : sql`AND s.id = ${only}`}
-			  AND (${all} OR EXISTS (SELECT 1 FROM recordings t WHERE t.song_id=r.song_id
-					AND t.completeness_auto IS NULL AND t.file_path IS DISTINCT FROM 'pending'))
+			WHERE r.file_path IS DISTINCT FROM 'pending'
+			  AND (${all && !ids.length} OR EXISTS (SELECT 1 FROM recordings t WHERE t.song_id=r.song_id
+					AND ${ids.length ? sql`t.id = ANY(${ids})` : sql`t.completeness_auto IS NULL`} AND t.file_path IS DISTINCT FROM 'pending'))
 			ORDER BY s.group_id, r.song_id, r.id`
 		const byId = new Map(rows.map(r => [r.id, r]))
 		const groups = new Map()
@@ -48,7 +48,7 @@ try {
 			const songs = groups.get(r.group_id)
 			if (!songs.has(r.song_id)) songs.set(r.song_id, { official: r.official, takes: [] })
 			songs.get(r.song_id).takes.push({
-				...r, pending: all || !r.auto,
+				...r, pending: ids.length ? ids.includes(r.id) : all || !r.auto,
 				path: r.file_path ? join(process.env.AUDIO_DIR, r.id + '.mp3') : null
 			})
 		}
@@ -70,8 +70,8 @@ try {
 			}
 		}
 		console.log(JSON.stringify(counts))
-		if (only !== null && unread) process.exitCode = 1
-	} else if (only !== null) process.exitCode = 75 // Un autre passage tient la place : rien n'a été fait, à redemander.
+		if (ids.length && unread) process.exitCode = 1
+	} else if (ids.length) process.exitCode = 75 // Un autre passage tient la place : rien n'a été fait, à redemander.
 } finally {
 	await sql.end()
 }

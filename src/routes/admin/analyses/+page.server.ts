@@ -1,48 +1,51 @@
 import type { Actions, PageServerLoad, RequestEvent } from './$types'
 import { error, fail } from '@sveltejs/kit'
 import { isAdmin } from '$lib/types'
-import { isSweepKind, type SweepKind } from '$lib/analysis-sweeps'
-import { dropSweep, pauseSweep, resumeSweep, startSweep, sweepsOverview } from '$lib/server/analysis-sweeps'
-import { pendingImports } from '$lib/server/music'
-import { pendingGridRuns } from '$lib/server/recording-grids'
-import { pendingStems } from '$lib/server/recording-stems'
+import { parseLaunch, parsePriority } from '$lib/analyses'
+import {
+	analysisBatches, analysisPace, analysisRows, askedByMembers, dropBatch, launchAnalyses, pauseBatch, resumeBatch,
+	runBatchNow, setBatchPriority
+} from '$lib/server/analyses'
 
-export const load: PageServerLoad = async ({ locals, depends }) => {
+const idOf = (value: unknown) => (typeof value === 'string' && /^[1-9]\d{0,8}$/.test(value) ? Number(value) : null)
+
+export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	if (!isAdmin(locals.user?.role)) error(403, 'Accès réservé aux administrateurs')
-	depends('admin:analyses')
-	return {
-		analyses: await sweepsOverview(),
-		asked: { imports: pendingImports(), grids: pendingGridRuns(), stems: pendingStems() }
-	}
+	depends('analyses')
+	const group = idOf(url.searchParams.get('groupe'))
+	const [table, batches, asked, pace] = await Promise.all([
+		analysisRows(group, group && idOf(url.searchParams.get('morceau'))), analysisBatches(locals.user?.id), askedByMembers(), analysisPace()
+	])
+	if (!table) error(404, 'Ce groupe ou ce morceau n’existe plus.')
+	return { table, batches, asked, pace }
 }
 
-/** Le droit et le traitement visé, communs à toutes les actions. */
-async function target({ request, locals }: RequestEvent): Promise<{ kind: SweepKind; userId: number } | null> {
+async function adminForm({ request, locals }: RequestEvent) {
 	if (!locals.user || !isAdmin(locals.user.role)) error(403, 'Accès réservé aux administrateurs')
-	const kind = (await request.formData()).get('kind')
-	return isSweepKind(kind) ? { kind, userId: locals.user.id } : null
+	return { form: await request.formData(), userId: locals.user.id }
 }
-const unknown = () => fail(400, { error: 'Analyse inconnue.' })
+const onBatch = (act: (id: number, form: FormData) => Promise<unknown>) => async (event: RequestEvent) => {
+	const { form } = await adminForm(event)
+	const id = idOf(form.get('id'))
+	if (!id) return fail(400, { error: 'Lancement inconnu.' })
+	await act(id, form)
+}
 
 export const actions: Actions = {
-	start: async (event) => {
-		const asked = await target(event)
-		if (!asked) return unknown()
-		if (!await startSweep(asked.kind, asked.userId)) return fail(409, { error: 'Une relecture est déjà en route, ou il n’y a aucune prise à relire.' })
+	launch: async (event) => {
+		const { form, userId } = await adminForm(event)
+		const read = parseLaunch(form)
+		if ('error' in read) return fail(400, { error: read.error })
+		const launched = await launchAnalyses(read.launch, userId)
+		if (!launched) return fail(409, { error: 'Il n’y a rien à analyser dans cette sélection.' })
+		return { launched }
 	},
-	pause: async (event) => {
-		const asked = await target(event)
-		if (!asked) return unknown()
-		await pauseSweep(asked.kind)
-	},
-	resume: async (event) => {
-		const asked = await target(event)
-		if (!asked) return unknown()
-		await resumeSweep(asked.kind)
-	},
-	drop: async (event) => {
-		const asked = await target(event)
-		if (!asked) return unknown()
-		await dropSweep(asked.kind)
-	}
+	pause: onBatch(pauseBatch),
+	resume: onBatch(resumeBatch),
+	drop: onBatch(dropBatch),
+	now: onBatch(runBatchNow),
+	priority: onBatch(async (id, form) => {
+		const priority = parsePriority(form.get('priority'))
+		if (priority !== null) await setBatchPriority(id, priority)
+	})
 }

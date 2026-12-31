@@ -1,11 +1,13 @@
 import type { PageServerLoad } from './$types'
 import { error } from '@sveltejs/kit'
 import sql from '$lib/server/db'
+import { analysesSummary } from '$lib/server/analyses'
 import { isAdmin } from '$lib/types'
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!isAdmin(locals.user?.role)) error(403, 'Accès réservé aux administrateurs')
-	if (!locals.user?.current_group_id) return { recentRecordings: [] }
+	const analyses = await analysesSummary()
+	if (!locals.user?.current_group_id) return { recentRecordings: [], analyses }
 
 	const recentRecordings = await sql`
 		SELECT
@@ -21,5 +23,5 @@ export const load: PageServerLoad = async ({ locals }) => {
 		LIMIT 10
 	`
 
-	return { recentRecordings }
+	return { recentRecordings, analyses }
 }

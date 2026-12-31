@@ -183,8 +183,9 @@ NODE_ENV=production
   `parseSongTempo` et les afficher par `songTempoLabel` (`src/lib/tempo.ts`), jamais `tempo_bpm` seul. Le tempo mesuré
   d'une prise (`tempo_analysis`) n'est écrit que par `scripts/music/tempo.mjs`. Voir « Tempo d'un morceau et de ses
   prises » dans docs/features.md
-- Relire toutes les prises (accords, tempo, complétude) passe par `src/lib/server/analysis-sweeps.ts`, dans la file commune et en priorité
-  basse, jamais par une boucle à part. Voir « Analyses des prises » dans docs/features.md
+- Lancer des analyses en nombre (admin) passe par `src/lib/server/analyses.ts` (`analysis_batches`), une prise à la fois dans la file
+  commune, jamais par une boucle à part : les demandes des membres passent entre deux. L'admin d'un groupe y passe par `launchForGroup`,
+  jamais par `launchAnalyses`, qui ne vérifie pas le groupe. Voir « Analyses des prises » dans docs/features.md
 - Les accords entendus dans une prise (`recording_chords`) ne sont écrits que par `scripts/music/chords.mjs`, et ne
   touchent jamais à la fiche ni à la feuille du morceau. Voir « Accords d'une prise » dans docs/features.md
 - La grille d'une prise a deux moitiés qui ne se mélangent pas : l'analyse propose (`recording_grid_runs`, par
@@ -235,7 +236,8 @@ Deux axes indépendants, à ne pas confondre :
   les playlists, les setlists et les publications dont il est l'auteur. Seul à voir son espace perso.
   Quitte un groupe de lui-même, sauf s'il en est le dernier membre ou le seul admin (`leaveGroup`).
 - **admin de groupe** — en plus, sur SON groupe : inviter (par e-mail), ajouter et retirer des membres, renommer le
-  groupe, changer son logo, sa photo, son visuel et ses liens réseaux, voir qui a écouté les prises, supprimer les
+  groupe, changer son logo, sa photo, son visuel et ses liens réseaux, voir qui a écouté les prises, lancer les
+  analyses qui leur manquent, supprimer les
   sessions, prises, playlists, setlists et publications créées par d'autres.
 - **admin global** — tout ce qui précède sur tous les groupes, plus la création de groupes
   et la gestion des comptes `user`.
@@ -285,10 +287,11 @@ affiché, saisie du nom exigée, puis cascade complète (contenu + fichiers audi
 /group              infos + membres du groupe actif (consultation pour tout membre,
                     gestion des membres, du nom, du logo, de la photo, du visuel et des liens pour l'admin du groupe)
 /group/listens      qui a écouté les prises du groupe actif (admin du groupe)
+/group/analyses     analyses et pistes séparées des prises du groupe actif : faites, manquantes, à lancer (admin du groupe)
 /admin/users        gestion des comptes
 /admin/groups       gestion des groupes et membres
-/admin/analyses     relire les accords, le tempo ou la complétude de toutes les prises : lancer, suivre, mettre en pause
-                    (admin global)
+/admin/analyses     analyses des prises : faites et manquantes par groupe, morceau (`?groupe=`) et prise (`&morceau=`), en cours,
+                    à lancer maintenant ou plus tard, avec une priorité (admin global)
 /admin/settings     formats audio acceptés à l'import (admin global)
 /mode-admin         activation du mode admin par un code à 6 chiffres (admins globaux)
 /admin/partition    laboratoire des feuilles de répétition (superadmin, prototype)
@@ -336,7 +339,7 @@ dans docs/features.md.
 - Tests automatisés couvrant l'application : seuls quelques modules purs sont testés
   (`tests/` : éditeur ABC, ChordPro, chaîne d'amélioration du son, courbes et profil de son
   mode expert, reconnexion audio, coupe
-  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, accords d'une prise, pistes séparées, grille d'une prise, comparaison avec la grille de référence, grille commune aux prises, feuille en mesures, paroles posées sur une grille, paroles décalées, écarts entre feuille et référence, choix dans la feuille, temps restant d'une relecture, versions d'une feuille, positions de guitare, texte ajusté à un cadre),
+  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, accords d'une prise, pistes séparées, grille d'une prise, comparaison avec la grille de référence, grille commune aux prises, feuille en mesures, paroles posées sur une grille, paroles décalées, écarts entre feuille et référence, choix dans la feuille, lancement d'analyses, versions d'une feuille, positions de guitare, texte ajusté à un cadre),
   lancés par `pnpm test`. Ni routes, ni composants, ni SQL
 - Accords au-delà du majeur, du mineur, du diminué et de la quinte (septièmes, sus, renversements), correction à la main des accords entendus,
   feuille de répétition remplie d'office : non. La correction se fait dans la grille. Voir « Accords d'une prise » dans docs/features.md

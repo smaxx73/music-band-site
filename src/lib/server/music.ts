@@ -147,13 +147,13 @@ export type HarmonyInput = {
 }
 
 /** Mesures et accords d'une prise, à la demande d'un membre : même file, un calcul à la fois. */
-export function readHarmony(input: HarmonyInput, signal: AbortSignal, onStart: () => Promise<void>): Promise<unknown> {
+export function readHarmony(input: HarmonyInput, signal: AbortSignal, onStart: () => Promise<void>, nice = 0): Promise<unknown> {
 	const task = queue.then(async () => {
 		signal.throwIfAborted()
 		await onStart()
 		return new Promise<unknown>((done, reject) => {
 			const dir = resolve('scripts/music')
-			const worker = execFile(join(dir, '.venv/bin/python'), [join(dir, 'harmony.py')], {
+			const worker = execFile('nice', ['-n', String(nice), join(dir, '.venv/bin/python'), join(dir, 'harmony.py')], {
 				env: { PATH: process.env.PATH, OPENBLAS_NUM_THREADS: '1', OMP_NUM_THREADS: '1', NUMBA_NUM_THREADS: '1' },
 				timeout: 10 * 60_000, maxBuffer: 16 * 1024 * 1024, signal
 			}, (err, stdout) => {
@@ -174,14 +174,16 @@ export function readHarmony(input: HarmonyInput, signal: AbortSignal, onStart: (
  */
 export function separateStems(
 	input: { path: string; out: Record<string, string> },
-	signal: AbortSignal, onStart: () => Promise<void>, onProgress: (part: number) => void
+	signal: AbortSignal, onStart: () => Promise<void>, onProgress: (part: number) => void,
+	/** Le site passe avant. */
+	nice = 10
 ): Promise<void> {
 	const task = separations.then(async () => {
 		signal.throwIfAborted()
 		await onStart()
 		await new Promise<void>((done, reject) => {
 			const dir = resolve('scripts/music')
-			const worker = spawn(join(dir, '.venv/bin/python'), [join(dir, 'separate.py')], {
+			const worker = spawn('nice', ['-n', String(nice), join(dir, '.venv/bin/python'), join(dir, 'separate.py')], {
 				env: { PATH: process.env.PATH, OPENBLAS_NUM_THREADS: '1', OMP_NUM_THREADS: '1' },
 				stdio: ['pipe', 'pipe', 'pipe'], timeout: 45 * 60_000, signal
 			})
@@ -209,11 +211,14 @@ export function separateStems(
 	return task
 }
 
-/** Un passage d'un script d'analyse, à la suite de la file et en priorité basse. Ne lève jamais. */
-export function runScript(script: string, args: string[] = [], signal?: AbortSignal): Promise<{ code: number; seconds: number; output: string }> {
+/** Priorité du processus (`nice`) : 19, ce que le serveur a de libre ; 0, comme le site lui-même. */
+export const LOWEST = 19
+
+/** Un passage d'un script d'analyse, à la suite de la file. Ne lève jamais. */
+export function runScript(script: string, args: string[] = [], signal?: AbortSignal, nice = LOWEST): Promise<{ code: number; seconds: number; output: string }> {
 	const task = queue.then(() => new Promise<{ code: number; seconds: number; output: string }>((done) => {
 		const start = performance.now()
-		execFile('nice', ['-n', '19', process.execPath, `scripts/music/${script}`, ...args], {
+		execFile('nice', ['-n', String(nice), process.execPath, `scripts/music/${script}`, ...args], {
 			env: { PATH: process.env.PATH, DATABASE_URL: databaseUrl(), AUDIO_DIR: audioDir() }, signal
 		}, (err, stdout) => {
 			const code = err ? (typeof err.code === 'number' ? err.code : 1) : 0

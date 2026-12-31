@@ -17,7 +17,7 @@ let unread = 0
 
 function listen(takes) {
 	return new Promise((resolve, reject) => {
-		const worker = execFile('nice', ['-n', '19', 'scripts/music/.venv/bin/python', 'scripts/music/chords.py'], {
+		const worker = execFile('scripts/music/.venv/bin/python', ['scripts/music/chords.py'], {
 			env: { PATH: process.env.PATH, OPENBLAS_NUM_THREADS: '1', OMP_NUM_THREADS: '1' },
 			timeout: 900000, maxBuffer: 8 * 1024 * 1024
 		}, (err, stdout, stderr) => {

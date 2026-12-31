@@ -413,20 +413,34 @@ CREATE TABLE recording_stems (
     finished_at          TIMESTAMPTZ             -- sert aussi de version dans l'URL, pour le cache
 );
 
--- Relectures de tout le catalogue lancées par un admin (migration 080) : où elles en sont, pour
--- reprendre après un redémarrage. Voir src/lib/server/analysis-sweeps.ts.
-CREATE TABLE analysis_sweeps (
-    kind                 TEXT PRIMARY KEY CHECK (kind IN ('chords', 'tempo', 'completeness')),
-    state                TEXT NOT NULL DEFAULT 'running' CHECK (state IN ('running', 'paused', 'done')),
-    pending              INTEGER[] NOT NULL,     -- ce qui reste, dans l'ordre : des prises (accords), sinon des morceaux
+-- Analyses lancées par un admin, ou par l'admin d'un groupe sur ses prises (migration 081) : sur des prises, des morceaux ou des groupes, maintenant ou à
+-- une heure choisie. Voir src/lib/server/analyses.ts.
+CREATE TABLE analysis_batches (
+    id                   SERIAL PRIMARY KEY,
+    kind                 TEXT NOT NULL CHECK (kind IN ('chords', 'tempo', 'completeness', 'grid', 'stems')),
+    group_id             INTEGER REFERENCES groups(id) ON DELETE CASCADE,
+                                                 -- le groupe dont sont toutes ses prises, que son admin voit ;
+                                                 -- NULL : plusieurs groupes
+    label                TEXT NOT NULL,          -- ce qu'on a choisi, en clair : « Le Temps · Brume »
+    scope                JSONB NOT NULL,         -- { level: 'groups' | 'songs' | 'takes', ids, limit? } : relu au
+                                                 -- départ d'un lancement programmé
+    redo                 BOOLEAN NOT NULL DEFAULT false,
+                                                 -- refaire aussi ce qui est déjà fait
+    priority             SMALLINT NOT NULL DEFAULT 0 CHECK (priority BETWEEN 0 AND 2),
+                                                 -- 0 basse, 1 normale, 2 haute
+    state                TEXT NOT NULL DEFAULT 'running' CHECK (state IN ('scheduled', 'running', 'paused', 'done')),
+                                                 -- 'running' : en cours, ou qui attend son tour
+    run_at               TIMESTAMPTZ,            -- heure choisie ; NULL = tout de suite
+    pending              INTEGER[] NOT NULL,     -- les prises qui restent, dans l'ordre
     total                INTEGER NOT NULL,
     failed               INTEGER NOT NULL DEFAULT 0,
     spent_s              DOUBLE PRECISION NOT NULL DEFAULT 0,
-                                                 -- temps de calcul, attentes exclues : il donne le temps restant
-    error                TEXT,                   -- pourquoi elle s'est mise en pause d'elle-même
+                                                 -- temps de calcul, pour dire le temps restant
+    error                TEXT,                   -- pourquoi il s'est mis en pause de lui-même
     requested_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-    started_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
-    finished_at          TIMESTAMPTZ
+    created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+    finished_at          TIMESTAMPTZ,
+    CONSTRAINT analysis_batches_schedule CHECK (state != 'scheduled' OR run_at IS NOT NULL)
 );
 
 -- Calcul du take à l'upload (dans une transaction) :

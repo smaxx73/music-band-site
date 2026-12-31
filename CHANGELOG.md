@@ -17,6 +17,14 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Appliquer `migrations/081_analysis_batches.sql`, puis reconstruire l'image de l'application.
+
+- **Les analyses, prise par prise, depuis l'administration** — les administrateurs de BandStash voient ce qui est analysé et ce qui manque, par groupe, par morceau
+  et par prise, ainsi que ce qui tourne. Ils lancent une ou plusieurs analyses tout de suite, la nuit ou à une date choisie, avec une priorité. Ce que
+  vous demandez passe toujours avant, et vos corrections ne changent pas.
+- **Les analyses de votre groupe** — si vous êtes admin de votre groupe, « Gestion » ouvre une page « Analyses des prises » : morceau par morceau, ce qui est analysé,
+  ce qui a ses pistes séparées, et de quoi lancer ce qui manque, tout de suite ou dans la nuit.
+
 ## [4.4.0] — 2026-12-31
 
 Appliquer `migrations/080_analysis_sweeps.sql`, puis reconstruire l'image de l'application.

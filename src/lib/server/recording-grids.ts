@@ -64,11 +64,14 @@ async function stemFiles(id: number, version: string): Promise<Record<string, st
 
 // --- Analyses ---
 
-/** Calculs en cours dans ce processus : ce qui est « en cours » en base sans être ici a été interrompu. */
-const running = new Map<number, { control: AbortController; finished: Promise<void> }>()
+/** `empty` : l'analyse a tourné, la prise n'a rien donné. */
+export type GridOutcome = 'done' | 'empty' | 'failed' | 'stopped'
 
-/** Analyses en attente ou en cours, tous groupes confondus. */
-export const pendingGridRuns = () => running.size
+/** Calculs en cours dans ce processus : ce qui est « en cours » en base sans être ici a été interrompu. */
+const running = new Map<number, { control: AbortController; finished: Promise<GridOutcome> }>()
+
+/** Analyses en attente ou en cours dans ce processus, tous groupes confondus. */
+export const activeGridRuns = () => [...running.keys()]
 
 type RunRow = {
 	id: number
@@ -146,9 +149,14 @@ export async function gridRun(recordingId: number, runId: number): Promise<GridR
 	return row && publicRun(row)
 }
 
-/** Demande une analyse. La même, déjà en route ou déjà faite, n'est pas recalculée. */
+type RunParams = { meter: string; bpm: number | null; stems?: boolean }
+/** Ce son, ces réglages, cette version du calcul. */
+export const analysisKey = (version: string, { meter, bpm, stems }: RunParams) =>
+	createHash('sha256').update(JSON.stringify([ANALYSIS_VERSION, version, { meter, bpm, stems }])).digest('hex').slice(0, 24)
+
+/** Demande une analyse. La même, déjà en route ou déjà faite, n'est pas recalculée, sauf `redo`. */
 export async function requestGridRun(
-	take: AudioTake, userId: number, raw: { meter?: unknown; bpm?: unknown }
+	take: AudioTake, userId: number | null, raw: { meter?: unknown; bpm?: unknown }, { nice = 0, redo = false } = {}
 ): Promise<Outcome<{ run: GridRun; created: boolean }>> {
 	const meter: Meter | null = meterFrom(raw.meter ?? '4/4')
 	if (!meter) return fail(400, 'Signature inconnue.')
@@ -159,12 +167,12 @@ export async function requestGridRun(
 	const version = sourceVersion(take)
 	// Séparée depuis, la prise s'analyse mieux : ce n'est plus la même demande.
 	const params = { meter: meterLabel(meter), bpm, stems: !!await stemFiles(take.id, version) }
-	const key = createHash('sha256').update(JSON.stringify([ANALYSIS_VERSION, version, params])).digest('hex').slice(0, 24)
+	const key = analysisKey(version, params)
 
 	const last = await lastRun(take.id)
 	if (last && ['queued', 'running', 'done'].includes(last.state)) {
 		const [same] = await sql`SELECT 1 FROM recording_grid_runs WHERE id = ${last.id} AND analysis_key = ${key}`
-		if (same) return { ok: true, value: { run: publicRun(last), created: false } }
+		if (same && !(redo && last.state === 'done')) return { ok: true, value: { run: publicRun(last), created: false } }
 		if (last.state !== 'done') return fail(409, 'Une analyse de cette prise est déjà en cours.')
 	}
 	// Ce qui n'a rien donné n'a rien à raconter.
@@ -178,14 +186,14 @@ export async function requestGridRun(
 	if (created) {
 		const control = new AbortController()
 		// `compute` ne rend la main qu'à sa première attente : l'entrée est posée avant qu'il ne la retire.
-		const finished = compute(created.id, take, pulsesOf(meter), bpm, version, params.stems, control)
+		const finished = compute(created.id, take, pulsesOf(meter), bpm, version, params.stems, control, nice)
 		running.set(created.id, { control, finished })
 	}
 	const run = await lastRun(take.id)
 	return run ? { ok: true, value: { run: publicRun(run), created: !!created } } : fail(500, 'Analyse introuvable.')
 }
 
-async function compute(runId: number, take: AudioTake, count: number, bpm: number | null, version: string, useStems: boolean, control: AbortController) {
+async function compute(runId: number, take: AudioTake, count: number, bpm: number | null, version: string, useStems: boolean, control: AbortController, nice: number): Promise<GridOutcome> {
 	const finish = (state: 'done' | 'failed', proposal: unknown, error: string | null) => sql`
 		UPDATE recording_grid_runs
 		SET state = ${state}, proposal = ${proposal ? sql.json(proposal as never) : null}, error = ${error}, finished_at = now()
@@ -200,31 +208,37 @@ async function compute(runId: number, take: AudioTake, count: number, bpm: numbe
 			stems: useStems ? await stemFiles(take.id, version) : null
 		}, control.signal, async () => {
 			await sql`UPDATE recording_grid_runs SET state = 'running' WHERE id = ${runId} AND state = 'queued'`
-		}) as GridProposal
+		}, nice) as GridProposal
 		// Le son a pu changer pendant le calcul : ses instants ne seraient plus les bons.
 		const [now] = await sql<Sound[]>`SELECT file_hash, duration_s, trim_start_s, trim_end_s FROM recordings WHERE id = ${take.id}`
-		if (!now) return
-		if (sourceVersion(now) !== version) await finish('failed', null, 'Le son de la prise a changé pendant l’analyse. Relance-la.')
-		else if (!result.bars.length) await finish('failed', null, 'Rien d’assez musical dans cette prise pour en tirer des mesures.')
-		else {
-			await finish('done', result, null)
-			// Une seule proposition à la fois, plus celle dont la grille est partie.
-			await sql`
-				DELETE FROM recording_grid_runs n WHERE n.recording_id = ${take.id} AND n.id < ${runId}
-				AND NOT EXISTS (SELECT 1 FROM recording_grids g WHERE g.based_on_run_id = n.id)
-			`
+		if (!now) return 'stopped'
+		if (sourceVersion(now) !== version) {
+			await finish('failed', null, 'Le son de la prise a changé pendant l’analyse. Relance-la.')
+			return 'failed'
 		}
+		if (!result.bars.length) {
+			await finish('failed', null, 'Rien d’assez musical dans cette prise pour en tirer des mesures.')
+			return 'empty'
+		}
+		await finish('done', result, null)
+		// Une seule proposition à la fois, plus celle dont la grille est partie.
+		await sql`
+			DELETE FROM recording_grid_runs n WHERE n.recording_id = ${take.id} AND n.id < ${runId}
+			AND NOT EXISTS (SELECT 1 FROM recording_grids g WHERE g.based_on_run_id = n.id)
+		`
+		return 'done'
 	} catch (error) {
-		if (control.signal.aborted) return
+		if (control.signal.aborted) return 'stopped'
 		console.error('[grid]', error)
 		await finish('failed', null, 'L’analyse n’a pas abouti. Réessaie, ou pars de mesures vides.').catch(() => {})
+		return 'failed'
 	} finally {
 		running.delete(runId)
 	}
 }
 
-/** Attend qu'une analyse en route se termine, d'une façon ou d'une autre. */
-export const gridRunFinished = (runId: number): Promise<void> => running.get(runId)?.finished ?? Promise.resolve()
+/** Attend qu'une analyse en route se termine, d'une façon ou d'une autre. Déjà finie : `done`. */
+export const gridRunFinished = (runId: number): Promise<GridOutcome> => running.get(runId)?.finished ?? Promise.resolve('done')
 
 /** Arrête un calcul, en file comme en cours. Tout membre : la file est commune. */
 export async function cancelGridRun(recordingId: number, runId: number): Promise<boolean> {

@@ -3,6 +3,8 @@
 	import { onMount, untrack } from 'svelte'
 	import { formatDateOnly } from '$lib/date'
 	import { formatBytes, isSuperadmin } from '$lib/types'
+	import { addTallies, ANALYSIS_KINDS, ANALYSIS_LABELS } from '$lib/analyses'
+	import Icon from '$lib/components/Icon.svelte'
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 
 	let { data }: { data: PageData } = $props()
@@ -18,6 +20,14 @@
 		audio: { files: number; bytes: number }
 		disk: { used: number; available: number; total: number }
 	}
+
+	const analyses = $derived(data.analyses)
+	const analysesNow = $derived([
+		analyses.running.length && `${analyses.running.length} en route`,
+		analyses.asked && `${analyses.asked} ${analyses.asked > 1 ? 'demandes' : 'demande'} de membres`,
+		analyses.paused && `${analyses.paused} en pause`,
+		analyses.scheduled && `${analyses.scheduled} à venir`
+	].filter(Boolean).join(' · '))
 
 	let recentRecordings = $state(untrack(() => data.recentRecordings as unknown as RecentRecording[]))
 	let stats = $state<Stats | null>(null)
@@ -89,7 +99,6 @@
 			<a href="/admin/groups" class="btn btn-secondary">Gérer les groupes</a>
 			<a href="/admin/users" class="btn btn-secondary">Gérer les utilisateurs</a>
 			<a href="/group/listens" class="btn btn-secondary">Écoutes des prises</a>
-			<a href="/admin/analyses" class="btn btn-secondary">Analyses des prises</a>
 			<a href="/admin/settings" class="btn btn-secondary">Paramètres</a>
 			{#if isSuperadmin(data.user?.role)}
 				<a href="/admin/partition" class="btn btn-secondary">Feuilles de répétition</a>
@@ -152,6 +161,21 @@
 				</div>
 			{/if}
 		{/if}
+	</section>
+
+	<section class="section">
+		<h2 class="section-title">Analyses des prises</h2>
+		<p class="analyses-now">{analysesNow || 'Rien ne tourne en ce moment.'}</p>
+		<div class="stats-grid">
+			{#each ANALYSIS_KINDS as kind (kind)}
+				{@const { done, missing } = addTallies(analyses.tallies, kind)}
+				<div class="stat-card">
+					<span class="stat-value">{done}<small> sur {done + missing}</small></span>
+					<span class="stat-label">{ANALYSIS_LABELS[kind]}</span>
+				</div>
+			{/each}
+		</div>
+		<a class="link-more" href="/admin/analyses">Voir et lancer des analyses <Icon name="chevron-right" /></a>
 	</section>
 
 	<!-- 10 dernières prises -->
@@ -243,6 +267,9 @@
 		font-weight: 700;
 		line-height: 1;
 	}
+
+	.stat-value small { margin-left: 0.25rem; font-size: var(--text-xs); font-weight: 400; color: var(--color-text-muted); }
+	.analyses-now { margin: 0 0 var(--space-3); font-size: var(--text-sm); color: var(--color-text-secondary); }
 
 	.stat-label { font-size: var(--text-xs); color: var(--color-text-muted); }
 
