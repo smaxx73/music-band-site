@@ -186,7 +186,7 @@
 		duration: (recording.duration_s ?? (data as { peaksDuration?: number | null }).peaksDuration) ?? undefined
 	})
 	const sharedTrackMatches = $derived(player.isRecording(recording.id))
-	/** « Jouer la feuille » reprend là où l'on en est, même si le lecteur partagé porte une autre prise. */
+	/** « Corriger » reprend là où l'on en est, même si le lecteur partagé porte une autre prise. */
 	const playFrom = $derived(Math.floor(playerState.currentTime))
 	const playHref = $derived(`/songs/${recording.song_id}/jouer?prise=${recording.id}${playFrom ? `&t=${playFrom}` : ''}`)
 
@@ -1049,12 +1049,7 @@
 				<section class="song-text wide reveal" id="song-sheet" aria-label="Feuille de répétition du morceau">
 					<div class="song-text-head">
 						<h2>{recording.song_sheet ? 'Feuille de répétition' : 'Notes de jeu'} · <a href="/songs/{recording.song_id}#feuille">{recording.song_title}</a></h2>
-						{#if recording.measured_sheet && hasAudio}
-							<span class="strip-toggles">
-								<a class="strip-toggle" href={playHref} title="En pleine fenêtre, au même endroit de la prise"><Icon name="sheet" size="0.8rem" /> Jouer la feuille</a>
-								{#if sheetFollows}<a class="strip-toggle" href="{playHref}&corriger" title="Corriger un accord ou décaler des paroles, dans « Jouer », au même endroit"><Icon name="pencil" size="0.8rem" /> Corriger</a>{/if}
-							</span>
-						{/if}
+						{#if sheetFollows}<a class="strip-toggle" href="{playHref}&corriger" title="Corriger un accord ou décaler des paroles, dans « Jouer », au même endroit"><Icon name="pencil" size="0.8rem" /> Corriger</a>{/if}
 					</div>
 					{#if sheetFollows && recording.song_sheet}
 						{#key `${recording.id}-${recording.trim_start_s}`}

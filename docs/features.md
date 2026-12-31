@@ -1182,7 +1182,7 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
   la même chose ; leurs ancres (`#grille`, `#paroles`, `#partitions`) mènent à « Feuille »
 - **« Feuille » rassemble ce qui s'écrit du morceau**, dans cet ordre :
   - la **feuille de répétition**, à lire (voir « Feuille de répétition »), avec « Modifier la feuille » et « Décider d'après les prises », qui
-    mène au bloc du même nom. **Le bandeau sert à jouer, l'onglet à lire et à corriger**, ici comme sur la page d'une prise
+    mène au bloc du même nom. **Le bandeau sert à jouer, l'onglet à lire et à corriger**
   - les **notes de jeu** de la fiche, s'il y en a
   - **« Décider d'après les prises »**, repliée : les accords décidés (la grille de référence) et « Ce qu'on joue ». On y décide
     ensemble de la grille du morceau, prises à l'appui. Elle sert ensuite à écrire la feuille, voir « Commencer une feuille »
@@ -1587,10 +1587,9 @@ une feuille qui ne l'est pas (`/songs/[id]/partition?modifier&grille`) : des par
     tous ses passages, sans déborder sur la partie d'avant
   - Pas en affichage « Grille », qui ne montre pas les paroles
 - Ni les mots, ni les mesures ne se changent là : c'est l'atelier
-- **On y arrive** par « Jouer la feuille », le même nom partout : dans le bandeau du morceau, et en tête du panneau « Feuille » d'une
-  prise, au même endroit et sans couper la lecture (`?t=` si le lecteur partagé porte autre chose), si la feuille est en
-  mesures (`hasMeasuredSheet`, `src/lib/server/practice.ts`). Sinon, l'écran mène à la
-  grille des prises, d'où l'écrire
+- **On y arrive** par « Jouer la feuille », dans le bandeau du morceau ; la prise se choisit à côté du titre. La page d'une prise n'a pas ce
+  bouton : sa feuille y suit déjà la lecture. « Corriger » y ouvre cet écran sur la même prise, au même endroit et sans couper la
+  lecture (`?t=` si le lecteur partagé porte autre chose). Une feuille sans mesures défile sans prise, et l'écran propose « La mettre en mesures »
 - Le son passe par le lecteur partagé : une écoute y compte comme ailleurs. Ouvert sans prise, l'écran met la lecture en cours en pause
 - **Limite** : avec une prise, l'écran vaut ce que vaut la grille de la prise. Un premier temps mal placé s'y entend tout de suite ; c'est là qu'il se corrige
 
@@ -1674,8 +1673,8 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
   - Seul son cadre défile, jamais la page. Le faire défiler soi-même suspend le suivi, « Revenir à la lecture » le reprend
   - Prise dont les mesures ne sont pas repérées : la feuille se lit telle quelle, et « Caler cette prise » les fait repérer sur place. Prise
     trop différente de la feuille : l'écran le dit. Grille corrigée à côté : la feuille se recale aussitôt validée
-  - Pas sur l'onglet Vidéo, dont le temps n'est pas celui de la piste audio. Pour boucler ou ralentir : « Jouer la feuille »
-  - **« Jouer la feuille »** et **« Corriger »**, en tête du panneau, ouvrent « Jouer » au même endroit, le second en correction : rien ne se corrige sur la page de la prise
+  - Pas sur l'onglet Vidéo, dont le temps n'est pas celui de la piste audio. Pour boucler ou ralentir : « Jouer la feuille », dans le bandeau du morceau
+  - **« Corriger »**, en tête du panneau, ouvre « Jouer » en correction, au même endroit : rien ne se corrige sur la page de la prise
 
 ## Mini-lecteur
 
