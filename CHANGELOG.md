@@ -17,6 +17,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [4.5.1] — 2026-12-31
+
 Appliquer `migrations/082_missing_stems.sql`, puis reconstruire l'image de l'application.
 
 - **Pistes séparées : seulement les instruments qui jouent** — sans batteur ou sans bassiste, « Pistes » ne propose plus de batterie ni de basse vides, et le dit.
