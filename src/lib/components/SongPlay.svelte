@@ -626,7 +626,7 @@
 					<button class="btn btn-primary" onclick={analyse} disabled={analysing}>{#if analysing}<span class="spinner" aria-hidden="true"></span> Analyse en cours…{:else}Caler cette prise{/if}</button>
 				</div>
 			{:else if take && !timing}
-				<p class="notice">La prise {take.take} ressemble trop peu à la feuille pour la suivre : une autre structure, ou une grille mal lue. <a href="/recording/{take.id}">Voir sa grille</a></p>
+				<p class="notice">La prise {take.take} ressemble trop peu à la feuille pour la suivre : une autre structure, ou une analyse à corriger. <a href="/recording/{take.id}#analyse">Voir son analyse</a></p>
 			{:else if timing?.shift}
 				<p class="notice">Prise jouée {Math.abs(timing.shift)} demi-ton{Math.abs(timing.shift) > 1 ? 's' : ''} plus {timing.shift > 0 ? 'haut' : 'bas'} que la feuille : les accords sont écrits dans son ton.</p>
 			{/if}

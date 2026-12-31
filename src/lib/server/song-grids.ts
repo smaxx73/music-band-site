@@ -47,8 +47,8 @@ export async function validateSongGrid(
 			SELECT g.document, g.revision FROM recording_grids g JOIN recordings r ON r.id = g.recording_id
 			WHERE g.recording_id = ${recording_id as number} AND r.song_id = ${songId} FOR SHARE
 		`
-		if (!saved) return fail(404, 'Cette prise n’a pas de grille enregistrée pour ce morceau.')
-		if (saved.revision !== revision) return fail(409, 'La grille de la prise a changé entre-temps. Relis-la avant de la valider.')
+		if (!saved) return fail(404, 'Cette prise n’a pas d’analyse gardée pour ce morceau.')
+		if (saved.revision !== revision) return fail(409, 'L’analyse de la prise a changé entre-temps. Relis-la avant de la valider.')
 		const missing = unfit(saved.document)
 		if (missing) return fail(400, missing)
 		await tx`
@@ -64,8 +64,8 @@ export async function validateSongGrid(
 
 /** Ce qui manque à une grille pour servir de référence. */
 function unfit(grid: GridV1): string | null {
-	if (grid.parts.some((part) => part.review === 'suggested')) return 'Il reste des sections à valider dans cette grille.'
-	return grid.bars.some((bar) => bar.meter) ? null : 'Cette grille n’a pas de mesures.'
+	if (grid.parts.some((part) => part.review === 'suggested')) return 'Il reste des sections à valider.'
+	return grid.bars.some((bar) => bar.meter) ? null : 'Il n’y a pas de mesures à retenir.'
 }
 
 /**
@@ -90,7 +90,7 @@ export async function validateTakesGrid(
 		const [current] = await tx<{ validated_at: Date | string }[]>`SELECT validated_at FROM song_grids WHERE song_id = ${songId}`
 		const seen = current ? new Date(current.validated_at).getTime() : null
 		if (seen !== (replaces === null ? null : new Date(replaces as string).getTime()))
-			return fail(409, 'La grille de référence a changé entre-temps. Recharge la page pour la voir.')
+			return fail(409, 'Les accords décidés ont changé entre-temps. Recharge la page pour les voir.')
 		await tx`
 			INSERT INTO song_grids (song_id, document, recording_id, recording_revision, validated_by_user_id)
 			VALUES (${songId}, ${tx.json(document as never)}, NULL, 0, ${userId})

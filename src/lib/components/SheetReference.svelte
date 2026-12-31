@@ -32,7 +32,7 @@
 	function placeOf({ kind, section, first, last, count }: SheetGapPlace): string {
 		if (kind === 'missing') {
 			const where = first === 0 ? 'au début' : first === null ? 'à la fin' : `avant la mesure ${first}${section ? ` (${section})` : ''}`
-			return `${plural(count, 'mesure')} de plus dans la référence, ${where}`
+			return `${plural(count, 'mesure')} de plus dans les accords décidés, ${where}`
 		}
 		return `${section ? `${section}, ` : ''}${count > 1 ? `mesures ${first} à ${last}` : `mesure ${first}`}`
 	}
@@ -72,33 +72,33 @@
 	})
 </script>
 
-<section class="link" aria-label="La feuille et la référence">
+<section class="link" aria-label="La feuille et les accords décidés">
 	{#if gaps.unlike}
-		<p>La feuille et la référence se ressemblent trop peu pour être comparées mesure à mesure.</p>
+		<p>La feuille et les accords décidés se ressemblent trop peu pour être comparés mesure à mesure.</p>
 	{:else if !gaps.places.length}
-		<p><Icon name="check" size="0.9rem" /> La feuille de répétition suit cette référence.</p>
+		<p><Icon name="check" size="0.9rem" /> La feuille suit les accords décidés.</p>
 	{:else}
 		<div class="head">
-			<p><strong>La feuille diffère de cette référence à {plural(gaps.places.length, 'endroit')}.</strong> Reprendre change ses accords, pas ses paroles. Les mesures sont numérotées comme dans la feuille.</p>
+			<p><strong>La feuille diffère des accords décidés à {plural(gaps.places.length, 'endroit')}.</strong> Reprendre change ses accords, pas ses paroles. Les mesures sont numérotées comme dans la feuille.</p>
 			{#if ready.length > 1}<button type="button" class="btn btn-secondary btn-sm" disabled={busy} onclick={() => take(ready, `${ready.length} endroits repris`)}>{ready.length === gaps.places.length ? 'Tout reprendre' : `Reprendre les ${ready.length} possibles`}</button>{/if}
 		</div>
-		{#if gaps.shift}<p class="quiet">La feuille est écrite {plural(Math.abs(gaps.shift), 'demi-ton')} plus {gaps.shift > 0 ? 'haut' : 'bas'} que la référence : les accords sont donnés dans le ton de la feuille.</p>{/if}
+		{#if gaps.shift}<p class="quiet">La feuille est écrite {plural(Math.abs(gaps.shift), 'demi-ton')} plus {gaps.shift > 0 ? 'haut' : 'bas'} que les accords décidés : ils sont donnés ici dans le ton de la feuille.</p>{/if}
 		<ul>
 			{#each gaps.places as place (`${place.kind}${place.first}`)}
 				<li>
 					<div class="what">
 						<span class="where">{placeOf(place)}{#if place.passages > 1}<span class="quiet">&nbsp;· {place.passages} passages, écrits une fois</span>{/if}</span>
-						{#if place.kind === 'chords'}<span class="chords"><span>Feuille <b>{say(place.sheet)}</b></span> <span>Référence <b>{say(place.reference)}</b></span></span>
-						{:else if place.kind === 'extra'}<span class="chords"><span>Feuille <b>{say(place.sheet)}</b></span> <span>absente{place.count > 1 ? 's' : ''} de la référence</span></span>
+						{#if place.kind === 'chords'}<span class="chords"><span>Feuille <b>{say(place.sheet)}</b></span> <span>Décidé <b>{say(place.reference)}</b></span></span>
+						{:else if place.kind === 'extra'}<span class="chords"><span>Feuille <b>{say(place.sheet)}</b></span> <span>absente{place.count > 1 ? 's' : ''} des accords décidés</span></span>
 						{:else}<span class="chords"><b>{say(place.reference)}</b></span>{/if}
-						{#if place.uneven}<span class="quiet">La référence ne le joue pas pareil à chaque passage : il faut l’écrire en toutes lettres dans l’atelier.</span>{/if}
+						{#if place.uneven}<span class="quiet">Ce passage n’a pas toujours les mêmes accords : il faut l’écrire en toutes lettres dans l’atelier.</span>{/if}
 					</div>
-					{#if place.wanted}<button type="button" class="btn btn-secondary btn-sm" disabled={busy} onclick={() => take([place], `${placeOf(place)} : repris`)} aria-label="Reprendre la référence, {placeOf(place)}">Reprendre</button>
+					{#if place.wanted}<button type="button" class="btn btn-secondary btn-sm" disabled={busy} onclick={() => take([place], `${placeOf(place)} : repris`)} aria-label="Reprendre les accords décidés, {placeOf(place)}">Reprendre</button>
 					{:else}<a class="btn btn-ghost btn-sm" href="/songs/{songId}/partition?modifier">Ouvrir l’atelier</a>{/if}
 				</li>
 			{/each}
 		</ul>
-		{#if ontakes}<p class="quiet">C’est la feuille qui a raison ? La référence se change dans <button type="button" class="btn-link" onclick={ontakes}>« Ce qu’on joue »</button>, prises à l’appui.</p>{/if}
+		{#if ontakes}<p class="quiet">C’est la feuille qui a raison ? Les accords décidés se changent dans <button type="button" class="btn-link" onclick={ontakes}>« Ce qu’on joue »</button>, prises à l’appui.</p>{/if}
 	{/if}
 	{#if trouble}<p class="message-error" role="alert">{trouble}</p>{/if}
 	{#if done}<p class="done" role="status">{done.said}, pour tout le groupe. <button type="button" class="btn-link" disabled={busy} onclick={undo}>Défaire</button></p>{/if}

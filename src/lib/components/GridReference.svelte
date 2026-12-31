@@ -88,26 +88,26 @@
 {#if reference || (server.grid && !drafting)}
 	<div class="reference">
 		{#if isReference}
-			<p><span class="star" aria-hidden="true">★</span> <strong>Grille de référence du morceau</strong>, validée{reference?.validated_by ? ` par ${reference.validated_by}` : ''} {formatModifiedAt(reference!.validated_at).toLowerCase()}.
-				<a href="/songs/{server.song_id}#grille">La voir sur le morceau</a></p>
+			<p><span class="star" aria-hidden="true">★</span> Ce sont les <strong>accords décidés</strong> du morceau, validés{reference?.validated_by ? ` par ${reference.validated_by}` : ''} {formatModifiedAt(reference!.validated_at).toLowerCase()}.
+				<a href="/songs/{server.song_id}#grille">Les voir sur le morceau</a></p>
 		{:else if reference}
 			<p>
-				<strong>Référence{reference.recording ? (own ? ' (cette prise)' : ` (prise ${reference.recording.take})`) : ''}</strong> :
+				<strong>Accords décidés{reference.recording ? (own ? ' (cette prise)' : ` (prise ${reference.recording.take})`) : ''}</strong> :
 				{#if !comparison}pas de mesures à comparer.
-				{:else if unlike}les deux grilles se ressemblent trop peu pour être comparées mesure à mesure.
+				{:else if unlike}cette prise leur ressemble trop peu pour être comparée mesure à mesure.
 				{:else}{Math.round(comparison.match * 100)} % de mesures semblables{summary ? ` · ${summary}` : ''}.{/if}
 			</p>
 			{#if comparison}
 				<button type="button" class="btn btn-secondary btn-sm" aria-pressed={comparing} onclick={() => (comparing = !comparing)}>{comparing ? 'Fermer la comparaison' : 'Comparer'}</button>
 			{/if}
 			{#if own && server.grid && !drafting && !unnamed}
-				<button type="button" class="btn-link" onclick={() => (asking = true)}>Mettre à jour la référence</button>
+				<button type="button" class="btn-link" onclick={() => (asking = true)}>Mettre à jour les accords décidés</button>
 			{/if}
 		{:else if unnamed}
-			<p>Une fois {unnamed > 1 ? `ses ${unnamed} sections validées` : 'sa dernière section validée'}, cette grille pourra servir de référence au morceau.</p>
+			<p>Une fois {unnamed > 1 ? `ses ${unnamed} sections validées` : 'sa dernière section validée'}, ses accords pourront devenir ceux du morceau.</p>
 		{:else}
-			<p>Ce morceau n’a pas encore de grille de référence.</p>
-			<button type="button" class="btn btn-secondary btn-sm" onclick={() => (asking = true)}><Icon name="check" size="0.8rem" /> Valider celle-ci comme référence</button>
+			<p>Le groupe n’a pas encore décidé des accords de ce morceau.</p>
+			<button type="button" class="btn btn-secondary btn-sm" onclick={() => (asking = true)}><Icon name="check" size="0.8rem" /> Retenir ceux de cette prise</button>
 		{/if}
 		{#if error}<p class="message-error" role="alert">{error}</p>{/if}
 
@@ -117,10 +117,10 @@
 					<p>La pulsation est peut-être comptée à moitié ou au double : refaire l’analyse avec un autre tempo peut suffire.</p>
 				{/if}
 				{#if comparison.shift}
-					<p>Prise jouée {plural(Math.abs(comparison.shift), 'demi-ton')} plus {comparison.shift > 0 ? 'haut' : 'bas'} : les accords de la référence sont transposés dans son ton.</p>
+					<p>Prise jouée {plural(Math.abs(comparison.shift), 'demi-ton')} plus {comparison.shift > 0 ? 'haut' : 'bas'} : les accords décidés sont transposés dans son ton.</p>
 				{/if}
 				{#if comparison.downbeat && !unlike}
-					<p>À partir de la mesure {downbeatBar}, le premier temps ne tombe pas au même endroit : pour la référence, il est sur le temps {comparison.downbeat.beats + 1}.</p>
+					<p>À partir de la mesure {downbeatBar}, le premier temps ne tombe pas au même endroit : dans les accords décidés, il est sur le temps {comparison.downbeat.beats + 1}.</p>
 				{/if}
 				{#if comparison.unplayed.before || comparison.unplayed.after}
 					<p>Non joué dans cette prise : {[
@@ -134,7 +134,7 @@
 						<button type="button" class="btn btn-ghost btn-sm" onclick={() => go(1)}>Écart suivant <Icon name="chevron-right" size="0.8rem" /></button>
 					{/if}
 					{#if comparison.parts.length && !unlike}
-						<button type="button" class="btn-link" onclick={onsections}>Reprendre ses sections</button>
+						<button type="button" class="btn-link" onclick={onsections}>Reprendre leurs sections</button>
 					{/if}
 				</div>
 			</div>
@@ -145,14 +145,14 @@
 <ConfirmDialog
 	open={asking}
 	level={reference ? 'warning' : 'info'}
-	title={reference ? 'Remplacer la grille de référence ?' : 'En faire la grille de référence ?'}
+	title={reference ? 'Remplacer les accords décidés ?' : 'Retenir les accords de cette prise ?'}
 	message={[
 		reference
-			? `La grille de cette prise prendra la place de celle${reference.recording && !own ? ` tirée de la prise ${reference.recording.take}` : ' en place'}${reference.validated_by ? `, validée par ${reference.validated_by}` : ''}.`
-			: 'Les autres prises du morceau se compareront à cette grille. C’est une copie : corriger la prise ensuite ne la changera pas.',
+			? `Les accords de cette prise prendront la place de ceux${reference.recording && !own ? ` tirés de la prise ${reference.recording.take}` : ' en place'}${reference.validated_by ? `, validés par ${reference.validated_by}` : ''}.`
+			: 'Ils deviennent ceux du morceau, et les autres prises s’y compareront. C’est une copie : corriger l’analyse de la prise ensuite ne les changera pas.',
 		doubts ? `${plural(doubts, 'mesure')} ${doubts > 1 ? 'sont encore marquées' : 'est encore marquée'} « à vérifier ».` : ''
 	].filter(Boolean).join(' ')}
-	confirmLabel={reference ? 'Remplacer' : 'Valider la référence'}
+	confirmLabel={reference ? 'Remplacer' : 'Retenir ces accords'}
 	{busy}
 	onConfirm={validate}
 	onCancel={() => (asking = false)}

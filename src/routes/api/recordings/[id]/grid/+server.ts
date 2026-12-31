@@ -21,7 +21,7 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 	const target = await resolveGrid(locals, params.id)
 	if ('response' in target) return target.response
 	const text = await request.text()
-	if (text.length > MAX_BODY) return json({ error: 'Grille trop volumineuse.' }, { status: 413 })
+	if (text.length > MAX_BODY) return json({ error: 'Analyse trop volumineuse.' }, { status: 413 })
 	let body: unknown
 	try { body = JSON.parse(text) } catch { body = null }
 	if (!body || typeof body !== 'object') return json({ error: 'Données invalides.' }, { status: 400 })

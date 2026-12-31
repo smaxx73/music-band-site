@@ -334,7 +334,7 @@
 					if (ask.intercept(formElement, cancel, {
 						level: 'danger',
 						title: 'Supprimer ce morceau ?',
-						message: `« ${song.title} » sera retiré du référentiel, avec ses notes de jeu, sa pochette, sa feuille de répétition, sa grille de référence, ses partitions PDF et sa place dans les setlists. Cette action est irréversible.`,
+						message: `« ${song.title} » sera retiré du référentiel, avec ses notes de jeu, sa pochette, sa feuille de répétition, ses accords décidés, ses partitions PDF et sa place dans les setlists. Cette action est irréversible.`,
 						confirmLabel: 'Supprimer le morceau'
 					})) return
 					editError = null
@@ -374,7 +374,7 @@
 		{#if tab === 'Feuille'}
 			{#if gaps && (gaps.unlike || gaps.places.length)}
 				<p class="gap-notice">
-					{gaps.unlike ? 'La feuille ressemble peu à la grille de référence du morceau.' : `La feuille diffère de la grille de référence à ${gaps.places.length} endroit${gaps.places.length > 1 ? 's' : ''}.`}
+					{gaps.unlike ? 'La feuille ressemble peu aux accords décidés du morceau.' : `La feuille diffère des accords décidés à ${gaps.places.length} endroit${gaps.places.length > 1 ? 's' : ''}.`}
 					<button type="button" class="btn-link" onclick={showGaps}>Voir</button>
 				</p>
 			{/if}
@@ -514,16 +514,16 @@
 			<button type="button" class="part-toggle" aria-expanded={gridOpen} aria-controls="grille-contenu" onclick={() => (gridOpen = !gridOpen)}>
 				<Icon name={gridOpen ? 'chevron-down' : 'chevron-right'} />
 				<span class="part-text">
-					<span class="part-title">Grille d’après les prises</span>
-					<span class="part-hint">Les accords entendus dans {audioTakes.length > 1 ? `vos ${audioTakes.length} prises` : 'votre prise'}, pour décider ensemble de la grille du morceau</span>
+					<span class="part-title">Décider d’après les prises</span>
+					<span class="part-hint">{data.reference ? 'Accords déjà décidés, à revoir' : 'Accords pas encore décidés, à choisir'} ensemble en écoutant {audioTakes.length > 1 ? `vos ${audioTakes.length} prises` : 'votre prise'}</span>
 				</span>
 			</button>
 			<div id="grille-contenu" class="part-body" hidden={!gridOpen}>
 				{#if data.reference && audioTakes.length > 1}
 					<div class="grid-head">
 						{#if data.reference && audioTakes.length > 1}
-							<div class="grid-views" role="group" aria-label="Grille du morceau">
-								<button type="button" aria-pressed={gridView === 'reference'} onclick={() => (gridView = 'reference')}>Référence</button>
+							<div class="grid-views" role="group" aria-label="Accords du morceau">
+								<button type="button" aria-pressed={gridView === 'reference'} onclick={() => (gridView = 'reference')}>Accords décidés</button>
 								<button type="button" aria-pressed={gridView === 'takes'} onclick={() => (gridView = 'takes')}>Ce qu’on joue</button>
 							</div>
 						{/if}

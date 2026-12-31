@@ -29,7 +29,7 @@ export const DELETE: RequestHandler = async ({ locals, params }) => {
 	const target = await songScope(locals, params.id)
 	if ('response' in target) return target.response
 	const reference = await songReference(target.songId)
-	if (!reference) return json({ error: 'Ce morceau n’a pas de grille de référence.' }, { status: 404 })
+	if (!reference) return json({ error: 'Les accords de ce morceau n’ont pas été décidés.' }, { status: 404 })
 	if (!canDeleteGroupContent(locals.user, target.groupId, reference.validated_by_user_id))
 		return json({ error: 'Seuls son auteur et les admins du groupe peuvent la retirer.' }, { status: 403 })
 	await removeSongGrid(target.songId)

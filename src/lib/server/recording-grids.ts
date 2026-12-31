@@ -202,7 +202,7 @@ async function compute(runId: number, take: AudioTake, count: number, bpm: numbe
 		const [now] = await sql<Sound[]>`SELECT file_hash, duration_s, trim_start_s, trim_end_s FROM recordings WHERE id = ${take.id}`
 		if (!now) return
 		if (sourceVersion(now) !== version) await finish('failed', null, 'Le son de la prise a changé pendant l’analyse. Relance-la.')
-		else if (!result.bars.length) await finish('failed', null, 'Rien d’assez musical dans cette prise pour en tirer une grille.')
+		else if (!result.bars.length) await finish('failed', null, 'Rien d’assez musical dans cette prise pour en tirer des mesures.')
 		else {
 			await finish('done', result, null)
 			// Une seule proposition à la fois, plus celle dont la grille est partie.
@@ -214,7 +214,7 @@ async function compute(runId: number, take: AudioTake, count: number, bpm: numbe
 	} catch (error) {
 		if (control.signal.aborted) return
 		console.error('[grid]', error)
-		await finish('failed', null, 'L’analyse n’a pas abouti. Réessaie, ou pars d’une grille vide.').catch(() => {})
+		await finish('failed', null, 'L’analyse n’a pas abouti. Réessaie, ou pars de mesures vides.').catch(() => {})
 	} finally {
 		running.delete(runId)
 	}
@@ -254,12 +254,12 @@ export async function saveGrid(
 		if (!now) return fail(404, 'Prise introuvable.')
 		const version = sourceVersion(now)
 		if (body.source_version !== version)
-			return { ...fail(409, 'Le son de la prise a changé depuis l’ouverture de la grille.'), status: 409 as const, reason: 'source' as const }
+			return { ...fail(409, 'Le son de la prise a changé depuis l’ouverture de son analyse.'), status: 409 as const, reason: 'source' as const }
 		// `duration_s` est arrondie à la seconde : à une seconde et demie près, c'est bien ce son.
 		if (now.duration_s !== null && Math.abs(grid.duration_ms - now.duration_s * 1000) > 1500) return fail(400, 'Durée incorrecte.')
 		const [current] = await tx<{ revision: number }[]>`SELECT revision FROM recording_grids WHERE recording_id = ${take.id}`
 		if ((current?.revision ?? 0) !== expected)
-			return { ...fail(409, 'Quelqu’un a enregistré cette grille entre-temps.'), status: 409 as const, reason: 'revision' as const }
+			return { ...fail(409, 'Quelqu’un a corrigé cette analyse entre-temps.'), status: 409 as const, reason: 'revision' as const }
 		const [run] = runId
 			? await tx<{ id: number }[]>`SELECT id FROM recording_grid_runs WHERE id = ${runId} AND recording_id = ${take.id}`
 			: []

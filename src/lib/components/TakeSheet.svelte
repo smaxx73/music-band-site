@@ -97,7 +97,7 @@
 						<button class="btn btn-secondary btn-sm" onclick={analyse} disabled={analysing}>{#if analysing}<span class="spinner" aria-hidden="true"></span> Analyse en cours…{:else}Caler cette prise{/if}</button>
 					</div>
 				{:else if followed?.sheet}
-					<p class="hint">La feuille ne suit pas cette prise, qui lui ressemble trop peu : une autre structure, ou une grille mal lue.</p>
+					<p class="hint">La feuille ne suit pas cette prise, qui lui ressemble trop peu : une autre structure, ou une analyse à corriger.</p>
 				{/if}
 				<SheetText {songId} sheet={text} {notes} />
 			{/if}

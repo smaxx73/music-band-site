@@ -53,7 +53,7 @@
 {#if reference && grid}
 	<div class="head">
 		<p>
-			Validée {formatModifiedAt(reference.validated_at).toLowerCase()}{reference.validated_by ? ` par ${reference.validated_by}` : ''}{#if reference.recording}, d’après la
+			Validés {formatModifiedAt(reference.validated_at).toLowerCase()}{reference.validated_by ? ` par ${reference.validated_by}` : ''}{#if reference.recording}, d’après la
 				<a href={recordingHref(reference.recording.id, 'song')}>prise {reference.recording.take} du {formatDateOnly(reference.recording.session_date, { day: 'numeric', month: 'long', year: 'numeric' })}</a>{:else if reference.grid.takes}, d’après {reference.grid.takes} prises{/if}.
 			{measures} mesures{grid.key.symbol ? `, tonalité ${showChord(grid.key.symbol)}` : ''}.
 		</p>
@@ -75,8 +75,8 @@
 {:else}
 	<EmptyState
 		icon="sheet"
-		title="Pas de grille de référence"
-		text="Ouvre « Grille et accords » sous le lecteur d’une prise, corrige sa grille, puis valide-la comme référence : les autres prises s’y compareront."
+		title="Accords pas encore décidés"
+		text="Ouvre « Analyse de la prise » sous le lecteur d’une prise, corrige-la, puis retiens ses accords : les autres prises s’y compareront."
 	>
 		{#if take}<a class="btn btn-secondary" href={recordingHref(take.id, 'song')}>Ouvrir la prise {take.take}</a>{/if}
 	</EmptyState>
@@ -85,9 +85,9 @@
 <ConfirmDialog
 	open={removing}
 	level="danger"
-	title="Retirer la grille de référence ?"
-	message="Les prises de ce morceau n’auront plus rien à quoi se comparer. Leurs propres grilles restent."
-	confirmLabel="Retirer la référence"
+	title="Retirer les accords décidés ?"
+	message="Les prises de ce morceau n’auront plus rien à quoi se comparer. Leurs analyses restent, et la feuille ne change pas."
+	confirmLabel="Retirer ces accords"
 	{busy}
 	onConfirm={remove}
 	onCancel={() => (removing = false)}

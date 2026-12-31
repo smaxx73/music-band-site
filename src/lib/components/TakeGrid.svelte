@@ -24,7 +24,7 @@
 	import { compareGrids } from '$lib/song-grid'
 	import { TEMPO_MAX_BPM, TEMPO_MIN_BPM } from '$lib/tempo'
 
-	let { recordingId, time, duration, playing = false, refresh = 0, bpm = null, onseek, onlisten, onpresent, onchanged }: {
+	let { recordingId, time, duration, playing = false, refresh = 0, follows = false, bpm = null, onseek, onlisten, onpresent, onchanged }: {
 		recordingId: number
 		time: number
 		duration: number
@@ -32,6 +32,8 @@
 		playing?: boolean
 		/** Change quand il faut relire : pistes séparées parues ou effacées, analyse demandée depuis la feuille. */
 		refresh?: number
+		/** La feuille du morceau se cale sur cette analyse. */
+		follows?: boolean
 		/** Tempo mesuré de la prise : le départ proposé à l'analyse. */
 		bpm?: number | null
 		onseek: (seconds: number) => void
@@ -335,13 +337,13 @@
 			<input class="form-input" type="number" min={TEMPO_MIN_BPM} max={TEMPO_MAX_BPM} step="any" placeholder="inconnu" bind:value={tempo}
 				oninvalid={() => (settingsOpen = true)} />
 		</label>
-		<button type="button" class="btn-link" disabled={!tempo || !duration} title={tempo ? undefined : 'Il faut un tempo'} onclick={startBlank}>Partir d’une grille vide</button>
-		<p class="hint">La grille vide se remplit à la main. Sa première mesure se place à la position du lecteur.</p>
+		<button type="button" class="btn-link" disabled={!tempo || !duration} title={tempo ? undefined : 'Il faut un tempo'} onclick={startBlank}>Partir de mesures vides</button>
+		<p class="hint">Les mesures vides se remplissent à la main. La première se place à la position du lecteur.</p>
 {/snippet}
 
-<section class="take-grid" aria-label="Grille de la prise">
+<section class="take-grid" aria-label="Analyse de la prise">
 	<header>
-		<h2>Grille
+		<h2>Analyse de la prise
 			{#if draft}<span>· en cours de modification</span>
 			{:else if isProposal}<span>· proposée automatiquement, à vérifier à l’oreille</span>
 			{:else if server?.grid && server.updated_at}<span>· {formatModifiedAt(server.updated_at).toLowerCase()}{server.updated_by ? ` par ${server.updated_by}` : ''}</span>{/if}
@@ -365,12 +367,12 @@
 				{/if}
 				<Menu bind:open={menuOpen}>
 					{#snippet trigger(menu)}
-						<button {...menu} class="btn btn-ghost btn-sm btn-icon" aria-label="Autres actions sur la grille"><Icon name="more" /></button>
+						<button {...menu} class="btn btn-ghost btn-sm btn-icon" aria-label="Autres actions sur l’analyse"><Icon name="more" /></button>
 					{/snippet}
 					<button class="menu-item" role="menuitem" onclick={copy}><Icon name="sheet" /> Copier pour la feuille de répétition</button>
 					<button class="menu-item" role="menuitem" disabled={!!working} onclick={() => { menuOpen = false; asking = true }}><Icon name="waveform" /> Refaire l’analyse</button>
 					{#if server?.grid && server.reference && !isReference && !unnamed}
-						<button class="menu-item" role="menuitem" onclick={() => { menuOpen = false; promoting = true }}><Icon name="check" /> En faire la référence du morceau</button>
+						<button class="menu-item" role="menuitem" onclick={() => { menuOpen = false; promoting = true }}><Icon name="check" /> En faire les accords décidés</button>
 					{/if}
 					{#if (server?.revision ?? 0) > 1}
 						<button class="menu-item" role="menuitem" onclick={openVersions}><Icon name="clock" /> Versions précédentes</button>
@@ -389,7 +391,7 @@
 	{/if}
 
 	{#if !server}
-		{#if !error}<p class="loading" role="status"><span class="spinner"></span> Chargement de la grille…</p>{/if}
+		{#if !error}<p class="loading" role="status"><span class="spinner"></span> Chargement de l’analyse…</p>{/if}
 	{:else}
 		{#if working}
 			<p class="loading" role="status"><span class="spinner"></span>
@@ -400,16 +402,16 @@
 			<p class="message-error">{server.run.error}</p>
 		{/if}
 		{#if server.stale && !draft}
-			<p class="message-info">Le son de la prise a changé depuis : la grille peut être décalée.</p>
+			<p class="message-info">Le son de la prise a changé depuis : l’analyse peut être décalée.</p>
 		{/if}
 		{#if server.grid && server.proposal && !draft && !working}
-			<p class="message-info">Une nouvelle analyse est prête. La grille du groupe n’a pas bougé.
+			<p class="message-info">Une nouvelle analyse est prête. Celle que le groupe a gardée n’a pas bougé.
 				<button class="btn-link" onclick={() => server?.proposal && edit(server.proposal, server.run?.id ?? null)}>Voir la proposition</button>
 				{#if server.proposal.parts.length}<button class="btn-link" onclick={takeSections}>N’en prendre que les sections</button>{/if}</p>
 		{/if}
 		{#if conflict}
 			<div class="message-info conflict" role="alert">
-				<p><strong>{conflict.updated_by ?? 'Quelqu’un'} a enregistré cette grille entre-temps.</strong>
+				<p><strong>{conflict.updated_by ?? 'Quelqu’un'} a corrigé cette analyse entre-temps.</strong>
 					{#if gap}{gap.bars} mesure{gap.bars > 1 ? 's' : ''} et {gap.parts} section{gap.parts > 1 ? 's' : ''} diffèrent.{/if}
 					La version écartée restera dans les versions précédentes si elle était enregistrée.</p>
 				<button class="btn btn-secondary btn-sm" disabled={busy} onclick={() => { const now = conflict!; server = now; conflict = null; void save(now.revision) }}>Garder la mienne</button>
@@ -418,12 +420,12 @@
 		{/if}
 
 		{#if server.stems_unused && shown && !draft && !working && !asking && !isReference}
-			<p class="message-info">Les pistes de cette prise sont séparées : une nouvelle analyse peut être plus juste.{#if server.grid}{' '}La grille du groupe ne changera pas d’elle-même.{/if}
+			<p class="message-info">Les pistes de cette prise sont séparées : une nouvelle analyse peut être plus juste.{#if server.grid}{' '}Celle que le groupe a gardée ne changera pas d’elle-même.{/if}
 				<button class="btn-link" disabled={busy} onclick={again}>Refaire l’analyse avec les pistes</button></p>
 		{/if}
 
 		{#if !draft && !working && (asking || !shown)}
-			{#if !shown}<p class="intro">Les accords, les mesures, les couplets et les refrains de cette prise, qui suivent la lecture. L’analyse les propose en quelques secondes, le groupe les corrige.</p>{/if}
+			{#if !shown}<p class="intro">Ce que BandStash entend dans cette prise : ses mesures, ses accords, ses couplets et ses refrains. C’est ce qui permet à la feuille de suivre la lecture, et de comparer les prises. Quelques secondes suffisent, le groupe corrige ensuite.</p>{/if}
 			{@render settings()}
 		{/if}
 
@@ -432,6 +434,7 @@
 		{/if}
 
 		{#if shown}
+			{#if !draft}<p class="hint foot top">Ce que BandStash a entendu dans cette prise.{#if follows}{' '}À corriger si la feuille s’allume au mauvais moment.{/if}</p>{/if}
 			<GridReference {recordingId} {server} grid={shown} {comparison} drafting={!!draft} {time} bind:comparing bind:asking={promoting}
 				{onseek} onsections={takeReferenceSections} onvalidated={(reference) => (server = server && { ...server, reference })} />
 			{#if shown.parts.length}<GridStructure grid={shown} {time} {onseek} />{/if}
@@ -479,7 +482,7 @@
 	open={!!leaving}
 	level="warning"
 	title="Abandonner tes corrections ?"
-	message="Les changements faits à la grille ne sont pas enregistrés."
+	message="Tes corrections de l’analyse ne sont pas enregistrées."
 	confirmLabel="Abandonner"
 	cancelLabel="Continuer à corriger"
 	onConfirm={() => { const go = leaving; leaving = null; go?.() }}

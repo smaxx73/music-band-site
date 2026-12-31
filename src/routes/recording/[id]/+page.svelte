@@ -492,6 +492,10 @@
 		// Le lecteur n'est pas encore prêt : il rejoue la demande dès qu'il l'est.
 		if (t !== null) seekTo(t)
 
+		if (location.hash === '#analyse' && canGrid) {
+			chordsOpen = true
+			void tick().then(() => document.getElementById('song-grid')?.scrollIntoView({ block: 'center' }))
+		}
 		if (location.hash !== '#notes') return
 		notesBlock?.scrollIntoView({ block: 'center' })
 		startEditNotes()
@@ -906,7 +910,7 @@
 						{/if}
 						{#if hasChords}
 							<button class="strip-toggle" class:active={chordsOpen} aria-expanded={chordsOpen} aria-controls="song-grid song-chords" onclick={() => (chordsOpen = !chordsOpen)}>
-								<Icon name="music" size="0.8rem" /> {canGrid ? 'Grille et accords' : 'Accords'}
+								<Icon name="music" size="0.8rem" /> {canGrid ? 'Analyse de la prise' : 'Accords'}
 							</button>
 						{/if}
 						{#if canGrid}
@@ -1026,7 +1030,7 @@
 	{#if hasAudio && gridOpened}
 		<div class="song-grid" id="song-grid" hidden={!chordsOpen || !canGrid}>
 			{#key `${recording.id}-${recording.trim_start_s}`}
-				<TakeGrid recordingId={recording.id} time={playerState.currentTime} refresh={gridStale} onchanged={() => (gridAt += 1)}
+				<TakeGrid recordingId={recording.id} time={playerState.currentTime} refresh={gridStale} follows={sheetFollows} onchanged={() => (gridAt += 1)}
 					playing={sharedTrackMatches && player.isPlaying}
 					duration={playerState.duration || (recording.duration_s ?? 0)}
 					bpm={recording.tempo_analysis && recording.tempo_analysis.kind !== 'unknown' ? recording.tempo_analysis.bpm : null}

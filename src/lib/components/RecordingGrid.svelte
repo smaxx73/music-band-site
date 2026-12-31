@@ -71,8 +71,8 @@
 	const say = (symbol: string | null) => symbol === 'N' ? 'pas d’accord' : (symbol ?? 'accord inconnu')
 	const spoken = (bar: Bar) => bar.chords.map((chord) => say(chord.symbol)).join(', ')
 	const holes = $derived(new Map(comparison?.missing.map((gap) => [gap.before, gap.bars])))
-	const spokenDiff = (diff: BarDiff | undefined) => diff?.kind === 'extra' ? ', absente de la référence'
-		: diff?.kind === 'changed' ? `, la référence dit ${diff.expected.map(say).join(', ')}` : ''
+	const spokenDiff = (diff: BarDiff | undefined) => diff?.kind === 'extra' ? ', absente des accords décidés'
+		: diff?.kind === 'changed' ? `, décidé : ${diff.expected.map(say).join(', ')}` : ''
 	const LISTED = 8
 	const tag = $derived(onpick && !onchord ? 'button' : 'div')
 	const timed = $derived(!!onpick && !whole)
@@ -98,7 +98,7 @@
 				{@const hole = holes.get(bar.id)}
 				{@const note = notes?.get(bar.id)}
 				{#if hole}
-					<p class="hole">{hole.length > 1 ? `${hole.length} mesures de la référence absentes` : 'Une mesure de la référence absente'} :
+					<p class="hole">{hole.length > 1 ? `${hole.length} mesures décidées absentes` : 'Une mesure décidée absente'} :
 						<span>{hole.slice(0, LISTED).map((chords) => chords.map(showChord).join(' ')).join(' | ')}{hole.length > LISTED ? ' …' : ''}</span></p>
 				{/if}
 				<svelte:element

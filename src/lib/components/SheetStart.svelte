@@ -92,9 +92,9 @@
 	function write() {
 		waiting = false
 		const grid: GridV1 | undefined = reference ? showSongGrid(reference.grid) : takes?.common?.grid
-		if (!grid) { error = 'Les prises de ce morceau n’ont pas donné de grille commune : elles se ressemblent trop peu, ou rien n’y bat assez nettement.'; return }
+		if (!grid) { error = 'Les prises de ce morceau n’ont pas donné d’accords communs : elles se ressemblent trop peu, ou rien n’y bat assez nettement.'; return }
 		const made = sheetFromLyrics(grid, lyrics)
-		const from = reference ? 'la grille de référence du groupe' : plural(heardTakes, 'prise')
+		const from = reference ? 'les accords décidés par le groupe' : plural(heardTakes, 'prise')
 		onwrite({
 			source: made.source,
 			lyrics: made.placed ? '' : lyrics,
@@ -121,7 +121,7 @@
 			{:else if !loaded}
 				{error ? '' : 'Recherche des prises…'}
 			{:else if reference}
-				<strong>Mesures et accords : la grille de référence du groupe.</strong>
+				<strong>Mesures et accords : ceux que le groupe a décidés.</strong>
 			{:else if takes?.common}
 				<strong>Mesures et accords : ce qu’on entend dans {plural(heardTakes, 'prise')}.</strong>
 			{:else if enough}

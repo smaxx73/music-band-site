@@ -2,12 +2,12 @@
 	import { labels, labelOf, type TakeInfo } from '$lib/completeness'
 	let { take }: { take: TakeInfo } = $props()
 	const kind = $derived(labelOf(take))
-	const source = $derived(take.completeness_manual ? 'Choix manuel' : take.completeness_auto ? 'Estimation automatique' : 'Analyse en attente')
+	const source = $derived(take.completeness_manual ? 'Choix manuel' : take.completeness_auto ? 'Estimation automatique' : 'Complétude en attente')
 </script>
 
 <span class="take-label" data-kind={kind}
 	title={source + (take.coverage_pct == null ? '' : ' · Couverture musicale : ' + take.coverage_pct + ' %')}>
-	{take.completeness_manual || take.completeness_auto ? labels[kind] : 'Analyse en attente'}
+	{take.completeness_manual || take.completeness_auto ? labels[kind] : 'Complétude en attente'}
 </span>
 
 <style>

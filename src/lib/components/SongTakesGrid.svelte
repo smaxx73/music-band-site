@@ -251,23 +251,23 @@
 	</div>
 {:else if !common || !grid}
 	{#if server.takes.length < 2}
-		<EmptyState icon="sheet" title="Il faut au moins deux prises" text="Avec plusieurs prises de ce morceau, tu verras la grille qu’elles ont en commun, et les endroits où vous ne jouez pas pareil." />
+		<EmptyState icon="sheet" title="Il faut au moins deux prises" text="Avec plusieurs prises de ce morceau, tu verras les accords qu’elles ont en commun, et les endroits où vous ne jouez pas pareil." />
 	{:else if missing.length}
 		<EmptyState
 			icon="sheet"
 			title="Ce que vous jouez, d’une prise à l’autre"
-			text={`L’analyse écoute les ${server.takes.length} prises, en tire une grille commune, et montre les endroits où elles diffèrent. À vous ensuite de choisir. Compte quelques minutes.`}
+			text={`L’analyse écoute les ${server.takes.length} prises, en tire les accords communs, et montre les endroits où elles diffèrent. À vous ensuite de choisir. Compte quelques minutes.`}
 		>
 			<button type="button" class="btn btn-primary" disabled={busy} onclick={analyse}>Analyser les prises</button>
 		</EmptyState>
 		{#if failed.length}<p class="hint">{plural(failed.length, 'prise')} n’{failed.length > 1 ? 'ont' : 'a'} rien donné la dernière fois.</p>{/if}
 	{:else}
-		<EmptyState icon="sheet" title="Pas de grille commune" text="Ces prises n’ont pas assez de mesures nettes pour être comparées. Ouvre la plus claire, corrige sa grille, puis reviens ici." />
+		<EmptyState icon="sheet" title="Pas d’accords communs" text="Ces prises n’ont pas assez de mesures nettes pour être comparées. Ouvre la plus claire, corrige son analyse, puis reviens ici." />
 	{/if}
 {:else}
 	<div class="head">
 		<p>
-			La grille que {common.counted.length} prises ont en commun{leftOut.length ? ` (sans ${leftOut.length > 1 ? 'les prises' : 'la prise'} ${leftOut.join(', ')}, trop ${leftOut.length > 1 ? 'différentes' : 'différente'})` : ''}.
+			Les accords que {common.counted.length} prises ont en commun{leftOut.length ? ` (sans ${leftOut.length > 1 ? 'les prises' : 'la prise'} ${leftOut.join(', ')}, trop ${leftOut.length > 1 ? 'différentes' : 'différente'})` : ''}.
 			À chaque mesure, l’accord le plus joué. C’est une lecture automatique : fie-toi à ton oreille.
 		</p>
 		<label>Structure de la
@@ -347,11 +347,11 @@
 
 		<div class="end">
 			{#if unnamed}
-				<p>Il reste {plural(unnamed, 'section')} à valider avant d’en faire la référence du morceau.</p>
+				<p>Il reste {plural(unnamed, 'section')} à valider avant de décider.</p>
 				<button type="button" class="btn btn-secondary" onclick={() => { naming = true; open = null }}>Voir les sections</button>
 			{:else}
-				<p>{reference ? 'Elle remplacera la référence actuelle du morceau.' : 'Les prises du morceau se compareront ensuite à cette grille.'}</p>
-				<button type="button" class="btn btn-primary" disabled={busy || (!!reference && !touched)} onclick={() => (asking = true)}>{reference ? 'Mettre à jour la référence' : 'Valider comme référence'}</button>
+				<p>{reference ? 'Ils remplaceront les accords déjà décidés.' : 'Ils deviendront ceux du morceau, et les prises s’y compareront.'}</p>
+				<button type="button" class="btn btn-primary" disabled={busy || (!!reference && !touched)} onclick={() => (asking = true)}>{reference ? 'Mettre à jour les accords décidés' : 'Décider ces accords'}</button>
 			{/if}
 		</div>
 	</div>
@@ -360,12 +360,12 @@
 <ConfirmDialog
 	open={asking}
 	level={reference ? 'warning' : 'info'}
-	title={reference ? 'Remplacer la grille de référence ?' : 'En faire la grille de référence ?'}
+	title={reference ? 'Remplacer les accords décidés ?' : 'Décider ces accords ?'}
 	message={[
-		reference ? `Cette grille prendra la place de celle en place${reference.validated_by ? `, validée par ${reference.validated_by}` : ''}.` : 'Les autres prises du morceau se compareront à cette grille.',
+		reference ? `Ils prendront la place de ceux en place${reference.validated_by ? `, validés par ${reference.validated_by}` : ''}.` : 'Ils deviennent ceux du morceau, pour tout le groupe. Les prises s’y compareront.',
 		left.length ? `${plural(left.length, 'endroit')} n’${left.length > 1 ? 'ont' : 'a'} pas été tranché${left.length > 1 ? 's' : ''} : la version la plus jouée y sera gardée.` : ''
 	].filter(Boolean).join(' ')}
-	confirmLabel={reference ? 'Remplacer' : 'Valider la référence'}
+	confirmLabel={reference ? 'Remplacer' : 'Décider'}
 	{busy}
 	onConfirm={validate}
 	onCancel={() => (asking = false)}

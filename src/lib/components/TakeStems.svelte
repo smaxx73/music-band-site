@@ -138,7 +138,7 @@
 		<div class="intro">
 			{#if server.state === 'failed' && server.error}<p class="message-error">{server.error}</p>{/if}
 			<p>Sépare la voix, la batterie, la basse et le reste du groupe, pour en couper une et jouer sa partie, ou l’écouter seule.</p>
-			<p class="hint">Quelques minutes de calcul, une seule fois pour tout le groupe. La grille de la prise s’analyse aussi un peu mieux ensuite.</p>
+			<p class="hint">Quelques minutes de calcul, une seule fois pour tout le groupe. L’analyse de la prise en devient aussi un peu plus juste.</p>
 			<button class="btn btn-primary" disabled={busy} onclick={separate}>Séparer les pistes</button>
 		</div>
 	{/if}

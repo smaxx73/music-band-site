@@ -13,6 +13,10 @@ recoupent **pas** les mots de l'écran.
 | **Enregistrement** (perso) | un son à soi, titré, sans session ni morceau | `personal_recordings`, `/perso/[id]` |
 | **Espace perso** | l'ensemble de ses enregistrements — jamais « Mon espace » seul, ni « privé » | `/perso` |
 | **Publication** | un renvoi vers un enregistrement (ou une vidéo, une suggestion) dans un groupe | `posts`, `/posts/[id]` |
+| **Feuille** | ce qu'on joue : paroles et accords d'un morceau, une seule par morceau | `score_documents` |
+| **Grille** | un affichage de la feuille : ses accords sans les paroles, quatre mesures par ligne | — |
+| **Analyse de la prise** | ce que BandStash a entendu dans une prise, corrigé par le groupe | `recording_grids`, `recording_chords` |
+| **Accords décidés** | ce que le groupe a choisi de jouer, prises à l'appui | `song_grids` |
 | **Segment** / **passage** | portion détectée par la découpe ; devient une prise ou un enregistrement | `audio_imports` (le fichier) |
 
 - `recordings` veut dire **prise**, jamais « enregistrement » : un `RecordingRow` est une
@@ -23,6 +27,8 @@ recoupent **pas** les mots de l'écran.
   un enregistrement ou une prise est à l'écran — page d'une prise, d'un enregistrement,
   d'une publication, édition d'un commentaire —, sauvegarder se dit **Valider**
   (« Sauvegarde… » pendant l'envoi), pour qu'un bouton ne se lise pas « capter »
+- À l'écran, **grille** ne désigne que cet affichage de la feuille. Le code et le reste de cette documentation disent encore « grille
+  d'une prise » pour son analyse et « grille de référence » pour les accords décidés ; **référence** reste, à l'écran, la prise ★
 - La découpe de groupe propose « Découper et reconnaître les morceaux ». Dans l’espace
   perso, elle reste « À découper sur les blancs ».
 - **Reprise** désigne un morceau d'un autre artiste (`songs.original_artist`) ; une découpe
@@ -1177,7 +1183,7 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
 - **« Feuille » rassemble ce qui s'écrit du morceau**, dans cet ordre :
   - la **feuille de répétition**, à lire (voir « Feuille de répétition »), avec « Jouer » et « Modifier la feuille »
   - les **notes de jeu** de la fiche, s'il y en a
-  - **« Grille d'après les prises »**, repliée : la grille de référence et « Ce qu'on joue ». On y décide
+  - **« Décider d'après les prises »**, repliée : les accords décidés (la grille de référence) et « Ce qu'on joue ». On y décide
     ensemble de la grille du morceau, prises à l'appui. Elle sert ensuite à écrire la feuille, voir « Commencer une feuille »
   - les **partitions PDF**
 - **Les prises, par session et repliées** : une ligne par session (`TrackGroupRow.svelte`,
@@ -1657,8 +1663,8 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
   c'est le geste attendu
 - **Bandeau du lecteur**, en bas de sa carte : à gauche ce qui touche au son (« Son
   amélioré · Comparer », proposition d'amélioration, recadrage à rétablir), à droite
-  **Feuille**, **Grille et accords** et **Pistes**, qui se déplient sous la carte — hors de la partie
-  collée, qui ne doit pas grandir en défilant. Repliés par défaut. « Grille et accords » montre la
+  **Feuille**, **Analyse de la prise** et **Pistes**, qui se déplient sous la carte — hors de la partie
+  collée, qui ne doit pas grandir en défilant. Repliés par défaut. « Analyse de la prise » montre la
   grille de la prise, à défaut les accords entendus — voir « Accords d'une prise » et « Grille d'une prise ». « Pistes » sépare les instruments — voir « Pistes séparées
   d'une prise ». « Feuille » donne à lire la feuille de répétition, accords au-dessus des paroles, et les notes de jeu dessous ;
   sans feuille, le bouton dit « Notes de jeu ». Ses réglages et ses mini-partitions restent sur le morceau
@@ -3499,7 +3505,7 @@ Quatre cas (`songs.tempo_kind`, migration 073), choisis dans la fiche du morceau
 
 La feuille dit la grille **écrite**, la prise montre les accords **joués**. Rien ne passe de l'un à l'autre.
 
-- **À l'écran** : « Grille et accords », sous le lecteur de `/recording/[id]`, déplie une bande (`TakeChords.svelte`) qui suit la
+- **À l'écran** : « Analyse de la prise », sous le lecteur de `/recording/[id]`, déplie une bande (`TakeChords.svelte`) qui suit la
   lecture. L'accord en cours est allumé, au tiers de la bande, pour lire ceux qui viennent ; en toucher un y va ; la
   largeur dit la durée
 - **Majeur, mineur, diminué ou quinte**, en notation anglaise comme les feuilles : `F#m`, `C°`, et `B5` quand la tierce ne s'entend
@@ -3536,7 +3542,7 @@ prise** : c'est son temps à elle, et deux prises du même morceau ne tombent ja
 
 ### L'analyse propose
 
-- **À la demande**, dans « Grille et accords » de `/recording/[id]` (`TakeGrid.svelte`), d'un seul bouton. La mesure (4/4
+- **À la demande**, dans « Analyse de la prise » (`#analyse` l'ouvre) de `/recording/[id]` (`TakeGrid.svelte`), d'un seul bouton. La mesure (4/4
   d'office), le tempo, celui mesuré de la prise si on ne le change pas, et la grille vide sont repliés sous « Réglages ». Même file que les autres analyses, une à la fois ; on peut l'arrêter. La même
   demande n'est pas recalculée. Tout membre
 - **Ce qu'elle rend** (`scripts/music/harmony.py`) : les mesures, leurs accords, la tonalité. Les accords viennent de la
@@ -3598,12 +3604,12 @@ prise** : c'est son temps à elle, et deux prises du même morceau ne tombent ja
 Une grille corrigée dit ce que le morceau **est** ; celle d'une autre prise dit ce qu'on y a joué. On compare la seconde à la
 première.
 
-- **La valider** : sous l'en-tête de la grille enregistrée d'une prise, « Valider celle-ci comme référence ». Tout membre. Il
+- **La valider** : sous l'en-tête de la grille enregistrée d'une prise, « Retenir ceux de cette prise ». Tout membre. Il
   faut que toutes ses sections soient validées ; les mesures encore « à vérifier » sont seulement citées dans la question.
   Une par morceau : la remplacer demande confirmation (`warning`) et nomme ce qu'on remplace
 - **Une copie, en mesures et en temps** (`song_grids`, migration 076), jamais en secondes : chaque prise a son tempo. Corriger
-  la prise d'origine ne la change pas, « Mettre à jour la référence » le propose. Supprimer la prise ne l'emporte pas
-- **La lire** : « Grille d'après les prises », dans l'onglet « Feuille » du morceau (`/songs/[id]#grille`), avec la prise d'où elle vient, et de quoi la copier pour la
+  la prise d'origine ne la change pas, « Mettre à jour les accords décidés » le propose. Supprimer la prise ne l'emporte pas
+- **La lire** : « Décider d'après les prises », dans l'onglet « Feuille » du morceau (`/songs/[id]#grille`), avec la prise d'où elle vient, et de quoi la copier pour la
   feuille de répétition. Elle s'y établit aussi à partir de plusieurs prises, voir « Ce qu'on joue ». **Retirer** : qui l'a validée et les admins du groupe (`canDeleteGroupContent`)
 - **Comparer** : la page d'une prise dit la part de mesures semblables, que sa grille soit proposée, enregistrée ou en cours
   de correction. « Comparer » marque les mesures : **différente** (« réf. A B »), **en plus**, et à leur place celles qui
@@ -3616,7 +3622,7 @@ première.
     un temps plus tôt ou plus tard, un passage que l'une des deux grilles laisse libre
   - **Jouée dans un autre ton** : la référence est transposée, l'écran dit de combien. **Premier temps décalé** : dit à part
   - Sous 50 %, les grilles se ressemblent trop peu : l'écran le dit, et suggère de refaire l'analyse à un autre tempo
-- **« Reprendre ses sections »** reporte celles de la référence sur la prise, à leur place dans son temps. Elles restent
+- **« Reprendre leurs sections »** reporte celles de la référence sur la prise, à leur place dans son temps. Elles restent
   proposées, à valider ; les accords, eux, ne se reprennent pas
 - **Un écart n'est pas une faute de jeu** : l'analyse se trompe aussi. Deux prises d'un même morceau, non corrigées, se
   ressemblent de 54 à 100 % selon les morceaux ; deux morceaux différents, autour de 35 %
@@ -3628,7 +3634,7 @@ première.
 La référence est ce que le groupe a **décidé**, prises à l'appui ; la feuille est ce qu'on **lit** pour jouer. L'une ne remplace pas
 l'autre, et rien ne les accorde d'office : l'écran dit où elles diffèrent.
 
-- **Où** : en tête de l'onglet « Feuille », « La feuille diffère de la grille de référence à 3 endroits » ; « Voir » mène à la liste,
+- **Où** : en tête de l'onglet « Feuille », « La feuille diffère des accords décidés à 3 endroits » ; « Voir » mène à la liste,
   au-dessus de la référence (`SheetReference.svelte`), où l'on arrive aussi en validant « Ce qu'on joue ». Feuille en mesures seulement
 - **Mesure contre mesure** (`sheetGaps`, `src/lib/sheet-reference.ts`, testé) : ni tempo ni bord flou, contrairement à une prise. Une
   septième, une tierce qu'on n'entend pas, un accord posé un temps plus tôt ne sont pas des écarts. Jouée dans un autre ton, la
@@ -3646,7 +3652,7 @@ l'autre, et rien ne les accorde d'office : l'écran dit où elles diffèrent.
 Une reprise a déjà sa grille. Une composition se cherche : il faut entendre ce qu'on joue, voir ce qui change d'une prise à
 l'autre, puis fixer une façon de jouer.
 
-- **Où** : « Grille d'après les prises », dans l'onglet « Feuille » du morceau (`SongTakesGrid.svelte`). Avec une référence, une bascule « Référence / Ce qu'on joue ».
+- **Où** : « Décider d'après les prises », dans l'onglet « Feuille » du morceau (`SongTakesGrid.svelte`). Avec une référence, une bascule « Accords décidés / Ce qu'on joue ».
   « Analyser les prises » écoute celles qui n'ont pas de grille, une à la fois, 30 au plus, les plus récentes d'abord ; tout membre
   la lance ou l'arrête, et on peut quitter la page. Il faut deux prises
 - **La grille commune** (`gatherTakes`, `src/lib/takes-grid.ts`) : les prises sont recalées sur l'une d'elles, dite « Structure de la
@@ -3660,7 +3666,7 @@ l'autre, puis fixer une façon de jouer.
 - **Pour chaque endroit** : les versions, les prises où on les entend et leurs dates — une façon de jouer abandonnée se voit là —,
   chaque prise s'écoutant sur cet endroit seul, une mesure avant et une après. On garde, on choisit, ou l'on écrit autre chose
   (« G7 », « G Gm »). Toute autre mesure s'ouvre de même au clic
-- **« Valider comme référence »**, une fois les sections validées : la grille devient celle du morceau, « d'après 18 prises ». Rien n'est
+- **« Décider ces accords »**, une fois les sections validées : la grille devient celle du morceau, « d'après 18 prises ». Rien n'est
   au groupe avant. Ce qui n'a pas été tranché garde la version la plus jouée, et la question le dit. Si quelqu'un a changé la
   référence entre-temps : `409`
 - **Ce que le groupe a déjà tranché l'emporte sur le nombre** : avec une référence, ses accords et ses sections se reportent sur la

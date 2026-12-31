@@ -25,8 +25,8 @@ Pour relire les accords des prises déjà analysées : `docker compose exec -T a
   partir, et chaque section peut tourner en boucle. Les autres défilent comme avant. Colonnes, grand texte, thème sombre, plein écran et pédales sont toujours là, sous « Affichage ».
 - **La feuille en grille** — « Afficher : Grille » montre une feuille écrite en mesures quatre mesures par ligne, avec la structure du morceau
   en couleurs. Dans « Jouer », la mesure en cours s'allume, et toucher une mesure la joue. C'est la même feuille : un accord corrigé change partout.
-- **La feuille face à la grille de référence** — une fois la référence du morceau validée, l'onglet « Feuille » dit à combien d'endroits la
-  feuille s'en écarte, et lesquels. « Reprendre » y met les accords décidés par le groupe, un par un ou tous, sans toucher aux paroles.
+- **La feuille face aux accords décidés** — une fois les accords du morceau décidés, l'onglet « Feuille » dit à combien d'endroits la
+  feuille s'en écarte, et lesquels. « Reprendre » les y met, un par un ou tous, sans toucher aux paroles.
 - **Travailler chez soi sur une prise** — les paroles et les accords défilent avec l'enregistrement, au temps où le groupe les a
   joués. Touchez une ligne pour y aller, ralentissez jusqu'à moitié, faites tourner une section, et affichez les schémas de guitare
   ou de clavier, celui de l'accord en cours et les suivants. Il faut que la feuille de répétition soit écrite en mesures. On y va par
@@ -34,8 +34,11 @@ Pour relire les accords des prises déjà analysées : `docker compose exec -T a
 - **La feuille suit la prise que vous écoutez** — sur la page d'une prise, « Feuille » allume la ligne et l'accord en cours. Touchez une ligne pour
   y aller, puis « Jouer avec » pour passer en pleine fenêtre au même endroit, sans couper le son. « Corriger » y mène aussi, prêt à reprendre un accord ou des paroles. Si la prise n'a pas encore été
   analysée, « Caler cette prise » s'en charge.
+- **Des noms plus clairs** — la feuille, c'est ce que vous jouez ; « Grille » n'est plus qu'une façon de la lire, sans les paroles. Sur une prise,
+  « Grille et accords » devient « Analyse de la prise » : ce que BandStash y a entendu. Sur un morceau, la « grille de référence » devient les
+  « Accords décidés », que l'on choisit ensemble dans « Décider d'après les prises ». Rien n'a disparu.
 - **Page d'un morceau plus simple** — trois onglets au lieu de cinq : Prises, Feuille, Infos. « Feuille » montre directement la feuille
-  de répétition, avec « Jouer » et « Modifier la feuille ». La grille tirée de vos prises et les partitions PDF sont juste dessous.
+  de répétition, avec « Jouer » et « Modifier la feuille ». « Décider d'après les prises » et les partitions PDF sont juste dessous.
 - **Paroles et accords à un seul endroit** — ils s'écrivent dans la feuille de répétition, que vous retrouvez aussi sur la page d'une
   prise et dans une playlist. Les paroles saisies dans la fiche d'un morceau sont devenues sa feuille. S'il en avait déjà une, elle n'a pas
   changé, et l'ancien texte se relit dans « Versions précédentes ». La fiche garde des notes de jeu : son du clavier, qui joue quoi.
@@ -51,9 +54,9 @@ Pour relire les accords des prises déjà analysées : `docker compose exec -T a
 - **Une feuille de répétition ratée se rattrape** — chaque enregistrement garde la version d'avant : relisez-la et rétablissez-la
   depuis « Versions précédentes ». Si quelqu'un a modifié la feuille en même temps que vous, vous choisissez laquelle garder. Et si
   « Jouer » doit la suivre moins bien, une question le dit avant d'enregistrer.
-- **Accords diminués** — l'analyse d'une prise sait maintenant les reconnaître : « C° » au lieu de « Cm ». Ils sont soulignés dans la grille,
+- **Accords diminués** — l'analyse d'une prise sait maintenant les reconnaître : « C° » au lieu de « Cm ». Ils sont soulignés dans l'analyse,
   à vérifier à l'oreille, et ne se confondent plus avec un accord mineur quand vous comparez vos prises. La septième s'ajoute à la main.
-- Les accords « Fadd9 » et « Faug » sont maintenant reconnus dans une grille et dans une feuille.
+- Les accords « Fadd9 » et « Faug » sont maintenant reconnus dans l'analyse d'une prise et dans une feuille.
 
 ## [4.2.0] — 2026-12-30
 
