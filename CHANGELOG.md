@@ -17,6 +17,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [4.5.0] — 2026-12-31
+
 Appliquer `migrations/081_analysis_batches.sql`, puis reconstruire l'image de l'application.
 
 - **Les analyses, prise par prise, depuis l'administration** — les administrateurs de BandStash voient ce qui est analysé et ce qui manque, par groupe, par morceau
