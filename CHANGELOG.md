@@ -17,6 +17,10 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [4.5.3] — 2026-12-31
+
+Pas de migration. Reconstruire l'image de l'application.
+
 - **Analyses des prises : d'office ou à la demande** — l'administration sépare les analyses faites d'elles-mêmes sur chaque prise de celles qui attendent qu'on les demande.
 
 ## [4.5.2] — 2026-12-31
