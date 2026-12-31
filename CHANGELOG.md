@@ -17,6 +17,10 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [4.5.2] — 2026-12-31
+
+Pas de migration. Reconstruire l'image de l'application.
+
 - **Analyses des prises : ce qui est à refaire se voit** — une analyse faite avec un calcul amélioré depuis ne se confond plus avec une prise jamais analysée :
   « 0 sur 161 · 9 à refaire ».
 
