@@ -26,8 +26,8 @@ Pour relire les accords des prises déjà analysées : `docker compose exec -T a
 - **Un seul écran pour jouer** — « Jouer la feuille », dans le bandeau du morceau, remplace le pupitre. Choisissez à côté du titre : avec une prise,
   ou sans. Sans prise, une feuille écrite en mesures avance au tempo du morceau, avec un clic qui peut compter une mesure avant de
   partir, et chaque section peut tourner en boucle. Les autres défilent comme avant. Colonnes, grand texte et thème sombre sont
-  sous « Affichage », le plein écran d'un seul toucher en haut à droite, et les pédales tournent toujours les pages. Chaque appareil retient votre
-  choix, avec ou sans prise : la tablette de répétition peut s'ouvrir toujours au tempo.
+  sous « Affichage », le plein écran d'un seul toucher en haut à droite, et les pédales tournent toujours les pages. L'écran s'ouvre sans
+  prise, puis chaque appareil retient votre choix.
 - **La feuille en grille** — « Afficher : Grille » montre une feuille écrite en mesures quatre mesures par ligne, avec la structure du morceau
   en couleurs. Dans « Jouer », la mesure en cours s'allume, et toucher une mesure la joue. C'est la même feuille : un accord corrigé change partout.
 - **La feuille face aux accords décidés** — une fois les accords du morceau décidés, l'onglet « Feuille » dit à combien d'endroits la

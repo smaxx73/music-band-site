@@ -78,8 +78,8 @@
 
 	// --- La prise ---
 
-	/** Cet appareil joue sans prise, tant que l'adresse n'en demande pas une. */
-	let alone = $state(false)
+	/** Sans prise d'office, tant que l'adresse n'en demande pas une ou que cet appareil n'en a pas retenu l'usage. */
+	let alone = $state(true)
 	const take = $derived(alone && !page.url.searchParams.has('prise') ? null : practice?.current ?? null)
 	const timing = $derived(practice?.timing && practice.timing.match >= FOLLOWS ? practice.timing : null)
 	/** Sans prise, c'est le tempo du morceau qui mène la feuille. */
@@ -136,7 +136,7 @@
 
 	onMount(() => {
 		// Avant tout le reste : sans prise, le lecteur partagé n'a rien à charger.
-		alone = readSheetPrefs().alone ?? false
+		alone = readSheetPrefs().alone ?? true
 		player.attachView()
 		if (!player.track && track) {
 			player.load(track)
@@ -709,7 +709,7 @@
 		if (event.detail) (event.target as HTMLElement).closest('button')?.blur()
 	}
 	const short = (name: string) => name.replace(/^(\p{L}+)/u, (word) => (/^(ref|int|ins|fin|pon)/i.test(word) ? word.slice(0, 3) : word.charAt(0))).replace(/\s+/g, '').slice(0, 4)
-	const takeLabel = (item: Take) => `Avec la prise ${item.take} · ${formatDateOnly(item.session_date, { day: 'numeric', month: 'long' })}${item.ready ? '' : ' · à caler'}`
+	const takeLabel = (item: Take) => `Prise ${item.take} · ${formatDateOnly(item.session_date, { day: 'numeric', month: 'long' })}${item.ready ? '' : ' · à caler'}`
 </script>
 
 <svelte:window {onkeydown} {onclick} />
@@ -730,18 +730,18 @@
 <main class={['play-screen', `view-${fixing && view === 'lyrics' ? 'all' : view}`, { fixing, night: prefs.dark, paged: prefs.columns > 1 }]} style:--scale={SHEET_SCALES[prefs.scale]} style:--cols={prefs.columns}>
 	<header>
 		<div class="inner">
-			<a class="back" href={home} onclick={leave} title="Quitter (Échap)" aria-label={back.label}><Icon name="chevron-left" /> <span>{back.label}</span></a>
+			<a class="back" href={home} onclick={leave} title="Quitter (Échap)" aria-label="Quitter : {back.label}"><Icon name="chevron-left" /></a>
 			<div class="title">
 				<h1>{song.title}</h1>
 				{#if practice?.takes.length}
 					<select value={take?.id ?? 0} aria-label="Jouer avec une prise, ou sans" onchange={(event) => { const id = Number(event.currentTarget.value); event.currentTarget.blur(); void pick(id) }}>
-						<option value={0}>Sans prise, au tempo</option>
+						<option value={0}>Sans prise</option>
 						{#each practice.takes as item (item.id)}<option value={item.id}>{takeLabel(item)}</option>{/each}
 					</select>
 				{/if}
 			</div>
-			{#if measured}<button class="control fixer" aria-pressed={fixing} aria-label={left ? `Corriger, ${left} accord${left > 1 ? 's' : ''} à choisir` : undefined} onclick={() => { if (fixing) stopFixing(); else { fixing = true; done = trouble = null } }}><Icon name="pencil" /> Corriger{#if left}<span class="left">{left}</span>{/if}</button>{/if}
-			{#if canFill}<button class="control fixer" aria-pressed={filled} onclick={fill} aria-label="Plein écran" title="Plein écran (F)"><Icon name="fullscreen" /> <span class="wide">Plein écran</span></button>{/if}
+			{#if measured}<button class="control plain" aria-pressed={fixing} title={left ? `${left} accord${left > 1 ? 's' : ''} à choisir` : undefined} onclick={() => { if (fixing) stopFixing(); else { fixing = true; done = trouble = null } }}><Icon name="pencil" /> Corriger</button>{/if}
+			{#if canFill}<button class="control plain" aria-pressed={filled} onclick={fill} aria-label="Plein écran" title="Plein écran (F)"><Icon name="fullscreen" size="1.25rem" /></button>{/if}
 		</div>
 	</header>
 
@@ -922,14 +922,15 @@
 	.inner { box-sizing: border-box; width: 100%; max-width: calc(900px * var(--scale)); margin: 0 auto; padding-inline: 1rem; }
 
 	header { background: var(--sleeve-bg); color: var(--sleeve-text); }
-	header .inner { display: flex; align-items: center; gap: .75rem; padding-block: .6rem; }
+	header .inner { display: flex; align-items: center; gap: .25rem; padding-block: .4rem; }
 	header :focus-visible, footer :focus-visible { outline-color: var(--sleeve-focus); }
-	.back { display: inline-flex; flex: none; align-items: center; gap: .15rem; min-height: 38px; color: var(--sleeve-kicker); font-size: var(--text-sm); text-decoration: none; }
-	.back:hover span { text-decoration: underline; }
+	.back { display: grid; flex: none; width: 38px; height: 38px; margin-left: -.5rem; place-items: center; border-radius: var(--radius-xl); color: var(--sleeve-text); }
+	.back:hover, .plain:hover { background: var(--sleeve-glass-hover); }
 	.title { flex: 1; min-width: 0; }
 	h1 { margin: 0; overflow: hidden; font-size: var(--text-lg); line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 	.title { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .75rem; }
-	.title select { max-width: 100%; min-height: 36px; padding: .2rem .5rem; border: 1px solid var(--sleeve-edge); border-radius: var(--radius-xl); background: var(--sleeve-glass-hover); color: var(--sleeve-text); font: inherit; font-size: var(--text-sm); }
+	/* Se lit comme un sous-titre ; sa largeur suit le choix, là où le navigateur le sait. */
+	.title select { max-width: 100%; min-height: 34px; margin-left: -.25rem; padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--sleeve-kicker); font: inherit; font-size: var(--text-sm); field-sizing: content; cursor: pointer; }
 	.title option { background: var(--color-nav); }
 
 	.scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
@@ -978,7 +979,6 @@
 	.whole-grid { margin-top: .75rem; --grid-text: min(calc(var(--text-lg) * var(--scale)), calc((100vw - 3rem) / var(--cols) / 15)); --grid-now: var(--color-accent-strong); --grid-now-soft: #fff; }
 	/* Les fenêtres s'ouvrent par-dessus la page, qui couvre déjà toute l'application. */
 	:global(html:has(.play-screen) .modal-backdrop) { z-index: 210; }
-	.left { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .3rem; border-radius: var(--radius-pill); background: var(--color-warning-bg); color: var(--color-warning-text); font-size: var(--text-xs); font-weight: 700; }
 	.fix .choosing { display: block; max-height: 55vh; overflow-y: auto; }
 	.fix .shift { flex-wrap: wrap; gap: .5rem .75rem; }
 	.fix .what { flex: 1 1 100%; }
@@ -1014,7 +1014,7 @@
 	.bpm:disabled { opacity: 1; }
 	.light { width: .7em; height: .7em; border: 1.5px solid currentColor; border-radius: 50%; }
 	.light.lit { border-color: var(--color-accent); background: var(--color-accent); }
-	.fixer { flex: none; border-color: var(--sleeve-edge); background: var(--sleeve-glass-hover); }
+	.plain { flex: none; border-color: transparent; background: transparent; }
 	.group { display: flex; }
 	.group .control { margin-left: -1px; border-radius: 0; }
 	.group .control:first-child { border-radius: var(--radius-xl) 0 0 var(--radius-xl); }
@@ -1023,11 +1023,9 @@
 
 	@media (max-width: 640px) {
 		.inner { padding-inline: .5rem; }
-		header .inner { gap: .5rem; }
-		.back span, .wide, .strip .long { display: none; }
-		.back { justify-content: center; width: 38px; }
-		.title { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
-		h1 { font-size: var(--text-base); }
+		.wide, .strip .long { display: none; }
+		.title { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+		h1 { max-width: 100%; font-size: var(--text-base); }
 		.shape { height: 72px; }
 		.shape.keys { height: 38px; }
 		.text { font-size: calc(var(--text-base) * var(--scale)); }

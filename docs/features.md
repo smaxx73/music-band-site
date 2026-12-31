@@ -1522,10 +1522,10 @@ une feuille qui ne l'est pas (`/songs/[id]/partition?modifier&grille`) : des par
 - **Le temps vient de la grille de la prise** (`followTake`, `src/lib/practice.ts`) : celle qu'un membre a gardée, sinon la dernière
   analyse. La feuille y est recalée temps par temps, à chaque ouverture, en une trentaine de millisecondes. Une grille corrigée se
   voit donc aussitôt ici
-- **Toute prise audio du morceau** se choisit en tête ; en changer garde l'endroit du morceau. D'office : celle demandée (`?prise=`),
+- **Toute prise audio du morceau** se choisit en tête ; en changer garde l'endroit du morceau. Avec une prise, d'office : celle demandée (`?prise=`),
   sinon la prise de référence, sinon la plus récente dont la grille est connue, sinon aucune
-- **Avec ou sans prise, l'écran retient le dernier choix de cet appareil** (`alone`, `src/lib/sheet-prefs.ts`) pour tous les morceaux : la tablette
-  de répétition s'ouvre au tempo, l'ordinateur de la maison avec une prise. Une adresse qui nomme une prise l'emporte, sans changer ce choix ;
+- **Sans prise d'office**. Ensuite, l'écran retient le dernier choix de cet appareil (`alone`, `src/lib/sheet-prefs.ts`) pour tous les morceaux : la
+  tablette de répétition reste au tempo, l'ordinateur de la maison s'ouvre avec une prise. Une adresse qui nomme une prise l'emporte, sans changer ce choix ;
   « Corriger » s'ouvre toujours avec une prise, et en changer là, pour comparer, ne le change pas non plus
 - **Prise sans grille** : « Caler cette prise » lance son analyse. **Trop différente de la feuille** (sous 62 % de ressemblance) : l'écran
   le dit et ne suit pas. **Jouée dans un autre ton** : les accords s'écrivent dans le sien. Une section qu'elle ne joue pas est grisée, comme un passage
@@ -1552,6 +1552,8 @@ une feuille qui ne l'est pas (`/songs/[id]/partition?modifier&grille`) : des par
   l'accord en cours et les suivants (position classique si la feuille n'en dessine pas) ; colonnes ; ton, par-dessus celui de la prise ;
   thème sombre, qui suit le système tant qu'on ne l'a pas choisi. Gardé dans le
   navigateur pour tous les morceaux (`src/lib/sheet-prefs.ts`), sauf le ton
+- **L'en-tête tient à l'essentiel** : quitter, le titre et dessous (à côté, sur grand écran) la prise ou « Sans prise », « Corriger », plein écran. Le nombre
+  d'accords à choisir se lit une fois en correction
 - **« Plein écran »** est en haut à droite, toujours visible, ou touche `F`. Il n'y est pas si le navigateur ne le permet pas, comme
   sur iPhone ; et il ne s'ouvre pas d'office
 - **En grille**, la mesure en cours est allumée, avec une prise ou au tempo ; toucher une mesure la joue. En correction, ce sont les
@@ -1565,8 +1567,7 @@ une feuille qui ne l'est pas (`/songs/[id]/partition?modifier&grille`) : des par
 ### Corriger
 
 - **Choisir, là où vous ne jouez pas toujours pareil** (`sheetChoices`, `src/lib/sheet-choices.ts`, testé ; `SheetChoicePanel.svelte`) : c'est ici
-  que le groupe décide de ses accords, dans la feuille, prises à l'appui. Le bouton « Corriger » porte le nombre d'endroits à choisir ; en
-  correction, leurs accords portent un « ? », puis un « ✓ »
+  que le groupe décide de ses accords, dans la feuille, prises à l'appui. En correction, la barre du bas dit combien d'endroits sont à choisir, et leurs accords portent un « ? », puis un « ✓ »
   - **Un endroit se demande** quand deux prises au moins, et une sur cinq, y jouent autre chose ; quand les prises s'accordent entre
     elles mais pas avec la feuille ; quand la feuille ne dit pas ce qui a été décidé. Seules comptent les prises déjà analysées et assez
     proches de la feuille : ouvrir l'écran n'en analyse aucune
