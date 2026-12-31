@@ -55,6 +55,8 @@
 		embedded = false,
 		withGrid = false,
 		canMeasure = false,
+		readTranspose = $bindable(0),
+		ondecide,
 		breadcrumb
 	}: {
 		songId?: number | null
@@ -69,6 +71,10 @@
 		withGrid?: boolean
 		/** Assez de prises, ou une référence : la feuille peut se mettre en mesures. */
 		canMeasure?: boolean
+		/** Transposition de lecture, en demi-tons. */
+		readTranspose?: number
+		/** Mène à « Décider d'après les prises », quand le morceau en a. */
+		ondecide?: () => void
 		breadcrumb?: Snippet
 	} = $props()
 
@@ -116,7 +122,6 @@ K:D
 	let mode = $state<'read' | 'edit'>(untrack(() => embedded ? 'read' : 'edit'))
 	let root = $state<HTMLElement>()
 	// Transposition de lecture : ne touche pas la feuille, sert à qui joue avec un capo.
-	let readTranspose = $state(0)
 	// Part de la feuille affichée en lecture : le chanteur n'a que faire des accords, le
 	// guitariste des paroles. Réglage du lecteur, gardé dans son navigateur.
 	let sheetView = $state<SheetView>('all')
@@ -1087,8 +1092,8 @@ K:D
 					<div class="sheet-head">
 						<p class="sheet-updated" title={documentUpdatedAt ? formatDateTimeFull(viewing?.updated_at ?? documentUpdatedAt) : undefined}>{#if updatedLabel}{viewing ? 'Version enregistrée' : 'Modifiée'} {updatedLabel}{/if}</p>
 						<div class="sheet-actions">
-							{#if !viewing}<a class="btn btn-primary" href="/songs/{songId}/jouer{readTranspose ? `?ton=${readTranspose}` : ''}" title="En pleine fenêtre, avec une prise ou sans"><Icon name="play" /> Jouer</a>{/if}
 							{#if !viewing}<a class="btn btn-secondary edit-sheet" href="/songs/{songId}/partition?modifier"><Icon name="pencil" /> Modifier la feuille</a>{/if}
+							{#if !viewing && ondecide}<button type="button" class="btn btn-secondary" onclick={ondecide}>Décider d’après les prises</button>{/if}
 							<button type="button" class="btn btn-ghost btn-icon" onclick={printDocument} title="Imprimer / PDF" aria-label="Imprimer / PDF"><Icon name="printer" /></button>
 						</div>
 					</div>

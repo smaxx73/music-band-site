@@ -1170,8 +1170,8 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
   morceau**, à la teinte et à l'initiale qu'il a dans les listes (`SleeveDisc.svelte`). Une pochette déposée prend sa
   place : floutée en fond, nette à droite comme un album, le texte s'arrêtant avant elle
   (en haut à droite au téléphone). Ses commandes : « Tout écouter » (« Pause »,
-  « Reprendre »), la prise en cours nommée à côté, puis en icônes
-  « Ajouter à une setlist » et « Modifier ». Le ▶ enchaîne toutes les prises dans l'ordre
+  « Reprendre »), **« Jouer la feuille »** (« Créer la feuille » s'il n'y en a pas), la prise en cours nommée à côté sauf au
+  téléphone, puis en icônes « Ajouter à une setlist » et « Modifier ». Le ▶ enchaîne toutes les prises dans l'ordre
   de la page
 - **La prise mise en avant**, en carte sous le bandeau : la prise de référence (★), sinon
   la dernière, avec sa session (type, date), sa forme d'onde, sa durée et son ▶. C'est
@@ -1181,7 +1181,8 @@ ligne, 💬 s'il y a des commentaires — plus l'écoute, et un menu ⋮ recueil
   revienne d'une page ouverte depuis lui. Avant, Grille, Paroles et Partitions en faisaient trois de plus, qui disaient souvent
   la même chose ; leurs ancres (`#grille`, `#paroles`, `#partitions`) mènent à « Feuille »
 - **« Feuille » rassemble ce qui s'écrit du morceau**, dans cet ordre :
-  - la **feuille de répétition**, à lire (voir « Feuille de répétition »), avec « Jouer » et « Modifier la feuille »
+  - la **feuille de répétition**, à lire (voir « Feuille de répétition »), avec « Modifier la feuille » et « Décider d'après les prises », qui
+    mène au bloc du même nom. **Le bandeau sert à jouer, l'onglet à lire et à corriger**, ici comme sur la page d'une prise
   - les **notes de jeu** de la fiche, s'il y en a
   - **« Décider d'après les prises »**, repliée : les accords décidés (la grille de référence) et « Ce qu'on joue ». On y décide
     ensemble de la grille du morceau, prises à l'appui. Elle sert ensuite à écrire la feuille, voir « Commencer une feuille »
@@ -1325,9 +1326,8 @@ morceau (`score_documents.song_id` unique), au groupe : tout membre la crée et 
 - **L'atelier a son adresse** (`/songs/[id]/partition?modifier`) : blocs, source, aperçu. « Enregistrer » et « Annuler » ramènent
   à l'onglet ; rien n'est appliqué avant, et « Annuler » le demande (`warning`) s'il y a des changements. Sans `?modifier`,
   l'ancienne adresse de la feuille mène à l'onglet
-- **« Jouer »**, l'action principale, l'ouvre en pleine fenêtre, avec une prise ou sans (voir « Jouer un morceau »), dans le ton
-  choisi ici. À côté, « Modifier la feuille » et
-  l'impression ; dessous, les réglages de lecture (Afficher, Colonnes, Transposer, clic) et « Versions précédentes »
+- **« Jouer la feuille »**, dans le bandeau du morceau, l'ouvre en pleine fenêtre, avec une prise ou sans (voir « Jouer un morceau »),
+  dans le ton choisi ici. En tête de l'onglet, « Modifier la feuille », « Décider d'après les prises » et l'impression ; dessous, les réglages de lecture (Afficher, Colonnes, Transposer, clic) et « Versions précédentes »
 - **À l'impression, la feuille seule** : ni bandeau, ni onglets, ni ce qui la suit
 - **Transposer** en lecture décale les accords **et** les mini-partitions (`visualTranspose`
   d'abcjs), pour l'écran comme pour l'impression, sans toucher la feuille enregistrée. Pour
@@ -1587,8 +1587,8 @@ une feuille qui ne l'est pas (`/songs/[id]/partition?modifier&grille`) : des par
     tous ses passages, sans déborder sur la partie d'avant
   - Pas en affichage « Grille », qui ne montre pas les paroles
 - Ni les mots, ni les mesures ne se changent là : c'est l'atelier
-- **On y arrive** par « Jouer », dans l'onglet « Feuille » du morceau, et par « Jouer avec » dans le bandeau du
-  lecteur d'une prise, au même endroit et sans couper la lecture (`?t=` si le lecteur partagé porte autre chose), si la feuille est en
+- **On y arrive** par « Jouer la feuille », le même nom partout : dans le bandeau du morceau, et en tête du panneau « Feuille » d'une
+  prise, au même endroit et sans couper la lecture (`?t=` si le lecteur partagé porte autre chose), si la feuille est en
   mesures (`hasMeasuredSheet`, `src/lib/server/practice.ts`). Sinon, l'écran mène à la
   grille des prises, d'où l'écrire
 - Le son passe par le lecteur partagé : une écoute y compte comme ailleurs. Ouvert sans prise, l'écran met la lecture en cours en pause
@@ -1663,7 +1663,7 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
   c'est le geste attendu
 - **Bandeau du lecteur**, en bas de sa carte : à gauche ce qui touche au son (« Son
   amélioré · Comparer », proposition d'amélioration, recadrage à rétablir), à droite
-  **Feuille**, **Analyse de la prise** et **Pistes**, qui se déplient sous la carte — hors de la partie
+  **Feuille**, **Pistes** et **Analyse de la prise**, qui se déplient sous la carte — hors de la partie
   collée, qui ne doit pas grandir en défilant. Repliés par défaut. « Analyse de la prise » montre la
   grille de la prise, à défaut les accords entendus — voir « Accords d'une prise » et « Grille d'une prise ». « Pistes » sépare les instruments — voir « Pistes séparées
   d'une prise ». « Feuille » donne à lire la feuille de répétition, accords au-dessus des paroles, et les notes de jeu dessous ;
@@ -1674,8 +1674,8 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
   - Seul son cadre défile, jamais la page. Le faire défiler soi-même suspend le suivi, « Revenir à la lecture » le reprend
   - Prise dont les mesures ne sont pas repérées : la feuille se lit telle quelle, et « Caler cette prise » les fait repérer sur place. Prise
     trop différente de la feuille : l'écran le dit. Grille corrigée à côté : la feuille se recale aussitôt validée
-  - Pas sur l'onglet Vidéo, dont le temps n'est pas celui de la piste audio. Pour boucler ou ralentir : « Jouer avec »
-  - **« Corriger »**, en tête du panneau, ouvre « Jouer » en correction, au même endroit : rien ne se corrige sur la page de la prise
+  - Pas sur l'onglet Vidéo, dont le temps n'est pas celui de la piste audio. Pour boucler ou ralentir : « Jouer la feuille »
+  - **« Jouer la feuille »** et **« Corriger »**, en tête du panneau, ouvrent « Jouer » au même endroit, le second en correction : rien ne se corrige sur la page de la prise
 
 ## Mini-lecteur
 

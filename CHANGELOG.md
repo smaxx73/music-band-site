@@ -20,7 +20,7 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 Appliquer `migrations/078_score_revisions.sql` et `migrations/079_song_text.sql`, dans cet ordre, puis reconstruire l'image de l'application.
 Pour relire les accords des prises déjà analysées : `docker compose exec -T app node scripts/music/chords.mjs --all`.
 
-- **Un seul écran pour jouer** — « Jouer », dans l'onglet « Feuille » du morceau, remplace le pupitre. Choisissez à côté du titre : avec une prise,
+- **Un seul écran pour jouer** — « Jouer la feuille », dans le bandeau du morceau, remplace le pupitre. Choisissez à côté du titre : avec une prise,
   ou sans. Sans prise, une feuille écrite en mesures avance au tempo du morceau, avec un clic qui peut compter une mesure avant de
   partir, et chaque section peut tourner en boucle. Les autres défilent comme avant. Colonnes, grand texte, thème sombre, plein écran et pédales sont toujours là, sous « Affichage ».
 - **La feuille en grille** — « Afficher : Grille » montre une feuille écrite en mesures quatre mesures par ligne, avec la structure du morceau
@@ -30,15 +30,15 @@ Pour relire les accords des prises déjà analysées : `docker compose exec -T a
 - **Travailler chez soi sur une prise** — les paroles et les accords défilent avec l'enregistrement, au temps où le groupe les a
   joués. Touchez une ligne pour y aller, ralentissez jusqu'à moitié, faites tourner une section, et affichez les schémas de guitare
   ou de clavier, celui de l'accord en cours et les suivants. Il faut que la feuille de répétition soit écrite en mesures. On y va par
-  « Jouer », dans l'onglet « Feuille » du morceau, ou par « Jouer avec » sur une prise.
+  « Jouer la feuille », dans le bandeau du morceau, ou en ouvrant « Feuille » sur une prise.
 - **La feuille suit la prise que vous écoutez** — sur la page d'une prise, « Feuille » allume la ligne et l'accord en cours. Touchez une ligne pour
-  y aller, puis « Jouer avec » pour passer en pleine fenêtre au même endroit, sans couper le son. « Corriger » y mène aussi, prêt à reprendre un accord ou des paroles. Si la prise n'a pas encore été
+  y aller, puis « Jouer la feuille » pour passer en pleine fenêtre au même endroit, sans couper le son. « Corriger » y mène aussi, prêt à reprendre un accord ou des paroles. Si la prise n'a pas encore été
   analysée, « Caler cette prise » s'en charge.
 - **Des noms plus clairs** — la feuille, c'est ce que vous jouez ; « Grille » n'est plus qu'une façon de la lire, sans les paroles. Sur une prise,
   « Grille et accords » devient « Analyse de la prise » : ce que BandStash y a entendu. Sur un morceau, la « grille de référence » devient les
   « Accords décidés », que l'on choisit ensemble dans « Décider d'après les prises ». Rien n'a disparu.
 - **Page d'un morceau plus simple** — trois onglets au lieu de cinq : Prises, Feuille, Infos. « Feuille » montre directement la feuille
-  de répétition, avec « Jouer » et « Modifier la feuille ». « Décider d'après les prises » et les partitions PDF sont juste dessous.
+  de répétition, à lire et à modifier. « Décider d'après les prises » et les partitions PDF sont juste dessous. Pour jouer, tout est dans le bandeau.
 - **Paroles et accords à un seul endroit** — ils s'écrivent dans la feuille de répétition, que vous retrouvez aussi sur la page d'une
   prise et dans une playlist. Les paroles saisies dans la fiche d'un morceau sont devenues sa feuille. S'il en avait déjà une, elle n'a pas
   changé, et l'ancien texte se relit dans « Versions précédentes ». La fiche garde des notes de jeu : son du clavier, qui joue quoi.

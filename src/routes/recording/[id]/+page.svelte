@@ -186,7 +186,7 @@
 		duration: (recording.duration_s ?? (data as { peaksDuration?: number | null }).peaksDuration) ?? undefined
 	})
 	const sharedTrackMatches = $derived(player.isRecording(recording.id))
-	/** « Jouer avec » reprend là où l'on en est, même si le lecteur partagé porte une autre prise. */
+	/** « Jouer la feuille » reprend là où l'on en est, même si le lecteur partagé porte une autre prise. */
 	const playFrom = $derived(Math.floor(playerState.currentTime))
 	const playHref = $derived(`/songs/${recording.song_id}/jouer?prise=${recording.id}${playFrom ? `&t=${playFrom}` : ''}`)
 
@@ -898,24 +898,19 @@
 				{/if}
 				{#if hasSheet || hasChords}
 					<span class="strip-toggles">
-						{#if recording.measured_sheet && hasAudio}
-							<a class="strip-toggle" href={playHref} title="La feuille en pleine fenêtre, au même endroit de la prise">
-								<Icon name="headphones" size="0.8rem" /> Jouer avec
-							</a>
-						{/if}
 						{#if hasSheet}
 							<button class="strip-toggle" class:active={sheetOpen} aria-expanded={sheetOpen} aria-controls="song-sheet" onclick={() => (sheetOpen = !sheetOpen)}>
 								<Icon name="sheet" size="0.8rem" /> {recording.song_sheet ? 'Feuille' : 'Notes de jeu'}
 							</button>
 						{/if}
-						{#if hasChords}
-							<button class="strip-toggle" class:active={chordsOpen} aria-expanded={chordsOpen} aria-controls="song-grid song-chords" onclick={() => (chordsOpen = !chordsOpen)}>
-								<Icon name="music" size="0.8rem" /> {canGrid ? 'Analyse de la prise' : 'Accords'}
-							</button>
-						{/if}
 						{#if canGrid}
 							<button class="strip-toggle" class:active={stemsOpen || stemsChanged} aria-expanded={stemsOpen} aria-controls="take-stems" onclick={() => (stemsOpen = !stemsOpen)}>
 								<Icon name="sliders" size="0.8rem" /> Pistes{#if stemsChanged && !stemsOpen}{' '}· réglées{/if}
+							</button>
+						{/if}
+						{#if hasChords}
+							<button class="strip-toggle" class:active={chordsOpen} aria-expanded={chordsOpen} aria-controls="song-grid song-chords" onclick={() => (chordsOpen = !chordsOpen)}>
+								<Icon name="music" size="0.8rem" /> {canGrid ? 'Analyse de la prise' : 'Accords'}
 							</button>
 						{/if}
 					</span>
@@ -1054,7 +1049,12 @@
 				<section class="song-text wide reveal" id="song-sheet" aria-label="Feuille de répétition du morceau">
 					<div class="song-text-head">
 						<h2>{recording.song_sheet ? 'Feuille de répétition' : 'Notes de jeu'} · <a href="/songs/{recording.song_id}#feuille">{recording.song_title}</a></h2>
-						{#if sheetFollows}<a class="strip-toggle" href="{playHref}&corriger" title="Corriger un accord ou décaler des paroles, dans « Jouer », au même endroit"><Icon name="pencil" size="0.8rem" /> Corriger</a>{/if}
+						{#if recording.measured_sheet && hasAudio}
+							<span class="strip-toggles">
+								<a class="strip-toggle" href={playHref} title="En pleine fenêtre, au même endroit de la prise"><Icon name="sheet" size="0.8rem" /> Jouer la feuille</a>
+								{#if sheetFollows}<a class="strip-toggle" href="{playHref}&corriger" title="Corriger un accord ou décaler des paroles, dans « Jouer », au même endroit"><Icon name="pencil" size="0.8rem" /> Corriger</a>{/if}
+							</span>
+						{/if}
 					</div>
 					{#if sheetFollows && recording.song_sheet}
 						{#key `${recording.id}-${recording.trim_start_s}`}
@@ -1509,8 +1509,8 @@
 		color: var(--color-text-secondary);
 	}
 
-	.song-text-head { display: flex; align-items: center; gap: 0.5rem; padding-right: 0.6rem; border-bottom: 1px solid var(--color-border-light); }
-	.song-text-head h2 { flex: 1; min-width: 0; border-bottom: 0; }
+	.song-text-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; padding-right: 0.6rem; border-bottom: 1px solid var(--color-border-light); }
+	.song-text-head h2 { flex: 1 1 14rem; min-width: 0; border-bottom: 0; }
 	.song-text-head .strip-toggle { margin-block: 0.25rem; }
 
 	.song-text-body {

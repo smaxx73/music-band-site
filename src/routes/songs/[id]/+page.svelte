@@ -178,6 +178,9 @@
 
 	const measuredSheet = $derived(!!data.sheet?.manifest.some((block) => block.type === 'chordpro' && isMeasured(data.sheet?.contents[block.id] ?? '')))
 
+	/** Ton choisi pour lire la feuille : « Jouer la feuille » l'ouvre dans le même. */
+	let tone = $state(0)
+
 	// La grille d'après les prises : la référence du morceau, ou ce que les prises ont en commun, dont on la tire.
 	let gridOpen = $state(false)
 	let gridView = $state<'reference' | 'takes'>('reference')
@@ -186,9 +189,12 @@
 	const readSheet = $derived(tab === 'Feuille' && data.reference && data.sheet && measuredSheet
 		? readMeasuredSheet(data.sheet.manifest.filter((block) => block.type === 'chordpro').map((block) => ({ label: block.label, source: data.sheet!.contents[block.id] ?? '' }))) : null)
 	const gaps = $derived(readSheet && data.reference ? sheetGaps(readSheet, data.reference.grid) : null)
-	async function showGaps() {
-		gridOpen = true
+	function showGaps() {
 		gridView = 'reference'
+		return showDecisions()
+	}
+	async function showDecisions() {
+		gridOpen = true
 		await tick()
 		document.getElementById('grille')?.scrollIntoView({ behavior: scrollBehavior() })
 	}
@@ -221,6 +227,7 @@
 			gridOpen = false
 			gridView = 'reference'
 			takesSeen = false
+			tone = 0
 		}
 		// Un onglet s'ouvre par son ancre, et le programme d'une setlist vise les partitions.
 		const hash = location.hash
@@ -253,6 +260,12 @@
 		{#snippet actions()}
 			{#if !editing}
 				<PlayAllButton full tracks={tracks} label="Écouter toutes les prises de {song.title} à la suite" />
+				<!-- Le bandeau sert à jouer, l'onglet « Feuille » à lire et à corriger. -->
+				{#if data.sheet}
+					<a class="sleeve-btn" href="/songs/{song.id}/jouer{tone ? `?ton=${tone}` : ''}" title="En pleine fenêtre, avec une prise ou sans"><Icon name="sheet" /> Jouer la feuille</a>
+				{:else}
+					<a class="sleeve-btn" href="/songs/{song.id}/partition?modifier"><Icon name="plus" /> Créer la feuille</a>
+				{/if}
 				<span class="sleeve-now">{nowPlaying ?? ''}</span>
 				<!-- Une setlist programme des morceaux, pas des prises : l'action appartient à
 				     la page du morceau, pas aux lignes de prises qui portent celle des playlists. -->
@@ -386,6 +399,8 @@
 					songTempo={song.tempo_bpm}
 					initialSheet={data.sheet}
 					canMeasure={!!data.reference || audioTakes.length > 1}
+					bind:readTranspose={tone}
+					ondecide={data.reference || audioTakes.length ? showDecisions : undefined}
 				/>
 			{/key}
 			{#if song.music_notes}
@@ -636,6 +651,8 @@
 	.take { padding: .3rem .8rem; border-top: 1px solid var(--color-border-light); margin-top: .2rem; }
 	.current { background: var(--color-accent-light); border-radius: .7rem; }
 	@media (max-width: 640px) {
+		/* Le mini-lecteur nomme déjà la prise : la place va aux commandes. */
+		.sleeve-now { display: none; }
 		.take { padding-inline: .25rem; }
 		.featured { gap: .7rem; padding: .7rem .8rem; }
 	}
