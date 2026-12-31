@@ -3564,7 +3564,8 @@ Ce que BandStash a calculé, ce qui manque, ce qui tourne, et de quoi lancer le 
 L'accueil de `/admin` en donne le résumé.
 
 - **Cinq analyses** : accords entendus, tempo et complétude, faits d'office sur chaque nouvelle prise ; analyse de la prise et pistes séparées,
-  que les membres demandent une à une et qu'un admin peut lancer en nombre
+  que les membres demandent une à une et qu'un admin peut lancer en nombre. Le tableau et l'accueil de `/admin` les rangent sous « D'office »
+  et « À la demande » (`ANALYSIS_MODES`)
 - **« Où en sont les prises »** : un tableau par groupe, puis par morceau (`?groupe=`), puis par prise (`&morceau=`). « 10 sur 161 » : ce qui
   manque est en gras. Une analyse corrigée par un membre est faite ; une proposition d'un calcul remplacé depuis se lit « Ancien calcul » et
   compte parmi ce qui manque, leur nombre à côté pour un groupe ou un morceau (« 0 sur 161 · 9 à refaire ») ; une prise de plus de 20 min ou sans piste audio ne se compte pas

@@ -4,7 +4,7 @@
 	import { invalidate } from '$app/navigation'
 	import AnalysisLaunch from '$lib/components/AnalysisLaunch.svelte'
 	import Icon from '$lib/components/Icon.svelte'
-	import { ANALYSIS_LABELS, type AnalysisKind, type AnalysisStatus, type Level, type Statuses, type Tallies } from '$lib/analyses'
+	import { ANALYSIS_LABELS, ANALYSIS_MODES, type AnalysisKind, type AnalysisStatus, type Level, type Statuses, type Tallies } from '$lib/analyses'
 
 	let { table, kinds, pace, path, hrefOf, openTakes, limited = false }: {
 		table: {
@@ -43,6 +43,12 @@
 		void invalidate('analyses')
 	}
 
+	/** D'office ou à la demande : dit seulement quand le tableau mêle les deux. */
+	const modes = $derived(ANALYSIS_MODES
+		.map(({ label, kinds: all }) => ({ label, kinds: kinds.filter((kind) => all.includes(kind)) }))
+		.filter((mode) => mode.kinds.length))
+	const modeOpenedBy = (kind: AnalysisKind) => (modes.length > 1 ? modes.find((mode) => mode.kinds[0] === kind)?.label : undefined)
+
 	const STATUS: Record<AnalysisStatus, string> = {
 		done: 'Fait', old: 'Ancien calcul', todo: 'À faire', failed: 'Sans résultat', busy: 'En cours', none: '–'
 	}
@@ -70,6 +76,12 @@
 	<div class="table-scroll">
 		<table class="data-table">
 			<thead>
+				{#if modes.length > 1}
+					<tr class="modes">
+						<td colspan="2"></td>
+						{#each modes as { label, kinds: own } (label)}<th colspan={own.length} scope="colgroup">{label}</th>{/each}
+					</tr>
+				{/if}
 				<tr>
 					<th aria-label="Choisir"></th>
 					<th>{table.level === 'groups' ? 'Groupe' : table.level === 'songs' ? 'Morceau' : 'Prise'}</th>
@@ -89,6 +101,8 @@
 						</td>
 						{#each kinds as kind (kind)}
 							{@const { done, missing, old } = row.tallies[kind]}
+							{@const mode = modeOpenedBy(kind)}
+							{#if mode}<td class="mode">{mode}</td>{/if}
 							<td data-label={ANALYSIS_LABELS[kind]} class="cell" class:complete={done > 0 && !missing} class:lacking={missing > 0}>
 								{#if row.statuses}{STATUS[row.statuses[kind]]}
 								{:else if missing}{done} sur {done + missing}{#if old}{' '}<small title="Déjà analysées, par un calcul amélioré depuis">· {old} à refaire</small>{/if}
@@ -119,6 +133,10 @@
 	.path span { font-weight: 600; }
 	.all { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 34px; font-size: var(--text-sm); cursor: pointer; }
 	.check { width: 2.25rem; }
+	.modes > * { padding-bottom: var(--space-1); border-bottom: none; }
+	.modes th { color: var(--color-text); font-size: var(--text-sm); text-transform: none; }
+	/* Le même titre, dans la carte d'une ligne au téléphone, où l'en-tête n'est plus là. */
+	.mode { display: none; }
 	.name a { font-weight: 600; }
 	.name small { display: block; font-size: var(--text-xs); color: var(--color-text-muted); }
 	.cell { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-text-muted); }
@@ -146,6 +164,7 @@
 	@media (max-width: 640px) {
 		.name { flex: 1; }
 		.check { width: auto; }
+		.mode { display: block; flex: 1 1 100%; margin-top: var(--space-1); font-weight: 600; }
 		.cell { flex: 1 1 100%; white-space: normal; }
 	}
 </style>

@@ -7,12 +7,17 @@ export const isAnalysisKind = (value: unknown): value is AnalysisKind => ANALYSI
 export const ANALYSIS_LABELS: Record<AnalysisKind, string> = {
 	chords: 'Accords entendus', tempo: 'Tempo', completeness: 'Complétude', grid: 'Analyse de la prise', stems: 'Pistes séparées'
 }
+/** Celles qui se font sur chaque nouvelle prise, et celles qui attendent qu'on les demande. */
+export const ANALYSIS_MODES: { label: string; kinds: readonly AnalysisKind[] }[] = [
+	{ label: 'D’office', kinds: ['chords', 'tempo', 'completeness'] },
+	{ label: 'À la demande', kinds: ['grid', 'stems'] }
+]
 export const ANALYSIS_HINTS: Record<AnalysisKind, string> = {
 	chords: 'D’office sur chaque nouvelle prise.',
 	tempo: 'D’office sur chaque nouvelle prise.',
 	completeness: 'D’office sur chaque nouvelle prise.',
-	grid: 'Mesures, accords et sections, à relire par le groupe.',
-	stems: 'Le plus long, et environ 5 Mo par minute de musique.'
+	grid: 'À la demande. Mesures, accords et sections, à relire par le groupe.',
+	stems: 'À la demande. Le plus long, et environ 5 Mo par minute de musique.'
 }
 
 /** `old` : faite par un calcul remplacé depuis. `none` : cette prise ne s'y prête pas (vidéo seule, trop longue). */
