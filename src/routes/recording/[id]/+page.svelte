@@ -57,6 +57,8 @@
 		song_title: string; song_composer: string | null; song_key: string | null
 		/** La feuille du morceau est en mesures : elle peut suivre cette prise. */
 		measured_sheet: boolean
+		/** Accords décidés, ou assez de prises : elle peut s'y mettre d'elle-même. */
+		can_measure: boolean
 		song_sheet: import('$lib/types').SheetContent | null; song_music_notes: string | null
 		session_date: string; session_location: string | null; song_cover_version: number | null
 	}
@@ -1057,7 +1059,12 @@
 								time={playerState.currentTime} {gridAt} onseek={seekTo} onanalysed={() => { gridAt += 1; gridStale += 1 }} />
 						{/key}
 					{:else}
-						<div class="song-text-body"><SheetText songId={recording.song_id} sheet={recording.song_sheet} notes={recording.song_music_notes} /></div>
+						<div class="song-text-body">
+							{#if canGrid && recording.song_sheet}
+								<p class="sheet-hint">Cette feuille n’est pas écrite en mesures : elle ne suit pas la lecture.{#if recording.can_measure}{' '}<a href="/songs/{recording.song_id}/partition?modifier&grille">La mettre en mesures</a>{/if}</p>
+							{/if}
+							<SheetText songId={recording.song_id} sheet={recording.song_sheet} notes={recording.song_music_notes} />
+						</div>
 					{/if}
 				</section>
 			{/if}
@@ -1508,6 +1515,7 @@
 	.song-text-head h2 { flex: 1 1 14rem; min-width: 0; border-bottom: 0; }
 	.song-text-head .strip-toggle { margin-block: 0.25rem; }
 
+	.sheet-hint { margin: 0 0 .75rem; color: var(--color-text-secondary); }
 	.song-text-body {
 		font-size: var(--text-sm);
 		padding: 0.6rem;

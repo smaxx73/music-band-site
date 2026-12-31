@@ -1671,6 +1671,8 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
   « Jouer », dont elle reprend le calcul et le dessin (`PlayedSheet.svelte`). Chaque section garde son titre
   - Toucher une ligne y va, sans lancer la lecture : la même règle que la forme d'onde et la grille à côté
   - Seul son cadre défile, jamais la page. Le faire défiler soi-même suspend le suivi, « Revenir à la lecture » le reprend
+  - **Feuille pas en mesures** : elle se lit telle quelle, une ligne dit pourquoi elle ne suit pas, et « La mettre en mesures » ouvre l'atelier
+    au départ des prises (accords décidés, ou deux prises au moins ; voir « Commencer une feuille »)
   - Prise dont les mesures ne sont pas repérées : la feuille se lit telle quelle, et « Caler cette prise » les fait repérer sur place. Prise
     trop différente de la feuille : l'écran le dit. Grille corrigée à côté : la feuille se recale aussitôt validée
   - Pas sur l'onglet Vidéo, dont le temps n'est pas celui de la piste audio. Pour boucler ou ralentir : « Jouer la feuille », dans le bandeau du morceau

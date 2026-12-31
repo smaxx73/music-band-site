@@ -33,7 +33,7 @@ Pour relire les accords des prises déjà analysées : `docker compose exec -T a
   « Jouer la feuille », dans le bandeau du morceau, puis en choisissant la prise à côté du titre.
 - **La feuille suit la prise que vous écoutez** — sur la page d'une prise, « Feuille » allume la ligne et l'accord en cours. Touchez une ligne pour
   y aller, et « Corriger » pour reprendre un accord ou des paroles en pleine fenêtre, au même endroit, sans couper le son. Si la prise n'a pas encore été
-  analysée, « Caler cette prise » s'en charge.
+  analysée, « Caler cette prise » s'en charge. Et si la feuille n'est pas écrite en mesures, un lien permet de l'y mettre.
 - **Des noms plus clairs** — la feuille, c'est ce que vous jouez ; « Grille » n'est plus qu'une façon de la lire, sans les paroles. Sur une prise,
   « Grille et accords » devient « Analyse de la prise » : ce que BandStash y a entendu. Sur un morceau, la « grille de référence » devient les
   « Accords décidés », que l'on choisit ensemble dans « Décider d'après les prises ». Rien n'a disparu.

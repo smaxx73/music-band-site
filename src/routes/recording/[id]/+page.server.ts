@@ -36,7 +36,9 @@ export const load: PageServerLoad = async ({ locals, params, cookies, url, isDat
 			ses.type     AS session_type,
 			ses.title    AS session_title,
 			floor(EXTRACT(EPOCH FROM sc.updated_at) * 1000)::float8 AS song_cover_version,
-			${hasMeasuredSheet(sql`r.song_id`)} AS measured_sheet
+			${hasMeasuredSheet(sql`r.song_id`)} AS measured_sheet,
+			(EXISTS (SELECT 1 FROM song_grids g WHERE g.song_id = r.song_id)
+				OR (SELECT count(*) FROM recordings a WHERE a.song_id = r.song_id AND a.file_path IS NOT NULL) > 1) AS can_measure
 		FROM recordings r
 		JOIN songs    s   ON s.id   = r.song_id
 		JOIN sessions ses ON ses.id = r.session_id
