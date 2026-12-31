@@ -57,6 +57,7 @@ api/recordings/[id]/grid/runs/+server.ts
 api/recordings/[id]/grid/runs/[runId]/+server.ts
 api/recordings/[id]/grid/revisions/+server.ts
 api/recordings/[id]/grid/revisions/[revision]/+server.ts
+api/recordings/[id]/sheet/+server.ts
 api/recordings/[id]/stems/+server.ts
 api/recordings/[id]/stems/[stem]/+server.ts
 api/recordings/[id]/listens/+server.ts
@@ -217,6 +218,9 @@ autre tourne. `GET .../runs/[runId]` la suit, `DELETE` l'arrête. `PATCH .../gri
 (`{ source_version, expected_revision, document, run_id? }`, révision `0` la première fois) enregistre ; `409` avec
 `reason: 'revision'` et `state` si quelqu'un l'a fait entre-temps, `reason: 'source'` si le son a changé. `GET .../revisions`
 et `.../revisions/[revision]` relisent les versions remplacées. Passer par `src/lib/server/recording-grids.ts`.
+
+`GET /api/recordings/[id]/sheet`, mêmes droits, rend la **feuille** du morceau calée sur cette prise, `{ sheet, ready, timing }` : `sheet` est
+`null` si elle n'est pas en mesures, `ready` faux tant que la prise n'a pas de grille. Ne lance rien. Passer par `src/lib/server/practice.ts`.
 
 Les **pistes séparées** d'une prise (`api/recordings/[id]/stems`) suivent les mêmes droits que sa grille : tout membre, prise du groupe
 actif avec piste audio. `GET` rend un `StemsState` (`src/lib/stems.ts`) et ne lance rien. `POST` demande la séparation : `202`, `200` si

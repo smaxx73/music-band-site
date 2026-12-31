@@ -2,7 +2,7 @@
  * Suivre une feuille écrite en mesures pendant qu'une prise joue : à quel instant tombe chacun de ses
  * temps. La feuille est recalée sur la grille de la prise, comme une grille de référence (song-grid.ts).
  */
-import type { MeasuredSheet } from './measured-sheet.ts'
+import type { MeasuredSheet, SheetLine } from './measured-sheet.ts'
 import type { GridV1 } from './recording-grid.ts'
 import { agrees, align, heard, transpose, transposition, type Beat } from './song-grid.ts'
 import { ALIKE, median, readTake, recount, type Take } from './takes-grid.ts'
@@ -88,6 +88,45 @@ export function followTake(sheet: MeasuredSheet, grid: GridV1): TakeTiming | nul
 		covered: best.covered
 	}
 }
+
+// --- Lire une feuille pendant qu'elle avance : « Jouer », et la page d'une prise ---
+
+/** Une ligne de la feuille ; `early` : les temps de sa levée, avec laquelle elle s'allume. */
+export type PlacedLine = { line: SheetLine; section: number; early: number }
+export const placedLines = (sheet: MeasuredSheet | null): PlacedLine[] => sheet?.sections.flatMap((section, s) =>
+	section.lines.map((line) => ({ line, section: s, early: Math.min(3, Math.ceil(line.pickup.trim().length / 7)) }))) ?? []
+export const lineAt = (lines: PlacedLine[], beat: number) => lines.findLastIndex(({ line, early }) => beat >= line.from - early && beat >= 0)
+
+export const barsBetween = (sheet: MeasuredSheet, from: number, to: number) => sheet.bars.filter((at) => at >= from && at < to).length
+
+/** Le nom d'un accord de la feuille, `shift` demi-tons plus haut. */
+export function chordNamer(sheet: MeasuredSheet | null, shift: number) {
+	const flats = sheet?.beats.some((symbol) => symbol?.[1] === 'b') ?? false
+	return (symbol: string | null) => transpose(symbol === null ? null : sheet?.shapes.names[symbol] ?? symbol, shift, flats)
+}
+
+/** Les temps de la feuille dont on connaît l'instant, en secondes, dans l'ordre. */
+export type BeatTime = { beat: number; s: number }
+export const beatTimes = (timing: TakeTiming): BeatTime[] => timing.at.flatMap((ms, beat) => (ms === null ? [] : [{ beat, s: ms / 1000 }]))
+
+/** Le temps en cours à cet instant ; -1 avant le premier. */
+export function beatAt(times: BeatTime[], s: number): number {
+	let [low, high] = [0, times.length]
+	while (low < high) {
+		const middle = (low + high) >> 1
+		if (times[middle].s <= s) low = middle + 1
+		else high = middle
+	}
+	return low ? times[low - 1].beat : -1
+}
+
+/** L'instant d'un temps de la feuille ; à défaut, le premier qui suit dans sa section. */
+export function timeOfBeat(sheet: MeasuredSheet, times: BeatTime[], beat: number): number | null {
+	const end = sheet.sections.find((section) => beat < section.to)?.to ?? 0
+	return times.find((time) => time.beat >= beat && time.beat < end)?.s ?? null
+}
+/** Le navigateur arrondit : aller un rien plus loin, pour ne pas tomber juste avant le temps visé. */
+export const NUDGE = .012
 
 /** Ce qu'une feuille modifiée fait perdre à « Jouer ». */
 export type SheetLoss = {

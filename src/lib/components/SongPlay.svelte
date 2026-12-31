@@ -18,23 +18,26 @@
 	import EmptyState from '$lib/components/EmptyState.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import MetronomeControl from '$lib/components/Metronome.svelte'
+	import PlayedSheet from '$lib/components/PlayedSheet.svelte'
 	import RecordingGrid from '$lib/components/RecordingGrid.svelte'
 	import SheetText from '$lib/components/SheetText.svelte'
 	import { formatDateOnly } from '$lib/date'
+	import { analyseTake } from '$lib/grid-run'
 	import { shiftLine } from '$lib/line-shift'
 	import { lineText, readMeasuredSheet, sheetGrid, type MeasuredSheet, type SheetChord, type SheetLine } from '$lib/measured-sheet'
 	import { Metronome, type Pulse } from '$lib/metronome.svelte'
 	import { player } from '$lib/player.svelte'
-	import { FOLLOWS, type SheetLoss, type TakeTiming } from '$lib/practice'
+	import {
+		barsBetween, beatAt, beatTimes, chordNamer, FOLLOWS, lineAt, NUDGE, placedLines, timeOfBeat, type SheetLoss, type TakeTiming
+	} from '$lib/practice'
 	import { partTint, showChord, type Bar, type GridChord } from '$lib/recording-grid'
-	import type { GridRun } from '$lib/recording-grid-state'
 	import { MAX_COLUMNS, readSheetPrefs, saveSheetPrefs, SHEET_SCALES, type SheetPrefs } from '$lib/sheet-prefs'
 	import { SCROLL_SPEEDS, SheetScroll } from '$lib/sheet-scroll.svelte'
 	import { rewriteSheet, saveSheet, type SheetText as SheetSource } from '$lib/sheet-edit'
 	import { lossMessage } from '$lib/sheet-versions'
 	import { BEAT_MS, transpose } from '$lib/song-grid'
 	import type { SheetContent } from '$lib/types'
-	import { formatTimecode } from '$lib/youtube'
+	import { formatTimecode, parseTimecode } from '$lib/youtube'
 
 	type Take = { id: number; take: number; session_date: string; duration_s: number | null; ready: boolean }
 
@@ -58,12 +61,8 @@
 	/** Ce que les mesures ne portent pas : mini-partitions, paroles ou accords écrits librement. */
 	const others = $derived(saved && { contents: saved.contents, manifest: saved.manifest.filter((block) => block.type === 'notation' || !isMeasured(saved!.contents[block.id] ?? '')) })
 	const starts = $derived(new Set(sheet?.bars))
-	const barsIn = (from: number, to: number) => sheet?.bars.filter((at) => at >= from && at < to).length ?? 0
-	const lines = $derived(sheet?.sections.flatMap((section, s) => section.lines.map((line) => {
-		// Une ligne qui commence par une levée s'allume avec elle.
-		const early = Math.min(3, Math.ceil(line.pickup.trim().length / 7))
-		return { line, section: s, early }
-	})) ?? [])
+	const barsIn = (from: number, to: number) => (sheet ? barsBetween(sheet, from, to) : 0)
+	const lines = $derived(placedLines(sheet))
 	/** Les changements d'accord, dans l'ordre : ce que la main doit préparer. */
 	const changes = $derived(lines.flatMap(({ line, section }) => line.chords.map((chord) => ({ ...chord, section })))
 		.filter((chord, i, all) => !i || all[i - 1].symbol !== chord.symbol || all[i - 1].section !== chord.section))
@@ -84,15 +83,14 @@
 	/** Quelque chose mène la feuille : on peut toucher une ligne pour y aller. */
 	const led = $derived(free || !!timing)
 	const times = $derived(free ? sheet!.beats.map((_, i) => ({ beat: i, s: (i * 60) / clock!.bpm }))
-		: timing?.at.flatMap((ms, i) => (ms === null ? [] : [{ beat: i, s: ms / 1000 }])) ?? [])
+		: timing ? beatTimes(timing) : [])
 	/** Choisie par le lecteur, un capo par exemple ; la feuille ne change pas. */
 	let transposed = $state(untrack(() => Math.max(-5, Math.min(5, Math.trunc(Number(page.url.searchParams.get('ton'))) || 0))))
 	const shift = $derived((timing?.shift ?? 0) + transposed)
-	const flats = $derived(sheet?.beats.some((symbol) => symbol?.[1] === 'b') ?? false)
 	const isPlayed = (section: number) => !timing || timing.played[section]
 
 	/** Le nom d'un accord, dans le ton de la prise. */
-	const named = (symbol: string | null) => transpose(symbol === null ? null : sheet?.shapes.names[symbol] ?? symbol, shift, flats)
+	const named = $derived(chordNamer(sheet, shift))
 
 	const track = $derived(take && {
 		recordingId: take.id, songId: song.id, songTitle: song.title, take: take.take,
@@ -101,16 +99,10 @@
 	const mine = $derived(!!take && player.isRecording(take.id))
 	const playing = $derived(free ? clock!.running : measured ? mine && player.isPlaying : scroll.running)
 	const duration = $derived(free ? (sheet!.beats.length * 60) / clock!.bpm : (mine && player.duration) || take?.duration_s || 0)
-	/** Où l'on en est tant que le lecteur ne porte pas cette prise. */
-	let cue = $state(0)
+	/** Où l'on en est tant que le lecteur ne porte pas cette prise. `?t=` : là où l'écoutait la page d'où l'on vient. */
+	let cue = $state(untrack(() => parseTimecode(page.url.searchParams.get('t')) ?? 0))
 
-	/** L'instant d'un temps de la feuille ; à défaut, le premier qui suit dans sa section. */
-	function timeOf(beat: number): number | null {
-		const end = sheet?.sections.find((section) => beat < section.to)?.to ?? 0
-		return times.find((time) => time.beat >= beat && time.beat < end)?.s ?? null
-	}
-	// Le navigateur arrondit : un rien plus loin, pour ne pas tomber juste avant le temps visé.
-	const NUDGE = .012
+	const timeOf = (beat: number) => (sheet ? timeOfBeat(sheet, times, beat) : null)
 
 	function seek(seconds: number, play = false) {
 		const to = Math.max(0, seconds) + NUDGE
@@ -140,7 +132,11 @@
 
 	onMount(() => {
 		player.attachView()
-		if (!player.track && track) player.load(track)
+		if (!player.track && track) {
+			player.load(track)
+			// Page tout juste ouverte : le lecteur partagé n'a encore ni média, ni durée.
+			if (cue) void tick().then(() => player.media?.addEventListener('loadedmetadata', () => player.seek(cue), { once: true }))
+		}
 		else if (!mine && player.isPlaying) player.pause()
 		let frame = requestAnimationFrame(function step() {
 			sync()
@@ -184,7 +180,7 @@
 	let second = $state(0)
 	let loop = $state<number | null>(null)
 	const section = $derived(sheet?.sections.findIndex(({ from, to }) => beat >= from && beat < to) ?? -1)
-	const current = $derived(lines.findLastIndex(({ line, early }) => beat >= line.from - early && beat >= 0))
+	const current = $derived(lineAt(lines, beat))
 
 	function sync() {
 		if (free) {
@@ -201,14 +197,7 @@
 			const start = timeOf(sheet.sections[loop].from)
 			if (start !== null && end > start && at >= end - .03 && at < end + 1) return player.seek(start + NUDGE)
 		}
-		let low = 0
-		let high = times.length
-		while (low < high) {
-			const middle = (low + high) >> 1
-			if (times[middle].s <= at) low = middle + 1
-			else high = middle
-		}
-		beat = low ? times[low - 1].beat : -1
+		beat = beatAt(times, at)
 		second = Math.floor(at)
 	}
 	const where = $derived.by(() => {
@@ -259,9 +248,8 @@
 	// Qui fait défiler la feuille lui-même garde la main, jusqu'à ce qu'il la rende.
 	let following = $state(true)
 	$effect(() => scroll.run())
-	const rows: HTMLElement[] = []
 	function reveal() {
-		const row = grid ? scroll.node?.querySelector<HTMLElement>('.bar[aria-current]') : rows[current]
+		const row = scroll.node?.querySelector<HTMLElement>(grid ? '.bar[aria-current]' : '.line[aria-current]')
 		// Masquée par l'affichage choisi, une ligne se montre par sa section.
 		if (row) scroll.show(row.offsetParent ? row : row.closest('section')!)
 	}
@@ -443,28 +431,12 @@
 	let problem = $state<string | null>(null)
 	async function analyse() {
 		const id = take!.id
-		const url = `/api/recordings/${id}/grid/runs`
-		const ask = async (path: string, init?: RequestInit): Promise<GridRun> => {
-			const response = await fetch(path, init)
-			const body = await response.json().catch(() => null)
-			if (!response.ok) throw new Error(body?.error ?? 'Le serveur ne répond pas.')
-			return body
-		}
 		analysing = true
-		problem = null
-		try {
-			let run = await ask(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-			while (run.state === 'queued' || run.state === 'running') {
-				await new Promise((done) => setTimeout(done, 2000))
-				// Prise changée, ou page quittée : l'analyse continue sans nous.
-				if (take?.id !== id || !scroll.node) return
-				run = await ask(`${url}/${run.id}`)
-			}
-			if (run.state === 'done') await invalidateAll()
-			else problem = run.error ?? 'L’analyse a été arrêtée.'
-		} catch (error) {
-			problem = error instanceof Error ? error.message : 'Le serveur ne répond pas.'
-		} finally { analysing = false }
+		// Prise changée, ou page quittée : l'analyse continue sans nous.
+		const left = () => take?.id !== id || !scroll.node
+		problem = await analyseTake(id, left)
+		analysing = false
+		if (!problem && !left()) await invalidateAll()
 	}
 	$effect(() => { void take?.id; untrack(() => { problem = null }) })
 
@@ -605,38 +577,6 @@
 	</div>
 {/snippet}
 
-{#snippet chordCell(line: SheetLine, k: number, here: boolean)}
-	{@const chord = line.chords[k]}
-	{@const next = line.chords[k + 1]?.text}
-	<span class="name">{showChord(named(chord.symbol))}</span>
-	<span class="ticks" aria-hidden="true">{#each { length: chord.beats } as _, b}<i class={{ bar: starts.has(chord.at + b), done: here && chord.at + b <= beat }}></i>{/each}</span>
-	<!-- Un mot à cheval sur deux accords garde son trait d'union. -->
-	{#if !line.under && chord.text}<span class="sung">{chord.text}{#if next && /\S$/.test(chord.text) && /^\S/.test(next)}<span class="hyphen">-</span>{/if}</span>{/if}
-{/snippet}
-
-{#snippet lineCells(line: SheetLine, index: number, here: boolean)}
-	<span class="bars" style:--w="{Math.min(100, barsIn(line.from, line.to) * 25)}%">
-		{#if line.pickup.trim()}<span class="chord pickup"><span class="name">&nbsp;</span><span class="ticks"></span><span class="sung">{line.pickup}</span></span>{/if}
-		{#each line.chords as chord, k}
-			{@const now = here && beat >= chord.at && beat < chord.at + chord.beats}
-			{#if fixing}<button type="button" class="chord" class:now style:--n={chord.beats} disabled={!!shifting} onclick={() => open(chord, lines[index].section)}>{@render chordCell(line, k, here)}</button>
-			{:else}<span class="chord" class:now style:--n={chord.beats}>{@render chordCell(line, k, here)}</span>{/if}
-		{/each}
-	</span>
-	{#if line.under}<span class="under">{line.under}</span>{/if}
-{/snippet}
-
-{#snippet sheetLine(line: SheetLine, index: number)}
-	{@const here = index === current}
-	{@const looks = ['line', { here, past: index < current, bare: !lineText(line), shifted: index === shifted }]}
-	<!-- En correction, ce sont les accords qui se touchent, plus la ligne. -->
-	{#if fixing}<div class={looks} aria-current={here ? 'true' : undefined} {@attach (node) => { rows[index] = node }}>
-			<div class="cells">{@render lineCells(line, index, here)}</div>
-			{#if lineText(line) && !shifting}<button type="button" class="btn btn-secondary btn-sm mover" onclick={() => startShift(index)} title="Faire commencer ces paroles plus tôt ou plus tard" aria-label="Décaler « {lineText(line)} »"><Icon name="arrows-horizontal" /></button>{/if}
-		</div>
-	{:else}<button type="button" class={looks} aria-current={here ? 'true' : undefined} disabled={!led} onclick={() => toLine(index, true)} {@attach (node) => { rows[index] = node }}>{@render lineCells(line, index, here)}</button>{/if}
-{/snippet}
-
 <main class={['play-screen', `view-${fixing && view === 'lyrics' ? 'all' : view}`, { fixing, night: prefs.dark, paged: prefs.columns > 1 }]} style:--scale={SHEET_SCALES[prefs.scale]} style:--cols={prefs.columns}>
 	<header>
 		<div class="inner">
@@ -699,15 +639,8 @@
 			{/if}
 			{#if grid}
 				<div class="whole-grid"><RecordingGrid {grid} whole time={beat < 0 ? -1 : (beat * BEAT_MS) / 1000} {skipped} onpick={led ? toBar : undefined} onchord={fixing ? openInGrid : undefined} /></div>
-			{:else}{#each sheet?.sections ?? [] as part, s}
-				{@const first = lines.findIndex((item) => item.section === s)}
-				{@const count = barsIn(part.from, part.to)}
-				<section class={[partTint(part.name), { skipped: !isPlayed(s) }]}>
-					<h2><b>{part.name}</b> {count} mesure{count > 1 ? 's' : ''}{isPlayed(s) ? '' : timing?.loose[s] ? ' · pulsation trop libre dans cette prise pour la suivre ici' : ' · pas jouée dans cette prise'}</h2>
-					{#if !part.lines.some(lineText)}<p class="instrumental">Instrumental</p>{/if}
-					{#each part.lines as line, k}{@render sheetLine(line, first + k)}{/each}
-				</section>
-			{/each}{/if}
+			{:else if sheet}<PlayedSheet {sheet} {beat} {timing} {named} {view} onpick={led ? (index) => toLine(index, true) : undefined}
+				fix={fixing ? { busy: !!shifting, shifted, onchord: open, onshift: startShift } : null} />{/if}
 			{#if others?.manifest.length}<div class="text"><SheetText songId={song.id} sheet={others} view={view === 'grid' ? 'chords' : view} semitones={shift} scores /></div>{/if}
 		</div>
 	</div>
@@ -844,9 +777,6 @@
 	/* En colonnes : une bande horizontale, chaque colonne à la hauteur de l'écran, N tiennent exactement. */
 	.paged .scroll { overflow: auto hidden; scrollbar-gutter: auto; container-type: size; }
 	.paged .scroll > .inner { max-width: none; height: 100%; padding: 1rem; column-fill: auto; column-gap: 2rem; column-width: calc((100cqw - 2rem - (var(--cols) - 1) * 2rem) / var(--cols) - 1px); }
-	.line, h2 { break-inside: avoid; }
-	h2 { break-after: avoid; }
-	.paged section:first-child h2 { margin-top: 0; }
 	.text { margin-top: 1.5rem; font-size: calc(var(--text-lg) * var(--scale)); }
 	.scroll .notice + .text { margin-top: 1rem; }
 
@@ -883,61 +813,16 @@
 	.notice p { margin: 0; }
 	.notice a { color: inherit; font-weight: 600; }
 
-	h2 { display: flex; align-items: baseline; gap: .5rem; margin: 1.75rem 0 .5rem; color: var(--color-text-secondary); font-size: var(--text-sm); font-weight: 400; }
-	h2 b { padding: .1rem .5rem; border-radius: var(--radius-md); background: var(--tint); color: #fff; }
-	.skipped .line { opacity: .45; }
-	.line {
-		display: block; width: 100%; padding: .5rem .6rem; border: 0; border-left: 4px solid transparent; border-radius: var(--radius-lg);
-		background: none; color: inherit; font: inherit; font-size: calc(var(--text-lg) * var(--scale)); line-height: 1.3; text-align: left; cursor: pointer;
-		--tick: var(--color-border-light); --mark: var(--color-mid);
-	}
-	.line:disabled { cursor: default; }
-	@media (hover: hover) { .line:not(:disabled):hover { background: var(--color-bg-muted); } }
-	.line.here { border-left-color: var(--color-accent); background: var(--color-accent-light); --tick: color-mix(in srgb, var(--color-accent) 22%, var(--color-accent-light)); }
-	.line.past { color: var(--color-text-secondary); --tick: var(--color-mid); }
-	.bars { display: flex; flex-wrap: wrap; row-gap: 4px; width: fit-content; min-width: var(--w); max-width: 100%; }
-	.paged .bars { min-width: 100%; }
-	/* La largeur dit la durée, tant que les mots tiennent. */
-	.chord { flex: var(--n) 0 0; min-width: max-content; max-width: 100%; padding-right: 6px; }
-	.chord.pickup { flex: none; }
-	.name { display: inline-block; min-height: 1.4em; margin-left: -6px; padding: 0 6px; border-radius: var(--radius-md); color: var(--color-accent-dark); font-size: .85em; font-weight: 700; line-height: 1.4; }
-	.past .name { color: inherit; }
-	.chord.now .name { background: var(--color-accent-strong); color: #fff; }
-	.ticks { display: flex; gap: 2px; align-items: end; height: 8px; margin: 2px 0 3px; }
-	.ticks i { flex: 1; min-width: 3px; height: 3px; border-radius: 1px; background: var(--tick); }
-	/* Le premier temps d'une mesure porte sa barre. */
-	.ticks i.bar { height: 8px; border-radius: 0; background: linear-gradient(var(--mark), var(--mark)) left / 2px 100% no-repeat, linear-gradient(var(--tick), var(--tick)) bottom / 100% 3px no-repeat; }
-	.ticks i.done { --tick: var(--color-accent-strong); --mark: var(--color-accent-strong); }
-	.sung { white-space: pre; }
-	.under { display: block; }
 	/* Quatre mesures par ligne à toutes les tailles : le texte s'arrête de grossir quand un accord remplirait sa case. */
 	.whole-grid { margin-top: .75rem; --grid-text: min(calc(var(--text-lg) * var(--scale)), calc((100vw - 3rem) / var(--cols) / 15)); --grid-now: var(--color-accent-strong); --grid-now-soft: #fff; }
-	.instrumental { display: none; margin: 0; color: var(--color-text-secondary); font-style: italic; }
-
-	.view-lyrics :is(.name, .ticks, .hyphen, .bare), .view-chords :is(.sung, .under, .pickup) { display: none; }
-	.view-lyrics .instrumental { display: block; }
-	.view-lyrics :is(.bars, .chord) { display: inline; padding: 0; }
-
 	/* Les fenêtres s'ouvrent par-dessus la page, qui couvre déjà toute l'application. */
 	:global(html:has(.play-screen) .modal-backdrop) { z-index: 210; }
-	.fixing .line { display: flex; align-items: center; gap: .5rem; cursor: default; }
-	.cells { flex: 1; min-width: 0; }
-	.mover { flex: none; min-width: 38px; min-height: 38px; padding: 0; justify-content: center; }
-	.line.shifted { box-shadow: inset 0 0 0 2px var(--color-accent-dark); }
-	button.chord:disabled { cursor: default; }
 	.fix .shift { flex-wrap: wrap; gap: .5rem .75rem; }
 	.fix .what { flex: 1 1 100%; }
 	.fix .trouble { flex: 1 1 100%; color: var(--color-error); }
 	.moves, .ends { display: flex; flex-wrap: wrap; gap: .5rem; }
 	.ends { margin-left: auto; }
 	.rest { display: inline-flex; align-items: center; gap: .4rem; min-height: 34px; font-size: var(--text-sm); }
-	@media (hover: hover) { .fixing .line:hover:not(.here) { background: none; } }
-	/* Un bouton centre ce qu'il contient : sans paroles dessous, son accord descendrait. */
-	.fixing .chord { display: flex; flex-direction: column; }
-	button.chord { min-height: 2.125rem; margin: 0; padding: 0 6px 0 0; border: 0; border-radius: var(--radius-md); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-	button.chord .name { align-self: flex-start; box-sizing: border-box; min-width: 30px; text-align: center; box-shadow: inset 0 0 0 1px var(--color-accent-dark); }
-	button.chord.now .name { box-shadow: none; }
-	@media (hover: hover) { button.chord:hover { background: var(--color-bg-muted); } .here button.chord:hover { background: var(--color-bg); } }
 	.fix { border-top: 1px solid var(--color-border-light); background: var(--color-bg-subtle); }
 	.fix .inner { display: flex; align-items: center; gap: .5rem; padding-block: .5rem; }
 	.fix p { flex: 1; margin: 0; font-size: var(--text-sm); }
@@ -982,10 +867,7 @@
 		h1 { font-size: var(--text-base); }
 		.shape { height: 72px; }
 		.shape.keys { height: 38px; }
-		.line { font-size: calc(var(--text-base) * var(--scale)); }
 		.text { font-size: calc(var(--text-base) * var(--scale)); }
-		.bars { min-width: 100%; }
-		.chord { padding-right: 4px; }
 		.strip .abbr, .narrow { display: inline; }
 		.where { flex-basis: 6rem; }
 		.controls .control { padding-inline: .7rem; }

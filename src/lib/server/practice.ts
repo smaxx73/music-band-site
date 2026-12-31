@@ -86,3 +86,12 @@ export async function practiceTake(songId: number, sheet: MeasuredSheet, wanted:
 		timing: read ? followTake(sheet, read.grid) : null
 	}
 }
+
+/** Pour la page d'une prise : la feuille de son morceau et le temps que cette prise lui donne, sans les autres prises. */
+export async function followedSheet(songId: number, recordingId: number): Promise<{ sheet: MeasuredSheet | null; ready: boolean; timing: TakeTiming | null }> {
+	const { sheet } = await practiceSheet(songId)
+	if (!sheet?.beats.length) return { sheet: null, ready: false, timing: null }
+	const [take] = await takesOf(songId, 1, recordingId)
+	const [read] = take && ready(take) ? await gridsOf([take]) : []
+	return { sheet, ready: !!read, timing: read ? followTake(sheet, read.grid) : null }
+}

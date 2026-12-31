@@ -31,6 +31,9 @@ Pour relire les accords des prises déjà analysées : `docker compose exec -T a
   joués. Touchez une ligne pour y aller, ralentissez jusqu'à moitié, faites tourner une section, et affichez les schémas de guitare
   ou de clavier, celui de l'accord en cours et les suivants. Il faut que la feuille de répétition soit écrite en mesures. On y va par
   « Jouer », dans l'onglet « Feuille » du morceau, ou par « Jouer avec » sur une prise.
+- **La feuille suit la prise que vous écoutez** — sur la page d'une prise, « Feuille » allume la ligne et l'accord en cours. Touchez une ligne pour
+  y aller, puis « Jouer avec » pour passer en pleine fenêtre au même endroit, sans couper le son. « Corriger » y mène aussi, prêt à reprendre un accord ou des paroles. Si la prise n'a pas encore été
+  analysée, « Caler cette prise » s'en charge.
 - **Page d'un morceau plus simple** — trois onglets au lieu de cinq : Prises, Feuille, Infos. « Feuille » montre directement la feuille
   de répétition, avec « Jouer » et « Modifier la feuille ». La grille tirée de vos prises et les partitions PDF sont juste dessous.
 - **Paroles et accords à un seul endroit** — ils s'écrivent dans la feuille de répétition, que vous retrouvez aussi sur la page d'une

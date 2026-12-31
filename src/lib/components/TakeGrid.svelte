@@ -24,14 +24,14 @@
 	import { compareGrids } from '$lib/song-grid'
 	import { TEMPO_MAX_BPM, TEMPO_MIN_BPM } from '$lib/tempo'
 
-	let { recordingId, time, duration, playing = false, stemsAt = 0, bpm = null, onseek, onlisten, onpresent }: {
+	let { recordingId, time, duration, playing = false, refresh = 0, bpm = null, onseek, onlisten, onpresent, onchanged }: {
 		recordingId: number
 		time: number
 		duration: number
 		/** Cette prise joue : une boucle n'a pas à la relancer. */
 		playing?: boolean
-		/** Change quand ses pistes séparées paraissent ou s'effacent : l'analyse a peut-être mieux à proposer. */
-		stemsAt?: number
+		/** Change quand il faut relire : pistes séparées parues ou effacées, analyse demandée depuis la feuille. */
+		refresh?: number
 		/** Tempo mesuré de la prise : le départ proposé à l'analyse. */
 		bpm?: number | null
 		onseek: (seconds: number) => void
@@ -39,6 +39,8 @@
 		onlisten: (seconds: number) => void
 		/** Une grille est à l'écran : la bande d'accords n'a plus rien à ajouter. */
 		onpresent?: (present: boolean) => void
+		/** La grille du groupe, ou l'analyse, n'est plus la même. */
+		onchanged?: () => void
 	} = $props()
 
 	const base = $derived(`/api/recordings/${recordingId}/grid`)
@@ -87,7 +89,13 @@
 		} else error = messageOf(result.data)
 	}
 	onMount(load)
-	$effect(() => { if (stemsAt) untrack(load) })
+	$effect(() => { if (refresh) untrack(load) })
+	const version = $derived(server && `${server.revision}-${server.run?.id}-${server.run?.state}`)
+	let known: string | null = null
+	$effect(() => {
+		if (known !== null && version !== known) onchanged?.()
+		known = version
+	})
 
 	// L'analyse dure de quelques secondes à une minute ou deux : on la suit tant que l'onglet est visible.
 	$effect(() => {

@@ -6,6 +6,7 @@
 	import SheetText from '$lib/components/SheetText.svelte'
 	import TakeChords from '$lib/components/TakeChords.svelte'
 	import TakeGrid from '$lib/components/TakeGrid.svelte'
+	import TakeSheet from '$lib/components/TakeSheet.svelte'
 	import TakeStems from '$lib/components/TakeStems.svelte'
 	import { hasHeardChords, type HeardChord } from '$lib/chords'
 	import { takeTempoLabel, type SongTempo, type TakeTempo } from '$lib/tempo'
@@ -185,6 +186,9 @@
 		duration: (recording.duration_s ?? (data as { peaksDuration?: number | null }).peaksDuration) ?? undefined
 	})
 	const sharedTrackMatches = $derived(player.isRecording(recording.id))
+	/** « Jouer avec » reprend là où l'on en est, même si le lecteur partagé porte une autre prise. */
+	const playFrom = $derived(Math.floor(playerState.currentTime))
+	const playHref = $derived(`/songs/${recording.song_id}/jouer?prise=${recording.id}${playFrom ? `&t=${playFrom}` : ''}`)
 
 	function sharedRecordingTrack(r: Recording) {
 		return {
@@ -381,8 +385,12 @@
 	let stemsOpen = $state(false)
 	let stemsOpened = $state(false)
 	let stemsChanged = $state(false)
-	/** Compte les séparations abouties ou effacées ici : la grille relit ce qu'elle peut en tirer. */
-	let stemsAt = $state(0)
+	/** Monte quand la grille est à relire : pistes séparées ou effacées ici, analyse demandée depuis la feuille. */
+	let gridStale = $state(0)
+	/** Monte quand la grille a changé : la feuille se recale dessus. */
+	let gridAt = $state(0)
+	/** La feuille suit la piste audio, pas la vidéo, dont le temps n'est pas le même. */
+	const sheetFollows = $derived(recording.measured_sheet && canGrid)
 	$effect(() => { if (stemsOpen) stemsOpened = true })
 
 	// --- Amélioration du son ---
@@ -887,7 +895,7 @@
 				{#if hasSheet || hasChords}
 					<span class="strip-toggles">
 						{#if recording.measured_sheet && hasAudio}
-							<a class="strip-toggle" href="/songs/{recording.song_id}/jouer?prise={recording.id}" title="Jouer avec cette prise : la feuille de répétition la suit">
+							<a class="strip-toggle" href={playHref} title="La feuille en pleine fenêtre, au même endroit de la prise">
 								<Icon name="headphones" size="0.8rem" /> Jouer avec
 							</a>
 						{/if}
@@ -1008,7 +1016,7 @@
 		<div class="song-grid" id="take-stems" hidden={!stemsOpen}>
 			{#key `${recording.id}-${recording.trim_start_s}`}
 				<TakeStems recordingId={recording.id} media={sharedTrackMatches ? player.media : null}
-					onchanged={(changed) => (stemsChanged = changed)} onready={() => (stemsAt += 1)} />
+					onchanged={(changed) => (stemsChanged = changed)} onready={() => (gridStale += 1)} />
 			{/key}
 		</div>
 	{/if}
@@ -1018,7 +1026,7 @@
 	{#if hasAudio && gridOpened}
 		<div class="song-grid" id="song-grid" hidden={!chordsOpen || !canGrid}>
 			{#key `${recording.id}-${recording.trim_start_s}`}
-				<TakeGrid recordingId={recording.id} time={playerState.currentTime} {stemsAt}
+				<TakeGrid recordingId={recording.id} time={playerState.currentTime} refresh={gridStale} onchanged={() => (gridAt += 1)}
 					playing={sharedTrackMatches && player.isPlaying}
 					duration={playerState.duration || (recording.duration_s ?? 0)}
 					bpm={recording.tempo_analysis && recording.tempo_analysis.kind !== 'unknown' ? recording.tempo_analysis.bpm : null}
@@ -1040,8 +1048,18 @@
 			{/if}
 			{#if sheetOpen && hasSheet}
 				<section class="song-text wide reveal" id="song-sheet" aria-label="Feuille de répétition du morceau">
-					<h2>{recording.song_sheet ? 'Feuille de répétition' : 'Notes de jeu'} · <a href="/songs/{recording.song_id}#feuille">{recording.song_title}</a></h2>
-					<div class="song-text-body"><SheetText songId={recording.song_id} sheet={recording.song_sheet} notes={recording.song_music_notes} /></div>
+					<div class="song-text-head">
+						<h2>{recording.song_sheet ? 'Feuille de répétition' : 'Notes de jeu'} · <a href="/songs/{recording.song_id}#feuille">{recording.song_title}</a></h2>
+						{#if sheetFollows}<a class="strip-toggle" href="{playHref}&corriger" title="Corriger un accord ou décaler des paroles, dans « Jouer », au même endroit"><Icon name="pencil" size="0.8rem" /> Corriger</a>{/if}
+					</div>
+					{#if sheetFollows && recording.song_sheet}
+						{#key `${recording.id}-${recording.trim_start_s}`}
+							<TakeSheet recordingId={recording.id} songId={recording.song_id} sheet={recording.song_sheet} notes={recording.song_music_notes}
+								time={playerState.currentTime} {gridAt} onseek={seekTo} onanalysed={() => { gridAt += 1; gridStale += 1 }} />
+						{/key}
+					{:else}
+						<div class="song-text-body"><SheetText songId={recording.song_id} sheet={recording.song_sheet} notes={recording.song_music_notes} /></div>
+					{/if}
 				</section>
 			{/if}
 		</div>
@@ -1487,6 +1505,10 @@
 		color: var(--color-text-secondary);
 	}
 
+	.song-text-head { display: flex; align-items: center; gap: 0.5rem; padding-right: 0.6rem; border-bottom: 1px solid var(--color-border-light); }
+	.song-text-head h2 { flex: 1; min-width: 0; border-bottom: 0; }
+	.song-text-head .strip-toggle { margin-block: 0.25rem; }
+
 	.song-text-body {
 		font-size: var(--text-sm);
 		padding: 0.6rem;
@@ -1543,6 +1565,6 @@
 	/* ─── Responsive ───────────────────── */
 	@media (max-width: 640px) {
 		.player-card { --card-px: 0.8rem; --card-py: 0.85rem; }
-		.strip-toggle { min-height: 2rem; }
+		.strip-toggle { min-height: 2.125rem; }
 	}
 </style>

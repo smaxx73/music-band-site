@@ -23,7 +23,8 @@ export type TakeRow = AudioTake & {
 	last_state: string | null
 }
 
-export async function takesOf(songId: number, limit = MAX_TAKES): Promise<TakeRow[]> {
+/** `only` : cette prise seule. */
+export async function takesOf(songId: number, limit = MAX_TAKES, only: number | null = null): Promise<TakeRow[]> {
 	const rows = await sql<(TakeRow & { saved_version: string | null; runs: { id: number; version: string }[] | null })[]>`
 		SELECT r.id, r.song_id, r.file_path, r.file_hash, r.duration_s, r.trim_start_s, r.trim_end_s, r.enhanced_at,
 			r.tempo_analysis, r.take, ses.date AS session_date, g.revision AS saved_revision, g.source_version AS saved_version,
@@ -33,6 +34,7 @@ export async function takesOf(songId: number, limit = MAX_TAKES): Promise<TakeRo
 		FROM recordings r JOIN sessions ses ON ses.id = r.session_id
 		LEFT JOIN recording_grids g ON g.recording_id = r.id
 		WHERE r.song_id = ${songId} AND r.file_path IS NOT NULL AND r.file_path != 'pending'
+			${only === null ? sql`` : sql`AND r.id = ${only}`}
 		ORDER BY ses.date DESC, r.take DESC LIMIT ${limit}
 	`
 	return rows.map(({ saved_version, runs, ...row }) => {

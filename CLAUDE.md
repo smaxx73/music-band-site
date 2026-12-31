@@ -204,7 +204,7 @@ NODE_ENV=production
   c'est lui qui garde la version remplacée et refuse d'écraser celle d'un autre. Les paroles et les accords d'un morceau n'existent que là ; hors de sa
   page, ils se lisent par `SheetText.svelte`. `songs.lyrics` ne se lit ni ne s'écrit plus. Voir « Feuille de répétition » dans docs/features.md
 - L'écran « Jouer » (`/songs/[id]/jouer`), avec une prise ou sans, n'a rien en base : le texte est la feuille de répétition écrite en mesures, lue par
-  `readMeasuredSheet` (`src/lib/measured-sheet.ts`), le temps vient de la grille de la prise, par `followTake` (`src/lib/practice.ts`).
+  `readMeasuredSheet` (`src/lib/measured-sheet.ts`), le temps vient de la grille de la prise, par `followTake` (`src/lib/practice.ts`). La page d'une prise la suit de même (`TakeSheet.svelte`) ; les deux la dessinent par `PlayedSheet.svelte`.
   Jamais de temps de paroles enregistré à part. Un accord d'une feuille se corrige par `correctChord`
   (`src/lib/chord-correction.ts`), ses paroles se décalent d'une mesure à l'autre par `shiftLine` (`src/lib/line-shift.ts`), qui ne touche jamais
   à la musique, jamais par un remplacement de texte. Voir « Jouer un morceau » dans docs/features.md

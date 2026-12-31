@@ -216,6 +216,8 @@ src/
 │       │                          #   enregistrement, commun avec « Jouer » : src/lib/sheet-edit.ts)
 │       ├── SongReferenceGrid.svelte # la grille de référence d'un morceau, en lecture (onglet « Feuille »)
 │       ├── SongTakesGrid.svelte   # « Ce qu'on joue » : grille commune aux prises, endroits qui diffèrent, validation
+│       ├── PlayedSheet.svelte     # une feuille en mesures qui avance avec la musique (« Jouer », page d'une prise)
+│       ├── TakeSheet.svelte       # la feuille sur la page d'une prise : suit la lecture, sinon se lit telle quelle
 │       ├── SongPlay.svelte        # écran « Jouer » : la feuille en pleine fenêtre, avec une prise ou au tempo
 │       │                          #   (réglages de lecture : src/lib/sheet-prefs.ts ; défilement : src/lib/sheet-scroll.svelte.ts)
 │       ├── AbcScore.svelte        # une mini-partition gravée, en lecture (moteur chargé à la demande)
@@ -249,7 +251,7 @@ src/
 │       │                          #   ChordPro / ABC en édition
 │       ├── Metronome.svelte       # clic au tempo du morceau et son témoin (feuille de
 │       │                          #   répétition) ; moteur : src/lib/metronome.svelte.ts
-│       └── SheetText.svelte       # feuille de répétition en lecture seule (page d'une prise, playlist)
+│       └── SheetText.svelte       # feuille de répétition en lecture seule (playlist, feuille sans mesures d'une prise)
 ├── routes/
 │   ├── mode-admin/+page.svelte    # activation du mode admin
 │   ├── mot-de-passe-oublie/+page.svelte # demande d'un lien, sans compte

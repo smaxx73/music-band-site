@@ -1582,7 +1582,8 @@ une feuille qui ne l'est pas (`/songs/[id]/partition?modifier&grille`) : des par
   - Pas en affichage « Grille », qui ne montre pas les paroles
 - Ni les mots, ni les mesures ne se changent là : c'est l'atelier
 - **On y arrive** par « Jouer », dans l'onglet « Feuille » du morceau, et par « Jouer avec » dans le bandeau du
-  lecteur d'une prise, si la feuille est en mesures (`hasMeasuredSheet`, `src/lib/server/practice.ts`). Sinon, l'écran mène à la
+  lecteur d'une prise, au même endroit et sans couper la lecture (`?t=` si le lecteur partagé porte autre chose), si la feuille est en
+  mesures (`hasMeasuredSheet`, `src/lib/server/practice.ts`). Sinon, l'écran mène à la
   grille des prises, d'où l'écrire
 - Le son passe par le lecteur partagé : une écoute y compte comme ailleurs. Ouvert sans prise, l'écran met la lecture en cours en pause
 - **Limite** : avec une prise, l'écran vaut ce que vaut la grille de la prise. Un premier temps mal placé s'y entend tout de suite ; c'est là qu'il se corrige
@@ -1659,8 +1660,16 @@ pages vers lesquelles on veut revenir, et celles qu'on parcourt de prise en pris
   **Feuille**, **Grille et accords** et **Pistes**, qui se déplient sous la carte — hors de la partie
   collée, qui ne doit pas grandir en défilant. Repliés par défaut. « Grille et accords » montre la
   grille de la prise, à défaut les accords entendus — voir « Accords d'une prise » et « Grille d'une prise ». « Pistes » sépare les instruments — voir « Pistes séparées
-  d'une prise ». « Feuille » donne à lire la feuille de répétition, accords au-dessus des paroles, et les notes de jeu dessous
-  (`SheetText.svelte`) ; sans feuille, le bouton dit « Notes de jeu ». Ses réglages et ses mini-partitions restent sur le morceau
+  d'une prise ». « Feuille » donne à lire la feuille de répétition, accords au-dessus des paroles, et les notes de jeu dessous ;
+  sans feuille, le bouton dit « Notes de jeu ». Ses réglages et ses mini-partitions restent sur le morceau
+- **La feuille suit la lecture** (`TakeSheet.svelte`), si elle est écrite en mesures : la ligne et l'accord en cours s'allument, comme dans
+  « Jouer », dont elle reprend le calcul et le dessin (`PlayedSheet.svelte`). Chaque section garde son titre
+  - Toucher une ligne y va, sans lancer la lecture : la même règle que la forme d'onde et la grille à côté
+  - Seul son cadre défile, jamais la page. Le faire défiler soi-même suspend le suivi, « Revenir à la lecture » le reprend
+  - Prise dont les mesures ne sont pas repérées : la feuille se lit telle quelle, et « Caler cette prise » les fait repérer sur place. Prise
+    trop différente de la feuille : l'écran le dit. Grille corrigée à côté : la feuille se recale aussitôt validée
+  - Pas sur l'onglet Vidéo, dont le temps n'est pas celui de la piste audio. Pour boucler ou ralentir : « Jouer avec »
+  - **« Corriger »**, en tête du panneau, ouvre « Jouer » en correction, au même endroit : rien ne se corrige sur la page de la prise
 
 ## Mini-lecteur
 

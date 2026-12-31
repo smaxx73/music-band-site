@@ -5,7 +5,7 @@ import { classicShapes } from '../src/lib/guitar-positions.ts'
 import { guitarEdit, guitarLine, guitarShape, hasGuitarLine, keyboardShape, keysOf, noShapes, readShape } from '../src/lib/chord-shapes.ts'
 import { chordRows, isMeasured, lyricLines, parseChordPro } from '../src/lib/chordpro.ts'
 import { gridToChordPro, lineText, readMeasuredSheet, sheetGrid } from '../src/lib/measured-sheet.ts'
-import { followTake, sheetLoss } from '../src/lib/practice.ts'
+import { beatAt, beatTimes, chordNamer, followTake, lineAt, placedLines, sheetLoss, timeOfBeat } from '../src/lib/practice.ts'
 import { lossMessage, sheetGap } from '../src/lib/sheet-versions.ts'
 import { blankGrid, meterFrom, partSpans, setBar, setPart } from '../src/lib/recording-grid.ts'
 import { pitchOf } from '../src/lib/song-grid.ts'
@@ -276,4 +276,22 @@ test('une feuille se montre en grille', () => {
 	// Le refrain rappelé garde sa mesure à lui.
 	assert.deepEqual(grid.bars.map((bar) => bar.meter.numerator), [4, 4, 4, 3, 4, 4, 4])
 	assert.deepEqual(partSpans(grid).map(({ label, first, last }) => [label, first, last]), [['Refrain', 0, 2], ['Pont', 3, 3], ['Refrain', 4, 6]])
+})
+
+test('un instant de la prise donne le temps, la ligne, et l’inverse', () => {
+	const sheet = readMeasuredSheet([{ label: '', source: '{start_of_verse: Couplet}\n|[C]Un |[F]deux\n|[Bb]Trois |[C]quatre\n{end_of_verse}\n{comment: Fin}\n|[C] |[C]' }])
+	// Les quatre premiers temps ne sont pas joués, ni la fin.
+	const at = sheet.beats.map((_, i) => (i < 4 || i >= 16 ? null : i * 500))
+	const times = beatTimes({ at })
+	assert.equal(beatAt(times, 1.9), -1)
+	assert.equal(beatAt(times, 2), 4)
+	assert.equal(beatAt(times, 5.74), 11)
+	assert.equal(beatAt(times, 60), 15)
+	const lines = placedLines(sheet)
+	assert.deepEqual([-1, 0, 7, 8, 15, 16].map((beat) => lineAt(lines, beat)), [-1, 0, 0, 1, 1, 2])
+	assert.equal(timeOfBeat(sheet, times, 0), 2)
+	assert.equal(timeOfBeat(sheet, times, 8), 4)
+	// Une partie que la prise ne joue pas n'emprunte pas l'instant d'une autre.
+	assert.equal(timeOfBeat(sheet, times, 16), null)
+	assert.deepEqual(['Bb', 'C', null].map(chordNamer(sheet, 2)), ['C', 'D', null])
 })
