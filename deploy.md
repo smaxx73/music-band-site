@@ -241,7 +241,8 @@ docker compose up --build -d app
 
 Les prises existantes s'analysent ensuite d'elles-mêmes, une toutes les 30 secondes au plus, les plus récentes d'abord.
 Une prise de 5 minutes demande une quinzaine de secondes sur un ordinateur portable récent, davantage sur un petit VPS :
-tout un catalogue prend donc quelques heures. Pour quelques prises, ou tout le catalogue :
+tout un catalogue prend donc quelques heures. Après un changement du calcul, tout le catalogue se relit depuis `/admin/analyses`,
+où la relecture se suit et reprend après un redémarrage (migration 080). En ligne de commande, pour quelques prises ou toutes :
 
 ```bash
 docker compose exec -T app node scripts/music/chords.mjs --dry-run 71 267

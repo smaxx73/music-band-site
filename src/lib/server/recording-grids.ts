@@ -67,6 +67,9 @@ async function stemFiles(id: number, version: string): Promise<Record<string, st
 /** Calculs en cours dans ce processus : ce qui est « en cours » en base sans être ici a été interrompu. */
 const running = new Map<number, { control: AbortController; finished: Promise<void> }>()
 
+/** Analyses en attente ou en cours, tous groupes confondus. */
+export const pendingGridRuns = () => running.size
+
 type RunRow = {
 	id: number
 	state: GridRun['state']

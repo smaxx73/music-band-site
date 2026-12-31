@@ -1,13 +1,18 @@
 // Exécuté par le serveur ou à la demande. Jamais de modification des fichiers audio.
+//   --all        refaire toutes les prises
+//   --song <id>  refaire toutes les prises de ce morceau
+//   --dry-run    compter sans enregistrer
 import postgres from 'postgres'
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 const sql = postgres(process.env.DATABASE_URL, { max: 1 })
-const all = process.argv.includes('--all')
+const only = process.argv.includes('--song') ? Number(process.argv[process.argv.indexOf('--song') + 1]) : null
+const all = only !== null || process.argv.includes('--all')
 const dry = process.argv.includes('--dry-run')
 const counts = {}
+let unread = 0
 
 function classify(input) {
 	return new Promise((resolve, reject) => {
@@ -32,7 +37,7 @@ try {
 				r.duration_s, r.status AS quality, r.file_hash AS hash, r.file_path,
 				r.completeness_manual AS manual, r.completeness_auto AS auto
 			FROM recordings r JOIN songs s ON s.id=r.song_id
-			WHERE r.file_path IS DISTINCT FROM 'pending'
+			WHERE r.file_path IS DISTINCT FROM 'pending' ${only === null ? sql`` : sql`AND s.id = ${only}`}
 			  AND (${all} OR EXISTS (SELECT 1 FROM recordings t WHERE t.song_id=r.song_id
 					AND t.completeness_auto IS NULL AND t.file_path IS DISTINCT FROM 'pending'))
 			ORDER BY s.group_id, r.song_id, r.id`
@@ -53,6 +58,8 @@ try {
 			})
 			for (const result of results) {
 				const r = byId.get(result.id)
+				if (result.unreadable) unread++
+				if (result.unreadable && r.auto) continue // Illisible : l'estimation d'avant reste.
 				counts[result.completeness] = (counts[result.completeness] ?? 0) + 1
 				if (!dry) await sql`
 					UPDATE recordings SET completeness_auto=${result.completeness}, coverage_pct=${result.coverage_pct ?? null}
@@ -63,7 +70,8 @@ try {
 			}
 		}
 		console.log(JSON.stringify(counts))
-	}
+		if (only !== null && unread) process.exitCode = 1
+	} else if (only !== null) process.exitCode = 75 // Un autre passage tient la place : rien n'a été fait, à redemander.
 } finally {
 	await sql.end()
 }

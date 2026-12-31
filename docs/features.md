@@ -3558,6 +3558,22 @@ La feuille dit la grille **écrite**, la prise montre les accords **joués**. Ri
   Changer la prise de morceau n'y touche pas. Hors de l'archive JSON d'un groupe : tout se recalcule
 - **Limites** : un riff ou une basse seule donne des accords fantaisistes ; un accord de moins d'une demi-seconde est ignoré
 
+## Analyses des prises (`/admin/analyses`)
+
+Complétude, tempo et accords se calculent d'eux-mêmes pour chaque nouvelle prise. Quand le calcul change, les anciennes prises gardent
+leur ancienne lecture : cette page les fait relire, sans passer par une ligne de commande sur le serveur.
+
+- **Admin global**, en mode admin. Tous les groupes à la fois. Une ligne par traitement : prises analysées, dernière relecture
+- **« Tout relire »**, après confirmation ; puis l'avancement, le temps restant d'après le rythme tenu, « Pause », « Reprendre », « Abandonner ».
+  La prise (accords) ou le morceau (tempo, complétude) en cours se termine avant la pause. Abandonnée, ce qui est relu le reste
+- **En priorité basse, une à la fois**, au bout de la file commune après chaque passage : ce que demande un membre passe entre deux. La page dit
+  combien de demandes sont en cours, jamais lesquelles : un import ne regarde que son déposant
+- **Reprise après un redémarrage** : l'avancement est en base (`analysis_sweeps`, migration 080), et un déploiement n'arrête plus une relecture
+- **Rien de ce que les groupes ont décidé ne change** : feuilles, accords décidés, analyses gardées, fiches, étiquettes choisies à la main.
+  Une prise illisible garde son résultat d'avant et se compte à part ; trois échecs de suite mettent la relecture en pause
+- Pas de grille ni de pistes séparées : elles se demandent prise par prise, par les membres
+- Passer par `src/lib/server/analysis-sweeps.ts`. Un script lancé à la main en même temps ne gêne pas : le second attend
+
 ## Grille d'une prise
 
 Les accords entendus disent *quand* ; la grille dit *dans quelle mesure*, et le groupe la corrige. Elle appartient à **une

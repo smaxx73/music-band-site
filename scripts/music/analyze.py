@@ -335,6 +335,8 @@ def classify_catalog(job, cache):
                     if x is not None:
                         comparisons.append((r, compare(q, x), len(x)))
             info = estimate(ref.get('duration_s'), others, group.get('official'), comparisons)
+            if ref.get('path') and q is None:
+                info['unreadable'] = True
             results.append(dict(id=ref['id'], **info))
     return results
 

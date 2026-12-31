@@ -92,7 +92,7 @@ class ReadTest(unittest.TestCase):
             return frames((4, triad(0)))
         with patch.object(chords, 'notes', notes):
             found = chords.analyze(dict(takes=[dict(id=1, path='absent'), dict(id=2, path='là')]))
-        self.assertEqual(found, [dict(id=1, chords=[]), dict(id=2, chords=[[0, 'A']])])
+        self.assertEqual(found, [dict(id=1, chords=[], unreadable=True), dict(id=2, chords=[[0, 'A']])])
 
 
 @unittest.skipUnless(chords.MODEL.exists(), 'modèle absent : lancer install.sh')

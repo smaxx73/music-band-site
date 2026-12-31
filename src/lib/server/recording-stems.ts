@@ -18,6 +18,9 @@ type Job = { control: AbortController; progress: number }
 /** Calculs de ce processus. Une ligne « en cours » en base sans être ici a été interrompue. */
 const jobs = new Map<number, Job>()
 
+/** Séparations en attente ou en cours, tous groupes confondus. */
+export const pendingStems = () => jobs.size
+
 type Row = {
 	source_version: string
 	state: 'queued' | 'running' | 'done' | 'failed'

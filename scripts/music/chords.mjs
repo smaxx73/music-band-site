@@ -13,6 +13,7 @@ const ids = process.argv.slice(2).filter((arg) => /^\d+$/.test(arg)).map(Number)
 // Une prise par passage : la reconnaissance d'un envoi attend derrière, dans la même file.
 const PER_RUN = 1
 let done = 0
+let unread = 0
 
 function listen(takes) {
 	return new Promise((resolve, reject) => {
@@ -42,21 +43,24 @@ try {
 		for (let i = 0; i < pending.length; i += PER_RUN) {
 			const takes = pending.slice(i, i + PER_RUN)
 			const results = await listen(takes.map((t) => ({ id: t.id, path: join(process.env.AUDIO_DIR, t.id + '.mp3') })))
-			for (const { id, chords } of results) {
+			for (const { id, chords, unreadable } of results) {
+				if (unreadable) unread++
 				const take = takes.find((t) => t.id === id)
 				if (dry) console.log(id, chords.map(([at, name]) => `${at}:${name ?? '–'}`).join(' '))
-				// Le son a pu changer pendant le calcul : la lecture ne vaudrait plus.
+				// Le son a pu changer pendant le calcul : la lecture ne vaudrait plus. Illisible, la prise garde
+				// ses accords d'avant.
 				else await sql`
 					INSERT INTO recording_chords (recording_id, chords)
 					SELECT id, ${sql.json(chords)} FROM recordings
 					WHERE id = ${id} AND file_hash IS NOT DISTINCT FROM ${take.file_hash}
 					  AND duration_s IS NOT DISTINCT FROM ${take.duration_s}
-					ON CONFLICT (recording_id) DO UPDATE SET chords = EXCLUDED.chords`
+					ON CONFLICT (recording_id) ${unreadable ? sql`DO NOTHING` : sql`DO UPDATE SET chords = EXCLUDED.chords`}`
 				done++
 			}
 		}
 		console.log(JSON.stringify({ prises: done }))
-	}
+		if (ids.length && unread) process.exitCode = 1
+	} else if (ids.length) process.exitCode = 75 // Un autre passage tient la place : rien n'a été fait, à redemander.
 } finally {
 	await sql.end()
 }

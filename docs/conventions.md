@@ -34,6 +34,7 @@ src/
 │   │   │                  #   src/lib/practice.ts ; format : src/lib/measured-sheet.ts, schémas : src/lib/chord-shapes.ts,
 │   │   │                  #   positions de guitare : src/lib/guitar-positions.ts,
 │   │   │                  #   leur son : src/lib/chord-sound.ts)
+│   │   ├── analysis-sweeps.ts # relecture de toutes les prises, lancée par un admin : file, pause, reprise après redémarrage
 │   │   ├── listens.ts     # écoutes d'une prise : enregistrement (lectures par membre et par jour),
 │   │   │                  #   nombre d'auditeurs, détail pour /group/listens (seuil : src/lib/listen-meter.ts)
 │   │   ├── upload-stream.ts # réception multipart d'un fichier audio (prise ou import)

@@ -18,6 +18,10 @@ OCTAVE = 72
 GRID = 44 * 2 ** (np.arange(round(2.85 * OCTAVE)) / OCTAVE)
 
 
+class TooShort(ValueError):
+    """Le fichier se lit, il n'y a rien à y mesurer."""
+
+
 def bands():
     """Filtres triangulaires, régulièrement espacés à l'oreille (échelle mel)."""
     mel = np.linspace(2595 * np.log10(1 + 40 / 700), 2595 * np.log10(1 + 5400 / 700), 38)
@@ -45,7 +49,7 @@ def onsets(path):
         last = logs[-1:]
         parts.append(np.maximum(logs - before, 0).mean(1))
     if not parts:
-        raise ValueError('Audio trop court')
+        raise TooShort('Audio trop court')
     flux = np.concatenate(parts)
     flux = np.maximum(flux - uniform_filter1d(flux, round(FPS * .4)), 0)
     flux /= np.sqrt(uniform_filter1d(flux ** 2, round(FPS * 6))) + 1e-4
@@ -336,15 +340,18 @@ def describe(found, target, sheet):
 def analyze(job):
     """Un morceau : sa fiche, le tempo des prises déjà analysées, et celles qui attendent."""
     sheet = job.get('sheet') or {}
-    found = {}
+    found, unreadable = {}, set()
     for take in job['takes']:
         try:
             found[take['id']] = read(take['path'], sheet)
         except (OSError, ValueError) as error:
             print('Audio indisponible', take['id'], error, file=sys.stderr)
             found[take['id']] = None
+            if not isinstance(error, TooShort):
+                unreadable.add(take['id'])
     target = sheet.get('bpm') or agreed([r for r in found.values() if r], job.get('known', []))
-    return [dict(id=key, **describe(value, target, sheet)) for key, value in found.items()]
+    return [dict(id=key, **describe(value, target, sheet), **(dict(unreadable=True) if key in unreadable else {}))
+            for key, value in found.items()]
 
 
 if __name__ == '__main__':

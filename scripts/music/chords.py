@@ -167,7 +167,8 @@ def analyze(job):
             chords = read(notes(take['path']))
         except Exception as error:  # Fichier absent ou illisible : les autres prises se lisent quand même.
             print(f"prise {take['id']} : {error}", file=sys.stderr)
-            chords = []
+            result.append(dict(id=take['id'], chords=[], unreadable=True))
+            continue
         result.append(dict(id=take['id'], chords=chords))
     return result
 

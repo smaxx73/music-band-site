@@ -17,6 +17,11 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Appliquer `migrations/080_analysis_sweeps.sql`, puis reconstruire l'image de l'application.
+
+- **Relire toutes les prises depuis l'administration** — « Analyses des prises » permet aux administrateurs de BandStash de refaire les accords, le tempo
+  ou la complétude de toutes les prises, de suivre l'avancement et de le mettre en pause. Vos feuilles et vos choix n'y changent pas.
+
 ## [4.3.0] — 2026-12-31
 
 Appliquer `migrations/078_score_revisions.sql` et `migrations/079_song_text.sql`, dans cet ordre, puis reconstruire l'image de l'application.

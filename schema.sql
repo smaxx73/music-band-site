@@ -413,6 +413,22 @@ CREATE TABLE recording_stems (
     finished_at          TIMESTAMPTZ             -- sert aussi de version dans l'URL, pour le cache
 );
 
+-- Relectures de tout le catalogue lancées par un admin (migration 080) : où elles en sont, pour
+-- reprendre après un redémarrage. Voir src/lib/server/analysis-sweeps.ts.
+CREATE TABLE analysis_sweeps (
+    kind                 TEXT PRIMARY KEY CHECK (kind IN ('chords', 'tempo', 'completeness')),
+    state                TEXT NOT NULL DEFAULT 'running' CHECK (state IN ('running', 'paused', 'done')),
+    pending              INTEGER[] NOT NULL,     -- ce qui reste, dans l'ordre : des prises (accords), sinon des morceaux
+    total                INTEGER NOT NULL,
+    failed               INTEGER NOT NULL DEFAULT 0,
+    spent_s              DOUBLE PRECISION NOT NULL DEFAULT 0,
+                                                 -- temps de calcul, attentes exclues : il donne le temps restant
+    error                TEXT,                   -- pourquoi elle s'est mise en pause d'elle-même
+    requested_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    started_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+    finished_at          TIMESTAMPTZ
+);
+
 -- Calcul du take à l'upload (dans une transaction) :
 -- SELECT COALESCE(MAX(take), 0) + 1 FROM recordings WHERE song_id = $1;
 

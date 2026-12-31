@@ -209,6 +209,28 @@ export function separateStems(
 	return task
 }
 
+/** Un passage d'un script d'analyse, à la suite de la file et en priorité basse. Ne lève jamais. */
+export function runScript(script: string, args: string[] = [], signal?: AbortSignal): Promise<{ code: number; seconds: number; output: string }> {
+	const task = queue.then(() => new Promise<{ code: number; seconds: number; output: string }>((done) => {
+		const start = performance.now()
+		execFile('nice', ['-n', '19', process.execPath, `scripts/music/${script}`, ...args], {
+			env: { PATH: process.env.PATH, DATABASE_URL: databaseUrl(), AUDIO_DIR: audioDir() }, signal
+		}, (err, stdout) => {
+			const code = err ? (typeof err.code === 'number' ? err.code : 1) : 0
+			if (err && code !== SCRIPT_BUSY && !signal?.aborted) console.error(`[${script}]`, err.message)
+			done({ code, seconds: (performance.now() - start) / 1000, output: stdout.trim() })
+		})
+	}))
+	queue = task.then(() => {})
+	return task
+}
+/** Un autre passage du même script tient la place : rien n'a été fait. */
+export const SCRIPT_BUSY = 75
+
+/** Découpes en attente ou en cours : leur nombre, jamais leur nom, un import ne regarde que son déposant. */
+export const pendingImports = () =>
+	[...jobs.values()].filter((job) => !job.result && !job.failed && !job.stopped).length
+
 // Les prises ajoutées, déplacées ou recadrées repassent par le même calcul que le catalogue.
 const scheduled = new Set<string>()
 async function runPending(script: string, isPending: () => Promise<boolean>) {
@@ -216,16 +238,8 @@ async function runPending(script: string, isPending: () => Promise<boolean>) {
 	scheduled.add(script)
 	try {
 		if (!await isPending()) return
-		queue = queue.then(() => new Promise<void>((done) => {
-			execFile(process.execPath, [`scripts/music/${script}`], {
-				env: { PATH: process.env.PATH, DATABASE_URL: databaseUrl(), AUDIO_DIR: audioDir() }
-			}, (err, stdout) => {
-				if (err) console.error(`[${script}]`, err.message)
-				else if (stdout) console.log(`[${script}]`, stdout.trim())
-				done()
-			})
-		}))
-		await queue
+		const { code, output } = await runScript(script)
+		if (code === 0 && output) console.log(`[${script}]`, output)
 	} catch (error) {
 		console.error(`[${script}]`, error)
 	} finally {
