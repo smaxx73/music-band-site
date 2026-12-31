@@ -10,7 +10,7 @@ import { AVATAR_VERSION_SQL } from '$lib/server/avatars'
 import { adminModeUntil } from '$lib/server/admin-mode'
 import { purgeInvitations } from '$lib/server/invitations'
 import { resumeAnalyses } from '$lib/server/analyses'
-import { sweepStemParts } from '$lib/server/recording-stems'
+import { markAbsentStems, sweepStemParts } from '$lib/server/recording-stems'
 import { adminModeRedirect, loginRedirect } from '$lib/redirect'
 import { isAdmin } from '$lib/types'
 
@@ -28,6 +28,9 @@ export const init: ServerInit = () => {
 		measurePendingRecordings().catch((err) => console.error('[enhance] mesure d’avance', err))
 	}, BACKFILL_DELAY_MS).unref()
 	const purge = () => purgeInvitations().catch((err) => console.error('[invitations] effacement', err))
+	setTimeout(() => {
+		markAbsentStems().catch((err) => console.error('[stems] pistes absentes', err))
+	}, BACKFILL_DELAY_MS).unref()
 	setTimeout(purge, BACKFILL_DELAY_MS).unref()
 	setInterval(purge, DAY_MS).unref()
 }

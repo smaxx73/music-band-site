@@ -21,11 +21,14 @@ const START_S = 0.03
 type Playing = { source: AudioBufferSourceNode; envelope: GainNode }
 
 export class StemMixer {
+	/** Pistes qui ne portent rien : elles suivent les autres instruments. */
+	#absent: readonly Stem[]
 	mix = $state<StemMix>(defaultMix())
 	/** Le passage écouté n'est pas encore arrivé. */
 	waiting = $state(false)
 	failed = $state(false)
-	untouched = $derived(isUntouched(this.mix))
+	gains = $derived.by(() => gainsOf(this.mix, this.#absent))
+	untouched = $derived.by(() => isUntouched(this.mix, this.#absent))
 
 	#url: (stem: Stem) => string
 	#bytes: number
@@ -43,16 +46,17 @@ export class StemMixer {
 	#timer: ReturnType<typeof setInterval> | null = null
 	#abort = new AbortController()
 
-	constructor(url: (stem: Stem) => string, bytes: number) {
+	constructor(url: (stem: Stem) => string, bytes: number, absent: readonly Stem[]) {
 		this.#url = url
 		this.#bytes = bytes
+		this.#absent = absent
 	}
 
 	/** À appeler depuis un geste : c'est lui qui autorise le navigateur à jouer du son. */
 	set(stem: Stem, change: Partial<StemSetting>) {
 		this.mix = { ...this.mix, [stem]: { ...this.mix[stem], ...change } }
 		this.failed = false
-		if (!isUntouched(this.mix)) this.#open()
+		if (!isUntouched(this.mix, this.#absent)) this.#open()
 		this.#applyGains()
 		this.#update()
 	}
@@ -115,7 +119,7 @@ export class StemMixer {
 	#applyGains() {
 		const context = this.#context
 		if (!context) return
-		const gains = gainsOf(this.mix)
+		const gains = gainsOf(this.mix, this.#absent)
 		for (const stem of STEMS) this.#buses.get(stem)?.gain.setTargetAtTime(gains[stem], context.currentTime, 0.015)
 	}
 
@@ -128,7 +132,7 @@ export class StemMixer {
 	#update() {
 		const media = this.#media
 		if (!media) return
-		if (this.failed || isUntouched(this.mix) || !this.#context) {
+		if (this.failed || isUntouched(this.mix, this.#absent) || !this.#context) {
 			this.#silence()
 			media.muted = false
 			return

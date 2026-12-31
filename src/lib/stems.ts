@@ -10,6 +10,18 @@ export const STEM_LABELS: Record<Stem, string> = {
 	other: 'Autres instruments'
 }
 
+/** Sans batterie ni basse, « autres » que quoi ? */
+export function stemLabel(stem: Stem, absent: readonly Stem[]): string {
+	return stem === 'other' && absent.includes('drums') && absent.includes('bass') ? 'Instruments' : STEM_LABELS[stem]
+}
+
+/** « Pas de batterie ni de basse dans cette prise. » ; vide quand il ne manque rien. */
+export function absentLabel(absent: readonly Stem[]): string {
+	const names: Record<Stem, string> = { vocals: 'voix', drums: 'batterie', bass: 'basse', other: 'autre instrument' }
+	const missing = STEMS.filter((stem) => absent.includes(stem)).map((stem) => (stem === 'other' ? "d'" : 'de ') + names[stem])
+	return missing.length ? `Pas ${missing.join(' ni ')} dans cette prise.` : ''
+}
+
 export function isStem(value: string): value is Stem {
 	return (STEMS as readonly string[]).includes(value)
 }
@@ -26,6 +38,8 @@ export type StemsState = {
 	bytes: number
 	/** À mettre dans l'URL des pistes, pour que le navigateur puisse les garder. */
 	version: number
+	/** Pistes qui ne portent rien, faute de batteur par exemple : à ne pas proposer. */
+	absent: Stem[]
 }
 
 // --- Réglages d'écoute ---
@@ -37,17 +51,23 @@ export function defaultMix(): StemMix {
 	return Object.fromEntries(STEMS.map((stem) => [stem, { level: 1, muted: false, solo: false }])) as StemMix
 }
 
-/** Volume réel de chaque piste : une seule écoutée isolément fait taire celles qui ne le sont pas. */
-export function gainsOf(mix: StemMix): Record<Stem, number> {
-	const alone = STEMS.some((stem) => mix[stem].solo)
-	return Object.fromEntries(
-		STEMS.map((stem) => [stem, mix[stem].muted || (alone && !mix[stem].solo) ? 0 : mix[stem].level])
-	) as Record<Stem, number>
+/**
+ * Volume réel de chaque piste : une seule écoutée isolément fait taire celles qui ne le sont pas. Une
+ * piste absente suit les autres instruments : ce qu'elle porte est un reste de leur son, et rien ne se perd.
+ */
+export function gainsOf(mix: StemMix, absent: readonly Stem[] = []): Record<Stem, number> {
+	const present = STEMS.filter((stem) => !absent.includes(stem))
+	const host = present.includes('other') ? 'other' : present[0]
+	const alone = present.some((stem) => mix[stem].solo)
+	return Object.fromEntries(STEMS.map((stem) => {
+		const { level, muted, solo } = mix[present.includes(stem) ? stem : host]
+		return [stem, muted || (alone && !solo) ? 0 : level]
+	})) as Record<Stem, number>
 }
 
 /** Rien n'est changé : autant écouter la prise elle-même, que la séparation abîme un peu. */
-export function isUntouched(mix: StemMix): boolean {
-	const gains = gainsOf(mix)
+export function isUntouched(mix: StemMix, absent: readonly Stem[] = []): boolean {
+	const gains = gainsOf(mix, absent)
 	return STEMS.every((stem) => gains[stem] === 1)
 }
 

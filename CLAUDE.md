@@ -195,7 +195,7 @@ NODE_ENV=production
   docs/features.md
 - Les pistes séparées d'une prise (`recording_stems`, fichiers `{id}.stem-….mp3`) passent par `src/lib/server/recording-stems.ts`,
   jamais servies par `/audio/` ; elles s'effacent avec `removeRecordingFiles`. L'encodage de `scripts/music/separate.py` et le découpage
-  de `src/lib/stems.ts` vont ensemble. Voir « Pistes séparées d'une prise » dans docs/features.md
+  de `src/lib/stems.ts` vont ensemble. Un instrument qui ne joue pas (`absent`) n'a pas de réglage : sa piste suit les autres, par `gainsOf`. Voir « Pistes séparées d'une prise » dans docs/features.md
 - La grille de référence d'un morceau (`song_grids`) est une copie, en mesures et en temps, jamais en secondes : aucune analyse
   ne l'écrit, corriger la prise d'origine ne la change pas. « Ce qu'on joue » (`src/lib/takes-grid.ts`, `src/lib/server/song-takes.ts`) la propose d'après
   toutes les prises ; un membre la valide. Passer par `src/lib/server/song-grids.ts` ; comparer par

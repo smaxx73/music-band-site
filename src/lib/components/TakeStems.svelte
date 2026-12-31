@@ -7,7 +7,7 @@
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte'
 	import Icon from '$lib/components/Icon.svelte'
 	import { StemMixer } from '$lib/stem-mixer.svelte'
-	import { gainsOf, STEM_LABELS, STEMS, type Stem, type StemsState } from '$lib/stems'
+	import { absentLabel, stemLabel, STEMS, type Stem, type StemsState } from '$lib/stems'
 
 	let { recordingId, media, onchanged, onready }: {
 		recordingId: number
@@ -67,11 +67,13 @@
 
 	const bytes = $derived(server?.state === 'done' ? server.bytes : 0)
 	const version = $derived(server?.version ?? 0)
+	const absent = $derived(server?.absent ?? [])
+	const present = $derived(STEMS.filter((stem) => !absent.includes(stem)))
 	let mixer = $state.raw<StemMixer | null>(null)
 	$effect(() => {
 		if (!bytes) return
-		const [path, v] = [base, version]
-		const created = new StemMixer((stem) => `${path}/${stem}?v=${v}`, bytes)
+		const [path, v, missing] = [base, version, absent]
+		const created = new StemMixer((stem) => `${path}/${stem}?v=${v}`, bytes, missing)
 		mixer = created
 		return () => { created.destroy(); mixer = null }
 	})
@@ -81,7 +83,7 @@
 		if (follower && player) return untrack(() => follower.attach(player))
 	})
 
-	const gains = $derived(mixer ? gainsOf(mixer.mix) : null)
+	const gains = $derived(mixer?.gains ?? null)
 	const changed = $derived(!!mixer && !mixer.untouched)
 	$effect(() => {
 		onchanged?.(changed)
@@ -104,24 +106,26 @@
 	{#if !server}
 		{#if !error}<p class="loading" role="status"><span class="spinner"></span> Chargement</p>{/if}
 	{:else if mixer && gains}
-		<ul>
-			{#each STEMS as stem (stem)}
+		{#if absent.length}<p class="absent">{absentLabel(absent)}{#if present.length === 1}{' '}Il ne reste qu’une piste : rien à séparer.{/if}</p>{/if}
+		{#if present.length > 1}<ul>
+			{#each present as stem (stem)}
 				{@const setting = mixer.mix[stem]}
+				{@const label = stemLabel(stem, absent)}
 				<li class:silent={gains[stem] === 0}>
-					<span class="name">{STEM_LABELS[stem]}</span>
-					<input type="range" min="0" max="1.5" step="0.05" value={setting.level} aria-label="Volume : {STEM_LABELS[stem]}"
+					<span class="name">{label}</span>
+					<input type="range" min="0" max="1.5" step="0.05" value={setting.level} aria-label="Volume : {label}"
 						aria-valuetext="{percentOf(stem)} %" oninput={(e) => mixer?.set(stem, { level: Number(e.currentTarget.value) })} />
 					<span class="level">{percentOf(stem)} %</span>
 					<span class="choices">
 						<button aria-pressed={setting.muted} onclick={() => mixer?.set(stem, { muted: !setting.muted })}>Couper</button>
 						<button aria-pressed={setting.solo} onclick={() => mixer?.set(stem, { solo: !setting.solo })}>Seule</button>
-						<a href="{base}/{stem}?download" class="download" title="Télécharger" aria-label="Télécharger la piste {STEM_LABELS[stem].toLowerCase()}"><Icon name="download" size="0.9rem" /></a>
+						<a href="{base}/{stem}?download" class="download" title="Télécharger" aria-label="Télécharger la piste {label.toLowerCase()}"><Icon name="download" size="0.9rem" /></a>
 					</span>
 				</li>
 			{/each}
-		</ul>
+		</ul>{/if}
 		<p class="foot">
-			{#if changed && !media}Lance cette prise pour l’entendre ainsi.{:else}Ces réglages ne changent que ton écoute.{/if}
+			{#if changed && !media}Lance cette prise pour l’entendre ainsi.{:else if present.length > 1}Ces réglages ne changent que ton écoute.{/if}
 			<button class="btn-link btn-link-muted" disabled={busy} onclick={() => (confirmDelete = true)}>Effacer pour tout le groupe</button>
 		</p>
 	{:else if working}
@@ -137,7 +141,7 @@
 	{:else}
 		<div class="intro">
 			{#if server.state === 'failed' && server.error}<p class="message-error">{server.error}</p>{/if}
-			<p>Sépare la voix, la batterie, la basse et le reste du groupe, pour en couper une et jouer sa partie, ou l’écouter seule.</p>
+			<p>Sépare la voix, la batterie, la basse et le reste du groupe, pour en couper une et jouer sa partie, ou l’écouter seule. Un instrument qui ne joue pas n’aura pas de piste.</p>
 			<p class="hint">Quelques minutes de calcul, une seule fois pour tout le groupe. L’analyse de la prise en devient aussi un peu plus juste.</p>
 			<button class="btn btn-primary" disabled={busy} onclick={separate}>Séparer les pistes</button>
 		</div>
@@ -208,6 +212,7 @@
 	.choices button[aria-pressed='true'] { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
 	.download { display: inline-flex; padding: 0.4rem; color: var(--color-text-secondary); }
 
+	.absent { margin: 0; padding: var(--space-2) var(--space-3) 0; font-size: var(--text-xs); color: var(--color-text-secondary); }
 	.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); margin: 0; padding: 0 var(--space-3) var(--space-2); font-size: var(--text-xs); color: var(--color-text-secondary); }
 	.intro, .progress { display: grid; justify-items: start; gap: var(--space-2); padding: var(--space-3); font-size: var(--text-sm); }
 	.intro p, .progress p { margin: 0; color: var(--color-text-secondary); }

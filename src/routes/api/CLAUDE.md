@@ -227,7 +227,8 @@ Les **pistes séparées** d'une prise (`api/recordings/[id]/stems`) suivent les 
 actif avec piste audio. `GET` rend un `StemsState` (`src/lib/stems.ts`) et ne lance rien. `POST` demande la séparation : `202`, `200` si
 elle est faite ou en route, `400` au-delà de 20 min. `DELETE` l'arrête ou efface les pistes. `GET .../stems/[stem]` (`vocals`, `drums`,
 `bass`, `other`) sert une piste par plages, toujours par Node, `?v=` pour un cache long, `?download` pour le fichier à son nom ; `404`
-tant qu'elle n'existe pas. Passer par `src/lib/server/recording-stems.ts`.
+tant qu'elle n'existe pas. `absent` nomme les pistes d'un instrument qui ne joue pas : à ne pas proposer, mais toujours servies, le lecteur
+les joue avec les autres. Passer par `src/lib/server/recording-stems.ts`.
 
 La **grille de référence** d'un morceau (`api/songs/[id]/grid`) est groupe-scopée. `GET` la rend (`SongReference`, `null` sans).
 `POST` (`{ recording_id, revision }`) y copie la grille enregistrée de cette prise, tout membre : `404` si elle n'en a pas ou est

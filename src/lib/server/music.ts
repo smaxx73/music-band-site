@@ -168,28 +168,39 @@ export function readHarmony(input: HarmonyInput, signal: AbortSignal, onStart: (
 	return task
 }
 
+type SeparationInput = {
+	path: string; out: Record<string, string>
+	/** Les pistes sont déjà là : dire seulement lesquelles ne portent rien, en quelques secondes. */
+	separated?: boolean
+}
+
 /**
- * Sépare une prise en pistes, à la demande d'un membre. Le plus lourd des calculs — quelques minutes,
- * et 2,6 Go de mémoire au plus haut : une séparation à la fois, dans sa propre file.
+ * Sépare une prise en pistes, à la demande d'un membre, et rend celles qui ne portent rien. Le plus
+ * lourd des calculs — quelques minutes, et 2,6 Go de mémoire au plus haut : une séparation à la fois, dans sa propre file.
  */
 export function separateStems(
-	input: { path: string; out: Record<string, string> },
+	input: SeparationInput,
 	signal: AbortSignal, onStart: () => Promise<void>, onProgress: (part: number) => void,
 	/** Le site passe avant. */
 	nice = 10
-): Promise<void> {
+): Promise<string[]> {
 	const task = separations.then(async () => {
 		signal.throwIfAborted()
 		await onStart()
-		await new Promise<void>((done, reject) => {
+		return new Promise<string[]>((done, reject) => {
 			const dir = resolve('scripts/music')
 			const worker = spawn('nice', ['-n', String(nice), join(dir, '.venv/bin/python'), join(dir, 'separate.py')], {
 				env: { PATH: process.env.PATH, OPENBLAS_NUM_THREADS: '1', OMP_NUM_THREADS: '1' },
 				stdio: ['pipe', 'pipe', 'pipe'], timeout: 45 * 60_000, signal
 			})
 			let errors = ''
+			let absent: string[] | null = null
 			worker.stderr.on('data', (chunk) => { errors = (errors + chunk).slice(-2000) })
 			createInterface({ input: worker.stdout }).on('line', (line) => {
+				if (line.startsWith('{')) {
+					absent = JSON.parse(line).absent
+					return
+				}
 				const part = Number(line)
 				if (Number.isFinite(part)) onProgress(part)
 			})
@@ -200,7 +211,7 @@ export function separateStems(
 				failure = error
 				if (worker.pid === undefined) reject(error)
 			})
-			worker.on('close', (code) => code === 0 && !failure ? done() : reject(failure ?? new Error(errors || `separate.py : ${code}`)))
+			worker.on('close', (code) => code === 0 && !failure && absent ? done(absent) : reject(failure ?? new Error(errors || `separate.py : ${code}`)))
 			worker.stdin.on('error', () => {}) // Le code de sortie en dira plus.
 			// Deux cœurs restent au site et aux autres analyses, et au-delà de quatre le gain est mince.
 			const threads = Math.max(1, Math.min(4, availableParallelism() - 2))

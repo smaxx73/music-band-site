@@ -6,7 +6,7 @@ import sql from './db'
 import { separateStems } from './music'
 import { sourceVersion, type AudioTake } from './recording-grids'
 import { audioPath, removeStemFiles, stemPath } from './storage'
-import { FRAME_BYTES, STEMS, type Stem, type StemsState } from '$lib/stems'
+import { FRAME_BYTES, isStem, STEMS, type Stem, type StemsState } from '$lib/stems'
 
 // Pistes séparées d'une prise : voix, batterie, basse, autres instruments. À la demande d'un membre,
 // une fois pour tout le groupe. Elles se recalculent : ni archive, ni sauvegarde n'en ont besoin.
@@ -30,24 +30,26 @@ type Row = {
 	requested_by: string | null
 	created_at: Date
 	finished_at: Date | null
+	absent: string[] | null
 }
 
-const NONE: StemsState = { state: 'none', progress: 0, error: null, requested_by: null, bytes: 0, version: 0 }
+const NONE: StemsState = { state: 'none', progress: 0, error: null, requested_by: null, bytes: 0, version: 0, absent: [] }
 
 export async function stemsState(take: AudioTake): Promise<StemsState> {
 	const [row] = await sql<Row[]>`
-		SELECT s.source_version, s.state, s.error, s.created_at, s.finished_at, u.display_name AS requested_by
+		SELECT s.source_version, s.state, s.error, s.created_at, s.finished_at, s.absent, u.display_name AS requested_by
 		FROM recording_stems s LEFT JOIN users u ON u.id = s.requested_by_user_id
 		WHERE s.recording_id = ${take.id}
 	`
 	if (!row || row.source_version !== sourceVersion(take)) return NONE
 	const job = jobs.get(take.id)
-	const common = { progress: job?.progress ?? 0, requested_by: row.requested_by, bytes: 0, version: 0 }
+	const common = { progress: job?.progress ?? 0, requested_by: row.requested_by, bytes: 0, version: 0, absent: [] }
 	if (row.state === 'done') {
 		// Une base recopiée sans ses pistes, un fichier effacé : elles se redemandent.
 		const sizes = await Promise.all(STEMS.map((stem) => stat(stemPath(take.id, stem)).then((file) => file.size, () => 0)))
 		const bytes = Math.min(...sizes)
-		return bytes ? { ...common, state: 'done', error: null, bytes, version: row.finished_at?.getTime() ?? 0 } : NONE
+		if (!bytes) return NONE
+		return { ...common, state: 'done', error: null, bytes, version: row.finished_at?.getTime() ?? 0, absent: (row.absent ?? []).filter(isStem) }
 	}
 	if (row.state !== 'failed' && !job) {
 		return { ...common, state: 'failed', error: 'La séparation a été interrompue. Relance-la.' }
@@ -71,7 +73,7 @@ export async function requestStems(take: AudioTake, userId: number | null, nice?
 			INSERT INTO recording_stems (recording_id, source_version, requested_by_user_id)
 			VALUES (${take.id}, ${version}, ${userId})
 			ON CONFLICT (recording_id) DO UPDATE SET source_version = EXCLUDED.source_version, state = 'queued', error = NULL,
-				requested_by_user_id = EXCLUDED.requested_by_user_id, created_at = now(), finished_at = NULL
+				requested_by_user_id = EXCLUDED.requested_by_user_id, created_at = now(), finished_at = NULL, absent = NULL
 		`
 	} catch (error) {
 		jobs.delete(take.id)
@@ -90,7 +92,7 @@ async function compute(id: number, version: string, job: Job, nice?: number) {
 	// plus ces pistes, et la file se libère pour les autres.
 	const stopIfGone = (row: unknown) => { if (!row) job.control.abort() }
 	try {
-		await separateStems({
+		const absent = await separateStems({
 			// Le son tel qu'on l'écoute, amélioré ou non : couper une piste ne doit pas changer les autres.
 			path: audioPath(id),
 			out: Object.fromEntries(STEMS.map((stem) => [stem, partPath(stem)]))
@@ -117,7 +119,7 @@ async function compute(id: number, version: string, job: Job, nice?: number) {
 				return
 			}
 			for (const stem of STEMS) await rename(partPath(stem), stemPath(id, stem))
-			await tx`UPDATE recording_stems SET state = 'done', error = NULL, finished_at = now() WHERE recording_id = ${id}`
+			await tx`UPDATE recording_stems SET state = 'done', error = NULL, absent = ${absent}, finished_at = now() WHERE recording_id = ${id}`
 		})
 	} catch (error) {
 		if (signal.aborted) return
@@ -146,4 +148,21 @@ export async function sweepStemParts(): Promise<void> {
 	const names = await readdir(audioDir())
 	await Promise.all(names.filter((name) => /^\d+\.stem-[a-z]+\.mp3\..+\.part$/.test(name))
 		.map((name) => unlink(join(audioDir(), name)).catch(() => {})))
+}
+
+/** Les prises séparées avant qu'on sache dire quelles pistes manquent. Rien n'est recalculé que cela. */
+export async function markAbsentStems(): Promise<void> {
+	const rows = await sql<{ id: number }[]>`
+		SELECT recording_id AS id FROM recording_stems WHERE state = 'done' AND absent IS NULL ORDER BY finished_at DESC
+	`
+	for (const { id } of rows) {
+		try {
+			const out = Object.fromEntries(STEMS.map((stem) => [stem, stemPath(id, stem)]))
+			const absent = await separateStems({ path: audioPath(id), out, separated: true }, new AbortController().signal, async () => {}, () => {})
+			// Redemandée entre-temps, elle repart sans fin ni mesure : c'est ce calcul-là qui dira.
+			await sql`UPDATE recording_stems SET absent = ${absent} WHERE recording_id = ${id} AND state = 'done' AND absent IS NULL`
+		} catch (error) {
+			console.error(`[stems] pistes absentes, prise ${id}`, error)
+		}
+	}
 }

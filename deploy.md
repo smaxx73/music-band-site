@@ -272,6 +272,7 @@ son empreinte), soit près de 300 Mo de plus (1,7 Go en tout).
 
 ```bash
 docker compose exec -T db psql -U band -d bandapp -v ON_ERROR_STOP=1 < migrations/077_recording_stems.sql
+docker compose exec -T db psql -U band -d bandapp -v ON_ERROR_STOP=1 < migrations/082_missing_stems.sql
 docker compose up --build -d app
 ```
 

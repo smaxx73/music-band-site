@@ -1,7 +1,8 @@
 """Sépare une prise en quatre pistes : batterie, basse, reste du groupe, voix.
 
 Entrée JSON : { path, out: { drums, bass, other, vocals }, threads }. Écrit sur la sortie standard
-la part faite, une ligne par bloc. Le modèle est HTDemucs (Meta), exporté sans ses transformées de
+la part faite, une ligne par bloc, puis { absent: [...] }, les pistes qui ne portent rien. Avec
+`separated`, les pistes existent déjà : seule cette dernière ligne est calculée. Le modèle est HTDemucs (Meta), exporté sans ses transformées de
 Fourier, faites ici. Tout passe au fil de l'eau : la mémoire ne dépend pas de la durée.
 """
 import json
@@ -20,6 +21,10 @@ WINDOW, HOP, BINS, FRAMES = 4096, 1024, 2048, 336
 EDGE = 1536
 SCALE = 64  # racine de WINDOW : la normalisation attendue
 STRIDE = SIZE * 3 // 4  # un quart de recouvrement, fondu
+# Une piste existe si on l'entend au moins HEARD_S secondes, à moins de FAINT dB du niveau moyen de la
+# prise. Sur 56 prises de quatre groupes : 0 à 4 secondes sans l'instrument, 30 et plus avec, et deux
+# passages courts entre les deux.
+FAINT, HEARD_S = 20, 10
 HANN = (.5 - .5 * np.cos(2 * np.pi * np.arange(WINDOW) / WINDOW)).astype('f')
 INDEX = np.arange(FRAMES)[:, None] * HOP + np.arange(WINDOW)
 SPAN = FRAMES * HOP + WINDOW
@@ -139,6 +144,28 @@ def separate(job, run, report=lambda part: None):
         closed(process)
 
 
+def powers(path):
+    """Puissance moyenne de chaque seconde."""
+    source, result = decode(path), []
+    while (block := take(source.stdout, RATE)).size:
+        result.append(np.square(block, dtype='d').mean())
+    closed(source)
+    return np.array(result)
+
+
+def absent(path, out):
+    """Les pistes d'un instrument qui ne joue pas : le modèle en rend toujours quatre, et n'y met alors
+    que des restes des autres."""
+    whole = powers(path)
+    floor = whole.mean() * 10 ** (-FAINT / 10)
+    # Une prise très courte n'a pas dix secondes à offrir.
+    enough = min(HEARD_S, len(whole) / 4)
+    missing = [stem for stem in STEMS if (powers(out[stem]) > floor).sum() < enough]
+    return missing if len(missing) < len(STEMS) else []
+
+
 if __name__ == '__main__':
     request = json.load(sys.stdin)
-    separate(request, network(request.get('threads') or 4), lambda part: print(f'{part:.3f}', flush=True))
+    if not request.get('separated'):
+        separate(request, network(request.get('threads') or 4), lambda part: print(f'{part:.3f}', flush=True))
+    print(json.dumps(dict(absent=absent(request['path'], request['out']))), flush=True)

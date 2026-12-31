@@ -52,6 +52,29 @@ class Test(unittest.TestCase):
                 self.assertTrue(all(data[i + 4] == 0 and data[i + 5] < 128 for i in range(0, len(data), 480)))
                 self.assertLess(abs(len(data) / 480 * .024 - 12), .1)
 
+    def test_tells_the_tracks_that_carry_nothing(self):
+        rng = np.random.default_rng(2)
+
+        def saved(name, *parts):
+            """Des bruits à la suite : (secondes, niveau)."""
+            sound = np.concatenate([rng.normal(0, level, (round(separate.RATE * s), 2)) for s, level in parts])
+            path = str(Path(folder) / name)
+            subprocess.run(('ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(separate.RATE), '-ac', '2', '-i', 'pipe:0',
+                            *separate.ENCODE, path), input=sound.astype('<f4').tobytes(), check=True)
+            return path
+
+        with tempfile.TemporaryDirectory() as folder:
+            mix = saved('mix', (60, .1))
+            out = dict(other=saved('other', (60, .1)),
+                       vocals=saved('vocals', (45, 0), (15, .05)),       # n'entre qu'à la fin, mais chante
+                       drums=saved('drums', (57, .001), (3, .05)),       # trois coups sur la caisse d'une guitare
+                       bass=saved('bass', (60, 0)))
+            self.assertEqual(separate.absent(mix, out), ['drums', 'bass'])
+            # Une prise de quelques secondes garde ses pistes ; une prise muette aussi.
+            short = saved('short', (6, .1))
+            self.assertEqual(separate.absent(short, {stem: short for stem in separate.STEMS}), [])
+            self.assertEqual(separate.absent(out['bass'], {stem: out['bass'] for stem in separate.STEMS}), [])
+
 
 class Pipe:
     def __init__(self, x):

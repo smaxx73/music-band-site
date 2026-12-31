@@ -3775,6 +3775,16 @@ Couper la basse pour jouer la sienne, écouter la voix seule, vérifier ce que f
   des trames de taille fixe, décodables seules (`src/lib/stems.ts`). Changer cet encodage oblige à refaire toutes les pistes
 - **Séparées du son tel qu'on l'écoute** au moment de la demande, amélioré ou non. Améliorer le son ensuite ne les refait pas : les
   effacer et les redemander
+- **Un instrument qui ne joue pas n'a pas de piste** (`recording_stems.absent`, migration 082). Le modèle en rend toujours quatre : sans
+  batteur ou sans bassiste, il n'y met que des restes. L'écran n'en propose pas le réglage et le dit (« Pas de batterie ni de basse
+  dans cette prise ») ; sans l'une ni l'autre, « Autres instruments » devient « Instruments »
+  - **Présent** : entendu 10 secondes au moins, à moins de 20 dB sous le niveau moyen de la prise (`absent`, `separate.py`). Compté en
+    secondes et non en moyenne, pour garder une voix qui n'entre qu'à la fin. Mesuré sur 56 prises : les 20 de Brume sortent sans
+    batterie ni basse, les 9 de L'Air de Réan sans batterie, et aucune batterie de The Lambda n'est perdue (−12 dB et plus avec un batteur, −25 dB et moins sans)
+  - **Rien ne se perd** : la piste absente suit les autres instruments, volume et coupure compris (`gainsOf`, `src/lib/stems.ts`). Son fichier
+    reste, l'analyse de la prise s'en sert. Un instrument joué quelques secondes seulement s'entend donc là
+  - Les prises séparées avant sont mesurées au démarrage de l'application, quelques secondes chacune (`markAbsentStems`)
+  - **Limite** : un jeu percussif peut passer pour une batterie. Une piste de trop reste alors proposée
 - **Pas parfait** : un peu d'une piste reste dans une autre, et un instrument rare part où il peut. L'écran le dit
 - Les fichiers (`{id}.stem-….mp3`, 4,8 Mo par minute de musique en tout) comptent dans le volume du groupe et partent avec la prise. Un recadrage défait les
   efface. Ni la sauvegarde de la prod, ni l'archive JSON d'un groupe ne les emportent

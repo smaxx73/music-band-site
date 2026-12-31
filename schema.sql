@@ -410,7 +410,9 @@ CREATE TABLE recording_stems (
     error                TEXT,                   -- ce qui se dit au membre
     requested_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
     created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
-    finished_at          TIMESTAMPTZ             -- sert aussi de version dans l'URL, pour le cache
+    finished_at          TIMESTAMPTZ,            -- sert aussi de version dans l'URL, pour le cache
+    absent               TEXT[]                  -- pistes qui ne portent rien, faute de batteur par exemple
+                                                 -- (migration 082) ; NULL : pas encore mesuré
 );
 
 -- Analyses lancées par un admin, ou par l'admin d'un groupe sur ses prises (migration 081) : sur des prises, des morceaux ou des groupes, maintenant ou à
