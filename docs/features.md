@@ -1524,6 +1524,9 @@ une feuille qui ne l'est pas (`/songs/[id]/partition?modifier&grille`) : des par
   voit donc aussitôt ici
 - **Toute prise audio du morceau** se choisit en tête ; en changer garde l'endroit du morceau. D'office : celle demandée (`?prise=`),
   sinon la prise de référence, sinon la plus récente dont la grille est connue, sinon aucune
+- **Avec ou sans prise, l'écran retient le dernier choix de cet appareil** (`alone`, `src/lib/sheet-prefs.ts`) pour tous les morceaux : la tablette
+  de répétition s'ouvre au tempo, l'ordinateur de la maison avec une prise. Une adresse qui nomme une prise l'emporte, sans changer ce choix ;
+  « Corriger » s'ouvre toujours avec une prise, et en changer là, pour comparer, ne le change pas non plus
 - **Prise sans grille** : « Caler cette prise » lance son analyse. **Trop différente de la feuille** (sous 62 % de ressemblance) : l'écran
   le dit et ne suit pas. **Jouée dans un autre ton** : les accords s'écrivent dans le sien. Une section qu'elle ne joue pas est grisée, comme un passage
   où rien ne bat assez nettement pour la suivre (`loose`) : l'écran dit lequel des deux. Ces temps-là ne s'estiment pas, l'essai donnait souvent deux
@@ -1547,8 +1550,10 @@ une feuille qui ne l'est pas (`/songs/[id]/partition?modifier&grille`) : des par
 
 - **« Affichage »** : tout, paroles, accords ou grille ; sept tailles de texte, de ×1 à ×3 (`-` / `+`) ; **schémas** de guitare ou de clavier,
   l'accord en cours et les suivants (position classique si la feuille n'en dessine pas) ; colonnes ; ton, par-dessus celui de la prise ;
-  thème sombre, qui suit le système tant qu'on ne l'a pas choisi ; plein écran, si le navigateur le permet. Gardé dans le
+  thème sombre, qui suit le système tant qu'on ne l'a pas choisi. Gardé dans le
   navigateur pour tous les morceaux (`src/lib/sheet-prefs.ts`), sauf le ton
+- **« Plein écran »** est en haut à droite, toujours visible, ou touche `F`. Il n'y est pas si le navigateur ne le permet pas, comme
+  sur iPhone ; et il ne s'ouvre pas d'office
 - **En grille**, la mesure en cours est allumée, avec une prise ou au tempo ; toucher une mesure la joue. En correction, ce sont les
   accords qui se touchent ; tenu sur plusieurs mesures, un accord se corrige en entier, et la fenêtre dit lesquelles
 - **En colonnes**, la feuille se lit de gauche à droite : chacune a la hauteur de l'écran, N tiennent exactement. La colonne où l'on joue

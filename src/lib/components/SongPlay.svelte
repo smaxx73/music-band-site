@@ -78,7 +78,9 @@
 
 	// --- La prise ---
 
-	const take = $derived(practice?.current ?? null)
+	/** Cet appareil joue sans prise, tant que l'adresse n'en demande pas une. */
+	let alone = $state(false)
+	const take = $derived(alone && !page.url.searchParams.has('prise') ? null : practice?.current ?? null)
 	const timing = $derived(practice?.timing && practice.timing.match >= FOLLOWS ? practice.timing : null)
 	/** Sans prise, c'est le tempo du morceau qui mène la feuille. */
 	const free = $derived(measured && !take)
@@ -133,6 +135,8 @@
 	}
 
 	onMount(() => {
+		// Avant tout le reste : sans prise, le lecteur partagé n'a rien à charger.
+		alone = readSheetPrefs().alone ?? false
 		player.attachView()
 		if (!player.track && track) {
 			player.load(track)
@@ -277,6 +281,8 @@
 
 	/** 0 : sans prise. */
 	async function pick(id: number) {
+		// En correction, on passe d'une prise à l'autre pour comparer : cela ne dit pas comment on joue ici.
+		if (!fixing) saveSheetPrefs({ alone: !id })
 		const [was, on] = [beat, playing && !clip]
 		stopClip()
 		if (on) pause()
@@ -591,7 +597,7 @@
 	})) : []))
 	const skipped = $derived(new Set(grid?.parts.filter((_, i) => !isPlayed(i)).map((part) => part.id)))
 	onMount(() => {
-		const { speed, ...saved } = readSheetPrefs()
+		const { speed, alone: _, ...saved } = readSheetPrefs()
 		// Au pupitre on lit de loin ; un téléphone, on le tient. Une feuille blanche éblouit dans une salle sombre.
 		Object.assign(prefs, { scale: innerWidth > 640 ? 1 : 0, dark: matchMedia('(prefers-color-scheme: dark)').matches }, saved)
 		if (speed !== undefined) scroll.speed = speed
@@ -680,6 +686,7 @@
 			else quit()
 		} else if (event.key === '+' || event.key === '=') zoom(1)
 		else if (event.key === '-') zoom(-1)
+		else if (event.key.toLowerCase() === 'f') { if (canFill && !event.repeat) fill() }
 		else if (shifting && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
 			event.preventDefault()
 			setShift(shifting.by + (forward ? 1 : -1))
@@ -734,6 +741,7 @@
 				{/if}
 			</div>
 			{#if measured}<button class="control fixer" aria-pressed={fixing} aria-label={left ? `Corriger, ${left} accord${left > 1 ? 's' : ''} à choisir` : undefined} onclick={() => { if (fixing) stopFixing(); else { fixing = true; done = trouble = null } }}><Icon name="pencil" /> Corriger{#if left}<span class="left">{left}</span>{/if}</button>{/if}
+			{#if canFill}<button class="control fixer" aria-pressed={filled} onclick={fill} aria-label="Plein écran" title="Plein écran (F)"><Icon name="fullscreen" /> <span class="wide">Plein écran</span></button>{/if}
 		</div>
 	</header>
 
@@ -886,7 +894,6 @@
 						<select class="control" value={prefs.columns} onchange={(event) => columns(Number(event.currentTarget.value))} aria-label="Colonnes">{#each { length: MAX_COLUMNS } as _, k}<option value={k + 1}>{k + 1} colonne{k ? 's' : ''}</option>{/each}</select>
 						<select class="control" bind:value={transposed} aria-label="Transposer">{#each { length: 11 } as _, k}{@const by = k - 5}<option value={by}>{by ? `Transposer ${by > 0 ? '+' : '−'}${Math.abs(by)}` : 'Ton d’origine'}</option>{/each}</select>
 						<button class="control" aria-pressed={prefs.dark} onclick={() => set({ dark: !prefs.dark })}>Sombre</button>
-						{#if canFill}<button class="control" aria-pressed={filled} onclick={fill}><Icon name="fullscreen" /> Plein écran</button>{/if}
 					</div>
 				{/if}
 			</div>

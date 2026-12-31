@@ -14,6 +14,8 @@ export type SheetPrefs = {
 	speed: number
 	dark: boolean
 	instrument: Instrument | ''
+	/** « Jouer » s'ouvre sans prise : la tablette de répétition, à la différence de l'ordinateur de la maison. */
+	alone: boolean
 }
 
 export const SHEET_SCALES = [1, 1.25, 1.5, 1.75, 2, 2.5, 3]
@@ -26,7 +28,7 @@ const stored = (): Record<string, unknown> => {
 
 /** Ce qui a été choisi, et se lit encore. */
 export function readSheetPrefs(): Partial<SheetPrefs> {
-	const { view, columns, scale, speed, dark, instrument } = stored()
+	const { view, columns, scale, speed, dark, instrument, alone } = stored()
 	const within = (value: unknown, min: number, max: number) => typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : undefined
 	const prefs: Partial<SheetPrefs> = {
 		view: view === 'all' || view === 'lyrics' || view === 'chords' || view === 'grid' ? view : undefined,
@@ -34,7 +36,8 @@ export function readSheetPrefs(): Partial<SheetPrefs> {
 		scale: within(scale, 0, SHEET_SCALES.length - 1),
 		speed: within(speed, 0, 7),
 		dark: typeof dark === 'boolean' ? dark : undefined,
-		instrument: instrument === '' || instrument === 'guitar' || instrument === 'keyboard' ? instrument : undefined
+		instrument: instrument === '' || instrument === 'guitar' || instrument === 'keyboard' ? instrument : undefined,
+		alone: typeof alone === 'boolean' ? alone : undefined
 	}
 	return Object.fromEntries(Object.entries(prefs).filter(([, value]) => value !== undefined))
 }
