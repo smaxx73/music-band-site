@@ -74,7 +74,9 @@ export function reviewCard(r: YearReview, format: CardFormat, named: boolean, lo
 
 /** Un SVG prêt à être dessiné. */
 export async function loadSvg(svg: string, width: number, height: number): Promise<HTMLImageElement> {
-	const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+	// Sans dimensions écrites dans le fichier, un navigateur peut lui en supposer (300 × 150) et l'aplatir en le dessinant.
+	const sized = /<svg[^>]*\swidth=/.test(svg) ? svg : svg.replace('<svg ', `<svg width="${width}" height="${height}" `)
+	const url = URL.createObjectURL(new Blob([sized], { type: 'image/svg+xml' }))
 	try {
 		return await loadImage(new Image(width, height), url)
 	} finally {

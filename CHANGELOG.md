@@ -15,6 +15,12 @@ version dépend de l’impact sur les usages, les données et le déploiement.
 
 Chaque version indique les migrations à appliquer lors de la mise à jour (voir `deploy.md`).
 
+## [Non publié]
+
+Pas de migration. Reconstruire l'image de l'application.
+
+- **Le logo n'est plus écrasé dans la vidéo du bilan** — il l'était sur certains téléphones.
+
 ## [4.6.2] — 2027-01-01
 
 Pas de migration. Reconstruire l'image de l'application.
