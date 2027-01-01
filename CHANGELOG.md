@@ -17,6 +17,8 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+## [4.6.0] — 2027-01-01
+
 Pas de migration. Reconstruire l'image de l'application.
 
 - **Ton année 2026 en musique** — tes dates, tes groupes, ton morceau de l'année, tes concerts et vos photos, en quelques scènes animées avec un extrait de chaque groupe. À regarder depuis le fil ou « Mon bilan 2026 », et à partager en image ou en courte vidéo, sans son ni nom de membre, et sans photo à moins de le choisir.
