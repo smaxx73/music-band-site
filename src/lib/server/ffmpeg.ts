@@ -397,7 +397,7 @@ export function extractSegment(
  * Un calcul que personne n'attend (mesure d'avance) passe derrière tout le reste : le
  * système ne lui donne que le processeur que les requêtes laissent libre.
  */
-function lowerPriority(ff: ChildProcess) {
+export function lowerPriority(ff: ChildProcess) {
 	if (ff.pid === undefined) return
 	try {
 		setPriority(ff.pid, 19)

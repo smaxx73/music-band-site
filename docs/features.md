@@ -3444,8 +3444,11 @@ L'année d'un membre en une dizaine de scènes animées, qu'il fait avancer et p
     et l'écran le rappelle : d'autres membres y figurent. Jamais les photos de concert telles quelles
   - **La vidéo est redessinée pour sortir**, ce n'est pas le film : ni photo telle quelle, ni pochette, et aucun son, les extraits de reprises n'ayant pas à
     quitter le groupe. On ajoute sa musique dans l'application où l'on publie. Sans les noms, les scènes des groupes et du morceau sautent
-  - Un MP4 (H.264, 30 images par seconde), encodé par l'appareil (WebCodecs) et rangé par `src/lib/mp4.ts` (testé), sans dépendance. Elle ne se
-    propose pas là où le navigateur ne sait pas l'encoder
+  - Un MP4 (H.264, 30 images par seconde), encodé par l'appareil (WebCodecs) et rangé par `src/lib/mp4.ts` (testé), sans dépendance. 1080 × 1920,
+    sinon 720 × 1280, que les encodeurs de téléphone acceptent plus souvent
+  - **Navigateur sans encodeur** (Firefox sur Android) : il dessine quand même les images et les envoie au serveur, une vingtaine de
+    mégaoctets, qui en fait un MP4 720 × 1280 (`src/lib/frame-pack.ts`, testé ; `src/lib/server/review-video.ts`). Rien n'en est gardé :
+    images et vidéo s'effacent aussitôt. Une conversion à la fois, en priorité basse, 12 par heure et par membre
 - **Annoncé par un bandeau** en janvier (`bilan-2026`, voir « Annonces »), qui s'en va dès que le bilan est ouvert, d'où qu'on y vienne.
   Ensuite, « Mon bilan 2026 » dans « Moi » et « Plus »
 - **Une carte signée BandStash dans le fil** de chaque groupe (`REVIEW_CARDS`, `src/lib/year-review.ts`), dans « Tout » et « Nouveautés » :

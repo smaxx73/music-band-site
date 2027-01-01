@@ -42,11 +42,18 @@ export function twoInks(rgba: Uint8ClampedArray, width: number, height: number, 
 	return out
 }
 
+/** Attend l'image. Pas `decode()` : à plusieurs à la fois, Chromium le laisse parfois sans réponse. */
+export function loadImage(image: HTMLImageElement, url: string): Promise<HTMLImageElement> {
+	return new Promise((resolve, reject) => {
+		image.onload = () => resolve(image)
+		image.onerror = () => reject(new Error('image illisible'))
+		image.src = url
+	})
+}
+
 /** La photo recolorée, recadrée au centre. */
 export async function inkCanvas(url: string, width: number, height: number, inks: [string, string], cell: number): Promise<HTMLCanvasElement> {
-	const image = new Image()
-	image.src = url
-	await image.decode()
+	const image = await loadImage(new Image(), url)
 	const canvas = document.createElement('canvas')
 	canvas.width = width
 	canvas.height = height

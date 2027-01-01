@@ -81,9 +81,10 @@ src/
 │   │   ├── addresses.ts   # Base Adresse Nationale : recherche d'une adresse pour un lieu
 │   │   ├── images.ts      # images déposées : format lu dans les octets, taille de requête
 │   │   ├── deezer.ts      # catalogue Deezer : recherche d'une reprise, détail, pochette d'album
+│   │   ├── review-video.ts # vidéo du bilan assemblée par ffmpeg, pour un navigateur sans encodeur (envoi : src/lib/frame-pack.ts)
 │   │   ├── year-review.ts # bilan de l'année d'un membre, tous groupes réunis : chiffres, photos, extraits (scènes et phrases :
 │   │   │                  #   src/lib/year-review.ts ; image et vidéo à partager : src/lib/year-review-image.ts,
-│   │   │                  #   src/lib/year-review-video.ts, rangée en MP4 par src/lib/mp4.ts ; photos en deux encres :
+│   │   │                  #   src/lib/year-review-video.ts, rangée en MP4 par src/lib/mp4.ts ou, faute d'encodeur, par review-video.ts ; photos en deux encres :
 │   │   │                  #   src/lib/two-inks.ts)
 │   │   ├── announcements.ts # annonces en bandeau : liste déclarée dans le code, condition par
 │   │   │                  #   compte, la prochaine à montrer, fermeture (par compte)

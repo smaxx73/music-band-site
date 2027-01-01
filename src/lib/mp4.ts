@@ -36,6 +36,35 @@ function colorBox(color?: Color): Uint8Array {
 	return codes.every(Boolean) ? box('colr', ascii('nclx'), u16(...codes), new Uint8Array([color?.fullRange ? 128 : 0])) : zeros(0)
 }
 
+/**
+ * Les réglages du flux, pris dans la première image quand elle les porte, et non dans la description de l'encodeur : celle de
+ * Firefox répète leur premier octet, ce qu'un lecteur strict refuse. Ils sortent alors des images, où ce format n'en veut pas.
+ */
+export function tidyAvc(samples: Mp4Sample[], description: Uint8Array): { samples: Mp4Sample[]; avcc: Uint8Array } {
+	const split = (data: Uint8Array) => {
+		const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+		const units: Uint8Array[] = []
+		for (let at = 0; at + 4 < data.length;) {
+			const size = view.getUint32(at)
+			if (size === 0 || at + 4 + size > data.length) return null
+			units.push(data.subarray(at + 4, at + 4 + size))
+			at += 4 + size
+		}
+		return units
+	}
+	const kind = (unit: Uint8Array) => unit[0] & 31
+	const first = samples.length ? split(samples[0].data) : null
+	const sps = first?.find((u) => kind(u) === 7), pps = first?.find((u) => kind(u) === 8)
+	if (!sps || !pps) return { samples, avcc: description }
+	const avcc = join([new Uint8Array([1, sps[1], sps[2], sps[3], 0xff, 0xe1]), u16(sps.length), sps, new Uint8Array([1]), u16(pps.length), pps])
+	const bare = samples.map((s) => {
+		const units = s.key ? split(s.data) : null
+		if (!units) return s
+		return { key: s.key, data: join(units.filter((u) => kind(u) !== 7 && kind(u) !== 8).flatMap((u) => [u32(u.length), u])) }
+	})
+	return { samples: bare, avcc }
+}
+
 /** `avcc` : la description du flux que rend l'encodeur, réglé sur le format « avc ». */
 export function muxMp4({ samples, avcc, color, width, height, fps }: { samples: Mp4Sample[]; avcc: Uint8Array; color?: Color; width: number; height: number; fps: number }): Uint8Array<ArrayBuffer> {
 	const scale = fps * TICKS

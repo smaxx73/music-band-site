@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { muxMp4 } from '../src/lib/mp4.ts'
+import { muxMp4, tidyAvc } from '../src/lib/mp4.ts'
 
 /** Les boîtes d'un niveau : type → contenu. */
 function boxes(bytes, from = 0) {
@@ -38,3 +38,20 @@ for (const count of [7, 60, 75]) {
 		assert.equal(n, count)
 	})
 }
+
+const unit = (...bytes) => [0, 0, 0, bytes.length, ...bytes]
+
+test('les réglages portés par la première image remplacent une description fautive', () => {
+	const sps = [0x67, 0x42, 0xc0, 0x28, 9], pps = [0x68, 7], picture = [0x65, 1, 2]
+	const samples = [{ data: new Uint8Array([...unit(...sps), ...unit(...pps), ...unit(...picture)]), key: true }, { data: new Uint8Array(unit(0x41, 5)), key: false }]
+	const tidy = tidyAvc(samples, new Uint8Array([1, 0x42, 0xc0, 0x28, 3, 1, 0, 6, 0x67, ...sps]))
+	assert.deepEqual([...tidy.avcc], [1, 0x42, 0xc0, 0x28, 0xff, 0xe1, 0, 5, ...sps, 1, 0, 2, ...pps])
+	assert.deepEqual([...tidy.samples[0].data], unit(...picture))
+	assert.equal(tidy.samples[1], samples[1])
+})
+
+test('sans réglages dans les images, la description de l’encodeur reste', () => {
+	const samples = [{ data: new Uint8Array(unit(0x65, 1)), key: true }], description = new Uint8Array([1, 66])
+	assert.equal(tidyAvc(samples, description).avcc, description)
+	assert.equal(tidyAvc(samples, description).samples, samples)
+})

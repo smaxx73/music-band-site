@@ -110,6 +110,7 @@ api/users/[id]/avatar/+server.ts
 api/year-review/photos/[sessionId]/+server.ts
 api/year-review/covers/[songId]/+server.ts
 api/year-review/extracts/[groupId]/+server.ts
+api/year-review/video/+server.ts
 ```
 
 ## Auth
@@ -305,6 +306,9 @@ Le **bilan de l'année** (`api/year-review/`) n'est pas groupe-scopé non plus :
 l'appartenance au groupe de la ressource qui vaut droit (`404` sinon). `GET .../photos/[sessionId]` (`?size=strip` pour une bande légère),
 `.../covers/[songId]` et `.../extracts/[groupId]?annee=`, l'extrait retenu pour ce groupe. Lecture seule. Passer par
 `src/lib/server/year-review.ts`.
+`POST .../video` assemble en MP4 les images dessinées par un navigateur qui ne sait pas encoder (`application/octet-stream`, format de
+`src/lib/frame-pack.ts`, 80 Mo et 900 images au plus) et rend le fichier, sans rien garder : `413` trop lourd, `422` illisible, `429` au-delà de
+12 par heure, `503` si trop attendent. Passer par `src/lib/server/review-video.ts`.
 
 Les **lieux** (`api/places/`) sont groupe-scopés. Le lieu d'une session ou d'un événement
 reste un texte (`location`) : l'étiquette d'un lieu du groupe (`group_places`, comparée sans

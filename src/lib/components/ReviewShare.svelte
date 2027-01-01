@@ -5,7 +5,7 @@
 	import Icon from '$lib/components/Icon.svelte'
 	import Modal from '$lib/components/Modal.svelte'
 	import { CARD_SIZES, renderCard, reviewCard, type CardFormat } from '$lib/year-review-image'
-	import { renderVideo, videoConfig } from '$lib/year-review-video'
+	import { ServerRefusal, renderVideo } from '$lib/year-review-video'
 	import { reviewScenes, type YearReview } from '$lib/year-review'
 
 	let { review, onClose }: { review: YearReview; onClose: () => void } = $props()
@@ -19,13 +19,10 @@
 	let card = $state<{ file: File; url: string } | null>(null)
 	let error = $state<string | null>(null)
 	let logo: Promise<string> | null = null
-	/** Ce que ce navigateur sait encoder ; `null` : pas de vidéo. */
-	let encoding = $state.raw<VideoEncoderConfig | null>(null)
 	let progress = $state(0)
 	let still = $state(false)
 	onMount(() => {
 		still = matchMedia('(prefers-reduced-motion: reduce)').matches
-		void videoConfig().then((found) => (encoding = found))
 	})
 
 	$effect(() => {
@@ -36,17 +33,17 @@
 		logo ??= fetch('/brand/bandstash-inverse.svg').then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.text() })
 		logo
 			.then((mark) => wanted === 'video'
-				? renderVideo(review, { named: withNames, photos: withPhotos }, mark, untrack(() => encoding!), stop.signal, (done) => (progress = done))
+				? renderVideo(review, { named: withNames, photos: withPhotos }, mark, stop.signal, (done) => (progress = done))
 				: renderCard(reviewCard(review, wanted, withNames, mark), wanted))
 			.then((blob) => {
 				if (stop.signal.aborted) return
 				url = URL.createObjectURL(blob)
 				card = { file: new File([blob], `bandstash-bilan-${review.year}.${wanted === 'video' ? 'mp4' : 'png'}`, { type: blob.type }), url }
 			})
-			.catch(() => {
+			.catch((err: unknown) => {
 				if (stop.signal.aborted) return
 				logo = null
-				error = wanted === 'video' ? 'La vidéo n’a pas pu être préparée sur cet appareil. L’image, elle, reste possible.' : 'L’image n’a pas pu être préparée. Ferme cette fenêtre et réessaie.'
+				error = err instanceof ServerRefusal ? err.message : wanted === 'video' ? 'La vidéo n’a pas pu être préparée. L’image, elle, reste possible.' : 'L’image n’a pas pu être préparée. Ferme cette fenêtre et réessaie.'
 			})
 		return () => { stop.abort(); if (url) URL.revokeObjectURL(url) }
 	})
@@ -72,14 +69,14 @@
 		<div class="preview" style:aspect-ratio="{size.width} / {size.height}">
 			{#if card && card.file.type === 'video/mp4'}<!-- svelte-ignore a11y_media_has_caption : muette --><video src={card.url} autoplay={!still} muted loop playsinline controls aria-label="Aperçu de la vidéo"></video>
 			{:else if card}<img src={card.url} alt="Aperçu de ce qui sera partagé" />
-			{:else if !error}<p class="loading" role="status"><span class="spinner"></span> {video ? `Préparation… ${Math.round(progress * 100)} %` : 'Préparation…'}</p>{/if}
+			{:else if !error}<p class="loading" role="status"><span class="spinner"></span> {!video ? 'Préparation…' : progress < 1 ? `Préparation… ${Math.round(progress * 100)} %` : 'BandStash assemble la vidéo…'}</p>{/if}
 		</div>
 		<div class="options">
 			<fieldset>
 				<legend>Format</legend>
 				<label><input type="radio" bind:group={format} value="story" /> Story</label>
 				<label><input type="radio" bind:group={format} value="post" /> Publication</label>
-				{#if encoding}<label><input type="radio" bind:group={format} value="video" /> Vidéo</label>{/if}
+				<label><input type="radio" bind:group={format} value="video" /> Vidéo</label>
 			</fieldset>
 			<label><input type="checkbox" bind:checked={named} /> Nommer {review.groups.length > 1 ? 'mes groupes' : 'mon groupe'}{review.song ? ' et mon morceau de l’année' : ''}</label>
 			{#if video && hasPhotos}

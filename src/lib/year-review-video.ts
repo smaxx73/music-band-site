@@ -1,34 +1,36 @@
-// Le bilan en vidéo verticale, à publier : dessinée et encodée dans le navigateur, sans passer par le serveur. Elle quitte
+// Le bilan en vidéo verticale, à publier : dessinée dans le navigateur, et encodée par lui s'il sait le faire,
+// sinon par le serveur, qui n'en garde rien. Elle quitte
 // BandStash, aux mêmes conditions que l'image : ni nom d'une personne, ni commentaire, et de photos que si le membre les
 // demande, en deux encres dans les chiffres de l'année. Aucun son : un extrait de
 // reprise n'a pas à sortir du groupe, et les réseaux proposent leur propre musique.
-import { muxMp4, type Mp4Sample } from './mp4'
+import { frameHeader } from './frame-pack'
+import { muxMp4, tidyAvc, type Mp4Sample } from './mp4'
 import { inkCanvas } from './two-inks'
 import { formatDurationLong } from './types'
 import { BANDS, DIGITS, SPINES, TYPE_COLORS, WAVE, fillDigits, groupsTitle, inkAt, playedText, plural, reviewScenes, typeCounts, vinyls, type YearReview } from './year-review'
 import { loadSvg, reviewCard } from './year-review-image'
 
-export const VIDEO = { width: 1080, height: 1920, fps: 30 }
-const { width: W, height: H, fps: FPS } = VIDEO
-// Le profil simple d'abord : ses images sortent dans l'ordre où on les lit, et tout appareil le connaît.
-const CODECS = ['avc1.42E028', 'avc1.4D0028']
+/** Tout se dessine dans ce cadre, quelle que soit la taille encodée. */
+const W = 1080, H = 1920, FPS = 30
+// Par préférence. 720 × 1280 : des encodeurs de téléphone refusent une largeur qui n'est pas un multiple de 16, ou une image
+// plus haute que 1088. Le profil simple d'abord : ses images sortent dans l'ordre où on les lit, et tout appareil le connaît.
+const TRIES: [codec: string, width: number, height: number][] = [
+	['avc1.42E028', 1080, 1920], ['avc1.4D0028', 1080, 1920], ['avc1.42E01F', 720, 1280], ['avc1.42001F', 720, 1280], ['avc1.4D001F', 720, 1280], ['avc1.64001F', 720, 1280]
+]
 const FONT = 'system-ui, -apple-system, Roboto, Arial, sans-serif'
 const CREAM = '#FFF6EA', PLUM = '#351E38'
 
 type Ctx = CanvasRenderingContext2D
 type Scene = { seconds: number; draw: (c: Ctx, t: number) => void }
 
-const config = (codec: string): VideoEncoderConfig =>
-	({ codec, width: W, height: H, framerate: FPS, bitrate: 6_000_000, latencyMode: 'realtime', avc: { format: 'avc' } })
-
-/** Le réglage que ce navigateur sait encoder, ou `null`. */
-export async function videoConfig(): Promise<VideoEncoderConfig | null> {
-	if (typeof VideoEncoder === 'undefined') return null
-	for (const codec of CODECS) {
-		const answer = await VideoEncoder.isConfigSupported(config(codec)).catch(() => null)
-		if (answer?.supported) return config(codec)
-	}
-	return null
+/** Les réglages que ce navigateur dit savoir encoder, du meilleur au plus modeste. */
+async function videoConfigs(): Promise<VideoEncoderConfig[]> {
+	if (typeof VideoEncoder === 'undefined') return []
+	const all = TRIES.map(([codec, width, height]): VideoEncoderConfig => (
+		{ codec, width, height, framerate: FPS, bitrate: width === W ? 6_000_000 : 3_500_000, latencyMode: 'realtime', avc: { format: 'avc' } }
+	))
+	const answers = await Promise.all(all.map((config) => VideoEncoder.isConfigSupported(config).catch(() => null)))
+	return all.filter((_, i) => answers[i]?.supported)
 }
 
 // ─── Dessin
@@ -105,12 +107,12 @@ const DIGIT_SCALE = 1.82
 /** Une bande par photo, à la taille où elle se dessine : la trame ne supporte pas d'être redimensionnée. */
 type Band = { color: string; photo: HTMLCanvasElement | null }
 
-async function photoBands(r: YearReview, signal: AbortSignal): Promise<Band[][]> {
+async function photoBands(r: YearReview, scale: number, signal: AbortSignal): Promise<Band[][]> {
 	return Promise.all(fillDigits(String(r.year), r.photos).map((photos, k) => Promise.all(photos.map(async (photo, row) => {
 		const inks = inkAt(k, row)
-		const width = Math.round(DIGITS.width * DIGIT_SCALE), height = Math.ceil((DIGITS.height * DIGIT_SCALE) / photos.length) + 1
+		const width = Math.round(DIGITS.width * DIGIT_SCALE * scale), height = Math.ceil((DIGITS.height * DIGIT_SCALE * scale) / photos.length) + 1
 		// Une photo illisible laisse sa bande unie.
-		const made = await inkCanvas(`${photo.url}&size=strip`, width, height, inks, 6).catch(() => null)
+		const made = await inkCanvas(`${photo.url}&size=strip`, width, height, inks, 6 * scale).catch(() => null)
 		signal.throwIfAborted()
 		return { color: inks[1], photo: made }
 	}))))
@@ -245,7 +247,7 @@ function scenes(r: YearReview, named: boolean, bands: Band[][] | null, mark: Can
 						const x = Math.round((1 - p) * wide * 1.2) * ((row + k) % 2 ? -1 : 1), y = (row * tall) / rows.length
 						c.fillStyle = band.color
 						c.fillRect(x, y, wide + 1, tall / rows.length + 1)
-						if (band.photo) c.drawImage(band.photo, x, Math.round(y))
+						if (band.photo) c.drawImage(band.photo, x, Math.round(y), wide + 1, tall / rows.length + 1)
 					})
 					c.restore()
 				})
@@ -265,17 +267,72 @@ function scenes(r: YearReview, named: boolean, bands: Band[][] | null, mark: Can
 
 // ─── Encodage
 
+type Choice = { named: boolean; photos: boolean }
+
 /** Le fichier à partager. `onProgress` reçoit la part faite, de 0 à 1 ; `signal` arrête tout. */
-export async function renderVideo(r: YearReview, { named, photos }: { named: boolean; photos: boolean }, logo: string, encoding: VideoEncoderConfig, signal: AbortSignal, onProgress: (done: number) => void): Promise<Blob> {
+export async function renderVideo(r: YearReview, choice: Choice, logo: string, signal: AbortSignal, onProgress: (done: number) => void): Promise<Blob> {
+	// Un encodeur peut promettre, puis échouer à l'usage : on passe alors au réglage suivant, et pour finir au serveur.
+	for (const config of await videoConfigs()) {
+		try {
+			return await encode(r, choice, logo, config, signal, onProgress)
+		} catch {
+			signal.throwIfAborted()
+		}
+	}
+	return assembleOnServer(r, choice, logo, signal, onProgress)
+}
+
+/** La pellicule : `draw(i)` dessine l'image `i` sur `canvas`. */
+async function prepare(r: YearReview, { named, photos }: Choice, logo: string, width: number, height: number, signal: AbortSignal) {
 	const withPhotos = photos && reviewScenes(r).includes('album')
-	const [bands, mark, card] = await Promise.all([withPhotos ? photoBands(r, signal) : null, loadSvg(logo, 840, 94), loadSvg(reviewCard(r, 'story', named, logo), W, H)])
+	const [bands, mark, card] = await Promise.all([withPhotos ? photoBands(r, width / W, signal) : null, loadSvg(logo, 840, 94), loadSvg(reviewCard(r, 'story', named, logo), W, H)])
 	const film = scenes(r, named, bands, mark, card)
-	const total = Math.round(film.reduce((n, s) => n + s.seconds, 0) * FPS)
 	const canvas = document.createElement('canvas')
-	canvas.width = W
-	canvas.height = H
+	canvas.width = width
+	canvas.height = height
 	const c = canvas.getContext('2d', { alpha: false })
 	if (!c) throw new Error('canvas indisponible')
+	c.scale(width / W, height / H)
+	const draw = (i: number) => {
+		let scene = 0, start = 0
+		while (scene < film.length - 1 && i / FPS >= start + film[scene].seconds) start += film[scene++].seconds
+		c.globalAlpha = 1
+		film[scene].draw(c, i / FPS - start)
+	}
+	return { canvas, draw, total: Math.round(film.reduce((n, s) => n + s.seconds, 0) * FPS) }
+}
+
+async function assembleOnServer(r: YearReview, choice: Choice, logo: string, signal: AbortSignal, onProgress: (done: number) => void): Promise<Blob> {
+	const { canvas, draw, total } = await prepare(r, choice, logo, 720, 1280, signal)
+	const pack: BlobPart[] = []
+	let held: { blob: Blob; bytes: Uint8Array; repeat: number } | null = null
+	const put = () => { if (held) pack.push(frameHeader(held.repeat, held.blob.size), held.blob) }
+	for (let i = 0; i < total; i++) {
+		draw(i)
+		const blob: Blob | null = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.78))
+		signal.throwIfAborted()
+		if (blob?.type !== 'image/jpeg') throw new Error('image non produite')
+		const bytes: Uint8Array = new Uint8Array(await blob.arrayBuffer())
+		const before: typeof held = held
+		if (before && before.bytes.length === bytes.length && before.bytes.every((b, k) => b === bytes[k])) before.repeat++
+		else { put(); held = { blob, bytes, repeat: 1 } }
+		if (i % 10 === 0) onProgress(i / total)
+	}
+	put()
+	onProgress(1)
+	const response = await fetch('/api/year-review/video', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: new Blob(pack), signal })
+	if (!response.ok) {
+		const said = await response.json().catch(() => null)
+		throw new ServerRefusal(said?.error ?? `Erreur ${response.status}`)
+	}
+	return new Blob([await response.arrayBuffer()], { type: 'video/mp4' })
+}
+/** Le serveur a dit pourquoi : son message se montre tel quel. */
+export class ServerRefusal extends Error {}
+
+async function encode(r: YearReview, choice: Choice, logo: string, encoding: VideoEncoderConfig, signal: AbortSignal, onProgress: (done: number) => void): Promise<Blob> {
+	const { width, height } = encoding
+	const { canvas, draw, total } = await prepare(r, choice, logo, width, height, signal)
 
 	const samples: Mp4Sample[] = []
 	let avcc: Uint8Array | null = null
@@ -297,11 +354,8 @@ export async function renderVideo(r: YearReview, { named, photos }: { named: boo
 	})
 	try {
 		encoder.configure(encoding)
-		let scene = 0, start = 0
 		for (let i = 0; i < total; i++) {
-			while (scene < film.length - 1 && i / FPS >= start + film[scene].seconds) start += film[scene++].seconds
-			c.globalAlpha = 1
-			film[scene].draw(c, i / FPS - start)
+			draw(i)
 			const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) })
 			encoder.encode(frame, { keyFrame: i % (2 * FPS) === 0 })
 			frame.close()
@@ -314,7 +368,7 @@ export async function renderVideo(r: YearReview, { named, photos }: { named: boo
 		await encoder.flush()
 		if (failure) throw failure
 		if (!avcc || samples.length !== total) throw new Error('vidéo incomplète')
-		return new Blob([muxMp4({ samples, avcc, color, width: W, height: H, fps: FPS })], { type: 'video/mp4' })
+		return new Blob([muxMp4({ ...tidyAvc(samples, avcc), color, width, height, fps: FPS })], { type: 'video/mp4' })
 	} finally {
 		if (encoder.state !== 'closed') encoder.close()
 	}

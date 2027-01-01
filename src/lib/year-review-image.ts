@@ -2,6 +2,7 @@
 // d'une personne, ni commentaire. Les noms des groupes et du morceau n'y sont que si le membre les laisse.
 import { textEm } from './display-title'
 import { LEGAL } from './legal'
+import { loadImage } from './two-inks'
 import { formatDurationLong } from './types'
 import { plural, type YearReview } from './year-review'
 
@@ -75,10 +76,7 @@ export function reviewCard(r: YearReview, format: CardFormat, named: boolean, lo
 export async function loadSvg(svg: string, width: number, height: number): Promise<HTMLImageElement> {
 	const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
 	try {
-		const image = new Image(width, height)
-		image.src = url
-		await image.decode()
-		return image
+		return await loadImage(new Image(width, height), url)
 	} finally {
 		URL.revokeObjectURL(url)
 	}

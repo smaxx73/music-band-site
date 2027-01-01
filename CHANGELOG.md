@@ -17,6 +17,10 @@ Chaque version indique les migrations à appliquer lors de la mise à jour (voir
 
 ## [Non publié]
 
+Pas de migration. Reconstruire l'image de l'application.
+
+- **La vidéo du bilan, sur tous les téléphones** — quand le navigateur ne sait pas la fabriquer, comme Firefox sur Android, BandStash s'en charge. Il faut alors envoyer une vingtaine de Mo : mieux vaut être en Wi-Fi. Rien n'est gardé sur le serveur.
+
 ## [4.6.0] — 2027-01-01
 
 Pas de migration. Reconstruire l'image de l'application.
