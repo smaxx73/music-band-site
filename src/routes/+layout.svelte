@@ -20,6 +20,7 @@
 	import type { IconName } from '$lib/icons'
 	import { recordingOrigin } from '$lib/recording-origin'
 	import { pageMotion, sharedVisual } from '$lib/page-motion'
+	import { REVIEW_YEAR } from '$lib/year-review'
 	import { canTransition, runTransition } from '$lib/view-transition'
 
 	let { data, children }: { data: LayoutData; children: import('svelte').Snippet } = $props()
@@ -232,6 +233,7 @@
 	// Hors groupe : l'espace perso suit l'utilisateur quel que soit le groupe actif.
 	const meNav: NavItem[] = [
 		{ href: '/perso', label: 'Mon espace perso', short: 'Perso', icon: 'user' },
+		{ href: `/bilan/${REVIEW_YEAR}`, label: `Mon bilan ${REVIEW_YEAR}`, short: 'Bilan', icon: 'music' },
 		{ href: '/nouveautes', label: 'Nouveautés', short: 'Nouveau', icon: 'info' },
 	]
 

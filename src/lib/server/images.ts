@@ -20,3 +20,15 @@ export function imageRequestTooLarge(request: Request, maxBytes: number): boolea
 	const length = Number(request.headers.get('content-length'))
 	return Number.isFinite(length) && length > maxBytes + 64 * 1024
 }
+
+/** Un JPEG réservé aux membres. Avec `?v=`, l'adresse ne change jamais de contenu : cache long, mais privé. */
+export function imageResponse(image: Buffer, url: URL): Response {
+	return new Response(new Uint8Array(image), {
+		headers: {
+			'Content-Type': 'image/jpeg',
+			'Content-Length': String(image.length),
+			'X-Content-Type-Options': 'nosniff',
+			'Cache-Control': url.searchParams.has('v') ? 'private, max-age=31536000, immutable' : 'private, max-age=300'
+		}
+	})
+}

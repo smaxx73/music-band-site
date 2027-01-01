@@ -879,6 +879,11 @@ export type FeedItem =
 			playlist: { id: number; name: string; description: string | null; item_count: number; covers: CoverSong[] }
 	  })
 	| (FeedBase & {
+			/** La carte de BandStash : elle annonce le bilan d'une année, sans rien dire de personne. */
+			kind: 'review'
+			year: number
+	  })
+	| (FeedBase & {
 			kind: 'comments'
 			/** Auteurs distincts, le plus récent d'abord ; `author` est le premier. */
 			authors: string[]

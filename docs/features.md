@@ -2566,7 +2566,7 @@ reste la vue d'ensemble, et y renvoie par « Tout le fil d'actualité → ».
   (c'est la cible du « + Publier » du tableau de bord et de « Publier dans le groupe »
   du menu + Ajouter, y compris depuis le fil lui-même)
 - **Ce qui y figure**, à sa création : publications, sessions, prises, setlists,
-  playlists — les **nouveautés** — et les **commentaires**, de toutes les cibles (prise,
+  playlists, bilan de l'année — les **nouveautés** — et les **commentaires**, de toutes les cibles (prise,
   setlist, publication)
 - **Trois vues**, en tête de page : **Tout** (par défaut), **Nouveautés**, **Commentaires**
   (`?vue=nouveautes`, `?vue=commentaires`). Dans l'URL : la vue est rendue par le serveur,
@@ -3420,6 +3420,39 @@ Première annonce (`profil-prenom-nom`) : à tout compte dont le profil n'a pas 
 prénom et un nom. « Compléter mon profil » ouvre `/profile#informations`, la saisie déjà
 dépliée et le curseur dans le premier champ manquant. Le format d'affichage reste au choix
 du membre : avoir renseigné son nom ne l'oblige pas à l'afficher.
+
+## Bilan de l'année (`/bilan/[annee]`)
+
+L'année d'un membre en une dizaine de scènes animées, qu'il fait avancer et peut partager.
+
+- **À lui, tous ses groupes réunis** : rien n'y est filtré par le groupe actif, tout l'est par ses appartenances. Un groupe quitté n'y
+  paraît plus. Personne d'autre ne l'ouvre, admins compris
+- **Ses dates sont celles où il a été marqué présent**, pas ses réponses « Je viens ». Prises, morceaux et durées sont ceux de ces dates-là
+- **Sans aucune présence notée**, le bilan est celui de ses groupes (« Votre année ») et le dit. Une année sans rien : un simple message
+- **Les scènes** (`reviewScenes`, `src/lib/year-review.ts`, testé) : ouverture, dates mois par mois, groupes et leurs extraits, musique
+  enregistrée, morceau de l'année, concerts, journée la plus remplie, commentaires écrits sous des prises, photos, récapitulatif. Une scène qui n'a
+  pas assez à dire s'efface : 3 prises pour un morceau, 8 pour une journée, 10 commentaires, 4 photos
+- **Avancer** : flèches à l'écran, balayage, ← →. Échap quitte. Rien ne défile tout seul. Sans animation si l'utilisateur en a demandé moins
+- **Ce qui se choisit à l'œil et à l'oreille** est dans le code (`PICKS`, `src/lib/server/year-review.ts`), par id de la prod : un extrait par
+  groupe, l'ordre des photos. Une année n'existe qu'avec son entrée (`404` sinon). Un groupe sans extrait n'a pas de ▶
+- **Un extrait** est taillé à la première écoute, hors d'`AUDIO_DIR`, dans le répertoire temporaire. Il ne compte pas comme une écoute
+- **Photos** : celles des sessions, en deux encres, traitées dans le navigateur (`src/lib/two-inks.ts`)
+- **Partager** (`ReviewShare.svelte`) : une image, story (1080 × 1920) ou publication (1080 × 1350), ou une **vidéo** verticale d'une vingtaine de secondes,
+  fabriquée dans le navigateur (`src/lib/year-review-image.ts`, `src/lib/year-review-video.ts`) et remise au menu de partage de l'appareil, ou enregistrée là où il n'existe pas. BandStash ne met rien en ligne
+  - Ni nom de membre, ni commentaire, ni photo d'office. Les groupes et le morceau se nomment au choix
+  - **« Ajouter les photos de l'année »**, pour la vidéo seule et dès 4 photos : la scène des chiffres, photos en deux encres. Décochée d'office,
+    et l'écran le rappelle : d'autres membres y figurent. Jamais les photos de concert telles quelles
+  - **La vidéo est redessinée pour sortir**, ce n'est pas le film : ni photo telle quelle, ni pochette, et aucun son, les extraits de reprises n'ayant pas à
+    quitter le groupe. On ajoute sa musique dans l'application où l'on publie. Sans les noms, les scènes des groupes et du morceau sautent
+  - Un MP4 (H.264, 30 images par seconde), encodé par l'appareil (WebCodecs) et rangé par `src/lib/mp4.ts` (testé), sans dépendance. Elle ne se
+    propose pas là où le navigateur ne sait pas l'encoder
+- **Annoncé par un bandeau** en janvier (`bilan-2026`, voir « Annonces »), qui s'en va dès que le bilan est ouvert, d'où qu'on y vienne.
+  Ensuite, « Mon bilan 2026 » dans « Moi » et « Plus »
+- **Une carte signée BandStash dans le fil** de chaque groupe (`REVIEW_CARDS`, `src/lib/year-review.ts`), dans « Tout » et « Nouveautés » :
+  la même pour tous, sans aucun chiffre, et chacun y ouvre le sien. Déclarée dans le code, avec son heure : ni pouces, ni commentaires, ni
+  notification, et rien au tableau de bord. Un groupe créé après n'en a pas
+- Rien en base : tout se calcule à l'ouverture. Ni notification, ni e-mail
+- **L'année suivante** : une entrée dans `PICKS` et `REVIEW_CARDS`, `REVIEW_YEAR`, et une annonce à son propre `id`
 
 ## Accueil public (`/accueil`, et `/` hors connexion)
 

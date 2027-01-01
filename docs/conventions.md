@@ -81,6 +81,10 @@ src/
 │   │   ├── addresses.ts   # Base Adresse Nationale : recherche d'une adresse pour un lieu
 │   │   ├── images.ts      # images déposées : format lu dans les octets, taille de requête
 │   │   ├── deezer.ts      # catalogue Deezer : recherche d'une reprise, détail, pochette d'album
+│   │   ├── year-review.ts # bilan de l'année d'un membre, tous groupes réunis : chiffres, photos, extraits (scènes et phrases :
+│   │   │                  #   src/lib/year-review.ts ; image et vidéo à partager : src/lib/year-review-image.ts,
+│   │   │                  #   src/lib/year-review-video.ts, rangée en MP4 par src/lib/mp4.ts ; photos en deux encres :
+│   │   │                  #   src/lib/two-inks.ts)
 │   │   ├── announcements.ts # annonces en bandeau : liste déclarée dans le code, condition par
 │   │   │                  #   compte, la prochaine à montrer, fermeture (par compte)
 │   │   └── notifications.ts # écriture (fan-out, filtré par les préférences) et lecture
@@ -256,6 +260,10 @@ src/
 │       ├── BannerPhotoField.svelte # photo de bandeau en édition (session, setlist) : remplacer, retirer, voile
 │       ├── SongChartPrototype.svelte # feuille de répétition : lecture, et atelier de blocs
 │       │                          #   ChordPro / ABC en édition
+│       ├── YearReview.svelte      # bilan de l'année, en pleine fenêtre : ses scènes, ses extraits, leur avancée
+│       ├── ReviewDisc.svelte      # son vinyle, un sillon par prise
+│       ├── ReviewDigits.svelte    # l'année en grands chiffres, remplis des photos
+│       ├── ReviewShare.svelte     # partager le bilan : image ou vidéo, format, menu de l'appareil
 │       ├── Metronome.svelte       # clic au tempo du morceau et son témoin (feuille de
 │       │                          #   répétition) ; moteur : src/lib/metronome.svelte.ts
 │       └── SheetText.svelte       # feuille de répétition en lecture seule (playlist, feuille sans mesures d'une prise)
@@ -265,6 +273,7 @@ src/
 │   ├── reinitialiser/[token]/+page.svelte # nouveau mot de passe, par le lien reçu
 │   ├── invitation/[token]/+page.svelte # rejoindre un groupe par le lien reçu
 │   ├── verifier-email/[token]/+page.svelte # confirmation d'une adresse e-mail
+│   ├── bilan/[annee]/+page.svelte # bilan de l'année du membre connecté
 │   ├── nouveautes/+page.svelte    # journal des nouveautés (CHANGELOG.md lu au build)
 │   ├── +layout.svelte     # layout global + vérif auth
 │   ├── +page.svelte       # tableau de bord

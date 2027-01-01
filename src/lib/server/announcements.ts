@@ -2,6 +2,7 @@ import { eligibleAnnouncements, nextAnnouncement, type Announcement, type Announ
 import sql from '$lib/server/db'
 import { localDateOnly } from '$lib/date'
 import { canSendMail } from './mailer'
+import { REVIEW_YEAR } from '$lib/year-review'
 
 // Annonces : un message adressé à certains membres, affiché en bandeau sous la barre du haut
 // jusqu'à ce qu'ils le ferment. Là où `/nouveautes` dit « il y a du nouveau » à tout le
@@ -15,6 +16,16 @@ import { canSendMail } from './mailer'
 
 // Dans l'ordre d'affichage : une seule à la fois, la suivante après fermeture.
 export const ANNOUNCEMENTS: Announcement[] = [
+	{
+		// D'abord : c'est la seule qui passe de saison. Le bilan reste ensuite dans la navigation.
+		id: 'bilan-2026',
+		since: '2027-01-01',
+		until: '2027-01-31',
+		news: true,
+		appliesTo: (user) => user.groups.length > 0,
+		message: 'Ton année 2026 en musique est prête.',
+		link: { href: `/bilan/${REVIEW_YEAR}`, label: 'Voir mon bilan' }
+	},
 	{
 		id: 'adresse-email',
 		since: '2026-12-27',

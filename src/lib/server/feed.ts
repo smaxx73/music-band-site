@@ -4,6 +4,7 @@ import { listPostsByIds, postReactions } from './posts'
 import { listSetlistsByIds } from './setlists'
 import { avatarVersions } from './avatars'
 import { playlistCovers } from './playlists'
+import { REVIEW_CARDS } from '$lib/year-review'
 import type { FeedComment, FeedCommentTarget, FeedItem, FeedPage, FeedRecording, ReactionSummary } from '$lib/types'
 
 /**
@@ -25,7 +26,7 @@ const PAGE_SIZE = 20
 
 export type FeedView = 'all' | 'news' | 'comments'
 
-const NEWS_KINDS: FeedItem['kind'][] = ['post', 'session', 'recordings', 'setlist', 'playlist']
+const NEWS_KINDS: FeedItem['kind'][] = ['post', 'session', 'recordings', 'setlist', 'playlist', 'review']
 const VIEW_KINDS: Record<FeedView, FeedItem['kind'][]> = {
 	all: [...NEWS_KINDS, 'comments'],
 	news: NEWS_KINDS,
@@ -45,7 +46,7 @@ type Cursor = { ts: string; key: string }
 
 // Le curseur voyage dans l'URL : il n'est accepté que sous la forme qu'on lui a donnée.
 const CURSOR_TS = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d{1,6})?[+-]\d{2}(:\d{2})?$/
-const CURSOR_KEY = /^(post|session|recordings|setlist|playlist|comments):\d+$/
+const CURSOR_KEY = /^(post|session|recordings|setlist|playlist|review|comments):\d+$/
 
 export function parseFeedCursor(raw: string | null): Cursor | null | 'invalid' {
 	if (!raw) return null
@@ -88,6 +89,12 @@ export async function loadFeed(
 			UNION ALL
 			SELECT 'playlist', pl.id, NULL, pl.created_at
 			FROM playlists pl WHERE pl.group_id = ${groupId} AND pl.created_at IS NOT NULL
+			UNION ALL
+			-- La carte de BandStash : la même pour tous les groupes qui existaient alors. Rien en base.
+			SELECT 'review', card.year, NULL, card.at
+			FROM unnest(${REVIEW_CARDS.map((c) => c.year)}::int[], ${REVIEW_CARDS.map((c) => c.at)}::timestamptz[]) AS card(year, at)
+			JOIN groups g ON g.id = ${groupId} AND g.created_at < card.at
+			WHERE card.at <= now()
 			UNION ALL
 			-- C'est la cible qui dit à quel groupe appartient un commentaire.
 			SELECT 'comments', MIN(c.id), ARRAY_AGG(c.id ORDER BY c.created_at, c.id), MAX(c.created_at)
@@ -201,6 +208,9 @@ export async function loadFeed(
 				items.push({ ...base, kind: 'playlist', author, author_user_id, playlist })
 				break
 			}
+			case 'review':
+				items.push({ ...base, kind: 'review', author: 'BandStash', author_user_id: null, year: row.ref_id })
+				break
 			case 'comments': {
 				const batch = (row.ids ?? []).map((id) => commentById.get(id)).filter((c) => c !== undefined)
 				const first = batch[0]

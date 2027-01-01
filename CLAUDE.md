@@ -217,6 +217,9 @@ NODE_ENV=production
 - Une annonce en bandeau se déclare dans `ANNOUNCEMENTS` (`src/lib/server/announcements.ts`),
   jamais en base ni par un bandeau écrit à la main dans le layout. Son `id` ne se réutilise
   pas : c'est lui que mémorise la fermeture, par compte. Voir « Annonces » dans docs/features.md
+- Le bilan de l'année (`/bilan/[annee]`) traverse tous les groupes du membre : filtré par ses appartenances, jamais par le groupe actif, il passe
+  par `src/lib/server/year-review.ts`. L'image et la vidéo à partager ne portent ni nom de membre, ni commentaire, ni son, ni photo (sauf en deux encres dans la vidéo, si le membre le coche). Voir « Bilan de l'année » dans
+  docs/features.md
 - Une prise peut n'avoir qu'une vidéo YouTube, sans fichier : tout code qui touche à `AUDIO_DIR`,
   au lecteur audio partagé ou aux playlists vérifie `file_path IS NOT NULL`. Voir « Prises vidéo
   YouTube » dans docs/features.md
@@ -309,6 +312,7 @@ affiché, saisie du nom exigée, puis cascade complète (contenu + fichiers audi
 /invitation/[token] rejoindre un groupe par le lien reçu, en créant son compte ou avec le sien (publique)
 /nouveautes         journal des nouveautés (CHANGELOG.md) ; un bandeau annonce les versions
                     sorties depuis la dernière visite
+/bilan/[annee]      bilan de l'année du membre connecté, tous ses groupes réunis ; image ou vidéo à partager
 /mentions-legales   mentions légales (publique)
 /confidentialite    politique de confidentialité et cookies (publique)
 ```
@@ -339,7 +343,7 @@ dans docs/features.md.
 - Tests automatisés couvrant l'application : seuls quelques modules purs sont testés
   (`tests/` : éditeur ABC, ChordPro, chaîne d'amélioration du son, courbes et profil de son
   mode expert, reconnexion audio, coupe
-  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, accords d'une prise, pistes séparées, grille d'une prise, comparaison avec la grille de référence, grille commune aux prises, feuille en mesures, paroles posées sur une grille, paroles décalées, écarts entre feuille et référence, choix dans la feuille, lancement d'analyses, versions d'une feuille, positions de guitare, texte ajusté à un cadre),
+  d'un mp3, périodes et grille horaire du calendrier, segments d'un fichier recadré, seuil d'une écoute, durée cumulée d'une setlist, sens d'un changement de page, adresse e-mail et textes des e-mails, tempo d'un morceau, accords d'une prise, pistes séparées, grille d'une prise, comparaison avec la grille de référence, grille commune aux prises, feuille en mesures, paroles posées sur une grille, paroles décalées, écarts entre feuille et référence, choix dans la feuille, lancement d'analyses, versions d'une feuille, positions de guitare, texte ajusté à un cadre, bilan de l'année, vidéo rangée en MP4),
   lancés par `pnpm test`. Ni routes, ni composants, ni SQL
 - Accords au-delà du majeur, du mineur, du diminué et de la quinte (septièmes, sus, renversements), correction à la main des accords entendus,
   feuille de répétition remplie d'office : non. La correction se fait dans la grille. Voir « Accords d'une prise » dans docs/features.md

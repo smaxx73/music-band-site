@@ -11,6 +11,7 @@
 	import Avatar from '$lib/components/Avatar.svelte'
 	import Cassette from '$lib/components/Cassette.svelte'
 	import { setlistPhotoUrl } from '$lib/session-photo'
+	import ReviewDisc from '$lib/components/ReviewDisc.svelte'
 	import PlaylistCover from '$lib/components/PlaylistCover.svelte'
 	import SessionCover from '$lib/components/SessionCover.svelte'
 	import SetlistPoster from '$lib/components/SetlistPoster.svelte'
@@ -59,6 +60,7 @@
 			}
 			case 'setlist': return 'a créé une setlist'
 			case 'playlist': return 'a créé une playlist'
+			case 'review': return 'a préparé votre année en musique'
 			case 'comments': {
 				const n = item.comments.length
 				const verb = item.authors.length > 1 ? 'ont commenté' : 'a commenté'
@@ -98,6 +100,7 @@
 			case 'recordings': return `/sessions/${item.session.id}`
 			case 'setlist': return `/setlists/${item.setlist.id}`
 			case 'playlist': return `/playlists/${item.playlist.id}`
+			case 'review': return `/bilan/${item.year}`
 			case 'comments': return targetPath(item.target)
 		}
 	})
@@ -163,7 +166,8 @@
 
 <article class="feed-card">
 	<header class="card-head">
-		<Avatar userId={item.author_user_id} name={item.author} version={item.author_avatar_version} size="2.2rem" />
+		{#if item.kind === 'review'}<img class="brand" src="/brand/bandstash-icone.svg" alt="" width="35" height="35" />
+		{:else}<Avatar userId={item.author_user_id} name={item.author} version={item.author_avatar_version} size="2.2rem" />{/if}
 		<p class="head-line">
 			{#if authorPage}<a class="author-link" href={authorPage}><strong>{authorLabel}</strong></a>{:else}<strong>{authorLabel}</strong>{/if}
 			{action}
@@ -305,6 +309,16 @@
 		</a>
 		{#if playlist.description}<p class="message">{playlist.description}</p>{/if}
 
+	{:else if item.kind === 'review'}
+		<a class="review" href="/bilan/{item.year}">
+			<span class="review-text">
+				<strong>{item.year}</strong>
+				<span>Tes dates, tes morceaux, tes concerts : chacun ouvre le sien.</span>
+				<span class="review-go">Voir mon bilan <Icon name="chevron-right" size="0.9em" /></span>
+			</span>
+			<span class="review-disc" aria-hidden="true"><ReviewDisc label={String(item.year)} colors={['#FFCC87', '#FE8251', '#2A1830']} rings={8} /></span>
+		</a>
+
 	{:else if item.kind === 'comments'}
 		{@const target = item.target}
 		{@const hidden = item.comments.length - COMMENTS_SHOWN}
@@ -351,6 +365,17 @@
 	.card-head { display: flex; align-items: center; gap: 0.75rem; }
 	.head-line { flex: 1; min-width: 0; margin: 0; font-size: var(--text-sm); color: var(--color-text-secondary); overflow-wrap: anywhere; }
 	.head-line strong { color: var(--color-text); }
+	.brand { flex: none; object-fit: contain; }
+	/* L'affiche du bilan : le disque sort du cadre, comme à son ouverture. */
+	.review { position: relative; display: block; overflow: hidden; padding: 1.1rem 9.5rem 1.2rem 1.25rem; border-radius: var(--radius-card); background: var(--sleeve-bg); color: var(--sleeve-text); text-decoration: none; }
+	.review-text { display: grid; gap: .5rem; justify-items: start; }
+	.review strong { font-size: 3.5rem; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
+	.review-go { display: inline-flex; align-items: center; gap: .3rem; min-height: 34px; padding: 0 .9rem; border-radius: 999px; background: var(--sleeve-action); color: var(--sleeve-action-text); font-weight: 700; }
+	.review:hover .review-go { text-decoration: underline; }
+	.review:focus-visible { outline-offset: 2px; }
+	.review-disc { position: absolute; top: 50%; right: -3.2rem; width: 12rem; height: 12rem; transform: translateY(-50%); }
+	.review-disc :global(*) { animation: none !important; }
+	@media (max-width: 480px) { .review { padding-right: 6.5rem; } .review-disc { right: -5.6rem; } }
 	.author-link { color: inherit; text-decoration: none; }
 	.author-link:hover { text-decoration: underline; }
 	.head-time { flex-shrink: 0; font-size: var(--text-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; text-decoration: none; }

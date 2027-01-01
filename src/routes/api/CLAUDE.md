@@ -107,6 +107,9 @@ api/groups/switch/+server.ts
 api/admin/backup/+server.ts
 api/admin/stats/+server.ts
 api/users/[id]/avatar/+server.ts
+api/year-review/photos/[sessionId]/+server.ts
+api/year-review/covers/[songId]/+server.ts
+api/year-review/extracts/[groupId]/+server.ts
 ```
 
 ## Auth
@@ -297,6 +300,11 @@ groupes et les admins globaux ; hors de cette portée, `404`, comme une photo ab
 pas des routes API : ce sont des actions de `/profile` (`uploadAvatar`, `removeAvatar`), sur
 le seul compte connecté, comme `updateInstruments` pour les instruments d'un groupe.
 Passer par `src/lib/server/avatars.ts`.
+
+Le **bilan de l'année** (`api/year-review/`) n'est pas groupe-scopé non plus : il traverse tous les groupes du membre connecté, et c'est
+l'appartenance au groupe de la ressource qui vaut droit (`404` sinon). `GET .../photos/[sessionId]` (`?size=strip` pour une bande légère),
+`.../covers/[songId]` et `.../extracts/[groupId]?annee=`, l'extrait retenu pour ce groupe. Lecture seule. Passer par
+`src/lib/server/year-review.ts`.
 
 Les **lieux** (`api/places/`) sont groupe-scopés. Le lieu d'une session ou d'un événement
 reste un texte (`location`) : l'étiquette d'un lieu du groupe (`group_places`, comparée sans

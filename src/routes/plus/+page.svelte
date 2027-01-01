@@ -9,6 +9,7 @@
 	import { canManageGroup, groupLogoThumbnailUrl, isAdmin } from '$lib/types'
 	import { switchActiveGroup } from '$lib/group-switch'
 	import { APP_VERSION } from '$lib/version'
+	import { REVIEW_YEAR } from '$lib/year-review'
 	import type { IconName } from '$lib/icons'
 
 	let { data }: { data: PageData } = $props()
@@ -47,6 +48,7 @@
 	const meEntries = $derived<Entry[]>([
 		{ href: '/perso', label: 'Mon espace perso', icon: 'user' },
 		{ href: '/profile', label: 'Mon profil', icon: 'settings' },
+		{ href: `/bilan/${REVIEW_YEAR}`, label: `Mon bilan ${REVIEW_YEAR}`, icon: 'music' },
 		{ href: '/nouveautes', label: 'Nouveautés', icon: 'info' },
 		...(isAdmin(user.granted_role)
 			? [(user.admin_until
