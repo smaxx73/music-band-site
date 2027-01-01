@@ -10,6 +10,7 @@ import { activityMissingTakes, upcomingActivities } from '$lib/server/activities
 import { activityPhoto } from '$lib/server/session-photos'
 import { avatarVersions } from '$lib/server/avatars'
 import { groupAttendance } from '$lib/attendance'
+import { REVIEW_CARDS } from '$lib/year-review'
 
 // L'accueil n'est qu'un aperçu de l'activité : trois lignes, le fil montre le reste.
 // Trois par source suffisent pour les trois dernières toutes sources confondues.
@@ -38,7 +39,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		return {
 			lastSession: null, lastTracks: [], nextActivity: null, laterItems: [], missingTakes: null, otherUnavailabilities: [],
 			playlists: [], setlists: [], posts: [], recentComments: [], recentSessions: [],
-			recentRecordings: [], placeholderSongCount: 0, pendingImportCount: await pendingImportsQuery,
+			recentRecordings: [], reviewCards: [], placeholderSongCount: 0, pendingImportCount: await pendingImportsQuery,
 			pendingAttendance: [],
 		}
 	}
@@ -46,7 +47,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const [
 		[lastSession], upcoming, missingTakes, playlists, setlists, posts,
 		recentComments, recentSessions, recentRecordings, [placeholders], pendingImportCount,
-		myPendingAttendance
+		myPendingAttendance, [group]
 	] = await Promise.all([
 		// La dernière session qu'on peut réécouter : passée ou du jour, avec au moins une
 		// piste audio. Une session sans prise, ou vidéo seule, n'a rien à jouer ici.
@@ -123,6 +124,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		pendingImportsQuery,
 		// « Tu viens ? » sans réponse : c'est ici qu'elle attend, la cloche se lit et s'oublie.
 		pendingAttendance(userId, groupId),
+		sql<{ created_at: Date }[]>`SELECT created_at FROM groups WHERE id = ${groupId}`,
 	])
 
 	const lastTracks = lastSession
@@ -197,6 +199,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		recentComments,
 		recentSessions,
 		recentRecordings,
+		// Comme dans /fil : à partir de son heure, et pas pour un groupe créé après.
+		reviewCards: REVIEW_CARDS.filter((c) => Date.parse(c.at) <= Date.now() && group && group.created_at.getTime() < Date.parse(c.at)),
 		placeholderSongCount: placeholders?.count ?? 0,
 		pendingImportCount,
 		pendingAttendance: myPendingAttendance,

@@ -3345,7 +3345,7 @@ répétition à réécouter, puis seulement l'activité.
   vers `/fil?vue=commentaires` dans la vue Commentaires) :
   - **Nouveautés** (par défaut) : les **3** dernières entrées. Sessions créées, prises
     ajoutées (regroupées par membre, session et jour, comme dans `/fil`), playlists créées
-    ou modifiées, setlists créées, publications, triés par horodatage de création, de
+    ou modifiées, setlists créées, publications, bilan de l'année, triés par horodatage de création, de
     dépôt ou de modification — pas par date prévue. Pas de filtre par type : trois lignes
     n'en demandent pas, le fil montre le reste
   - **Commentaires** : les **5** derniers, seuls. Ils n'entrent pas dans les nouveautés :
@@ -3453,7 +3453,7 @@ L'année d'un membre en une dizaine de scènes animées, qu'il fait avancer et p
   Ensuite, « Mon bilan 2026 » dans « Moi » et « Plus »
 - **Une carte signée BandStash dans le fil** de chaque groupe (`REVIEW_CARDS`, `src/lib/year-review.ts`), dans « Tout » et « Nouveautés » :
   la même pour tous, sans aucun chiffre, et chacun y ouvre le sien. Déclarée dans le code, avec son heure : ni pouces, ni commentaires, ni
-  notification, et rien au tableau de bord. Un groupe créé après n'en a pas
+  notification. Elle a sa ligne dans l'activité récente du tableau de bord. Un groupe créé après n'en a pas
 - Rien en base : tout se calcule à l'ouverture. Ni notification, ni e-mail
 - **L'année suivante** : une entrée dans `PICKS` et `REVIEW_CARDS`, `REVIEW_YEAR`, et une annonce à son propre `id`
 

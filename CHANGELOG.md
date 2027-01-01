@@ -15,6 +15,12 @@ version dépend de l’impact sur les usages, les données et le déploiement.
 
 Chaque version indique les migrations à appliquer lors de la mise à jour (voir `deploy.md`).
 
+## [Non publié]
+
+Pas de migration. Reconstruire l'image de l'application.
+
+- **Le bilan de l'année dans l'activité récente de l'accueil** — il n'était annoncé que dans le fil complet.
+
 ## [4.6.1] — 2027-01-01
 
 Pas de migration. Reconstruire l'image de l'application.

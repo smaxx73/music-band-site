@@ -220,7 +220,7 @@
 	}
 
 	// L’activité utilise les dates de création/dépôt, indépendamment du calendrier.
-	type ActivityKind = 'session' | 'recordings' | 'playlist' | 'setlist' | 'post' | 'comment'
+	type ActivityKind = 'session' | 'recordings' | 'playlist' | 'setlist' | 'post' | 'review' | 'comment'
 	type ActivityItem = {
 		kind: ActivityKind; ts: number; date: string; label: string; detail: string
 		color: string; href: string
@@ -231,6 +231,7 @@
 		playlist: 'playlist',
 		setlist: 'list',
 		post: 'send',
+		review: 'music',
 		comment: 'comment'
 	}
 	const ACTIVITY_SHOWN = 3
@@ -335,6 +336,19 @@
 				detail: p.message ? `${postTitle(p)} · ${truncate(p.message, 50)}` : postTitle(p),
 				color: 'var(--color-purple)',
 				href: `/posts/${p.id}`,
+			})
+		}
+
+		// Le bilan de l'année, signé BandStash : chacun y ouvre le sien.
+		for (const card of data.reviewCards ?? []) {
+			items.push({
+				kind: 'review',
+				ts: Date.parse(card.at),
+				date: activityDate(card.at),
+				label: 'Bilan de l’année — BandStash',
+				detail: `${card.year} : tes dates, tes morceaux, tes concerts`,
+				color: 'var(--color-accent)',
+				href: `/bilan/${card.year}`,
 			})
 		}
 
